@@ -82,3 +82,6 @@ __screenshots__/
 /art-sheets/
 # Recorded gameplay clips (`pnpm preview:video`) — build artifacts, tens of MB each.
 /preview-videos/
+
+# Python bytecode (scripts/art/measure-art.py)
+__pycache__/

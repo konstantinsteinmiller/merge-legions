@@ -4,7 +4,7 @@
  * Owns the battlefield simulation: fighters (deployed merge units), enemy
  * waves, projectiles, status effects, the kill-combo / FEVER layer, the
  * Meteor Storm ultimate, the Lab Gate, boss logic, the four battle upgrades,
- * and battle persistence inside the `merge-idle-war_state` blob.
+ * and battle persistence inside the `merge-legions_state` blob.
  *
  * Module-level singleton (same pattern as `usePrismGame`): one authoritative
  * battle shared by every component. The arena view calls `startBattle()` /

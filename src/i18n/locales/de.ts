@@ -43,7 +43,7 @@ export default {
       'items250': { 'name': 'Hamsterer', 'desc': 'Schnapp dir insgesamt 250 Item-Boxen.' }
     }
   },
-  'gameName': 'Merge Legion',
+  'gameName': 'Merge Legions',
   'cancel': 'Abbrechen',
   'close': 'Schließen',
   'ok': 'Ok',
@@ -183,7 +183,7 @@ export default {
     },
     'codex': {
       'title': 'Einheiten-Kodex',
-      'names': { 't1': 'Magmafunke', 't2': 'Frostwirbel', 't3': 'Felsbrocken', 't4': 'Gletscherwächter', 't5': 'Flutentropfen', 't6': 'Felskoloss', 't7': 'Sternennebel', 't8': 'Leerenschemen', 't9': 'Goldkralle', 't10': 'Phönixherrscher', 't11': 'Obsidian-Kriegsfürst', 't12': "Infernaler Titan", 't13': "Schattenschnitter", 't14': "Magma-Leviathan", 't15': "Kosmischer Aufgestiegener", 't16': "Sturmherrscher", 't17': "Abgrundwächter", 't18': "Geschmolzener Behemoth", 't19': "Astraler Verschlinger", 't20': "Ewige Gottheit", 't21': "Stahlwächter", 't22': "Quecksilber-Schelm", 't23': "Magnettyrann", 't24': "Bernsteinhüter", 't25': "Dünen-Dschinn", 't26': "Ätzkolben", 't27': "Dornenherz", 't28': "Korallenmonarch", 't29': "Leuchtpilz-Weiser", 't30': "Sturmwolkenzorn", 't31': "Jade-Orakel", 't32': "Runenmonolith", 't33': "Chronowerk", 't34': "Origami-Geist", 't35': "Seifenblasen-Kobold", 't36': "Glitch-Würfel", 't37': "Echoglocke", 't38': "Geisterlaterne", 't39': "Spiegelgeist", 't40': "Rubinherz", 't41': "Frostfeuer-Irrlicht", 't42': "Makelloser Diamant", 't43': "Plasma-Dynamo", 't44': "Kometenherold", 't45': "Polarlicht-Seraph", 't46': "Sonnenkaiser", 't47': "Wunschstern", 't48': "Pulsar-Leuchtfeuer", 't49': "Dunkle Materie", 't50': "Ur-Singularität" },
+      'names': { 't1': 'Magmafunke', 't2': 'Frostwirbel', 't3': 'Felsbrocken', 't4': 'Gletscherwächter', 't5': 'Flutentropfen', 't6': 'Felskoloss', 't7': 'Sternennebel', 't8': 'Leerenschemen', 't9': 'Goldkralle', 't10': 'Phönixherrscher', 't11': 'Obsidian-Kriegsfürst', 't12': "Rosa Singvogel", 't13': "Blaue Fee", 't14': "Sterneneule", 't15': "Tintentropfen", 't16': "Heiligenschein-Küken", 't17': "Kristallgolem", 't18': "Mottenkobold", 't19': "Kosmischer Kristall", 't20': "Uralte Eule", 't21': "Stahlwächter", 't22': "Quecksilber-Schelm", 't23': "Magnettyrann", 't24': "Bernsteinhüter", 't25': "Dünen-Dschinn", 't26': "Ätzkolben", 't27': "Dornenherz", 't28': "Korallenmonarch", 't29': "Leuchtpilz-Weiser", 't30': "Sturmwolkenzorn", 't31': "Jade-Orakel", 't32': "Runenmonolith", 't33': "Chronowerk", 't34': "Origami-Geist", 't35': "Seifenblasen-Kobold", 't36': "Glitch-Würfel", 't37': "Echoglocke", 't38': "Geisterlaterne", 't39': "Spiegelgeist", 't40': "Rubinherz", 't41': "Frostfeuer-Irrlicht", 't42': "Makelloser Diamant", 't43': "Plasma-Dynamo", 't44': "Kometenherold", 't45': "Polarlicht-Seraph", 't46': "Sonnenkaiser", 't47': "Wunschstern", 't48': "Pulsar-Leuchtfeuer", 't49': "Dunkle Materie", 't50': "Ur-Singularität" },
       'locked': 'Verschmilz zwei Stufe-{n}-Einheiten zum Entdecken!',
       'effects': { 'none': "Blitzschnelle Schläge — schnell und unerbittlich.", 'burn': "Treffer hinterlassen Schaden, der weiter tickt.", 'knockback': "Wuchtige Hiebe stoßen Feinde zurück.", 'heal': "Jeder Treffer heilt deinen schwächsten Verbündeten.", 'splash': "Jeder Treffer trifft alle Feinde in der Nähe.", 'poison': "Treffer stapeln Schaden über Zeit.", 'chain': "Angriffe springen auf drei weitere Feinde über.", 'frost': "Verlangsamt bei Treffern; ein Puls betäubt Gruppen in der Nähe.", 'midas': "Hohe Krit-Chance und Bonusgold bei jedem Treffer.", 'eruption': "Explodiert beim Aufprall und setzt nahe Feinde in Brand." },
       'abilities': {
@@ -321,5 +321,301 @@ export default {
   'tierReveal': {
     'title': 'NEUE EINHEIT!',
     'tier': 'Stufe {n}'
+  },
+  // ═══ Merge Legions ════════════════════════════════════════════════════════
+  // Scene UI — shop, bench, line, HUD, recap card. Owner: scene-ui.
+  'legion': {
+    // The one word on the thumb-zone button.
+    'fight': 'Kämpfen',
+    'recap': {
+      'win': 'Sieg!',
+      'bossWin': 'Boss besiegt!',
+      'loss': 'Niederlage',
+      'draw': 'Unentschieden'
+    },
+    // Screen-reader labels for the wordless controls. {name} = unit / relic
+    // name, {cost}/{n}/{max} = numbers.
+    'aria': {
+      'offer': '{name}, kostet {cost} Gold',
+      'sold': '{name}, verkauft',
+      'freeze': 'Dieses Angebot für die nächste Runde einfrieren',
+      'unfreeze': 'Dieses Angebot auftauen',
+      'reroll': 'Neue Angebote für {cost} Gold',
+      'fighting': 'Kampf läuft',
+      'hearts': '{n} von {max} Herzen',
+      'wins': '{n} von {max} Siegen',
+      'gold': '{n} Gold',
+      'traits': 'Aktive Eigenschaften',
+      'trait': '{name}: {n} in der Reihe',
+      'relics': 'Relikte',
+      'relicEmpty': 'Leerer Reliktplatz',
+      'mvp': 'Wertvollste Einheit: {n} Schaden',
+      'resumed': 'Lauf fortgesetzt: {hearts} Herzen, {wins} Siege'
+    }
+  },
+  // Battle theatre inside the arena — banners, speed toggle, meteor. Owner: arena.
+  'legionArena': {
+    // "vs" card of the battle intro; the boss tag replaces the trophy count on boss rounds.
+    'vs': 'VS',
+    'boss': 'BOSS',
+    // Screen-reader label of the trophy count on the "vs" card. {n} = trophies.
+    'trophies': '{n} Trophäen',
+    // One-word flash when the intro ends and the fight begins.
+    'fight': 'KAMPF!',
+    // From 30 s every hit is amplified until one side falls.
+    'suddenDeath': 'SUDDEN DEATH',
+    // Result banner — one short word under the crown / cracked shield / crossed blades.
+    'victory': 'SIEG',
+    'defeat': 'NIEDERLAGE',
+    'draw': 'UNENTSCHIEDEN',
+    // Speed toggle: visible label and its screen-reader label. {n} = 1 or 2.
+    'speedValue': '{n}×',
+    'speed': 'Kampftempo {n}×',
+    // Meteor relic button (screen reader).
+    'meteor': 'Meteor auslösen',
+    // Screen-reader labels of the two army health bars at the top of the arena.
+    'yourArmy': 'Deine Armee',
+    'enemyArmy': 'Feindliche Armee',
+    // Screen-reader labels of the five line slots. {n} = slot number (1 = front).
+    'emptySlot': 'Reihenplatz {n}: leer',
+    'slotUnit': 'Reihenplatz {n}: {name}, Rang {rank}'
+  },
+  // Families, traits, relics, bosses: display names + one-line effects. Owner: battle.
+  // Numbers in the copy mirror src/game/legion/{traits,relics}.ts — keep them in step.
+  'legionData': {
+    // The eight elemental families (trait chip / codex headers).
+    'families': {
+      'ember': 'Glut',
+      'frost': 'Frost',
+      'stone': 'Stein',
+      'sky': 'Himmel',
+      'void': 'Leere',
+      'curio': 'Kuriosum',
+      'tide': 'Flut',
+      'wild': 'Wildnis'
+    },
+    // Combat role of a family (codex / unit info).
+    'roles': {
+      'bruiser': 'Raufbold',
+      'tank': 'Tank',
+      'skirmisher': 'Plänkler',
+      'controller': 'Kontrolleur',
+      'striker': 'Stürmer',
+      'healer': 'Heiler',
+      'caster': 'Zauberer',
+      'artillery': 'Artillerie'
+    },
+    // What a line trait does with 2 / 4 units of the family in the line. One short line each.
+    'traits': {
+      'ember': { 'l2': 'Alle deine Treffer setzen in Brand', 'l4': 'Brennende Gegner explodieren, wenn sie fallen' },
+      'frost': { 'l2': 'Gegner starten verlangsamt in den Kampf', 'l4': 'Bei 3 s trifft eine Frostnova die feindliche Reihe' },
+      'stone': { 'l2': 'Deine vorderste Einheit startet mit großem Schild', 'l4': 'Jede Einheit startet mit Schild; Nahkampftreffer stoßen zurück' },
+      'sky': { 'l2': '+10% Krit-Chance für deine ganze Reihe', 'l4': 'Krits treffen dreimal so hart' },
+      'void': { 'l2': 'Ein Schwarzes Loch zum Start zieht die Gegner zusammen', 'l4': 'Alle 5 s ein neues Schwarzes Loch' },
+      'curio': { 'l2': 'Jeder 2. Treffer löst einen Kettenblitz aus', 'l4': 'Ketten springen weiter, treffen einen Gegner mehr und betäuben' },
+      'tide': { 'l2': 'Treffer der hinteren Reihe heilen deine schwächste Einheit', 'l4': 'Jeder Treffer vergiftet' },
+      'wild': { 'l2': 'Deine ganze Reihe regeneriert langsam Gesundheit', 'l4': 'Die erste gefallene Wildnis-Einheit wächst nach' }
+    },
+    // Relic names + one-line effects (shop card, relic strip, recap).
+    'relics': {
+      'meteor': { 'name': 'Meteor', 'desc': 'Lässt 5 Meteore auf den Gegner regnen. Tippe, um sie im perfekten Moment abzuwerfen; bei 6 s fallen sie von selbst.' },
+      'heal': { 'name': 'Heilung', 'desc': 'Fällt ein Verbündeter zum ersten Mal unter die Hälfte seiner Gesundheit, heilt deine ganze Reihe um 20%.' },
+      'reviveGuard': { 'name': 'Wiederbelebungswacht', 'desc': 'Deine erste gefallene Einheit erhebt sich erneut mit 20% Gesundheit.' },
+      'shieldCrest': { 'name': 'Schildwappen', 'desc': 'Deine vorderste Einheit zieht jeden gegnerischen Angriff auf sich und startet mit einem Extraschild.' },
+      'warcry': { 'name': 'Kriegsschrei', 'desc': 'Beim ersten Schlag deiner Reihe trifft sie 3 s lang 20% härter.' },
+      'legionCall': { 'name': 'Ruf der Legion', 'desc': 'Bei 5 s greifen 3 Geisterkrieger der Hauptfamilie deiner Reihe in den Kampf ein.' },
+      'executionersMark': { 'name': 'Mal des Henkers', 'desc': 'Die stärkste gegnerische Einheit erleidet 10% mehr Schaden und wird unter 12% Gesundheit hingerichtet.' },
+      'soulPact': { 'name': 'Seelenpakt', 'desc': 'Zieh ihn auf eine Einheit: Deine schwächste andere Einheit wird zu ihrer Kopie.' }
+    },
+    // Boss names, one per MIW boss sprite (the "vs" card, the boss bar, the recap).
+    'bosses': {
+      'slime-tower': 'Glorp der Verschlinger',
+      'orc': 'Grumblor Prime',
+      'fire-dragon': 'Pyraxis der Versenger',
+      'troll': 'Alter Moosrücken',
+      'worm': 'Mawzilla',
+      'silver-dragon': 'Frostzahn der Silberne'
+    },
+    // PvE walker names (FTUE bots, boss escorts).
+    'walkers': {
+      'slime': 'Schleim',
+      'caterpillar': 'Raupe',
+      'goblin': 'Goblin-Läufer',
+      'ogre': 'Oger-Rohling',
+      'centaur': 'Zentaur-Spucker',
+      'dryad': 'Dryade'
+    }
+  },
+  // Run end, garrison, leagues, codex, rewarded offers. Owner: meta.
+  'legionMeta': {
+    'achievementsSubtitle': 'Langzeit-Meilensteine bringen Gold aus der Kriegstruhe.',
+    'achievements': {
+      'firstMerge': { 'name': 'Zwillingsseelen', 'desc': 'Verschmilz zwei identische Einheiten.' },
+      'firstWin': { 'name': 'Erstes Blut', 'desc': 'Gewinne eine Runde.' },
+      'firstCrown': { 'name': 'Gekrönt', 'desc': 'Gewinne 10 Runden in einem Lauf.' },
+      'wins25': { 'name': 'Veteran', 'desc': 'Gewinne 25 Runden.' },
+      'wins100': { 'name': 'Kriegsherr', 'desc': 'Gewinne 100 Runden.' },
+      'wins500': { 'name': 'Legende der Schlachtreihe', 'desc': 'Gewinne 500 Runden.' },
+      'crowns5': { 'name': 'Fünf Kronen', 'desc': 'Erringe 5-mal die Krone.' },
+      'crowns25': { 'name': 'Kronensammler', 'desc': 'Erringe 25-mal die Krone.' },
+      'merges100': { 'name': 'Schmiedemeister', 'desc': 'Verschmilz 100-mal.' },
+      'merges500': { 'name': 'Fusionsmeister', 'desc': 'Verschmilz 500-mal.' },
+      'discover10': { 'name': 'Neugieriger Geist', 'desc': 'Entdecke 10 Formen.' },
+      'discover25': { 'name': 'Naturforscher', 'desc': 'Entdecke 25 Formen.' },
+      'discover50': { 'name': 'Vollständiger Kodex', 'desc': 'Entdecke alle 50 Formen.' },
+      'bossSlimeTower': { 'name': 'Turmstürzer', 'desc': 'Besiege den Schleimturm.' },
+      'bossOrc': { 'name': 'Orkbrecher', 'desc': 'Besiege den Ork.' },
+      'bossFireDragon': { 'name': 'Drachenfeuer gelöscht', 'desc': 'Besiege den Feuerdrachen.' },
+      'bossTroll': { 'name': 'Trollzoll', 'desc': 'Besiege den Troll.' },
+      'bossWorm': { 'name': 'Wurmwender', 'desc': 'Besiege den Wurm.' },
+      'bossSilverDragon': { 'name': 'Silbertöter', 'desc': 'Besiege den Silberdrachen.' },
+      'trait4': { 'name': 'Volle Synergie', 'desc': 'Gewinne eine Runde mit einer Eigenschaft auf Stufe 4.' },
+      'trait4x10': { 'name': 'Harmonie', 'desc': 'Gewinne 10 Runden mit einer Eigenschaft auf Stufe 4.' },
+      'soulPact': { 'name': 'Seelenverbunden', 'desc': 'Schließe einen Seelenpakt.' },
+      'streak3': { 'name': 'Siegesserie', 'desc': 'Gewinne 3 Runden in Folge.' },
+      'streak6': { 'name': 'Unaufhaltsam', 'desc': 'Gewinne 6 Runden in Folge.' },
+      'streak10': { 'name': 'Makellose Krone', 'desc': 'Gewinne 10 Runden in Folge.' },
+      'leagueSilver': { 'name': 'Silberstandard', 'desc': 'Erreiche die Silber-Liga.' },
+      'leagueGold': { 'name': 'Goldrausch', 'desc': 'Erreiche die Gold-Liga.' },
+      'leaguePlatinum': { 'name': 'Platin-Eleganz', 'desc': 'Erreiche die Platin-Liga.' },
+      'leagueDiamond': { 'name': 'Diamantgeist', 'desc': 'Erreiche die Diamant-Liga.' },
+      'leagueMaster': { 'name': 'Meistertaktiker', 'desc': 'Erreiche die Meister-Liga.' },
+      'leagueGrandmaster': { 'name': 'Großmeister', 'desc': 'Erreiche die Großmeister-Liga.' },
+      'leagueSingularity': { 'name': 'Ereignishorizont', 'desc': 'Erreiche die Singularitäts-Liga.' },
+      'runs10': { 'name': 'Feldzugveteran', 'desc': 'Beende 10 Läufe.' },
+      'garrison25': { 'name': 'Eiserne Garnison', 'desc': 'Gewinne 25 Verteidigungen der Garnison.' }
+    },
+    // War Campaign XP sources ({n} = tier number in `tierUp`).
+    'battlePass': {
+      'perWin': 'pro Sieg',
+      'perMerge': 'pro Fusion',
+      'perDiscover': 'pro neuer Form',
+      'perCrown': 'pro Krone',
+      'tierUp': 'Feldzugstufe {n}!'
+    },
+    'leagues': {
+      'bronze': 'Bronze',
+      'silver': 'Silber',
+      'gold': 'Gold',
+      'platinum': 'Platin',
+      'diamond': 'Diamant',
+      'master': 'Meister',
+      'grandmaster': 'Großmeister',
+      'singularity': 'Singularität'
+    },
+    // HUD league badge tooltip. {league} = league name, {n} = trophies.
+    'leagueBadge': {
+      'aria': 'Liga {league}, {n} Trophäen',
+      'trophies': '{n} Trophäen',
+      'toNext': '{n} bis {league}',
+      'top': 'Höchste Liga erreicht'
+    },
+    'codex': {
+      'found': '{n} / {total} Formen',
+      'unlockRunsOrTrophies': 'Kommt nach {runs} Läufen oder {n} Trophäen',
+      'unlockTrophies': 'Kommt ab {n} Trophäen',
+      'rank': 'Form {n}',
+      'mergeHint': 'Verschmilz zwei {name} zum Entdecken',
+      'buyHint': 'Im Laden erhältlich',
+      'tapHint': 'Tippe auf eine Form, um ihren Namen zu sehen',
+      'unknown': 'Unentdeckte Form'
+    },
+    // Fallback display names (the battle namespace `legionData` wins when present).
+    'families': {
+      'ember': 'Glut',
+      'frost': 'Frost',
+      'stone': 'Stein',
+      'sky': 'Himmel',
+      'void': 'Leere',
+      'curio': 'Kuriosum',
+      'tide': 'Flut',
+      'wild': 'Wildnis'
+    },
+    'relics': {
+      'meteor': 'Meteor',
+      'heal': 'Heilung',
+      'reviveGuard': 'Wiederbelebungswacht',
+      'shieldCrest': 'Schildwappen',
+      'warcry': 'Kriegsschrei',
+      'legionCall': 'Ruf der Legion',
+      'executionersMark': 'Mal des Henkers',
+      'soulPact': 'Seelenpakt'
+    },
+    // Progressive-reveal features, named on the run-end unlock cards.
+    'features': {
+      'codex': 'Kodex',
+      'league': 'Ligen',
+      'relics': 'Relikte',
+      'reroll': 'Neuwurf',
+      'sell': 'Verkaufen',
+      'freeze': 'Einfrieren',
+      'speed': '2× Tempo',
+      'garrison': 'Die Garnison',
+      'battlePass': 'Feldzug',
+      'leaderboard': 'Bestenliste',
+      'achievements': 'Erfolge',
+      'dailyRewards': 'Tägliche Belohnungen'
+    },
+    'leaderboard': {
+      'title': 'Bestenliste',
+      'trophies': '{n} Trophäen',
+      'unranked': 'Gewinne Runden, um Trophäen zu verdienen und in die Bestenliste zu kommen.',
+      'you': 'Du',
+      'loading': 'Bestenliste wird geladen…'
+    },
+    'secondChance': {
+      'cta': '+1 Herz'
+    },
+    'adReroll': {
+      'cta': 'Gratis',
+      'aria': 'Werbung ansehen für einen kostenlosen Neuwurf'
+    },
+    // Run-end screen. {wins} / {rounds} / {n} / {total} are integers; {name} a family or relic.
+    'runEnd': {
+      'crowned': 'Gekrönt!',
+      'defeat': 'Die Legion fällt',
+      'winsAria': '{n} von {total} Siegen',
+      'summary': '{wins} Siege · {rounds} Runden',
+      'promoted': 'Aufgestiegen!',
+      'warChest': 'Kriegstruhe',
+      'double': '2× Gold',
+      'newFamily': 'Neue Familie',
+      'newRelic': 'Neues Relikt',
+      'newFeature': 'Freigeschaltet',
+      'unlocked': '{name} freigeschaltet!',
+      'unlockNow': '{name} jetzt freischalten',
+      'next': 'Nächster Lauf'
+    },
+    // Garrison report. {time} = a formatted absence ("3 h 20 min"); {defended} / {won} integers.
+    'garrison': {
+      'title': 'Die Garnison',
+      'lead': 'Während du {time} weg warst…',
+      'result': 'Deine Legion hat sich {defended}-mal verteidigt und {won}-mal gewonnen',
+      'awayHours': '{h} h {m} min',
+      'awayMinutes': '{m} min',
+      'double': '2× Gold'
+    }
+  },
+  // Lessons are WORDLESS on screen; these are the screen-reader live-region
+  // sentences that mirror each one. Owner: lessons.
+  'legionLessons': {
+    'buy': 'Tippe auf eine Karte im Laden, um diese Einheit auf deine Bank zu holen.',
+    'merge': 'Zwei identische Einheiten leuchten. Ziehe eine auf die andere, um sie zu einer stärkeren Form zu verschmelzen.',
+    'deploy': 'Ziehe eine Einheit von deiner Bank auf den leuchtenden Platz deiner Schlachtreihe.',
+    'fight': 'Deine Reihe ist bereit. Tippe auf Kämpfen, um die Schlacht zu beginnen.',
+    'arrange': 'Eine Fernkampfeinheit steht vor einer Nahkampfeinheit. Tausche sie, damit die Nahkampfeinheit die Treffer einsteckt.',
+    'trait': 'Zwei Einheiten derselben Familie in deiner Reihe aktivieren ihre Familieneigenschaft.',
+    'speed': 'Tippe auf den Tempo-Knopf, um die Schlacht in doppelter Geschwindigkeit zu sehen.',
+    'meteor': 'Dein Meteor ist aufgeladen. Tippe darauf, um im Moment deiner Wahl zuzuschlagen.',
+    'relic': 'Relikte stärken im Kampf deine ganze Reihe. Tippe auf eines, um es deiner Reliktleiste hinzuzufügen.',
+    'soulPact': 'Ziehe den Seelenpakt auf deine beste Einheit. Deine schwächste andere Einheit wird zu ihrer Kopie.',
+    'reroll': 'Tippe auf Neuwurf, um die Angebote im Laden gegen neue zu tauschen.',
+    'sell': 'Deine Bank ist voll. Ziehe eine Einheit auf den Laden, um sie für Gold zu verkaufen.',
+    'freeze': 'Tippe auf die Schneeflocke einer Karte, um sie für die nächste Runde zu behalten.',
+    'hearts': 'Du hast diese Schlacht und ein Herz verloren. Wenn alle Herzen weg sind, endet der Lauf.',
+    'heartsForgiven': 'Deine erste Niederlage wird dir verziehen. Das gesprungene Herz heilt diesmal.',
+    'crownPath': 'Jeder Sieg füllt einen Punkt auf dem Kronenpfad. {n} Siege bringen die Krone.',
+    'boss': 'Hinter dem Portal wartet ein Boss. Besiege ihn für ein kostenloses Relikt. Eine Niederlage gegen einen Boss kostet kein Herz.',
+    'benchFull': 'Kein Platz mehr. Verschmilz zwei identische Einheiten oder verkaufe eine, um Platz zu schaffen.'
   }
 }

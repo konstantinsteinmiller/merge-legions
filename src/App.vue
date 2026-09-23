@@ -15,9 +15,8 @@ import AdsBlockedModal from '@/components/atoms/AdsBlockedModal.vue'
 import VConsoleHideButton from '@/components/atoms/VConsoleHideButton.vue'
 import { useCrazyMuteSync } from '@/use/useCrazyMuteSync'
 import { installModalGameplayGate } from '@/use/useModalGameplayGate'
-import { installTutorialPauseGate } from '@/use/useTutorialPauseGate'
 import { installPortalGameplayBracket } from '@/use/usePortalGameplay'
-import useCheats, { installDebugUnlock } from '@/use/useCheats'
+import { installDebugUnlock } from '@/use/useDebugUnlock'
 import { isCrazyWeb, isWaveDash, isItch, isGlitch, isGameDistribution, isPlaygama, isGamepix, isGameMonetize, isYandex, isPoki, isNative, orientation } from '@/use/useUser'
 import { glitchLicenseStatus } from '@/use/useGlitchLicense'
 import { resolveCapabilities } from '@/platforms/capabilities'
@@ -33,10 +32,10 @@ useCrazyMuteSync()
 // Freeze the sim while any menu is open and resume on close (every build);
 // additionally fires CG gameplayStop/Start on the CrazyGames full release.
 installModalGameplayGate()
-// Hold the battle sim while the first-session coach-marks run, so wave 1 can't
-// overrun the gate before the player has ever deployed a fighter. Releases on
-// their first deploy.
-installTutorialPauseGate()
+// (No `installTutorialPauseGate()` any more: it bridged the predecessor game's
+// coach-marks to the pause gate, and their steps never advance in Merge Legions
+// — a fresh player would sit behind a permanent app-pause. Legions teaches with
+// wordless lessons that never hold the game; see `useLessons.ts`.)
 // Poki's gameplayStart/Stop bracket, derived from the same pause gate the two
 // installs above feed. Its FIRST start is held until the player touches the
 // viewport (Poki rejects a gameplayStart nobody asked for) and the whole watcher
@@ -46,12 +45,9 @@ installPortalGameplayBracket()
 // so typing it anywhere flips debug mode — the lazy game scene used to be the
 // only importer, which tree-shook the listener out of production builds.
 installDebugUnlock()
-// Mount the cheat keyboard shortcuts (stage jumps, +coins, item-box spawn) for
-// the whole app lifetime. The factory self-gates on `localStorage.cheat` and
-// returns inert when cheats are off, so this is a no-op for normal players —
-// but without CALLING it the keydown listeners were never attached at all
-// (it was previously only imported for `installDebugUnlock`, never invoked).
-useCheats()
+// (The predecessor game's cheat shortcuts — `useCheats()`: wave jumps, spell
+// charges, item boxes — are no longer mounted: they drive Merge Idle War's
+// dormant engine and would load it into every Merge Legions session.)
 
 initMusic()
 

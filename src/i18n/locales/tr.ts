@@ -43,7 +43,7 @@ export default {
       'items250': { 'name': 'İstifçi', 'desc': 'Toplam 250 eşya kutusu yakala.' }
     }
   },
-  'gameName': 'Merge Legion',
+  'gameName': 'Merge Legions',
   'cancel': 'İptal',
   'close': 'Kapat',
   'ok': 'Tamam',
@@ -183,7 +183,7 @@ export default {
     },
     'codex': {
       'title': 'Birim Kodeksi',
-      'names': { 't1': 'Magma Kıvılcımı', 't2': 'Buz Kasırgası', 't3': 'Kaya Kabadayısı', 't4': 'Buzul Muhafızı', 't5': 'Gelgit Damlası', 't6': 'Taş Devi', 't7': 'Bulutsu Gözü', 't8': 'Boşluk Hayaleti', 't9': 'Altın Pençe', 't10': 'Anka Hükümdarı', 't11': 'Obsidyen Savaş Lordu', 't12': "Cehennem Titanı", 't13': "Gölge Orakçısı", 't14': "Magma Leviathanı", 't15': "Kozmik Yücelen", 't16': "Fırtına Hükümdarı", 't17': "Uçurum Bekçisi", 't18': "Eriyik Behemot", 't19': "Astral Yutucu", 't20': "Ebedi Tanrı", 't21': "Çelik Nöbetçi", 't22': "Cıva Hilebazı", 't23': "Mıknatıs Zorbası", 't24': "Kehribar Muhafızı", 't25': "Kum Cini", 't26': "Yakıcı Şişe", 't27': "Diken Yürek", 't28': "Mercan Hükümdarı", 't29': "Işıkmantar Bilgesi", 't30': "Fırtına Öfkesi", 't31': "Yeşim Kâhini", 't32': "Rün Monoliti", 't33': "Krono Motoru", 't34': "Origami Ruhu", 't35': "Baloncuk Perisi", 't36': "Glitch Küpü", 't37': "Yankı Çanı", 't38': "Ruh Feneri", 't39': "Ayna Hayaleti", 't40': "Yakut Yürek", 't41': "Buz Ateşi Perisi", 't42': "Kusursuz Elmas", 't43': "Plazma Dinamosu", 't44': "Kuyruklu Yıldız Habercisi", 't45': "Kutup Işığı Serafı", 't46': "Güneş İmparatoru", 't47': "Dilek Yıldızı", 't48': "Pulsar Işığı", 't49': "Karanlık Madde", 't50': "Yüce Tekillik" },
+      'names': { 't1': 'Magma Kıvılcımı', 't2': 'Buz Kasırgası', 't3': 'Kaya Kabadayısı', 't4': 'Buzul Muhafızı', 't5': 'Gelgit Damlası', 't6': 'Taş Devi', 't7': 'Bulutsu Gözü', 't8': 'Boşluk Hayaleti', 't9': 'Altın Pençe', 't10': 'Anka Hükümdarı', 't11': 'Obsidyen Savaş Lordu', 't12': "Pembe Ötücü", 't13': "Mavi Peri", 't14': "Yıldız Baykuşu", 't15': "Mürekkep Damlası", 't16': "Haleli Civciv", 't17': "Kristal Golem", 't18': "Güve Perisi", 't19': "Kozmik Kristal", 't20': "Kadim Baykuş", 't21': "Çelik Nöbetçi", 't22': "Cıva Hilebazı", 't23': "Mıknatıs Zorbası", 't24': "Kehribar Muhafızı", 't25': "Kum Cini", 't26': "Yakıcı Şişe", 't27': "Diken Yürek", 't28': "Mercan Hükümdarı", 't29': "Işıkmantar Bilgesi", 't30': "Fırtına Öfkesi", 't31': "Yeşim Kâhini", 't32': "Rün Monoliti", 't33': "Krono Motoru", 't34': "Origami Ruhu", 't35': "Baloncuk Perisi", 't36': "Glitch Küpü", 't37': "Yankı Çanı", 't38': "Ruh Feneri", 't39': "Ayna Hayaleti", 't40': "Yakut Yürek", 't41': "Buz Ateşi Perisi", 't42': "Kusursuz Elmas", 't43': "Plazma Dinamosu", 't44': "Kuyruklu Yıldız Habercisi", 't45': "Kutup Işığı Serafı", 't46': "Güneş İmparatoru", 't47': "Dilek Yıldızı", 't48': "Pulsar Işığı", 't49': "Karanlık Madde", 't50': "Yüce Tekillik" },
       'locked': 'Keşfetmek için iki Seviye {n} birleştir!',
       'effects': { 'none': "Seri darbeler — hızlı ve amansız.", 'burn': "Vuruşlar işlemeye devam eden hasar bırakır.", 'knockback': "Ağır darbeler düşmanları geri savurur.", 'heal': "Her vuruş en zayıf müttefikini iyileştirir.", 'splash': "Her vuruş yakındaki tüm düşmanlara sıçrar.", 'poison': "Vuruşlar zamanla biriken hasar verir.", 'chain': "Saldırılar üç düşmana daha sıçrar.", 'frost': "Vuruşta yavaşlatır; bir dalga yakındaki grupları sersemletir.", 'midas': "Yüksek kritik şansı ve her vuruşta bonus altın.", 'eruption': "Çarpınca patlar ve yakındaki tüm düşmanları yakar." },
       'abilities': {
@@ -321,5 +321,279 @@ export default {
   'tierReveal': {
     'title': 'YENİ BİRİM!',
     'tier': 'Seviye {n}'
+  },
+  // ═══ Merge Legions ════════════════════════════════════════════════════════
+  // Scene UI — shop, bench, line, HUD, recap card. Owner: scene-ui.
+  'legion': {
+    'fight': 'Savaş',
+    'recap': {
+      'win': 'Zafer!',
+      'bossWin': 'Boss yenildi!',
+      'loss': 'Yenilgi',
+      'draw': 'Berabere'
+    },
+    // Screen-reader labels for the wordless controls.
+    'aria': {
+      'offer': '{name}, fiyatı {cost} altın',
+      'sold': '{name}, satıldı',
+      'freeze': 'Bu teklifi sonraki tur için dondur',
+      'unfreeze': 'Bu teklifin buzunu çöz',
+      'reroll': '{cost} altına yeni teklifler',
+      'fighting': 'Savaş sürüyor',
+      'hearts': '{n} kalp (en fazla {max})',
+      'wins': '{n} galibiyet (hedef {max})',
+      'gold': '{n} altın',
+      'traits': 'Aktif özellikler',
+      'trait': '{name}: hatta {n}',
+      'relics': 'Kalıntılar',
+      'relicEmpty': 'Boş kalıntı yuvası',
+      'mvp': 'En değerli birim: {n} hasar',
+      'resumed': 'Koşuya devam: {hearts} kalp, {wins} galibiyet'
+    }
+  },
+  // Battle theatre inside the arena — banners, speed toggle, meteor. Owner: arena.
+  'legionArena': {
+    'vs': 'VS',
+    'boss': 'BOSS',
+    'trophies': '{n} kupa',
+    'fight': 'SAVAŞ!',
+    'suddenDeath': 'ANİ ÖLÜM',
+    'victory': 'ZAFER',
+    'defeat': 'YENİLGİ',
+    'draw': 'BERABERE',
+    'speedValue': '{n}×',
+    'speed': 'Savaş hızı {n}×',
+    'meteor': 'Meteoru fırlat',
+    'yourArmy': 'Ordun',
+    'enemyArmy': 'Düşman ordusu',
+    'emptySlot': 'Hat yuvası {n}: boş',
+    'slotUnit': 'Hat yuvası {n}: {name}, kademe {rank}'
+  },
+  // Families, traits, relics, bosses: display names + one-line effects. Owner: battle.
+  // Numbers in the copy mirror src/game/legion/{traits,relics}.ts — keep them in step.
+  'legionData': {
+    'families': {
+      'ember': 'Kor',
+      'frost': 'Ayaz',
+      'stone': 'Taş',
+      'sky': 'Gök',
+      'void': 'Boşluk',
+      'curio': 'Nadire',
+      'tide': 'Gelgit',
+      'wild': 'Yaban'
+    },
+    'roles': {
+      'bruiser': 'Dövüşçü',
+      'tank': 'Tank',
+      'skirmisher': 'Akıncı',
+      'controller': 'Kontrolcü',
+      'striker': 'Vurucu',
+      'healer': 'Şifacı',
+      'caster': 'Büyücü',
+      'artillery': 'Topçu'
+    },
+    'traits': {
+      'ember': { 'l2': 'Tüm vuruşların yakar', 'l4': 'Yanan düşmanlar düşünce patlar' },
+      'frost': { 'l2': 'Düşmanlar savaşa yavaşlamış başlar', 'l4': '3 sn sonra bir buz dalgası düşman hattını vurur' },
+      'stone': { 'l2': 'Ön birimin büyük bir kalkanla başlar', 'l4': 'Her birim kalkanla başlar; yakın dövüş vuruşları geri iter' },
+      'sky': { 'l2': 'Tüm hattına +%10 kritik şansı', 'l4': 'Kritik vuruşlar üç kat sert vurur' },
+      'void': { 'l2': 'Açılıştaki kara delik düşmanı bir araya çeker', 'l4': '5 sn arayla yeni bir kara delik' },
+      'curio': { 'l2': 'Her 2. vuruş zincirleme şimşek yayar', 'l4': 'Zincirler daha uzağa sıçrar, bir düşmana daha çarpar ve sersemletir' },
+      'tide': { 'l2': 'Arka sıra vuruşları en zayıf birimini iyileştirir', 'l4': 'Her vuruş zehirler' },
+      'wild': { 'l2': 'Tüm hattın yavaşça can yeniler', 'l4': 'Düşen ilk Yaban birimi yeniden filizlenir' }
+    },
+    'relics': {
+      'meteor': { 'name': 'Meteor', 'desc': 'Düşmana 5 meteor yağdırır. Tam doğru anda düşürmek için dokun; 6 sn sonra kendiliğinden düşerler.' },
+      'heal': { 'name': 'İyileştirme', 'desc': 'Bir müttefik canının yarısının altına ilk kez düştüğünde tüm hattın %20 iyileşir.' },
+      'reviveGuard': { 'name': 'Diriliş Muhafızı', 'desc': 'Düşen ilk birimin %20 canla yeniden ayağa kalkar.' },
+      'shieldCrest': { 'name': 'Kalkan Arması', 'desc': 'Ön birimin tüm düşman saldırılarını üstüne çeker ve fazladan bir kalkanla başlar.' },
+      'warcry': { 'name': 'Savaş Çığlığı', 'desc': 'Hattın ilk kez vurduğunda 3 sn boyunca %20 daha sert vurur.' },
+      'legionCall': { 'name': 'Lejyon Çağrısı', 'desc': '5 sn sonra hattının ana ailesinden 3 hayalet savaşçı savaşa katılır.' },
+      'executionersMark': { 'name': 'Cellat Damgası', 'desc': "Düşmanın en güçlü birimi %10 daha fazla hasar alır ve canı %12'nin altına düşünce infaz edilir." },
+      'soulPact': { 'name': 'Ruh Paktı', 'desc': 'Bir birimin üstüne bırak: diğer en zayıf birimin onun kopyası olur.' }
+    },
+    'bosses': {
+      'slime-tower': 'Yiyici Glorp',
+      'orc': 'Grumblor Prime',
+      'fire-dragon': 'Kavurucu Pyraxis',
+      'troll': 'Yaşlı Yosunsırt',
+      'worm': 'Mawzilla',
+      'silver-dragon': 'Gümüş Buzdiş'
+    },
+    'walkers': {
+      'slime': 'Balçık',
+      'caterpillar': 'Tırtıl',
+      'goblin': 'Goblin Koşucu',
+      'ogre': 'Ogre Kabadayı',
+      'centaur': 'Tükürgen Sentor',
+      'dryad': 'Driad'
+    }
+  },
+  // Run end, garrison, leagues, codex, rewarded offers. Owner: meta.
+  'legionMeta': {
+    'achievementsSubtitle': 'Kalıcı hedefler savaş sandığına altın kazandırır.',
+    'achievements': {
+      'firstMerge': { 'name': 'İkiz Ruhlar', 'desc': 'İki özdeş birimi birleştir.' },
+      'firstWin': { 'name': 'İlk Kan', 'desc': 'Bir tur kazan.' },
+      'firstCrown': { 'name': 'Taç Giyen', 'desc': 'Tek koşuda 10 tur kazan.' },
+      'wins25': { 'name': 'Veteran', 'desc': '25 tur kazan.' },
+      'wins100': { 'name': 'Savaş Lordu', 'desc': '100 tur kazan.' },
+      'wins500': { 'name': 'Hattın Efsanesi', 'desc': '500 tur kazan.' },
+      'crowns5': { 'name': 'Beş Taç', 'desc': 'Tacı 5 kez kazan.' },
+      'crowns25': { 'name': 'Taç Koleksiyoncusu', 'desc': 'Tacı 25 kez kazan.' },
+      'merges100': { 'name': 'Demirci Ustası', 'desc': '100 kez birleştir.' },
+      'merges500': { 'name': 'Birleştirme Ustası', 'desc': '500 kez birleştir.' },
+      'discover10': { 'name': 'Meraklı Zihin', 'desc': '10 form keşfet.' },
+      'discover25': { 'name': 'Doğa Bilimci', 'desc': '25 form keşfet.' },
+      'discover50': { 'name': 'Tam Kodeks', 'desc': '50 formun hepsini keşfet.' },
+      'bossSlimeTower': { 'name': 'Kule Yıkan', 'desc': "Balçık Kulesi'ni yen." },
+      'bossOrc': { 'name': 'Ork Kıran', 'desc': "Ork'u yen." },
+      'bossFireDragon': { 'name': 'Ejder Ateşi Söndü', 'desc': "Ateş Ejderhası'nı yen." },
+      'bossTroll': { 'name': 'Trol Haracı', 'desc': "Trol'ü yen." },
+      'bossWorm': { 'name': 'Solucan Avcısı', 'desc': "Solucan'ı yen." },
+      'bossSilverDragon': { 'name': 'Gümüş Avcısı', 'desc': "Gümüş Ejderha'yı yen." },
+      'trait4': { 'name': 'Tam Sinerji', 'desc': 'Seviye 4 bir özellikle bir tur kazan.' },
+      'trait4x10': { 'name': 'Uyum', 'desc': 'Seviye 4 bir özellikle 10 tur kazan.' },
+      'soulPact': { 'name': 'Ruh Bağı', 'desc': 'Bir Ruh Paktı yap.' },
+      'streak3': { 'name': 'Galibiyet Serisi', 'desc': 'Üst üste 3 tur kazan.' },
+      'streak6': { 'name': 'Durdurulamaz', 'desc': 'Üst üste 6 tur kazan.' },
+      'streak10': { 'name': 'Kusursuz Taç', 'desc': 'Üst üste 10 tur kazan.' },
+      'leagueSilver': { 'name': 'Gümüş Standart', 'desc': 'Gümüş ligine ulaş.' },
+      'leagueGold': { 'name': 'Altına Hücum', 'desc': 'Altın ligine ulaş.' },
+      'leaguePlatinum': { 'name': 'Platin Duruş', 'desc': 'Platin ligine ulaş.' },
+      'leagueDiamond': { 'name': 'Elmas Zihin', 'desc': 'Elmas ligine ulaş.' },
+      'leagueMaster': { 'name': 'Usta Taktisyen', 'desc': 'Usta ligine ulaş.' },
+      'leagueGrandmaster': { 'name': 'Büyük Usta', 'desc': 'Büyük Usta ligine ulaş.' },
+      'leagueSingularity': { 'name': 'Olay Ufku', 'desc': 'Tekillik ligine ulaş.' },
+      'runs10': { 'name': 'Seferci', 'desc': '10 koşu tamamla.' },
+      'garrison25': { 'name': 'Demir Garnizon', 'desc': '25 Garnizon savunması kazan.' }
+    },
+    'battlePass': {
+      'perWin': 'galibiyet başına',
+      'perMerge': 'birleştirme başına',
+      'perDiscover': 'yeni form başına',
+      'perCrown': 'taç başına',
+      'tierUp': 'Sefer seviyesi {n}!'
+    },
+    'leagues': {
+      'bronze': 'Bronz',
+      'silver': 'Gümüş',
+      'gold': 'Altın',
+      'platinum': 'Platin',
+      'diamond': 'Elmas',
+      'master': 'Usta',
+      'grandmaster': 'Büyük Usta',
+      'singularity': 'Tekillik'
+    },
+    'leagueBadge': {
+      'aria': '{league} ligi, {n} kupa',
+      'trophies': '{n} kupa',
+      'toNext': '{league} için {n} kupa',
+      'top': 'En üst lige ulaşıldı'
+    },
+    'codex': {
+      'found': '{n} / {total} form',
+      'unlockRunsOrTrophies': '{runs} koşudan ya da {n} kupadan sonra katılır',
+      'unlockTrophies': '{n} kupada katılır',
+      'rank': 'Form {n}',
+      'mergeHint': 'Keşfetmek için iki {name} birleştir',
+      'buyHint': 'Dükkânda bulunur',
+      'tapHint': 'Adını görmek için bir forma dokun',
+      'unknown': 'Keşfedilmemiş form'
+    },
+    // Fallback display names (the battle namespace `legionData` wins when present).
+    'families': {
+      'ember': 'Kor',
+      'frost': 'Ayaz',
+      'stone': 'Taş',
+      'sky': 'Gök',
+      'void': 'Boşluk',
+      'curio': 'Nadire',
+      'tide': 'Gelgit',
+      'wild': 'Yaban'
+    },
+    'relics': {
+      'meteor': 'Meteor',
+      'heal': 'İyileştirme',
+      'reviveGuard': 'Diriliş Muhafızı',
+      'shieldCrest': 'Kalkan Arması',
+      'warcry': 'Savaş Çığlığı',
+      'legionCall': 'Lejyon Çağrısı',
+      'executionersMark': 'Cellat Damgası',
+      'soulPact': 'Ruh Paktı'
+    },
+    'features': {
+      'codex': 'Kodeks',
+      'league': 'Ligler',
+      'relics': 'Kalıntılar',
+      'reroll': 'Yenileme',
+      'sell': 'Satış',
+      'freeze': 'Dondurma',
+      'speed': '2× Hız',
+      'garrison': 'Garnizon',
+      'battlePass': 'Savaş Seferi',
+      'leaderboard': 'Sıralama',
+      'achievements': 'Başarımlar',
+      'dailyRewards': 'Günlük Ödüller'
+    },
+    'leaderboard': {
+      'title': 'Sıralama',
+      'trophies': '{n} kupa',
+      'unranked': 'Kupa kazanıp sıralamaya girmek için tur kazan.',
+      'you': 'Sen',
+      'loading': 'Sıralama yükleniyor…'
+    },
+    'secondChance': {
+      'cta': '+1 Kalp'
+    },
+    'adReroll': {
+      'cta': 'Ücretsiz',
+      'aria': 'Ücretsiz yenileme için reklam izle'
+    },
+    'runEnd': {
+      'crowned': 'Taç senin!',
+      'defeat': 'Lejyon düştü',
+      'winsAria': '{n} galibiyet (hedef {total})',
+      'summary': '{wins} galibiyet · {rounds} tur',
+      'promoted': 'Terfi!',
+      'warChest': 'Savaş sandığı',
+      'double': '2× Altın',
+      'newFamily': 'Yeni aile',
+      'newRelic': 'Yeni kalıntı',
+      'newFeature': 'Açıldı',
+      'unlocked': '{name} açıldı!',
+      'unlockNow': 'Şimdi aç: {name}',
+      'next': 'Yeni koşu'
+    },
+    'garrison': {
+      'title': 'Garnizon',
+      'lead': 'Sen {time} boyunca yokken…',
+      'result': 'Lejyonun {defended} kez savunma yaptı, {won} kez kazandı',
+      'awayHours': '{h} sa {m} dk',
+      'awayMinutes': '{m} dk',
+      'double': '2× Altın'
+    }
+  },
+  // Lessons are WORDLESS on screen; these are the screen-reader live-region
+  // sentences that mirror each one. Owner: lessons.
+  'legionLessons': {
+    'buy': 'Dükkândaki bir karta dokunarak o birimi yedek sırana al.',
+    'merge': 'İki özdeş birim parlıyor. Daha güçlü bir forma dönüştürmek için birini diğerinin üstüne sürükleyip birleştir.',
+    'deploy': 'Yedek sırandaki bir birimi savaş hattındaki parlayan yuvaya sürükle.',
+    'fight': 'Hattın hazır. Savaşı başlatmak için Savaş düğmesine dokun.',
+    'arrange': 'Menzilli bir birim, yakın dövüş biriminin önünde duruyor. Darbeleri yakın dövüş birimi alsın diye yerlerini değiştir.',
+    'trait': 'Hattındaki aynı aileden iki birim, ailelerinin özelliğini etkinleştirir.',
+    'speed': 'Savaşı iki kat hızda izlemek için hız düğmesine dokun.',
+    'meteor': 'Meteorun dolu. Seçtiğin anda vurmak için ona dokun.',
+    'relic': 'Kalıntılar savaşta tüm hattını güçlendirir. Kalıntı şeridine eklemek için birine dokun.',
+    'soulPact': "Ruh Paktı'nı en iyi biriminin üstüne sürükle. Diğer en zayıf birimin onun kopyası olur.",
+    'reroll': 'Dükkândaki teklifleri yenileriyle değiştirmek için yenileme düğmesine dokun.',
+    'sell': 'Yedek sıran dolu. Bir birimi altın karşılığında satmak için dükkâna sürükle.',
+    'freeze': 'Bir kartı sonraki tura saklamak için üzerindeki kar tanesine dokun.',
+    'hearts': 'Bu savaşı kaybettin ve bir kalp gitti. Tüm kalplerin bittiğinde koşu sona erer.',
+    'heartsForgiven': 'İlk yenilgin affedildi. Çatlayan kalp bu sefer iyileşiyor.',
+    'crownPath': 'Her galibiyet taç yolunda bir noktayı doldurur. {n} galibiyet tacı kazandırır.',
+    'boss': 'Portalın ardında bir boss bekliyor. Ücretsiz bir kalıntı için onu yen. Bossa yenilmek kalp kaybettirmez.',
+    'benchFull': 'Hiç yer kalmadı. Yer açmak için iki özdeş birimi birleştir ya da birini sat.'
   }
 }

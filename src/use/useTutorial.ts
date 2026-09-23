@@ -46,7 +46,7 @@ export const tutorialStep = ref<TutorialStep>(readStep())
 /** Write the current step index into the blob when it differs from what is
  *  stored. Load-bearing for the VETERAN SKIP: `readStep` resolves to 'done'
  *  from `battle_best_wave` alone, which used to leave `prism_tutorial_step`
- *  absent from `merge-idle-war_state` (and therefore the cloud mirror) — so
+ *  absent from `merge-legions_state` (and therefore the cloud mirror) — so
  *  any boot that read the blob before hydration, or hydrated an older cloud
  *  snapshot, restarted the coach-marks. Persisting the resolved 'done' makes
  *  completion durable everywhere the blob travels. */

@@ -1,15 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 /**
- * The pass's unit rewards used to be a fixed T4 / T5 / T6 ladder on the 10s,
- * which made them relics: anyone deep enough to finish a season merges past T6
- * long before stage 10, so the "free high-tier unit" landed as junk. The 5s
- * were worse — a two-minute Instant Spawn buff that reads as nothing.
+ * The War Campaign pays WAR-CHEST GOLD only (Merge Legions).
  *
- * Every 5th tier now pays in units off the player's own codex watermark:
- * third-best on the 5s, second-best on the 10s, his outright highest at the
- * end of the pass. The authored ladder survives as a floor on the 10s, for
- * players who have not passed it yet.
+ * In the predecessor wave game every 5th tier dropped a free unit onto the
+ * grid. A legion unit only exists inside a run — and async PvP must stay fair,
+ * so the pass may never hand out power. The unit slots became war chests: a
+ * bigger pile of the persistent wallet's gold on every 5th tier. These tests
+ * pin that shape (and the file keeps its old name for history's sake).
  */
 
 beforeEach(() => {
@@ -17,75 +15,49 @@ beforeEach(() => {
   vi.resetModules()
 })
 
-/** Fresh module graph with `prism_max_tier` already in the blob. */
-const withMaxTier = async (maxTier: number) => {
-  const { setState } = await import('@/use/useEpicState')
-  const { PRISM_MAX_TIER_KEY } = await import('@/keys')
-  setState(PRISM_MAX_TIER_KEY, maxTier)
-  return import('@/use/useBattlePass')
-}
-
-describe('battle-pass unit reward', () => {
-  it('pays third-best on the 5s, second-best on the 10s, best at the end', async () => {
-    const { bpUnitTier } = await withMaxTier(14)
-    expect([5, 15, 25].map(bpUnitTier)).toEqual([12, 12, 12])
-    expect([10, 20].map(bpUnitTier)).toEqual([13, 13])
-    expect(bpUnitTier(30)).toBe(14)
-  })
-
-  it('keeps the authored ladder on the 10s for a player who has not passed it', async () => {
-    const { bpUnitTier } = await withMaxTier(1)
-    expect(bpUnitTier(10)).toBe(4)
-    expect(bpUnitTier(20)).toBe(5)
-    expect(bpUnitTier(30)).toBe(6)
-  })
-
-  it('never pays below the authored floor mid-ladder', async () => {
-    // Watermark 7: second-highest (6) beats stage 10's authored 4, and the
-    // final tier's outright highest (7) beats its authored 6.
-    const { bpUnitTier } = await withMaxTier(7)
-    expect(bpUnitTier(5)).toBe(5)
-    expect(bpUnitTier(10)).toBe(6)
-    expect(bpUnitTier(30)).toBe(7)
-  })
-
-  it('never drops below tier 1 on a junk or tiny watermark', async () => {
-    const { bpUnitTier } = await withMaxTier(0)
-    expect(bpUnitTier(5)).toBeGreaterThanOrEqual(1)
-    expect(bpUnitTier(10)).toBeGreaterThanOrEqual(1)
-    const { bpUnitTier: t2 } = await withMaxTier(Number.NaN)
-    expect(t2(30)).toBeGreaterThanOrEqual(1)
-  })
-
-  it('is never stale: the reward re-prices as the watermark moves', async () => {
-    const { bpUnitTier } = await withMaxTier(5)
-    expect(bpUnitTier(20)).toBe(5)
-    const { setState } = await import('@/use/useEpicState')
-    const { PRISM_MAX_TIER_KEY } = await import('@/keys')
-    setState(PRISM_MAX_TIER_KEY, 18)
-    // Same module instance, read again — this is what makes an open modal show
-    // the current unit rather than the one it was built with.
-    expect(bpUnitTier(20)).toBe(17)
-  })
-
-  it('gives a unit on every 5th tier and nothing but gold in between', async () => {
-    const { bpReward, BP_TOTAL_STAGES } = await withMaxTier(14)
+describe('battle-pass rewards', () => {
+  it('pays gold on every tier and never a unit', async () => {
+    const { bpReward, BP_TOTAL_STAGES } = await import('@/use/useBattlePass')
     for (let stage = 1; stage <= BP_TOTAL_STAGES; stage++) {
-      const reward = bpReward(stage)
-      expect(reward.coins, `stage ${stage}`).toBeGreaterThan(0)
-      if (stage % 5 !== 0) {
-        expect(reward.unitTier, `stage ${stage}`).toBeUndefined()
-        continue
-      }
-      const expected = stage === BP_TOTAL_STAGES ? 14 : stage % 10 === 0 ? 13 : 12
-      expect(reward.unitTier, `stage ${stage}`).toBe(expected)
+      const reward = bpReward(stage) as unknown as Record<string, unknown>
+      expect(reward.coins as number, `stage ${stage}`).toBeGreaterThan(0)
+      expect(reward.unitTier, `stage ${stage}`).toBeUndefined()
     }
   })
 
-  it('never pays a unit above the player’s own best', async () => {
-    const { bpReward, BP_TOTAL_STAGES } = await withMaxTier(20)
-    for (let stage = 5; stage <= BP_TOTAL_STAGES; stage += 5) {
-      expect(bpReward(stage).unitTier!, `stage ${stage}`).toBeLessThanOrEqual(20)
+  it('marks every 5th tier as a war chest', async () => {
+    const { bpReward, BP_TOTAL_STAGES } = await import('@/use/useBattlePass')
+    for (let stage = 1; stage <= BP_TOTAL_STAGES; stage++) {
+      expect(bpReward(stage).chest, `stage ${stage}`).toBe(stage % 5 === 0)
     }
+  })
+
+  it('a claim pays the tier gold into the war chest (epic_coins), once', async () => {
+    const { default: useBattlePass, bpReward, BP_XP_PER_STAGE } = await import('@/use/useBattlePass')
+    const { default: useEpicConfig } = await import('@/use/useEpicConfig')
+    const bp = useBattlePass()
+    bp.awardXp(BP_XP_PER_STAGE * 5)
+    expect(bp.unlockedStages.value).toBe(5)
+    const res = bp.claimStage(5)!
+    expect(res).toEqual(expect.objectContaining({ stage: 5, chest: true, coins: bpReward(5).coins }))
+    expect(useEpicConfig().coins.value).toBe(bpReward(5).coins)
+    expect(bp.claimStage(5)).toBeNull()
+  })
+
+  it('announces every tier crossed, even several in one XP grant', async () => {
+    const { default: useBattlePass, onBattlePassTier, BP_XP_PER_STAGE } = await import('@/use/useBattlePass')
+    const seen: number[] = []
+    onBattlePassTier((s) => seen.push(s))
+    useBattlePass().awardXp(BP_XP_PER_STAGE * 3 + 10)
+    expect(seen).toEqual([1, 2, 3])
+  })
+
+  it('ignores junk XP', async () => {
+    const { default: useBattlePass } = await import('@/use/useBattlePass')
+    const bp = useBattlePass()
+    bp.awardXp(Number.NaN)
+    bp.awardXp(-50)
+    expect(bp.currentXp.value).toBe(0)
+    expect(bp.unlockedStages.value).toBe(0)
   })
 })

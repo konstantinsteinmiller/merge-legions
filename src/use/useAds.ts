@@ -113,6 +113,32 @@ export const dismissAdsBlockedModal = (): void => {
 
 export const initAds = (): Promise<void> => provider.init()
 
+/**
+ * Hard ceilings on every ad await. Each provider resolves from SDK callbacks
+ * (`adFinished` / `adError`, `commercialBreak`, …); a callback that never fires
+ * is a promise that never SETTLES — `try/catch` cannot catch it — and the game
+ * would stay paused and muted under the pause gate for the rest of the session.
+ * Edge's default Tracking Prevention, ad blockers and a dead CDN all produce
+ * exactly that (release playbook, Phase 6 rule 2). No honest ad runs this long,
+ * so the ceiling only ever fires for a dead SDK: the placement is treated as a
+ * no-fill (rewarded ⇒ no grant) and the gate + music come back.
+ *
+ * These are the OUTER bound. Placements that must reveal a screen promptly
+ * (the run-end result, `useLegionMeta`) keep their own tighter never-opened /
+ * never-finished caps on top.
+ */
+export const REWARDED_CEILING_MS = 90_000
+export const INTERSTITIAL_CEILING_MS = 75_000
+
+const AD_TIMED_OUT = Symbol('ad-timed-out')
+const withCeiling = <T>(p: Promise<T>, ms: number): Promise<T | typeof AD_TIMED_OUT> => {
+  let timer: ReturnType<typeof setTimeout> | null = null
+  const ceiling = new Promise<typeof AD_TIMED_OUT>((resolve) => {
+    timer = setTimeout(() => resolve(AD_TIMED_OUT), ms)
+  })
+  return Promise.race([p, ceiling]).finally(() => { if (timer !== null) clearTimeout(timer) })
+}
+
 export const showRewardedAd = async (): Promise<boolean> => {
   // Throttle gate: refuse the SDK call once the player has burned
   // their 10-min budget. Returning `false` here matches the
@@ -146,7 +172,12 @@ export const showRewardedAd = async (): Promise<boolean> => {
   dlog(`${TAG} ▶ rewarded START (provider=${provider.name})`)
   isAdShowing.value = true
   try {
-    const granted = await provider.showRewardedAd()
+    const outcome = await withCeiling(provider.showRewardedAd(), REWARDED_CEILING_MS)
+    if (outcome === AD_TIMED_OUT) {
+      console.warn(`${TAG} ✖ rewarded TIMED OUT after ${REWARDED_CEILING_MS / 1000}s (provider=${provider.name}) — no grant, resuming`)
+      return false
+    }
+    const granted = outcome
     if (granted) {
       recordRewardedGranted()
     } else if (provider.isAdsBlocked.value && !provider.ownsAdBlockUi) {
@@ -216,7 +247,9 @@ export const showMidgameAd = async (): Promise<void> => {
       killAudioForAd()
       await new Promise<void>((resolve) => setTimeout(resolve, AUDIO_DRAIN_MS))
       dlog(`${TAG} ▶ interstitial START (provider=${provider.name}, mute-on-open)`)
-      await provider.showMidgameAd(killAudioForAd)
+      if (await withCeiling(provider.showMidgameAd(killAudioForAd), INTERSTITIAL_CEILING_MS) === AD_TIMED_OUT) {
+        console.warn(`${TAG} ✖ interstitial TIMED OUT after ${INTERSTITIAL_CEILING_MS / 1000}s (provider=${provider.name}) — resuming`)
+      }
     } else {
       // Default: kill audio BEFORE the SDK shows. GamePix-style SDKs resolve
       // `interstitialAd()` before the ad visually closes, so up front is the
@@ -226,7 +259,9 @@ export const showMidgameAd = async (): Promise<void> => {
       killAudioForAd()
       await new Promise<void>((resolve) => setTimeout(resolve, AUDIO_DRAIN_MS))
       dlog(`${TAG} ▶ interstitial START (provider=${provider.name})`)
-      await provider.showMidgameAd()
+      if (await withCeiling(provider.showMidgameAd(), INTERSTITIAL_CEILING_MS) === AD_TIMED_OUT) {
+        console.warn(`${TAG} ✖ interstitial TIMED OUT after ${INTERSTITIAL_CEILING_MS / 1000}s (provider=${provider.name}) — resuming`)
+      }
     }
     dlog(`${TAG} ⏹ interstitial END (provider=${provider.name})`)
   } catch (e) {

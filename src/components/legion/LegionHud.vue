@@ -1,0 +1,599 @@
+<script setup lang="ts">
+/**
+ * The top HUD (GDD §11): hearts · win pips → crown · round gold · league badge ·
+ * mute · settings. Icons and numbers only.
+ *
+ * Juice lives here too:
+ *   • a heart CRACKS into shards on `lifeLost`, and cracks-then-HEALS on
+ *     `lossForgiven` (the first-run forgiven loss);
+ *   • a win fills the next pip with a spark that flies in from the arena
+ *     (`[data-legion-arena]`) — the pip stays empty until the spark lands;
+ *   • gold counts to its new value; spending throws a few coin chips off the
+ *     counter, gaining glints it.
+ * Pips of wins earned in boss rounds carry a gem; while the CURRENT round is a
+ * boss round the next pip smoulders crimson.
+ */
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import useLegionRun from '@/use/useLegionRun'
+import useSounds from '@/use/useSound'
+import IconCoin from '@/components/icons/IconCoin.vue'
+import FMuteButton from '@/components/atoms/FMuteButton.vue'
+import LeagueBadge from '@/components/legion/meta/LeagueBadge.vue'
+import { onLegionEvent } from '@/game/legion/events'
+import { WINS_TO_CROWN, isBossRound } from '@/game/legion/constants'
+import { emitSparkle, emitConfetti } from '@/use/usePrismParticles'
+import { flyToken, elRect, centerOf, reducedMotion } from '@/use/useLegionFx'
+import { haptic } from '@/use/useHaptics'
+import { isCrazyWeb, isCompactHud, isRoomyHud } from '@/use/useUser'
+
+defineProps<{ stacked: boolean }>()
+const emit = defineEmits<{ (e: 'settings'): void }>()
+
+const { t } = useI18n()
+const legion = useLegionRun()
+const { playSound } = useSounds()
+
+// ─── Hearts ─────────────────────────────────────────────────────────────────
+const lives = computed(() => legion.lives.value)
+const maxLives = computed(() => Math.max(lives.value, legion.run.value.maxLives ?? 5))
+/** heart index → nonce, for the break / forgive one-shots. */
+const breaking = ref<Record<number, number>>({})
+const forgiving = ref<Record<number, number>>({})
+let fxNonce = 0
+const heartEls: HTMLElement[] = []
+const setHeartEl = (i: number, el: unknown): void => { if (el instanceof HTMLElement) heartEls[i] = el }
+
+const flash = (map: typeof breaking, i: number, ms: number): void => {
+  const n = ++fxNonce
+  map.value = { ...map.value, [i]: n }
+  window.setTimeout(() => {
+    if (map.value[i] !== n) return
+    const next = { ...map.value }
+    delete next[i]
+    map.value = next
+  }, ms)
+}
+
+// ─── Win pips ───────────────────────────────────────────────────────────────
+const wins = computed(() => legion.wins.value)
+/** Wins actually DRAWN filled — lags `wins` while a spark is in flight. */
+const shownWins = ref(wins.value)
+const popPip = ref(-1)
+const pipEls: HTMLElement[] = []
+const setPipEl = (i: number, el: unknown): void => { if (el instanceof HTMLElement) pipEls[i] = el }
+const crownEl = ref<HTMLElement | null>(null)
+
+const bossWinIdx = computed(() => {
+  const set = new Set<number>()
+  let w = 0
+  for (const r of legion.run.value.history ?? []) {
+    if (r.outcome !== 'win') continue
+    if (r.bossRound) set.add(w)
+    w++
+  }
+  return set
+})
+const bossNext = computed(() => isBossRound(legion.round.value) && (legion.phase.value === 'shop' || legion.phase.value === 'battle'))
+const crowned = computed(() => shownWins.value >= WINS_TO_CROWN)
+
+const fillPip = (i: number): void => {
+  shownWins.value = Math.max(shownWins.value, i + 1)
+  popPip.value = i
+  window.setTimeout(() => { if (popPip.value === i) popPip.value = -1 }, 600)
+  const r = elRect(pipEls[i])
+  if (r) {
+    const c = centerOf(r)
+    emitSparkle(c.x, c.y, '#ffe27a', reducedMotion() ? 4 : 12)
+  }
+  playSound('combo-tick', 0.04, 1 + i * 0.05)
+  if (i + 1 >= WINS_TO_CROWN) {
+    const cr = elRect(crownEl.value)
+    if (cr) {
+      const c = centerOf(cr)
+      emitConfetti(c.x, c.y, 30, 1.3)
+      emitSparkle(c.x, c.y, '#ffd23a', 18)
+    }
+    playSound('celebration-2', 0.05)
+  }
+}
+
+watch(wins, (now, before) => {
+  if (now < before) { shownWins.value = now; return }
+  if (now !== before + 1) { shownWins.value = now; return }
+  const i = now - 1
+  const pip = pipEls[i]
+  const arena = document.querySelector<HTMLElement>('[data-legion-arena]')
+  const from = elRect(arena)
+  const to = elRect(pip)
+  if (!from || !to || reducedMotion()) { fillPip(i); return }
+  const c = centerOf(from)
+  const s = Math.max(18, to.width * 2.2)
+  window.setTimeout(() => {
+    void flyToken({
+      kind: 'spark',
+      color: '#ffe27a',
+      from: { left: c.x - s, top: c.y - s, width: s * 2, height: s * 2 },
+      to: { left: to.left + to.width / 2 - s / 2, top: to.top + to.height / 2 - s / 2, width: s, height: s },
+      duration: 620,
+      arc: 60
+    }).then(() => fillPip(i))
+  }, 280)
+})
+
+// ─── Gold ───────────────────────────────────────────────────────────────────
+const gold = computed(() => legion.gold.value)
+const shownGold = ref(gold.value)
+const goldEl = ref<HTMLElement | null>(null)
+const goldGlint = ref(0)
+interface Chip { id: number; dx: number; rot: number; delay: number }
+const chips = ref<Chip[]>([])
+let chipSeq = 0
+let goldRaf = 0
+
+const tweenGold = (from: number, to: number): void => {
+  cancelAnimationFrame(goldRaf)
+  if (reducedMotion()) { shownGold.value = to; return }
+  const t0 = performance.now()
+  const dur = Math.min(520, 160 + Math.abs(to - from) * 40)
+  const step = (now: number): void => {
+    const k = Math.min(1, (now - t0) / dur)
+    const e = 1 - Math.pow(1 - k, 3)
+    shownGold.value = Math.round(from + (to - from) * e)
+    if (k < 1) goldRaf = requestAnimationFrame(step)
+  }
+  goldRaf = requestAnimationFrame(step)
+}
+
+watch(gold, (now, before) => {
+  tweenGold(shownGold.value, now)
+  if (now < before) {
+    const n = Math.min(5, Math.max(2, before - now))
+    const add: Chip[] = []
+    for (let i = 0; i < n; i++) add.push({ id: ++chipSeq, dx: (Math.random() - 0.5) * 46, rot: (Math.random() - 0.5) * 540, delay: i * 45 })
+    chips.value = [...chips.value, ...add]
+    const ids = new Set(add.map((c) => c.id))
+    window.setTimeout(() => { chips.value = chips.value.filter((c) => !ids.has(c.id)) }, 900)
+  } else if (now > before) {
+    goldGlint.value++
+  }
+})
+
+// ─── Bus: hearts ────────────────────────────────────────────────────────────
+const off = onLegionEvent((e) => {
+  if (e.type === 'lifeLost') {
+    const i = Math.max(0, Math.min(maxLives.value - 1, e.lives))
+    flash(breaking, i, 1100)
+    playSound('fighter-death', 0.04, 0.85)
+    haptic('heavy')
+    const r = elRect(heartEls[i])
+    if (r) {
+      const c = centerOf(r)
+      window.setTimeout(() => emitSparkle(c.x, c.y, '#ff4d6d', reducedMotion() ? 3 : 10), 220)
+    }
+  } else if (e.type === 'lossForgiven') {
+    const i = Math.max(0, lives.value - 1)
+    flash(forgiving, i, 1900)
+    playSound('fighter-death', 0.03, 1.1)
+    window.setTimeout(() => {
+      playSound('rally-revive', 0.04)
+      const r = elRect(heartEls[i])
+      if (r) {
+        const c = centerOf(r)
+        emitSparkle(c.x, c.y, '#7dffb0', reducedMotion() ? 4 : 12)
+        emitSparkle(c.x, c.y, '#fff7b0', 6)
+      }
+    }, 900)
+  }
+})
+
+onMounted(() => { shownWins.value = wins.value; shownGold.value = gold.value })
+onBeforeUnmount(() => { off(); cancelAnimationFrame(goldRaf) })
+
+const HEART = 'M12 21 C12 21 3 14.6 3 8.6 C3 5.6 5.3 3.5 8 3.5 C9.8 3.5 11.2 4.5 12 5.9 C12.8 4.5 14.2 3.5 16 3.5 C18.7 3.5 21 5.6 21 8.6 C21 14.6 12 21 12 21 Z'
+
+const sizeTier = computed(() => (isRoomyHud.value ? 'roomy' : isCompactHud.value ? 'compact' : 'normal'))
+defineExpose({ goldEl })
+</script>
+
+<template lang="pug">
+  div.legion-hud(:class="['hud--' + sizeTier, { 'hud--stacked': stacked }]")
+    //- ── Left: hearts + the road to the crown ──
+    div.hud-left
+      div.hud-hearts(data-lesson="hearts" role="img" :aria-label="t('legion.aria.hearts', { n: lives, max: maxLives })")
+        span.heart(
+          v-for="i in maxLives"
+          :key="i"
+          :ref="(el) => setHeartEl(i - 1, el)"
+          :class="{ 'is-full': i - 1 < lives, 'is-breaking': breaking[i - 1], 'is-forgiving': forgiving[i - 1] }"
+        )
+          svg.heart__svg(viewBox="0 0 24 24")
+            path.heart__back(:d="HEART")
+            path.heart__fill(:d="HEART")
+            path.heart__gloss(d="M7 6.5 C5.8 7 5.2 8 5.3 9.4" fill="none")
+            path.heart__crack(d="M12 6 L10.6 9.6 L13 11.6 L10.8 14.4 L12.4 16.8 L12 20.5" fill="none")
+          //- Break: two halves fall apart + shards.
+          template(v-if="breaking[i - 1]")
+            svg.heart__half.heart__half--l(viewBox="0 0 24 24" :key="'l' + breaking[i - 1]")
+              path(:d="HEART")
+            svg.heart__half.heart__half--r(viewBox="0 0 24 24" :key="'r' + breaking[i - 1]")
+              path(:d="HEART")
+            span.heart__shard(v-for="s in 4" :key="'s' + s" :class="'heart__shard--' + s")
+      div.hud-pips(data-lesson="wins" role="img" :aria-label="t('legion.aria.wins', { n: wins, max: WINS_TO_CROWN })")
+        span.pip(
+          v-for="i in WINS_TO_CROWN"
+          :key="i"
+          :ref="(el) => setPipEl(i - 1, el)"
+          :class="{\
+            'is-won': i - 1 < shownWins,\
+            'is-boss-win': i - 1 < shownWins && bossWinIdx.has(i - 1),\
+            'is-boss-next': bossNext && i - 1 === shownWins && !crowned,\
+            'is-pop': popPip === i - 1\
+          }"
+        )
+        span.crown(ref="crownEl" :class="{ 'is-crowned': crowned }")
+          svg(viewBox="0 0 24 18" aria-hidden="true")
+            path(d="M2 16 L3.4 5 L8.4 10 L12 2.5 L15.6 10 L20.6 5 L22 16 Z" stroke-linejoin="round")
+            circle(cx="12" cy="2.5" r="1.6")
+    //- ── Right: league · gold · mute · settings ──
+    div.hud-right
+      LeagueBadge.hud-league
+      div.hud-gold(ref="goldEl" data-lesson="gold" data-legion-gold role="img" :aria-label="t('legion.aria.gold', { n: gold })")
+        span.hud-gold__glint(:key="goldGlint" v-if="goldGlint")
+        IconCoin.hud-gold__coin
+        span.hud-gold__num.game-text {{ shownGold }}
+        span.hud-gold__chip(
+          v-for="c in chips"
+          :key="c.id"
+          :style="{ '--dx': c.dx + 'px', '--rot': c.rot + 'deg', animationDelay: c.delay + 'ms' }"
+        )
+          IconCoin.hud-gold__chip-img
+      FMuteButton.hud-mute(v-if="!isCrazyWeb")
+      button.hud-gear(type="button" :aria-label="t('options.title')" @click="emit('settings')")
+        svg(viewBox="0 0 24 24" aria-hidden="true")
+          path(fill="currentColor" d="M12 4 a1 1 0 0 1 1 1 v1.6 a6 6 0 0 1 1.8 0.7 l1.1 -1.1 a1 1 0 0 1 1.4 1.4 l -1.1 1.1 a6 6 0 0 1 0.7 1.8 H18 a1 1 0 1 1 0 2 h-1.6 a6 6 0 0 1 -0.7 1.8 l1.1 1.1 a1 1 0 0 1 -1.4 1.4 l-1.1 -1.1 a6 6 0 0 1 -1.8 0.7 V18 a1 1 0 1 1 -2 0 v -1.6 a6 6 0 0 1 -1.8 -0.7 l-1.1 1.1 a1 1 0 0 1 -1.4 -1.4 l1.1 -1.1 a6 6 0 0 1 -0.7 -1.8 H6 a1 1 0 1 1 0 -2 h1.6 a6 6 0 0 1 0.7 -1.8 L7.2 7.6 a1 1 0 0 1 1.4 -1.4 l1.1 1.1 a6 6 0 0 1 1.8 -0.7 V5 a1 1 0 0 1 1 -1 Z M12 9 a3 3 0 1 0 0 6 a3 3 0 0 0 0 -6 Z")
+</template>
+
+<style scoped lang="sass">
+.legion-hud
+  --heart: 17px
+  --pip: 9px
+  --crown: 19px
+  --gold-h: 28px
+  --btn: 36px
+  display: flex
+  align-items: center
+  justify-content: space-between
+  gap: 8px
+  width: 100%
+.hud--compact
+  --heart: 15px
+  --pip: 7px
+  --crown: 15px
+  --gold-h: 24px
+  --btn: 32px
+  gap: 6px
+  .hud-right
+    gap: 4px
+  .hud-pips
+    gap: 2px
+  .hud-gold
+    padding: 0 7px 0 2px
+  // The league badge (meta) follows the HUD tier so the row never overflows
+  // a 320-px phone.
+  .hud-league :deep(.league-badge)
+    font-size: 11px
+    min-height: var(--btn)
+    min-width: var(--btn)
+.hud--roomy
+  --heart: 24px
+  --pip: 12px
+  --crown: 26px
+  --gold-h: 36px
+  --btn: 44px
+
+.hud-left
+  display: flex
+  align-items: center
+  gap: 10px
+  min-width: 0
+.hud--stacked .hud-left
+  flex-direction: column
+  align-items: flex-start
+  gap: 3px
+
+// ── Hearts ──
+.hud-hearts
+  display: flex
+  gap: 2px
+.heart
+  position: relative
+  width: var(--heart)
+  height: var(--heart)
+.heart__svg, .heart__half
+  position: absolute
+  inset: 0
+  width: 100%
+  height: 100%
+  overflow: visible
+.heart__back
+  fill: rgba(10, 14, 28, 0.75)
+  stroke: rgba(255, 255, 255, 0.35)
+  stroke-width: 1.6
+.heart__fill
+  fill: #ff3d5e
+  stroke: #5a0616
+  stroke-width: 1.6
+  opacity: 0
+  transform-origin: 50% 55%
+  transition: opacity 0.2s ease
+.is-full .heart__fill
+  opacity: 1
+  filter: drop-shadow(0 0 3px rgba(255, 60, 90, 0.55))
+.heart__gloss
+  stroke: rgba(255, 255, 255, 0.8)
+  stroke-width: 1.6
+  stroke-linecap: round
+  opacity: 0
+.is-full .heart__gloss
+  opacity: 1
+.heart__crack
+  stroke: #1a0206
+  stroke-width: 1.5
+  stroke-linejoin: round
+  stroke-dasharray: 20
+  stroke-dashoffset: 20
+  opacity: 0
+
+// Break: the empty heart stays, the halves fall away from it.
+.heart__half
+  fill: #ff3d5e
+  stroke: #5a0616
+  stroke-width: 1.6
+.heart__half--l
+  clip-path: inset(0 50% 0 0)
+  animation: half-l 0.95s cubic-bezier(0.4, 0, 0.7, 1) forwards
+.heart__half--r
+  clip-path: inset(0 0 0 50%)
+  animation: half-r 0.95s cubic-bezier(0.4, 0, 0.7, 1) forwards
+@keyframes half-l
+  0%, 18%
+    transform: translate(0, 0) rotate(0)
+    opacity: 1
+  100%
+    transform: translate(-70%, 150%) rotate(-38deg)
+    opacity: 0
+@keyframes half-r
+  0%, 18%
+    transform: translate(0, 0) rotate(0)
+    opacity: 1
+  100%
+    transform: translate(70%, 150%) rotate(40deg)
+    opacity: 0
+.is-breaking
+  animation: heart-jolt 0.25s ease-out
+@keyframes heart-jolt
+  0%
+    transform: scale(1.35)
+  60%
+    transform: scale(0.9) rotate(-6deg)
+  100%
+    transform: scale(1)
+.heart__shard
+  position: absolute
+  left: 50%
+  top: 45%
+  width: 32%
+  height: 32%
+  background: #ff5a78
+  clip-path: polygon(50% 0, 100% 100%, 0 80%)
+  animation: shard 0.8s cubic-bezier(0.2, 0.7, 0.4, 1) 0.15s both
+.heart__shard--1
+  --sx: -150%
+  --sy: -130%
+.heart__shard--2
+  --sx: 140%
+  --sy: -110%
+.heart__shard--3
+  --sx: -120%
+  --sy: 60%
+.heart__shard--4
+  --sx: 160%
+  --sy: 80%
+@keyframes shard
+  from
+    transform: translate(-50%, -50%) rotate(0)
+    opacity: 1
+  to
+    transform: translate(var(--sx), var(--sy)) rotate(220deg)
+    opacity: 0
+
+// Forgiven: crack draws in, the heart shivers, then a warm heal washes it out.
+.is-forgiving
+  animation: heart-shiver 1.9s ease-in-out
+.is-forgiving .heart__crack
+  animation: crack-draw 1.9s ease-in-out forwards
+.is-forgiving .heart__fill
+  animation: heart-heal 1.9s ease-in-out
+@keyframes heart-shiver
+  0%, 100%
+    transform: none
+  8%, 16%, 24%, 32%
+    transform: translateX(-1px) rotate(-4deg)
+  12%, 20%, 28%, 36%
+    transform: translateX(1px) rotate(4deg)
+  48%
+    transform: scale(1)
+  62%
+    transform: scale(1.4)
+  78%
+    transform: scale(0.95)
+@keyframes crack-draw
+  0%
+    opacity: 0
+    stroke-dashoffset: 20
+  10%
+    opacity: 1
+  40%
+    stroke-dashoffset: 0
+    opacity: 1
+  55%
+    opacity: 1
+  75%, 100%
+    stroke-dashoffset: 0
+    opacity: 0
+@keyframes heart-heal
+  0%, 45%
+    filter: brightness(0.7) saturate(0.6)
+  62%
+    filter: brightness(1.9) drop-shadow(0 0 8px #7dffb0)
+  100%
+    filter: drop-shadow(0 0 3px rgba(255, 60, 90, 0.55))
+
+// ── Win pips → crown ──
+.hud-pips
+  display: flex
+  align-items: center
+  gap: 3px
+.pip
+  width: var(--pip)
+  height: var(--pip)
+  rotate: 45deg
+  border-radius: 2px
+  background: rgba(10, 14, 28, 0.8)
+  box-shadow: inset 0 0 0 1.5px rgba(255, 220, 120, 0.35)
+  transition: background 0.2s ease
+  &.is-won
+    background: linear-gradient(135deg, #fff6b8 0%, #ffd23a 45%, #d48a00 100%)
+    box-shadow: 0 0 0 1px rgba(60, 30, 0, 0.8), 0 0 5px rgba(255, 210, 60, 0.7)
+  &.is-boss-win
+    background: radial-gradient(circle, #ff5a78 0 28%, transparent 32%), linear-gradient(135deg, #fff6b8 0%, #ffd23a 45%, #d48a00 100%)
+  &.is-boss-next
+    box-shadow: inset 0 0 0 1.5px #ff4d6d, 0 0 6px rgba(255, 60, 90, 0.8)
+    animation: pip-boss 1.2s ease-in-out infinite alternate
+  &.is-pop
+    animation: pip-pop 0.55s cubic-bezier(0.3, 1.6, 0.5, 1)
+@keyframes pip-boss
+  from
+    box-shadow: inset 0 0 0 1.5px #ff4d6d, 0 0 2px rgba(255, 60, 90, 0.4)
+  to
+    box-shadow: inset 0 0 0 1.5px #ff8a9e, 0 0 9px rgba(255, 60, 90, 0.95)
+@keyframes pip-pop
+  0%
+    scale: 0.3
+    filter: brightness(3)
+  50%
+    scale: 1.8
+  100%
+    scale: 1
+    filter: brightness(1)
+.crown
+  width: var(--crown)
+  height: calc(var(--crown) * 0.75)
+  margin-left: 2px
+  svg
+    width: 100%
+    height: 100%
+    overflow: visible
+    fill: rgba(40, 32, 12, 0.85)
+    stroke: rgba(255, 220, 120, 0.45)
+    stroke-width: 1.4
+  &.is-crowned svg
+    fill: #ffd23a
+    stroke: #6a3a00
+    filter: drop-shadow(0 0 6px rgba(255, 210, 60, 0.95))
+    animation: crown-glow 1.2s ease-in-out infinite alternate
+@keyframes crown-glow
+  to
+    filter: drop-shadow(0 0 12px rgba(255, 230, 120, 1))
+
+// ── Right cluster ──
+.hud-right
+  display: flex
+  align-items: center
+  gap: 6px
+  flex-shrink: 0
+.hud-gold
+  position: relative
+  display: flex
+  align-items: center
+  gap: 4px
+  height: var(--gold-h)
+  padding: 0 10px 0 3px
+  border-radius: 999px
+  background: linear-gradient(180deg, rgba(40, 30, 6, 0.92), rgba(18, 12, 2, 0.92))
+  box-shadow: inset 0 0 0 1.5px rgba(255, 210, 80, 0.7), 0 2px 4px rgba(0, 0, 0, 0.45)
+  overflow: visible
+.hud-gold__coin
+  width: calc(var(--gold-h) - 5px)
+  height: calc(var(--gold-h) - 5px)
+.hud-gold__num
+  color: #ffe9a0
+  font-weight: 900
+  font-size: calc(var(--gold-h) * 0.58)
+  line-height: 1
+  min-width: 1.2em
+  text-align: center
+  font-variant-numeric: tabular-nums
+.hud-gold__glint
+  position: absolute
+  inset: 0
+  border-radius: inherit
+  pointer-events: none
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 250, 200, 0.8) 48%, transparent 64%)
+  background-size: 260% 100%
+  animation: gold-glint 0.6s ease-out forwards
+@keyframes gold-glint
+  from
+    background-position: 140% 0
+  to
+    background-position: -140% 0
+.hud-gold__chip
+  position: absolute
+  left: calc(var(--gold-h) / 2 - 7px)
+  top: calc(50% - 7px)
+  width: 14px
+  height: 14px
+  pointer-events: none
+  animation: gold-chip 0.75s cubic-bezier(0.2, 0.6, 0.4, 1) both
+.hud-gold__chip-img
+  width: 100%
+  height: 100%
+@keyframes gold-chip
+  0%
+    transform: translate(0, 0) rotate(0) scale(1)
+    opacity: 1
+  45%
+    transform: translate(calc(var(--dx) * 0.6), 150%) rotate(calc(var(--rot) * 0.5)) scale(1)
+    opacity: 1
+  100%
+    transform: translate(var(--dx), 330%) rotate(var(--rot)) scale(0.6)
+    opacity: 0
+
+.hud-gear
+  width: var(--btn)
+  height: var(--btn)
+  border-radius: 50%
+  border: 0
+  display: grid
+  place-items: center
+  color: #fff
+  cursor: pointer
+  background: rgba(0, 0, 0, 0.28)
+  backdrop-filter: blur(4px)
+  transition: transform 0.12s ease, background 0.12s ease
+  svg
+    width: 62%
+    height: 62%
+  &:active
+    transform: scale(0.9)
+  &:hover
+    background: rgba(0, 0, 0, 0.42)
+.hud-mute :deep(button)
+  width: var(--btn) !important
+  height: var(--btn) !important
+
+@media (prefers-reduced-motion: reduce)
+  .heart__half--l, .heart__half--r, .heart__shard, .is-breaking, .is-forgiving, .is-forgiving .heart__crack, .is-forgiving .heart__fill, .pip, .crown svg, .hud-gold__chip, .hud-gold__glint
+    animation: none !important
+</style>

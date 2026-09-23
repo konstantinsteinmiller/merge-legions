@@ -12,8 +12,8 @@ import { buildSeed } from '../../scripts/leaderboard-seed.mjs'
  *
  * Poki, Yandex and Playgama (the YouTube Playables archive) cannot post a
  * score, so their baked board is the whole board for the life of the build and
- * nobody playing it will ever join it. It is generated from a best-wave
- * retention curve plus two hand-placed top players, rather than copied from the
+ * nobody playing it will ever join it. It is generated from a best-TROPHIES
+ * retention curve (Merge Legions' score) plus two hand-placed top players, rather than copied from the
  * live board, because a live board is a survivorship sample frozen on build day.
  *
  * The curve is a design decision with numbers in it, so the numbers are pinned
@@ -65,56 +65,52 @@ describe('the seeded board matches the population it claims', () => {
     expect(seed.dist.reduce((a, [, n]) => a + n, 0)).toBe(15_876)
   })
 
-  it('has the stated top two — wave 292, then wave 245 — each alone', () => {
-    expect(seed.dist[0]).toEqual([292, 1])
-    expect(seed.dist[1]).toEqual([245, 1])
+  it('has the stated top two — 1,480 then 1,210 trophies — each alone', () => {
+    expect(seed.dist[0]).toEqual([1480, 1])
+    expect(seed.dist[1]).toEqual([1210, 1])
     // …and the curve's own best stays a believable step below the runner-up.
     const third = seed.dist[2]![0]
-    expect(third).toBeLessThan(245)
-    expect(third).toBeGreaterThan(210)
+    expect(third).toBeLessThan(1210)
+    expect(third).toBeGreaterThan(700)
   })
 
   it('puts the mass where the curve says players stop', () => {
     // Half a point per band: tight enough to catch a reshaped curve.
-    expect(share(band(2, 3))).toBeCloseTo(0.107, 2)    // "some few"
-    expect(share(band(4, 6))).toBeCloseTo(0.242, 2)    // the first-boss wall
-    expect(share(band(7, 12))).toBeCloseTo(0.261, 2)
-    expect(share(band(13, 25))).toBeCloseTo(0.18, 2)
-    expect(share(band(26, 50))).toBeCloseTo(0.12, 2)
-    expect(share(band(51, 100))).toBeCloseTo(0.065, 2)
-    expect(share(band(101, 175))).toBeCloseTo(0.022, 2)
-    expect(share(above(175))).toBeCloseTo(0.003, 2)
+    expect(share(band(1, 4))).toBeCloseTo(0.46, 2)      // left inside run 1
+    expect(share(band(5, 13))).toBeCloseTo(0.265, 2)    // most of run 1
+    expect(share(band(14, 29))).toBeCloseTo(0.141, 2)   // runs 2-3, Bronze
+    expect(share(band(30, 79))).toBeCloseTo(0.091, 2)   // Silver
+    expect(share(band(80, 149))).toBeCloseTo(0.029, 2)  // Gold
+    expect(share(band(150, 399))).toBeCloseTo(0.013, 2) // Platinum, Diamond
+    expect(share(above(399))).toBeCloseTo(0.001, 2)     // Master and up
   })
 
-  it('rises into its quit peak at the first boss, wave 5', () => {
-    // Players who cleared the tutorial wave rarely stop on the very next one;
-    // the first real wall is the boss. So the quit histogram climbs into wave 5
-    // rather than starting at its highest point.
-    expect(at(2)).toBeLessThan(at(3))
-    expect(at(3)).toBeLessThan(at(4))
-    expect(at(4)).toBeLessThan(at(5))
-    const byWave = [...seed.dist].sort((a, b) => a[0] - b[0])
-    const peak = byWave.reduce((p, c) => (c[1] > p[1] ? c : p))
-    expect(peak[0]).toBe(5)
+  it('peaks at 2 trophies — the first loss (round 3 of run 1) is the biggest quit point', () => {
+    // Rounds 1-2 of the first run are guaranteed wins, so the quit histogram
+    // climbs from 1 into 2 and falls from there.
+    expect(at(1)).toBeLessThan(at(2))
+    const byScore = [...seed.dist].sort((a, b) => a[0] - b[0])
+    const peak = byScore.reduce((p, c) => (c[1] > p[1] ? c : p))
+    expect(peak[0]).toBe(2)
   })
 
   it('falls away without a kink once past the peak', () => {
     // A rise past the peak is the tell that the interpolation broke between two
     // anchors (a step in the drop-off rate is a step here) — allowed only as
     // integer rounding out in the tail, where buckets hold a handful of players.
-    const byWave = [...seed.dist].sort((a, b) => a[0] - b[0]).filter(([w]) => w >= 5 && w < 245)
-    for (let i = 1; i < byWave.length; i++) {
-      const [wave, n] = byWave[i]!
-      const prev = byWave[i - 1]![1]
-      expect(n, `wave ${wave} kept more players than the wave before it`)
+    const byScore = [...seed.dist].sort((a, b) => a[0] - b[0]).filter(([w]) => w >= 2 && w < 1210)
+    for (let i = 1; i < byScore.length; i++) {
+      const [score, n] = byScore[i]!
+      const prev = byScore[i - 1]![1]
+      expect(n, `${score} trophies kept more players than the count before it`)
         .toBeLessThanOrEqual(Math.max(prev * 1.02, prev + 1))
     }
   })
 
-  it('holds the same population the live board does — best wave 2 and up', () => {
-    // The client never posts before a wave is cleared.
+  it('holds the same population the live board does — best trophies 1 and up', () => {
+    // The client never posts before the first round win.
     for (const [score, n] of seed.dist) {
-      expect(score).toBeGreaterThanOrEqual(2)
+      expect(score).toBeGreaterThanOrEqual(1)
       expect(n).toBeGreaterThan(0)
     }
   })

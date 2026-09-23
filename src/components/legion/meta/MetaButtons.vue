@@ -1,0 +1,375 @@
+<script setup lang="ts">
+/**
+ * The meta corner stack (plan §3.5): codex · achievements · battle pass ·
+ * daily rewards · leaderboard. Every button is self-gated by its progressive
+ * reveal (`featureVisible`) — a first-time player sees NONE of them — enters
+ * with `.reveal-pop`, glows (`.reveal-fresh`) until first tapped
+ * (`markFeatureSeen`), and carries a red dot / count for claimable rewards.
+ *
+ * The codex button shows the next undiscovered form of the player's most-used
+ * family as a ghosting silhouette — a curiosity hook, not a label.
+ *
+ * Achievement completions surface as a short toast chip beside the stack.
+ */
+import { computed, onUnmounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import IngredientUnit from '@/components/organisms/IngredientUnit.vue'
+import AchievementsModal from '@/components/organisms/AchievementsModal.vue'
+import BattlePass from '@/components/organisms/BattlePass.vue'
+import DailyRewards from '@/components/organisms/DailyRewards.vue'
+import LegionCodexModal from '@/components/legion/meta/LegionCodexModal.vue'
+import LeaderboardModal from '@/components/legion/meta/LeaderboardModal.vue'
+import useLegionMeta, { codexTeaseTier } from '@/use/useLegionMeta'
+import useAchievements, { achievementToast } from '@/use/useAchievements'
+import useBattlePass, { onBattlePassTier } from '@/use/useBattlePass'
+import { isDailyCollectable } from '@/use/useDailyRewards'
+import { leaderboardEnabled } from '@/use/useLeaderboard'
+import { featureVisible, featureFresh, markFeatureSeen } from '@/use/useFeatureReveal'
+import { FAMILIES, familyOfTier } from '@/game/legion/families'
+import type { FeatureId } from '@/game/legion/types'
+import useSounds from '@/use/useSound'
+
+const props = withDefaults(defineProps<{
+  /** Stack direction (the scene picks per layout). */
+  direction?: 'column' | 'row'
+  /** Which side the toast chip slides out to (away from the screen edge). */
+  toastSide?: 'left' | 'right'
+}>(), { direction: 'column', toastSide: 'left' })
+
+const { t } = useI18n()
+const { playSound } = useSounds()
+const meta = useLegionMeta()
+const { pendingCount } = useAchievements()
+const { pendingClaimCount } = useBattlePass()
+
+type MetaKey = 'codex' | 'achievements' | 'battlePass' | 'dailyRewards' | 'leaderboard'
+const open = ref<MetaKey | null>(null)
+
+const codexOpen = computed({ get: () => open.value === 'codex', set: (v: boolean) => { open.value = v ? 'codex' : null } })
+const achOpen = computed({ get: () => open.value === 'achievements', set: (v: boolean) => { open.value = v ? 'achievements' : null } })
+const bpOpen = computed({ get: () => open.value === 'battlePass', set: (v: boolean) => { open.value = v ? 'battlePass' : null } })
+const dailyOpen = computed({ get: () => open.value === 'dailyRewards', set: (v: boolean) => { open.value = v ? 'dailyRewards' : null } })
+const lbOpen = computed({ get: () => open.value === 'leaderboard', set: (v: boolean) => { open.value = v ? 'leaderboard' : null } })
+
+const tease = computed(() => codexTeaseTier(meta.legion.profile.value, meta.stats.value.familyUse))
+const teaseColor = computed(() => {
+  const f = tease.value !== null ? familyOfTier(tease.value) : null
+  return f ? FAMILIES[f.family].color : '#ffd23a'
+})
+
+interface Btn { key: MetaKey; feature: FeatureId; badge: number; dot: boolean; label: string }
+const buttons = computed<Btn[]>(() => {
+  const all: Btn[] = [
+    { key: 'codex', feature: 'codex', badge: 0, dot: false, label: t('battle.codex.title') },
+    { key: 'achievements', feature: 'achievements', badge: pendingCount.value, dot: false, label: t('achievements.title') },
+    { key: 'battlePass', feature: 'battlePass', badge: pendingClaimCount.value, dot: false, label: t('battlePass.title') },
+    { key: 'dailyRewards', feature: 'dailyRewards', badge: 0, dot: isDailyCollectable.value, label: t('dailyRewards.title') },
+    { key: 'leaderboard', feature: 'leaderboard', badge: 0, dot: false, label: t('legionMeta.leaderboard.title') }
+  ]
+  return all.filter((b) => featureVisible(b.feature) && (b.key !== 'leaderboard' || leaderboardEnabled))
+})
+
+const tap = (b: Btn): void => {
+  markFeatureSeen(b.feature)
+  open.value = b.key
+}
+
+// ─── Toasts: achievement complete / battle-pass tier ────────────────────────
+const toast = ref<{ text: string; kind: 'ach' | 'bp'; nonce: number } | null>(null)
+let toastTimer: ReturnType<typeof setTimeout> | null = null
+let nonce = 0
+const showToast = (text: string, kind: 'ach' | 'bp'): void => {
+  toast.value = { text, kind, nonce: ++nonce }
+  playSound('reward-continue', 0.05)
+  if (toastTimer) clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => { toast.value = null }, 2800)
+}
+watch(achievementToast, (v) => {
+  if (!v) return
+  showToast(t(`legionMeta.achievements.${v.id}.name`), 'ach')
+})
+const offTier = onBattlePassTier((stage) => {
+  if (!featureVisible('battlePass')) return
+  showToast(t('legionMeta.battlePass.tierUp', { n: stage }), 'bp')
+})
+onUnmounted(() => {
+  offTier()
+  if (toastTimer) clearTimeout(toastTimer)
+})
+
+const isRow = computed(() => props.direction === 'row')
+</script>
+
+<template lang="pug">
+  div.meta-buttons(:class="{ 'is-row': isRow }")
+    TransitionGroup(name="meta-btn" tag="div" class="meta-buttons__stack")
+      button.meta-btn(
+        v-for="b in buttons"
+        :key="b.key"
+        type="button"
+        :class="[`meta-btn--${b.key}`, { 'reveal-pop reveal-fresh': featureFresh(b.feature), 'has-claim': b.badge > 0 || b.dot }]"
+        :data-lesson="b.key === 'codex' ? 'codex-btn' : undefined"
+        :aria-label="b.label"
+        @click="tap(b)"
+      )
+        span.meta-btn__disc
+          //- Codex: the next form to discover, as a ghosting silhouette.
+          template(v-if="b.key === 'codex'")
+            span.meta-btn__tease(v-if="tease !== null" :style="{ '--tc': teaseColor }")
+              IngredientUnit(:tier="tease" :still="true" :bare="true")
+            svg.meta-btn__glyph(v-else viewBox="0 0 24 24" aria-hidden="true")
+              path(d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5a1.5 1.5 0 0 0 0 3H20v1H6.5A2.5 2.5 0 0 1 4 19.5Z" fill="currentColor")
+            svg.meta-btn__corner(viewBox="0 0 24 24" aria-hidden="true")
+              path(d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5a1.5 1.5 0 0 0 0 3H20v1H6.5A2.5 2.5 0 0 1 4 19.5Z" fill="currentColor")
+          svg.meta-btn__glyph(v-else-if="b.key === 'achievements'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true")
+            path(d="M7 4 h10 v3 a5 5 0 0 1 -10 0 Z" fill="currentColor" fill-opacity="0.25")
+            path(d="M7 5 H4 v1 a3 3 0 0 0 3 3")
+            path(d="M17 5 h3 v1 a3 3 0 0 1 -3 3")
+            path(d="M12 12 v4")
+            path(d="M9 20 h6 l-1 -4 h-4 Z")
+          svg.meta-btn__glyph(v-else-if="b.key === 'battlePass'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true")
+            path(d="M5 10 L12 5 L19 10")
+            path(d="M5 15 L12 10 L19 15")
+            path(d="M5 20 L12 15 L19 20" fill="currentColor" fill-opacity="0.3")
+          svg.meta-btn__glyph(v-else-if="b.key === 'dailyRewards'" viewBox="0 0 24 24" aria-hidden="true")
+            rect(x="3" y="5" width="18" height="16" rx="2.5" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.8")
+            rect(x="3" y="5" width="18" height="4.5" rx="1.5" fill="currentColor")
+            rect(x="6.5" y="2" width="2.2" height="5" rx="1" fill="currentColor")
+            rect(x="15.3" y="2" width="2.2" height="5" rx="1" fill="currentColor")
+            path(d="M9.2 15.2 l2 2 l3.8 -4.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
+          svg.meta-btn__glyph(v-else viewBox="0 0 24 24" aria-hidden="true")
+            rect(x="3" y="12" width="5" height="9" rx="1" fill="currentColor" fill-opacity="0.55")
+            rect(x="9.5" y="7" width="5" height="14" rx="1" fill="currentColor")
+            rect(x="16" y="15" width="5" height="6" rx="1" fill="currentColor" fill-opacity="0.35")
+            path(d="M12 1.5 l1 2 2.2.3 -1.6 1.5.4 2.2 -2-1 -2 1 .4-2.2 -1.6-1.5 2.2-.3Z" fill="#ffd23a")
+        span.meta-btn__badge.game-text(v-if="b.badge > 0") {{ b.badge > 9 ? '9+' : b.badge }}
+        span.meta-btn__dot(v-else-if="b.dot" aria-hidden="true")
+
+    Transition(name="meta-toast")
+      div.meta-toast(v-if="toast" :key="toast.nonce" :class="[`meta-toast--${toast.kind}`, `meta-toast--${toastSide}`]" role="status")
+        svg.meta-toast__icon(v-if="toast.kind === 'ach'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true")
+          path(d="M7 4 h10 v3 a5 5 0 0 1 -10 0 Z" fill="currentColor")
+          path(d="M12 12 v4")
+          path(d="M9 20 h6 l-1 -4 h-4 Z")
+        svg.meta-toast__icon(v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true")
+          path(d="M5 12 L12 7 L19 12")
+          path(d="M5 17 L12 12 L19 17")
+        span.game-text {{ toast.text }}
+
+    LegionCodexModal(v-model="codexOpen")
+    AchievementsModal(v-model="achOpen")
+    BattlePass(buttonless v-model:open="bpOpen")
+    DailyRewards(buttonless v-model:open="dailyOpen")
+    LeaderboardModal(v-if="leaderboardEnabled" v-model="lbOpen")
+</template>
+
+<style scoped lang="sass">
+.meta-buttons
+  position: relative
+  display: inline-flex
+  pointer-events: none
+
+.meta-buttons__stack
+  display: flex
+  flex-direction: column
+  gap: clamp(6px, 1.4vh, 10px)
+
+.meta-buttons.is-row .meta-buttons__stack
+  flex-direction: row
+
+.meta-btn
+  --size: clamp(44px, 10.5vw, 50px)
+  position: relative
+  width: var(--size)
+  height: var(--size)
+  padding: 0
+  border: 0
+  background: none
+  pointer-events: auto
+  cursor: pointer
+  -webkit-tap-highlight-color: transparent
+  touch-action: manipulation
+  transition: transform 0.12s ease
+
+  &:active
+    transform: scale(0.9)
+
+.meta-btn__disc
+  position: absolute
+  inset: 0
+  display: flex
+  align-items: center
+  justify-content: center
+  border-radius: 50%
+  border: 2px solid var(--rim, #ffd23a)
+  background: radial-gradient(circle at 35% 30%, var(--hi, #3a5496) 0%, var(--lo, #141f3d) 75%)
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.5)
+  color: #fff
+  overflow: hidden
+
+.meta-btn--codex
+  --rim: #7fe8d8
+  --hi: #245a66
+  --lo: #0c1f2a
+.meta-btn--achievements
+  --rim: #ffd23a
+  --hi: #7a5a12
+  --lo: #2a1c05
+.meta-btn--battlePass
+  --rim: #d8a6ff
+  --hi: #6b21a8
+  --lo: #230a3a
+.meta-btn--dailyRewards
+  --rim: #8fd4ff
+  --hi: #2266ff
+  --lo: #0d1f55
+.meta-btn--leaderboard
+  --rim: #ffb13b
+  --hi: #7a3a0a
+  --lo: #2a1204
+
+// A claim waiting: the gold glow is pre-drawn behind the disc and its OPACITY
+// pulses (compositor). An animated box-shadow re-blurred on the main thread
+// every frame and kept the idle shop awake (PERF-LEDGER "idle-shop").
+.meta-btn.has-claim::before
+  content: ''
+  position: absolute
+  inset: 0
+  border-radius: 50%
+  box-shadow: 0 0 14px rgba(255, 210, 58, 0.85)
+  opacity: 0
+  pointer-events: none
+  animation: meta-claim 1.6s ease-in-out infinite
+
+.meta-btn__glyph
+  width: 56%
+  height: 56%
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6))
+
+.meta-btn__tease
+  position: absolute
+  inset: 10%
+  filter: brightness(0) drop-shadow(0 0 3px var(--tc)) drop-shadow(0 0 6px var(--tc))
+  opacity: 0.9
+  animation: meta-ghost 2.8s ease-in-out infinite
+
+.meta-btn__corner
+  position: absolute
+  right: 8%
+  bottom: 8%
+  width: 32%
+  height: 32%
+  color: #7fe8d8
+  filter: drop-shadow(0 1px 1px #000)
+
+.meta-btn__badge
+  position: absolute
+  top: -3px
+  right: -3px
+  min-width: 18px
+  height: 18px
+  padding: 0 4px
+  border-radius: 999px
+  border: 2px solid #fff
+  background: #ef4444
+  color: #fff
+  font-size: 10px
+  font-weight: 900
+  line-height: 14px
+  text-align: center
+
+.meta-btn__dot
+  position: absolute
+  top: 0
+  right: 0
+  width: 12px
+  height: 12px
+  border-radius: 50%
+  border: 2px solid #fff
+  background: #ef4444
+  animation: meta-dot 1.2s ease-in-out infinite
+
+.meta-toast
+  position: absolute
+  top: 0
+  left: calc(100% + 8px)
+  display: inline-flex
+  align-items: center
+  gap: 0.35rem
+  max-width: min(60vw, 16rem)
+  padding: 0.35rem 0.7rem 0.35rem 0.45rem
+  border-radius: 999px
+  border: 2px solid #ffd23a
+  background: linear-gradient(180deg, rgba(40, 30, 6, 0.95), rgba(16, 20, 38, 0.95))
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5), 0 0 12px rgba(255, 210, 58, 0.35)
+  color: #fff
+  font-size: 0.78rem
+  font-weight: 900
+  white-space: nowrap
+  pointer-events: none
+  z-index: 40
+
+  span
+    overflow: hidden
+    text-overflow: ellipsis
+
+  &--left
+    left: auto
+    right: calc(100% + 8px)
+
+  &--bp
+    border-color: #d8a6ff
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5), 0 0 12px rgba(216, 166, 255, 0.35)
+
+.meta-toast__icon
+  width: 1.3rem
+  height: 1.3rem
+  flex: 0 0 auto
+  color: #ffd23a
+
+.meta-toast--bp .meta-toast__icon
+  color: #d8a6ff
+
+.meta-toast-enter-active
+  transition: opacity 0.2s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1)
+.meta-toast-leave-active
+  transition: opacity 0.3s ease, transform 0.3s ease
+.meta-toast-enter-from
+  opacity: 0
+  transform: translateX(-12px) scale(0.85)
+.meta-toast-leave-to
+  opacity: 0
+  transform: translateX(-6px)
+
+.meta-btn-enter-active
+  transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s ease
+.meta-btn-enter-from
+  transform: scale(0.2)
+  opacity: 0
+.meta-btn-move
+  transition: transform 0.35s ease
+
+@keyframes meta-claim
+  0%, 100%
+    opacity: 0
+  50%
+    opacity: 1
+
+@keyframes meta-ghost
+  0%, 100%
+    opacity: 0.55
+    transform: scale(0.96)
+  50%
+    opacity: 0.95
+    transform: scale(1.04)
+
+@keyframes meta-dot
+  0%, 100%
+    transform: scale(1)
+  50%
+    transform: scale(1.25)
+
+@media (prefers-reduced-motion: reduce)
+  .meta-btn__tease, .meta-btn.has-claim::before, .meta-btn__dot
+    animation: none
+</style>

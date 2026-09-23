@@ -14,6 +14,13 @@
 // + totalUpgradeLevels × 150
 // + ownedNormalSkins   × 250
 // + ownedSpecialSkins  × 1500
+// + Merge Legions progress (`legionProgressScore`, below):
+//     runsStarted × 2000 + bestTrophies × 50 + discovered forms × 100
+//   + rounds fought in the current run × 30 + current run wins × 10
+//   `runsStarted` dominates on purpose: one more run started is worth more
+//   than everything a single run can add (≤ ~30 rounds × 30 + 10 wins × 10),
+//   so a save that is a run ahead always wins even though the per-run terms
+//   reset to 0 when that run starts. Every other term only grows.
 //
 // Conflict policy:
 //   - higher score wins
@@ -22,7 +29,7 @@
 //   - if remote wins and local had ANY progress (score > 0), the player
 //     gets bonus coins = winner.maxStage × 50 to soften the loss
 
-import { STAGE_KEY, COINS_KEY, UPGRADES_KEY } from '@/keys'
+import { STAGE_KEY, COINS_KEY, UPGRADES_KEY, LEGION_PROFILE_KEY, LEGION_RUN_KEY } from '@/keys'
 import { STATE_KEY } from '@/use/useEpicState'
 
 /** Where the meta blob is stored in localStorage / on the remote backend.
@@ -151,8 +158,35 @@ export const computeMeta = (
   const progressScore =
     stage * 500
     + upgradeLevels * 150
+    + legionProgressScore(read)
 
   return { savedAt, progressScore, schemaVersion: SCHEMA_VERSION, maxStage: stage }
+}
+
+const nonNeg = (v: unknown): number => {
+  const n = Math.floor(Number(v))
+  return Number.isFinite(n) && n > 0 ? n : 0
+}
+
+/**
+ * Merge Legions' share of the progress score (see the formula in the header):
+ * reads `legion_profile` + `legion_run` from the blob. 0 for a snapshot that
+ * has never played Merge Legions, and tolerant of any malformed field.
+ */
+export const legionProgressScore = (read: SnapshotReader): number => {
+  const profile = safeJson<Record<string, unknown> | null>(readField(read, LEGION_PROFILE_KEY), null)
+  const run = safeJson<Record<string, unknown> | null>(readField(read, LEGION_RUN_KEY), null)
+  let score = 0
+  if (profile && typeof profile === 'object') {
+    score += nonNeg(profile.runsStarted) * 2000
+    score += nonNeg(profile.bestTrophies) * 50
+    score += (Array.isArray(profile.discovered) ? new Set(profile.discovered).size : 0) * 100
+  }
+  if (run && typeof run === 'object') {
+    score += (Array.isArray(run.history) ? run.history.length : 0) * 30
+    score += nonNeg(run.wins) * 10
+  }
+  return score
 }
 
 /**
@@ -259,7 +293,7 @@ export const readCoinTotal = (read: SnapshotReader): number => {
  */
 /**
  * Single-blob model: every persisted gameplay value lives inside the
- * `merge-idle-war_state` localStorage entry (see `useEpicState.ts`). The cloud
+ * `merge-legions_state` localStorage entry (see `useEpicState.ts`). The cloud
  * mirrors exactly two keys — the state blob and the meta blob.
  *
  * Individual `epic_*` game keys plus the reused-platform `spinner_*` / `ca_*`

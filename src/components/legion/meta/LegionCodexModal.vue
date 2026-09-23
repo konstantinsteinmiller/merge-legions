@@ -1,0 +1,348 @@
+<script setup lang="ts">
+/**
+ * The Legion Codex (GDD §7): the 50 forms by family — portraits for every tier
+ * in `profile.discovered`, silhouettes otherwise. Each family row carries its
+ * trait lines and a found/total count; tapping a form names it (or hints how
+ * to reach it). Locked families show when they join the pool.
+ */
+import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import FModal from '@/components/molecules/FModal.vue'
+import IngredientUnit from '@/components/organisms/IngredientUnit.vue'
+import useLegionRun from '@/use/useLegionRun'
+import { FAMILIES, FAMILY_ORDER, ALL_FORM_TIERS, familyOfTier, type FamilyId } from '@/game/legion/families'
+import { FAMILY_UNLOCK_RULES } from '@/game/legion/profile'
+import { familyName, formName, traitLine } from '@/components/legion/meta/metaText'
+import useSounds from '@/use/useSound'
+
+const props = defineProps<{ modelValue: boolean }>()
+const emit = defineEmits<{ (e: 'update:modelValue', v: boolean): void }>()
+
+const i18n = useI18n()
+const { t } = i18n
+const { playSound } = useSounds()
+const legion = useLegionRun()
+
+const isOpen = computed({
+  get: () => props.modelValue,
+  set: (v: boolean) => emit('update:modelValue', v)
+})
+
+const discovered = computed(() => new Set(legion.profile.value.discovered))
+const total = ALL_FORM_TIERS.length
+const found = computed(() => ALL_FORM_TIERS.filter((tier) => discovered.value.has(tier)).length)
+
+const unlockHint = (id: FamilyId): string => {
+  const rule = FAMILY_UNLOCK_RULES.find((r) => r.id === id)
+  if (!rule) return ''
+  if (rule.trophies !== null && rule.runs !== null) return t('legionMeta.codex.unlockRunsOrTrophies', { runs: rule.runs, n: rule.trophies })
+  if (rule.trophies !== null) return t('legionMeta.codex.unlockTrophies', { n: rule.trophies })
+  return ''
+}
+
+const rows = computed(() => FAMILY_ORDER.map((id) => {
+  const fam = FAMILIES[id]
+  const forms = fam.forms.map((tier, i) => ({ tier, rank: i + 1, found: discovered.value.has(tier) }))
+  const unlocked = legion.profile.value.unlockedFamilies.includes(id)
+  return {
+    id,
+    name: familyName(i18n, id),
+    color: fam.color,
+    deep: fam.colorDeep,
+    forms,
+    count: forms.filter((f) => f.found).length,
+    unlocked,
+    hint: unlocked ? '' : unlockHint(id),
+    l2: traitLine(i18n, id, 2),
+    l4: traitLine(i18n, id, 4)
+  }
+}))
+
+const selected = ref<number | null>(null)
+watch(isOpen, (v) => { if (!v) selected.value = null })
+
+const detail = computed(() => {
+  const tier = selected.value
+  if (tier === null) return null
+  const fr = familyOfTier(tier)
+  if (!fr) return null
+  const isFound = discovered.value.has(tier)
+  const prev = fr.rank > 1 ? FAMILIES[fr.family].forms[fr.rank - 2]! : null
+  return {
+    tier,
+    found: isFound,
+    name: isFound ? formName(i18n, tier) : '???',
+    family: familyName(i18n, fr.family),
+    color: FAMILIES[fr.family].color,
+    rank: fr.rank,
+    hint: isFound
+      ? t('legionMeta.codex.rank', { n: fr.rank })
+      : prev !== null
+        ? t('legionMeta.codex.mergeHint', { name: discovered.value.has(prev) ? formName(i18n, prev) : '???' })
+        : t('legionMeta.codex.buyHint')
+  }
+})
+
+const pick = (tier: number): void => {
+  selected.value = selected.value === tier ? null : tier
+  playSound('anchor-swap', 0.03)
+}
+</script>
+
+<template lang="pug">
+  FModal(v-model="isOpen" :title="t('battle.codex.title')")
+    div.codex
+      //- Summary + selection detail
+      div.codex__top
+        div.codex__summary
+          span.codex__count.game-text {{ t('legionMeta.codex.found', { n: found, total }) }}
+          div.codex__bar
+            div.codex__fill(:style="{ width: (found / total * 100) + '%' }")
+        Transition(name="codex-detail" mode="out-in")
+          div.codex__detail(v-if="detail" :key="detail.tier" :style="{ '--fc': detail.color }")
+            div.codex__detail-portrait(:class="{ 'is-silhouette': !detail.found }")
+              IngredientUnit(:tier="detail.tier" :still="true" :bare="true")
+            div.codex__detail-text
+              span.codex__detail-name.game-text {{ detail.name }}
+              span.codex__detail-sub.game-text {{ detail.family }} · {{ detail.hint }}
+          div.codex__detail.codex__detail--hint.game-text(v-else key="hint") {{ t('legionMeta.codex.tapHint') }}
+
+      //- Family rows
+      div.codex__family(
+        v-for="row in rows"
+        :key="row.id"
+        :class="{ 'is-locked': !row.unlocked }"
+        :style="{ '--fc': row.color, '--fcd': row.deep }"
+      )
+        div.codex__family-head
+          span.codex__chip(aria-hidden="true")
+          span.codex__family-name.game-text {{ row.name }}
+          span.codex__family-count.game-text {{ row.count }}/{{ row.forms.length }}
+          span.codex__lock.game-text(v-if="!row.unlocked")
+            svg(viewBox="0 0 24 24" aria-hidden="true")
+              path(d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h1Zm2 0h6V7a3 3 0 0 0-6 0v3Z" fill="currentColor")
+            | {{ row.hint }}
+        div.codex__traits(v-if="row.l2 || row.l4")
+          span(v-if="row.l2")
+            b 2
+            | {{ row.l2 }}
+          span(v-if="row.l4")
+            b 4
+            | {{ row.l4 }}
+        div.codex__forms
+          button.codex__form(
+            v-for="f in row.forms"
+            :key="f.tier"
+            type="button"
+            :class="{ 'is-found': f.found, 'is-selected': selected === f.tier }"
+            :aria-label="f.found ? formName(i18n, f.tier) : t('legionMeta.codex.unknown')"
+            @click="pick(f.tier)"
+          )
+            span.codex__portrait(:class="{ 'is-silhouette': !f.found }")
+              IngredientUnit(:tier="f.tier" :still="true" :bare="true")
+            span.codex__rank.game-text {{ f.rank }}
+</template>
+
+<style scoped lang="sass">
+.codex
+  display: grid
+  // One family per row on a phone, two side by side once the modal is wide
+  // (landscape / tablet) — a 390 px tall screen should not scroll eight rows.
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr))
+  align-items: start
+  gap: 0.5rem
+  padding: 0.25rem 0.1rem 0.5rem
+  text-align: left
+
+.codex__top
+  grid-column: 1 / -1
+  position: sticky
+  top: -0.5rem
+  z-index: 2
+  display: flex
+  flex-direction: column
+  gap: 0.35rem
+  padding: 0.35rem 0.4rem 0.45rem
+  border-radius: 0.8rem
+  background: rgba(12, 20, 40, 0.94)
+  border: 1px solid rgba(255, 255, 255, 0.12)
+
+.codex__summary
+  display: flex
+  align-items: center
+  gap: 0.6rem
+
+.codex__count
+  font-weight: 900
+  font-size: 0.85rem
+  white-space: nowrap
+
+.codex__bar
+  flex: 1
+  height: 0.5rem
+  border-radius: 999px
+  background: rgba(0, 0, 0, 0.45)
+  border: 1px solid rgba(255, 255, 255, 0.15)
+  overflow: hidden
+
+.codex__fill
+  height: 100%
+  background: linear-gradient(90deg, #ffd23a, #ff8a3a)
+  transition: width 0.5s ease
+
+.codex__detail
+  display: flex
+  align-items: center
+  gap: 0.55rem
+  min-height: 2.9rem
+
+  &--hint
+    justify-content: center
+    min-height: 1.6rem
+    font-size: 0.75rem
+    opacity: 0.7
+
+.codex__detail-portrait
+  width: 2.8rem
+  height: 2.8rem
+  flex: 0 0 auto
+  border-radius: 0.6rem
+  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--fc) 45%, transparent), rgba(0, 0, 0, 0.25) 70%)
+  border: 2px solid var(--fc)
+
+.codex__detail-text
+  display: flex
+  flex-direction: column
+  min-width: 0
+  line-height: 1.15
+
+.codex__detail-name
+  font-weight: 900
+  font-size: 0.95rem
+  color: #fff
+
+.codex__detail-sub
+  font-size: 0.7rem
+  opacity: 0.8
+  color: var(--fc)
+
+.codex__family
+  padding: 0.4rem 0.45rem 0.5rem
+  border-radius: 0.8rem
+  border: 1.5px solid color-mix(in srgb, var(--fc) 55%, transparent)
+  background: linear-gradient(180deg, color-mix(in srgb, var(--fcd) 45%, rgba(0, 0, 0, 0.35)), rgba(0, 0, 0, 0.3))
+
+  &.is-locked
+    filter: saturate(0.35)
+    opacity: 0.8
+
+.codex__family-head
+  display: flex
+  align-items: center
+  gap: 0.4rem
+  flex-wrap: wrap
+
+.codex__chip
+  width: 0.75rem
+  height: 0.75rem
+  border-radius: 50%
+  background: var(--fc)
+  box-shadow: 0 0 8px var(--fc)
+  flex: 0 0 auto
+
+.codex__family-name
+  font-weight: 900
+  font-size: 0.9rem
+  text-transform: uppercase
+  letter-spacing: 0.03em
+
+.codex__family-count
+  font-size: 0.75rem
+  font-weight: 900
+  color: var(--fc)
+  font-variant-numeric: tabular-nums
+
+.codex__lock
+  display: inline-flex
+  align-items: center
+  gap: 0.2rem
+  margin-left: auto
+  font-size: 0.65rem
+  opacity: 0.85
+
+  svg
+    width: 0.9rem
+    height: 0.9rem
+
+.codex__traits
+  display: flex
+  flex-direction: column
+  gap: 0.1rem
+  margin: 0.2rem 0 0.3rem
+  font-size: 0.65rem
+  line-height: 1.2
+  color: rgba(255, 255, 255, 0.82)
+
+  b
+    display: inline-flex
+    align-items: center
+    justify-content: center
+    width: 1.05rem
+    height: 1.05rem
+    margin-right: 0.3rem
+    border-radius: 50%
+    background: var(--fc)
+    color: #10131f
+    font-size: 0.6rem
+
+.codex__forms
+  display: grid
+  grid-template-columns: repeat(8, minmax(0, 3.4rem))
+  gap: 3px
+
+.codex__form
+  position: relative
+  aspect-ratio: 1
+  min-width: 36px
+  border-radius: 0.55rem
+  border: 1.5px solid rgba(255, 255, 255, 0.12)
+  background: rgba(0, 0, 0, 0.35)
+  cursor: pointer
+  padding: 0
+  -webkit-tap-highlight-color: transparent
+  transition: transform 0.12s ease, border-color 0.12s ease
+
+  &.is-found
+    border-color: color-mix(in srgb, var(--fc) 65%, transparent)
+    background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--fc) 35%, transparent), rgba(0, 0, 0, 0.3) 72%)
+
+  &.is-selected
+    border-color: #fff
+    transform: scale(1.06)
+    box-shadow: 0 0 10px var(--fc)
+
+  &:active
+    transform: scale(0.94)
+
+.codex__portrait
+  position: absolute
+  inset: 8%
+  display: block
+
+.is-silhouette
+  filter: brightness(0) opacity(0.55)
+
+.codex__rank
+  position: absolute
+  right: 2px
+  bottom: 1px
+  font-size: 0.55rem
+  font-weight: 900
+  opacity: 0.75
+
+.codex-detail-enter-active, .codex-detail-leave-active
+  transition: opacity 0.15s ease, transform 0.15s ease
+.codex-detail-enter-from, .codex-detail-leave-to
+  opacity: 0
+  transform: translateY(3px)
+</style>

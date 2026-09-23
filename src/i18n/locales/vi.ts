@@ -43,7 +43,7 @@ export default {
       'items250': { 'name': 'Kẻ tích trữ', 'desc': 'Lấy tổng cộng 250 hộp vật phẩm.' }
     }
   },
-  'gameName': 'Merge Legion',
+  'gameName': 'Merge Legions',
   'cancel': 'Hủy',
   'close': 'Đóng',
   'ok': 'Đồng ý',
@@ -183,7 +183,7 @@ export default {
     },
     'codex': {
       'title': 'Sổ tay đơn vị',
-      'names': { 't1': 'Tia Dung Nham', 't2': 'Lốc Băng Giá', 't3': 'Gã Đá Hung Bạo', 't4': 'Vệ Binh Băng Hà', 't5': 'Giọt Thủy Triều', 't6': 'Khổng Lồ Đá', 't7': 'Mắt Tinh Vân', 't8': 'Bóng Ma Hư Không', 't9': 'Móng Vuốt Vàng', 't10': 'Phượng Hoàng Chúa Tể', 't11': 'Lãnh Chúa Hắc Diện Thạch', 't12': "Titan Địa Ngục", 't13': "Tử Thần Bóng Tối", 't14': "Thủy Quái Dung Nham", 't15': "Đấng Thăng Thiên Vũ Trụ", 't16': "Chúa Tể Bão Tố", 't17': "Người Gác Vực Thẳm", 't18': "Behemoth Nóng Chảy", 't19': "Kẻ Nuốt Chửng Tinh Tú", 't20': "Thần Thể Vĩnh Hằng", 't21': "Lính Gác Thép", 't22': "Kẻ Lừa Thủy Ngân", 't23': "Bạo Chúa Nam Châm", 't24': "Hộ Vệ Hổ Phách", 't25': "Thần Đèn Cồn Cát", 't26': "Bình Axit", 't27': "Trái Tim Gai", 't28': "Quân Vương San Hô", 't29': "Hiền Giả Nấm Sáng", 't30': "Cuồng Nộ Mây Bão", 't31': "Nhà Tiên Tri Ngọc Bích", 't32': "Cột Đá Rune", 't33': "Cỗ Máy Thời Gian", 't34': "Linh Hồn Origami", 't35': "Tiên Bong Bóng", 't36': "Khối Lập Phương Lỗi", 't37': "Chuông Vọng", 't38': "Đèn Lồng Linh Hồn", 't39': "Bóng Ma Gương", 't40': "Trái Tim Hồng Ngọc", 't41': "Ma Trơi Băng Hỏa", 't42': "Kim Cương Hoàn Mỹ", 't43': "Máy Phát Plasma", 't44': "Sứ Giả Sao Chổi", 't45': "Thiên Thần Cực Quang", 't46': "Hoàng Đế Mặt Trời", 't47': "Ngôi Sao Ước Nguyện", 't48': "Hải Đăng Sao Xung", 't49': "Vật Chất Tối", 't50': "Điểm Kỳ Dị Tối Thượng" },
+      'names': { 't1': 'Tia Dung Nham', 't2': 'Lốc Băng Giá', 't3': 'Gã Đá Hung Bạo', 't4': 'Vệ Binh Băng Hà', 't5': 'Giọt Thủy Triều', 't6': 'Khổng Lồ Đá', 't7': 'Mắt Tinh Vân', 't8': 'Bóng Ma Hư Không', 't9': 'Móng Vuốt Vàng', 't10': 'Phượng Hoàng Chúa Tể', 't11': 'Lãnh Chúa Hắc Diện Thạch', 't12': "Sơn Ca Hồng", 't13': "Tiên Xanh", 't14': "Cú Tinh Tú", 't15': "Giọt Mực", 't16': "Gà Con Hào Quang", 't17': "Golem Pha Lê", 't18': "Tiên Bướm Đêm", 't19': "Pha Lê Vũ Trụ", 't20': "Cú Trưởng Lão", 't21': "Lính Gác Thép", 't22': "Kẻ Lừa Thủy Ngân", 't23': "Bạo Chúa Nam Châm", 't24': "Hộ Vệ Hổ Phách", 't25': "Thần Đèn Cồn Cát", 't26': "Bình Axit", 't27': "Trái Tim Gai", 't28': "Quân Vương San Hô", 't29': "Hiền Giả Nấm Sáng", 't30': "Cuồng Nộ Mây Bão", 't31': "Nhà Tiên Tri Ngọc Bích", 't32': "Cột Đá Rune", 't33': "Cỗ Máy Thời Gian", 't34': "Linh Hồn Origami", 't35': "Tiên Bong Bóng", 't36': "Khối Lập Phương Lỗi", 't37': "Chuông Vọng", 't38': "Đèn Lồng Linh Hồn", 't39': "Bóng Ma Gương", 't40': "Trái Tim Hồng Ngọc", 't41': "Ma Trơi Băng Hỏa", 't42': "Kim Cương Hoàn Mỹ", 't43': "Máy Phát Plasma", 't44': "Sứ Giả Sao Chổi", 't45': "Thiên Thần Cực Quang", 't46': "Hoàng Đế Mặt Trời", 't47': "Ngôi Sao Ước Nguyện", 't48': "Hải Đăng Sao Xung", 't49': "Vật Chất Tối", 't50': "Điểm Kỳ Dị Tối Thượng" },
       'locked': 'Hợp nhất hai đơn vị bậc {n} để khám phá!',
       'effects': { 'none': "Đòn đánh nhanh — lanh lẹ và không khoan nhượng.", 'burn': "Đòn đánh để lại sát thương tiếp tục gây hại.", 'knockback': "Đòn nặng hất văng kẻ địch về sau.", 'heal': "Mỗi đòn đánh hồi máu cho đồng minh yếu nhất.", 'splash': "Mỗi đòn đánh lan ra mọi kẻ địch lân cận.", 'poison': "Đòn đánh cộng dồn sát thương theo thời gian.", 'chain': "Đòn tấn công nảy sang thêm ba kẻ địch.", 'frost': "Làm chậm khi trúng; xung lực làm choáng các nhóm gần đó.", 'midas': "Tỉ lệ chí mạng cao và thêm vàng mỗi đòn.", 'eruption': "Phát nổ khi va chạm, thiêu đốt mọi kẻ địch lân cận." },
       'abilities': {
@@ -325,5 +325,303 @@ export default {
   'tierReveal': {
     'title': 'ĐƠN VỊ MỚI!',
     'tier': 'Bậc {n}'
+  },
+  // ═══ Merge Legions ════════════════════════════════════════════════════════
+  // One namespace per workstream (game-implementation-plan.md §6). Add keys
+  // only inside your own namespace; every key must later reach all 21 locales.
+  // Scene UI — shop, bench, line, HUD, recap card. Owner: scene-ui.
+  'legion': {
+    // The one word on the thumb-zone button.
+    'fight': 'Chiến đấu',
+    'recap': {
+      'win': 'Chiến thắng!',
+      'bossWin': 'Hạ trùm!',
+      'loss': 'Thất bại',
+      'draw': 'Hòa'
+    },
+    // Screen-reader labels for the wordless controls. {name} = unit / relic
+    // name, {cost}/{n}/{max} = numbers.
+    'aria': {
+      'offer': '{name}, giá {cost} vàng',
+      'sold': '{name}, đã bán',
+      'freeze': 'Đóng băng món hàng này cho vòng sau',
+      'unfreeze': 'Bỏ đóng băng món hàng này',
+      'reroll': 'Làm mới hàng với {cost} vàng',
+      'fighting': 'Đang giao chiến',
+      'hearts': '{n} trên {max} tim',
+      'wins': '{n} trên {max} trận thắng',
+      'gold': '{n} vàng',
+      'traits': 'Đặc tính đang kích hoạt',
+      'trait': '{name}: {n} trong đội hình',
+      'relics': 'Di vật',
+      'relicEmpty': 'Ô di vật trống',
+      'mvp': 'Đơn vị xuất sắc nhất: {n} sát thương',
+      'resumed': 'Tiếp tục lượt chơi: {hearts} tim, {wins} trận thắng'
+    }
+  },
+  // Battle theatre inside the arena — banners, speed toggle, meteor. Owner: arena.
+  'legionArena': {
+    // "vs" card of the battle intro; the boss tag replaces the trophy count on boss rounds.
+    'vs': 'VS',
+    'boss': 'TRÙM',
+    // Screen-reader label of the trophy count on the "vs" card. {n} = trophies.
+    'trophies': '{n} cúp',
+    // One-word flash when the intro ends and the fight begins.
+    'fight': 'CHIẾN!',
+    // From 30 s every hit is amplified until one side falls.
+    'suddenDeath': 'ĐỘT TỬ',
+    // Result banner — one short word under the crown / cracked shield / crossed blades.
+    'victory': 'CHIẾN THẮNG',
+    'defeat': 'THẤT BẠI',
+    'draw': 'HÒA',
+    // Speed toggle: visible label and its screen-reader label. {n} = 1 or 2.
+    'speedValue': '{n}×',
+    'speed': 'Tốc độ trận đấu {n}×',
+    // Meteor relic button (screen reader).
+    'meteor': 'Thả thiên thạch',
+    // Screen-reader labels of the two army health bars at the top of the arena.
+    'yourArmy': 'Quân ta',
+    'enemyArmy': 'Quân địch',
+    // Screen-reader labels of the five line slots. {n} = slot number (1 = front).
+    'emptySlot': 'Ô đội hình {n}: trống',
+    'slotUnit': 'Ô đội hình {n}: {name}, cấp {rank}'
+  },
+  // Families, traits, relics, bosses: display names + one-line effects. Owner: battle.
+  // Numbers in the copy mirror src/game/legion/{traits,relics}.ts — keep them in step.
+  'legionData': {
+    // The eight elemental families (trait chip / codex headers).
+    'families': {
+      'ember': 'Than Hồng',
+      'frost': 'Băng Giá',
+      'stone': 'Đá',
+      'sky': 'Bầu Trời',
+      'void': 'Hư Không',
+      'curio': 'Kỳ Vật',
+      'tide': 'Thủy Triều',
+      'wild': 'Hoang Dã'
+    },
+    // Combat role of a family (codex / unit info).
+    'roles': {
+      'bruiser': 'Đấu sĩ',
+      'tank': 'Đỡ đòn',
+      'skirmisher': 'Du kích',
+      'controller': 'Khống chế',
+      'striker': 'Xung kích',
+      'healer': 'Trị liệu',
+      'caster': 'Pháp sư',
+      'artillery': 'Pháo binh'
+    },
+    // What a line trait does with 2 / 4 units of the family in the line. One short line each.
+    'traits': {
+      'ember': { 'l2': 'Mọi đòn đánh đều gây bỏng', 'l4': 'Kẻ địch đang cháy sẽ phát nổ khi gục ngã' },
+      'frost': { 'l2': 'Kẻ địch bị làm chậm ngay từ đầu trận', 'l4': 'Vụ nổ băng giáng vào đội hình địch ở giây thứ 3' },
+      'stone': { 'l2': 'Đơn vị đứng đầu khởi đầu với khiên lớn', 'l4': 'Mọi đơn vị khởi đầu có khiên; đòn cận chiến đẩy lùi' },
+      'sky': { 'l2': '+10% tỉ lệ chí mạng cho cả đội hình', 'l4': 'Đòn chí mạng mạnh gấp ba' },
+      'void': { 'l2': 'Hố đen mở màn kéo kẻ địch dồn lại', 'l4': 'Một hố đen mới mỗi 5 giây' },
+      'curio': { 'l2': 'Cứ 2 đòn lại phóng sét lan', 'l4': 'Sét lan xa hơn, trúng thêm một địch và gây choáng' },
+      'tide': { 'l2': 'Đòn từ hàng sau hồi máu cho đơn vị yếu nhất', 'l4': 'Mọi đòn đánh đều gây độc' },
+      'wild': { 'l2': 'Cả đội hình hồi máu từ từ', 'l4': 'Đơn vị Hoang Dã gục ngã đầu tiên sẽ mọc lại' }
+    },
+    // Relic names + one-line effects (shop card, relic strip, recap).
+    'relics': {
+      'meteor': { 'name': 'Thiên Thạch', 'desc': 'Trút 5 thiên thạch xuống kẻ địch. Chạm để thả đúng thời điểm; chúng tự rơi ở giây thứ 6.' },
+      'heal': { 'name': 'Hồi Máu', 'desc': 'Lần đầu một đồng minh tụt dưới nửa máu, cả đội hình hồi 20% máu.' },
+      'reviveGuard': { 'name': 'Hộ Vệ Hồi Sinh', 'desc': 'Đơn vị đầu tiên của bạn gục ngã sẽ đứng dậy với 20% máu.' },
+      'shieldCrest': { 'name': 'Huy Hiệu Khiên', 'desc': 'Đơn vị đứng đầu hút mọi đòn tấn công của địch và khởi đầu với thêm một lớp khiên.' },
+      'warcry': { 'name': 'Chiến Hống', 'desc': 'Khi đội hình ra đòn lần đầu, sát thương tăng 20% trong 3 giây.' },
+      'legionCall': { 'name': 'Triệu Hồi Quân Đoàn', 'desc': 'Ở giây thứ 5, 3 chiến binh linh hồn thuộc hệ chủ lực của đội hình tham chiến.' },
+      'executionersMark': { 'name': 'Dấu Ấn Đao Phủ', 'desc': 'Đơn vị mạnh nhất của địch nhận thêm 10% sát thương và bị hành quyết khi máu dưới 12%.' },
+      'soulPact': { 'name': 'Khế Ước Linh Hồn', 'desc': 'Thả lên một đơn vị: đơn vị khác yếu nhất của bạn sẽ thành bản sao của nó.' }
+    },
+    // Boss names, one per MIW boss sprite (the "vs" card, the boss bar, the recap).
+    'bosses': {
+      'slime-tower': 'Glorp Kẻ Nuốt Chửng',
+      'orc': 'Grumblor Nguyên Thủy',
+      'fire-dragon': 'Pyraxis Kẻ Thiêu Đốt',
+      'troll': 'Lão Lưng Rêu',
+      'worm': 'Mawzilla',
+      'silver-dragon': 'Nanh Băng Bạc'
+    },
+    // PvE walker names (FTUE bots, boss escorts).
+    'walkers': {
+      'slime': 'Quái Nhầy',
+      'caterpillar': 'Sâu Bướm',
+      'goblin': 'Yêu Tinh Chạy Nhanh',
+      'ogre': 'Chằn Tinh Hung Bạo',
+      'centaur': 'Nhân Mã Phun Nọc',
+      'dryad': 'Tiên Cây'
+    }
+  },
+  // Run end, garrison, leagues, codex, rewarded offers. Owner: meta.
+  'legionMeta': {
+    'achievementsSubtitle': 'Cột mốc trọn đời thưởng vàng từ rương chiến tranh.',
+    'achievements': {
+      'firstMerge': { 'name': 'Linh Hồn Song Sinh', 'desc': 'Hợp nhất hai đơn vị giống hệt nhau.' },
+      'firstWin': { 'name': 'Giọt Máu Đầu Tiên', 'desc': 'Thắng một vòng.' },
+      'firstCrown': { 'name': 'Đăng Quang', 'desc': 'Thắng 10 vòng trong một lượt chơi.' },
+      'wins25': { 'name': 'Lão Binh', 'desc': 'Thắng 25 vòng.' },
+      'wins100': { 'name': 'Chúa Tể Chiến Tranh', 'desc': 'Thắng 100 vòng.' },
+      'wins500': { 'name': 'Huyền Thoại Đội Hình', 'desc': 'Thắng 500 vòng.' },
+      'crowns5': { 'name': 'Năm Vương Miện', 'desc': 'Giành vương miện 5 lần.' },
+      'crowns25': { 'name': 'Nhà Sưu Tầm Vương Miện', 'desc': 'Giành vương miện 25 lần.' },
+      'merges100': { 'name': 'Bậc Thầy Lò Rèn', 'desc': 'Hợp nhất 100 lần.' },
+      'merges500': { 'name': 'Bậc Thầy Hợp Nhất', 'desc': 'Hợp nhất 500 lần.' },
+      'discover10': { 'name': 'Óc Tò Mò', 'desc': 'Khám phá 10 hình thái.' },
+      'discover25': { 'name': 'Nhà Tự Nhiên Học', 'desc': 'Khám phá 25 hình thái.' },
+      'discover50': { 'name': 'Sổ Tay Hoàn Chỉnh', 'desc': 'Khám phá đủ 50 hình thái.' },
+      'bossSlimeTower': { 'name': 'Kẻ Quật Đổ Tháp', 'desc': 'Hạ Tháp Nhầy.' },
+      'bossOrc': { 'name': 'Kẻ Đập Tan Orc', 'desc': 'Hạ gã Orc.' },
+      'bossFireDragon': { 'name': 'Dập Tắt Hỏa Long', 'desc': 'Hạ Rồng Lửa.' },
+      'bossTroll': { 'name': 'Phí Qua Đường Troll', 'desc': 'Hạ gã Troll.' },
+      'bossWorm': { 'name': 'Kẻ Diệt Sâu', 'desc': 'Hạ Sâu Khổng Lồ.' },
+      'bossSilverDragon': { 'name': 'Kẻ Diệt Rồng Bạc', 'desc': 'Hạ Rồng Bạc.' },
+      'trait4': { 'name': 'Cộng Hưởng Tối Đa', 'desc': 'Thắng một vòng với đặc tính cấp 4.' },
+      'trait4x10': { 'name': 'Hòa Hợp', 'desc': 'Thắng 10 vòng với đặc tính cấp 4.' },
+      'soulPact': { 'name': 'Gắn Kết Linh Hồn', 'desc': 'Lập một Khế Ước Linh Hồn.' },
+      'streak3': { 'name': 'Chuỗi Thắng Nóng', 'desc': 'Thắng 3 vòng liên tiếp.' },
+      'streak6': { 'name': 'Không Thể Cản', 'desc': 'Thắng 6 vòng liên tiếp.' },
+      'streak10': { 'name': 'Vương Miện Hoàn Hảo', 'desc': 'Thắng 10 vòng liên tiếp.' },
+      'leagueSilver': { 'name': 'Chuẩn Mực Bạc', 'desc': 'Lên hạng Bạc.' },
+      'leagueGold': { 'name': 'Cơn Sốt Vàng', 'desc': 'Lên hạng Vàng.' },
+      'leaguePlatinum': { 'name': 'Phong Thái Bạch Kim', 'desc': 'Lên hạng Bạch Kim.' },
+      'leagueDiamond': { 'name': 'Tâm Kim Cương', 'desc': 'Lên hạng Kim Cương.' },
+      'leagueMaster': { 'name': 'Bậc Thầy Chiến Thuật', 'desc': 'Lên hạng Cao Thủ.' },
+      'leagueGrandmaster': { 'name': 'Đại Cao Thủ', 'desc': 'Lên hạng Đại Cao Thủ.' },
+      'leagueSingularity': { 'name': 'Chân Trời Sự Kiện', 'desc': 'Lên hạng Điểm Kỳ Dị.' },
+      'runs10': { 'name': 'Cựu Binh Chiến Dịch', 'desc': 'Hoàn thành 10 lượt chơi.' },
+      'garrison25': { 'name': 'Đồn Trú Thép', 'desc': 'Thắng 25 lần phòng thủ Đồn Trú.' }
+    },
+    // War Campaign XP sources ({n} = tier number in `tierUp`).
+    'battlePass': {
+      'perWin': 'mỗi trận thắng',
+      'perMerge': 'mỗi lần hợp nhất',
+      'perDiscover': 'mỗi hình thái mới',
+      'perCrown': 'mỗi vương miện',
+      'tierUp': 'Chiến dịch bậc {n}!'
+    },
+    'leagues': {
+      'bronze': 'Đồng',
+      'silver': 'Bạc',
+      'gold': 'Vàng',
+      'platinum': 'Bạch Kim',
+      'diamond': 'Kim Cương',
+      'master': 'Cao Thủ',
+      'grandmaster': 'Đại Cao Thủ',
+      'singularity': 'Điểm Kỳ Dị'
+    },
+    // HUD league badge tooltip. {league} = league name, {n} = trophies.
+    'leagueBadge': {
+      'aria': 'Hạng {league}, {n} cúp',
+      'trophies': '{n} cúp',
+      'toNext': 'Còn {n} tới {league}',
+      'top': 'Đã đạt hạng cao nhất'
+    },
+    'codex': {
+      'found': '{n} / {total} hình thái',
+      'unlockRunsOrTrophies': 'Gia nhập sau {runs} lượt chơi hoặc {n} cúp',
+      'unlockTrophies': 'Gia nhập khi đạt {n} cúp',
+      'rank': 'Hình thái {n}',
+      'mergeHint': 'Hợp nhất hai {name} để khám phá',
+      'buyHint': 'Có trong cửa hàng',
+      'tapHint': 'Chạm vào một hình thái để xem tên',
+      'unknown': 'Hình thái chưa khám phá'
+    },
+    // Fallback display names (the battle namespace `legionData` wins when present).
+    'families': {
+      'ember': 'Than Hồng',
+      'frost': 'Băng Giá',
+      'stone': 'Đá',
+      'sky': 'Bầu Trời',
+      'void': 'Hư Không',
+      'curio': 'Kỳ Vật',
+      'tide': 'Thủy Triều',
+      'wild': 'Hoang Dã'
+    },
+    'relics': {
+      'meteor': 'Thiên Thạch',
+      'heal': 'Hồi Máu',
+      'reviveGuard': 'Hộ Vệ Hồi Sinh',
+      'shieldCrest': 'Huy Hiệu Khiên',
+      'warcry': 'Chiến Hống',
+      'legionCall': 'Triệu Hồi Quân Đoàn',
+      'executionersMark': 'Dấu Ấn Đao Phủ',
+      'soulPact': 'Khế Ước Linh Hồn'
+    },
+    // Progressive-reveal features, named on the run-end unlock cards.
+    'features': {
+      'codex': 'Sổ tay',
+      'league': 'Hạng đấu',
+      'relics': 'Di vật',
+      'reroll': 'Làm mới',
+      'sell': 'Bán',
+      'freeze': 'Đóng băng',
+      'speed': 'Tốc độ 2×',
+      'garrison': 'Đồn Trú',
+      'battlePass': 'Chiến dịch',
+      'leaderboard': 'Bảng xếp hạng',
+      'achievements': 'Thành tựu',
+      'dailyRewards': 'Phần thưởng hằng ngày'
+    },
+    'leaderboard': {
+      'title': 'Bảng xếp hạng',
+      'trophies': '{n} cúp',
+      'unranked': 'Thắng các vòng để nhận cúp và lên bảng xếp hạng.',
+      'you': 'Bạn',
+      'loading': 'Đang tải bảng xếp hạng…'
+    },
+    'secondChance': {
+      'cta': '+1 Tim'
+    },
+    'adReroll': {
+      'cta': 'Miễn phí',
+      'aria': 'Xem quảng cáo để làm mới miễn phí'
+    },
+    // Run-end screen. {wins} / {rounds} / {n} / {total} are integers; {name} a family or relic.
+    'runEnd': {
+      'crowned': 'Đăng quang!',
+      'defeat': 'Quân Đoàn Thất Thủ',
+      'winsAria': '{n} trên {total} trận thắng',
+      'summary': '{wins} thắng · {rounds} vòng',
+      'promoted': 'Thăng hạng!',
+      'warChest': 'Rương chiến tranh',
+      'double': '2× vàng',
+      'newFamily': 'Hệ mới',
+      'newRelic': 'Di vật mới',
+      'newFeature': 'Đã mở khóa',
+      'unlocked': 'Đã mở khóa {name}!',
+      'unlockNow': 'Mở khóa {name} ngay',
+      'next': 'Lượt tiếp theo'
+    },
+    // Garrison report. {time} = a formatted absence ("3 h 20 min"); {defended} / {won} integers.
+    'garrison': {
+      'title': 'Đồn Trú',
+      'lead': 'Trong {time} bạn vắng mặt…',
+      'result': 'Quân đoàn của bạn đã phòng thủ {defended} lần và thắng {won} lần',
+      'awayHours': '{h} giờ {m} phút',
+      'awayMinutes': '{m} phút',
+      'double': '2× vàng'
+    }
+  },
+  // Lessons are WORDLESS on screen; these are the screen-reader live-region
+  // sentences that mirror each one. Owner: lessons.
+  'legionLessons': {
+    'buy': 'Chạm vào một thẻ trong cửa hàng để chiêu mộ đơn vị đó vào hàng chờ.',
+    'merge': 'Hai đơn vị giống hệt nhau đang phát sáng. Kéo một đơn vị lên đơn vị kia để hợp nhất thành hình thái mạnh hơn.',
+    'deploy': 'Kéo một đơn vị từ hàng chờ vào ô đang phát sáng trong đội hình chiến đấu.',
+    'fight': 'Đội hình đã sẵn sàng. Chạm Chiến đấu để bắt đầu trận đánh.',
+    'arrange': 'Một đơn vị đánh xa đang đứng trước một đơn vị cận chiến. Hãy đổi chỗ để đơn vị cận chiến chịu đòn.',
+    'trait': 'Hai đơn vị cùng hệ trong đội hình sẽ kích hoạt đặc tính của hệ đó.',
+    'speed': 'Chạm nút tốc độ để xem trận đấu với tốc độ gấp đôi.',
+    'meteor': 'Thiên thạch đã nạp đầy. Chạm vào để tấn công đúng lúc bạn muốn.',
+    'relic': 'Di vật cường hóa cả đội hình trong trận. Chạm vào một di vật để thêm nó vào dải di vật.',
+    'soulPact': 'Kéo Khế Ước Linh Hồn lên đơn vị tốt nhất của bạn. Đơn vị khác yếu nhất sẽ trở thành bản sao của nó.',
+    'reroll': 'Chạm Làm mới để đổi các món hàng trong cửa hàng.',
+    'sell': 'Hàng chờ đã đầy. Kéo một đơn vị vào cửa hàng để bán lấy vàng.',
+    'freeze': 'Chạm vào bông tuyết trên thẻ để giữ nó cho vòng sau.',
+    'hearts': 'Bạn đã thua trận này và mất một tim. Khi hết tim, lượt chơi kết thúc.',
+    'heartsForgiven': 'Lần thua đầu tiên được bỏ qua. Lần này trái tim nứt sẽ lành lại.',
+    'crownPath': 'Mỗi trận thắng lấp đầy một nấc trên đường tới vương miện. Thắng {n} trận để giành vương miện.',
+    'boss': 'Một trùm đang chờ sau cánh cổng. Hạ nó để nhận một di vật miễn phí. Thua trùm không mất tim.',
+    'benchFull': 'Không còn chỗ trống. Hợp nhất hai đơn vị giống hệt nhau hoặc bán bớt một đơn vị để có chỗ.'
   }
 }

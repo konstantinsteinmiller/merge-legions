@@ -39,6 +39,9 @@ for (let i = 0; i < MAX; i++) {
   })
 }
 let cursor = 0
+/** Set by the canvas: restarts its idled RAF when a burst starts. */
+let onWake: (() => void) | null = null
+export const setParticleWake = (fn: (() => void) | null): void => { onWake = fn }
 
 const CONFETTI_COLORS = ['#ff4d6d', '#ffd23c', '#36d399', '#3c9aff', '#b07bff', '#ff9a3c']
 
@@ -50,6 +53,7 @@ const acquire = (): Particle | null => {
     const slot = pool[idx]!
     if (!slot.active) {
       cursor = (idx + 1) % MAX
+      onWake?.()
       return slot
     }
   }

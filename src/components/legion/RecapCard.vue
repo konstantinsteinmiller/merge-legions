@@ -1,0 +1,736 @@
+<script setup lang="ts">
+/**
+ * The round recap (GDD §2 / §8) — shown in phase 'recap', over the shop, so the
+ * next shop is "already open" underneath when it closes.
+ *
+ *   1. the outcome MOMENT — a crown slams down in a burst of gold rays (win), a
+ *      heart cracks (loss; it cracks and HEALS when the loss was forgiven, and
+ *      stays whole behind a shield on a boss round), crossed blades (draw);
+ *   2. who it was — source glyph (player ghost / bot / boss), name, trophies;
+ *   3. hearts and wins, counting to their new values;
+ *   4. the MVP's portrait and damage, and a WORDLESS "why" row built from
+ *      `lastResult`: the side that decided it — its trait chips, shield
+ *      absorbed and healing (icon + number), and its relics;
+ *   5. on a boss win, the relic reward flips in;
+ *   6. `SecondChanceOffer` (meta, self-gated to 0 hearts), and one big
+ *      Continue → `closeRecap()`.
+ * After a reload `lastResult` is gone (in-memory only): 4 simply shows less.
+ */
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import useLegionRun from '@/use/useLegionRun'
+import useLegionText from '@/use/useLegionText'
+import useSounds from '@/use/useSound'
+import UnitToken from '@/components/legion/UnitToken.vue'
+import RelicIcon from '@/components/legion/RelicIcon.vue'
+import FamilyGlyph from '@/components/legion/FamilyGlyph.vue'
+import SecondChanceOffer from '@/components/legion/meta/SecondChanceOffer.vue'
+import { FAMILIES, familyOfTier } from '@/game/legion/families'
+import { WINS_TO_CROWN } from '@/game/legion/constants'
+import { emitConfetti, emitSparkle } from '@/use/usePrismParticles'
+import { elRect, centerOf, reducedMotion } from '@/use/useLegionFx'
+import { haptic } from '@/use/useHaptics'
+import { prependBaseUrl } from '@/utils/function'
+import type { FamilyId, RelicId, Side } from '@/game/legion/types'
+
+const legion = useLegionRun()
+const { t, opponentName } = useLegionText()
+const { playSound } = useSounds()
+
+const record = computed(() => legion.lastRound.value)
+const result = computed(() => legion.lastResult.value)
+const outcome = computed(() => record.value?.outcome ?? 'draw')
+const boss = computed(() => !!record.value?.bossRound)
+const forgiven = computed(() => outcome.value === 'loss' && !record.value?.lifeLost && !boss.value)
+
+const trophySrc = prependBaseUrl('images/icons/trophy_128x128.webp')
+
+// ── Hearts / wins, counted from where they were ──
+const livesNow = computed(() => legion.lives.value)
+const winsNow = computed(() => legion.wins.value)
+const livesBefore = computed(() => livesNow.value + (record.value?.lifeLost ? 1 : 0))
+const winsBefore = computed(() => Math.max(0, winsNow.value - (outcome.value === 'win' ? 1 : 0)))
+const shownLives = ref(livesBefore.value)
+const shownWins = ref(winsBefore.value)
+const tickLives = ref(false)
+const tickWins = ref(false)
+
+// ── MVP ──
+const mvp = computed(() => {
+  const m = result.value?.mvp.player
+  if (!m || m.look.kind !== 'fighter') return null
+  const fr = familyOfTier(m.look.tier)
+  if (!fr) return null
+  return { family: fr.family, rank: fr.rank, damage: Math.round(m.damage) }
+})
+const shownDmg = ref(0)
+
+// ── Why: the side that decided it ──
+interface WhyItem { kind: 'trait' | 'shield' | 'heal' | 'relic'; key: string; family?: FamilyId; level?: 2 | 4; value?: number; relic?: RelicId }
+const whySide = computed<Side>(() => (outcome.value === 'win' ? 'player' : 'enemy'))
+const why = computed<WhyItem[]>(() => {
+  const r = result.value
+  const side = whySide.value
+  const out: WhyItem[] = []
+  if (r) {
+    for (const tr of r.traits[side] ?? []) out.push({ kind: 'trait', key: `t-${tr.family}`, family: tr.family, level: tr.level })
+    const sh = Math.round(r.shieldAbsorbed[side] ?? 0)
+    if (sh > 0) out.push({ kind: 'shield', key: 'shield', value: sh })
+    const he = Math.round(r.healed[side] ?? 0)
+    if (he > 0) out.push({ kind: 'heal', key: 'heal', value: he })
+  }
+  const relics = side === 'enemy' ? (legion.run.value.opponent?.side.relics ?? []) : legion.relics.value
+  for (const id of relics) if (id !== 'soulPact') out.push({ kind: 'relic', key: `r-${id}`, relic: id })
+  return out.slice(0, 6)
+})
+
+const oppName = computed(() => opponentName(record.value?.opponent))
+const oppSource = computed(() => record.value?.opponent.source ?? 'bot')
+const relicReward = computed(() => record.value?.relicReward ?? null)
+
+const titleKey = computed(() => {
+  if (outcome.value === 'win') return boss.value ? 'legion.recap.bossWin' : 'legion.recap.win'
+  if (outcome.value === 'loss') return 'legion.recap.loss'
+  return 'legion.recap.draw'
+})
+
+const fmt = (n: number): string => (n >= 10000 ? `${(n / 1000).toFixed(n >= 100000 ? 0 : 1)}k` : String(n))
+
+// ── The moment ──
+const heroEl = ref<HTMLElement | null>(null)
+const rootEl = ref<HTMLElement | null>(null)
+const timers: number[] = []
+const later = (ms: number, fn: () => void): void => { timers.push(window.setTimeout(fn, reducedMotion() ? Math.min(ms, 60) : ms)) }
+let raf = 0
+
+const countTo = (target: number, set: (v: number) => void, ms: number): void => {
+  const t0 = performance.now()
+  const step = (now: number): void => {
+    const k = Math.min(1, (now - t0) / ms)
+    set(Math.round(target * (1 - Math.pow(1 - k, 3))))
+    if (k < 1) raf = requestAnimationFrame(step)
+  }
+  raf = requestAnimationFrame(step)
+}
+
+onMounted(async () => {
+  await nextTick()
+  const r = elRect(heroEl.value)
+  const c = r ? centerOf(r) : null
+  if (outcome.value === 'win') {
+    playSound(boss.value ? 'boss-death' : 'wave-cleared', 0.05)
+    haptic('merge')
+    later(220, () => {
+      if (!c || reducedMotion()) return
+      emitConfetti(c.x, c.y, boss.value ? 40 : 26, 1.35)
+      emitSparkle(c.x, c.y, '#ffd23a', 14)
+    })
+  } else if (outcome.value === 'loss') {
+    playSound(boss.value ? 'barricade' : 'lose', 0.035)
+    if (forgiven.value) later(1100, () => { if (c) emitSparkle(c.x, c.y, '#7dffb0', 12) })
+  } else {
+    playSound('dodge', 0.035)
+  }
+  later(650, () => {
+    if (shownLives.value !== livesNow.value) { shownLives.value = livesNow.value; tickLives.value = true }
+    if (shownWins.value !== winsNow.value) { shownWins.value = winsNow.value; tickWins.value = true }
+  })
+  if (mvp.value) later(500, () => countTo(mvp.value!.damage, (v) => { shownDmg.value = v }, 700))
+  if (relicReward.value) later(900, () => {
+    playSound('chest-open', 0.05)
+    const rr = elRect(rootEl.value?.querySelector('.recap-reward__icon'))
+    if (rr) { const cc = centerOf(rr); emitSparkle(cc.x, cc.y, '#ffd23a', 16) }
+  })
+})
+onBeforeUnmount(() => { timers.forEach((id) => window.clearTimeout(id)); cancelAnimationFrame(raf) })
+
+const closing = ref(false)
+const onContinue = (): void => {
+  if (closing.value) return
+  closing.value = true
+  playSound('reward-continue', 0.04)
+  haptic('tick')
+  legion.closeRecap()
+}
+</script>
+
+<template lang="pug">
+  div.recap(ref="rootEl" :class="['recap--' + outcome, { 'recap--boss': boss, 'recap--forgiven': forgiven }]")
+    div.recap-card
+      //- ── 1. The moment ──
+      div.recap-hero(ref="heroEl")
+        div.hero-rays(v-if="outcome === 'win'")
+        //- Crown (win)
+        svg.hero-icon.hero-crown(v-if="outcome === 'win'" viewBox="0 0 48 36" aria-hidden="true")
+          path(d="M4 32 L6.5 10 L16.5 20 L24 5 L31.5 20 L41.5 10 L44 32 Z" fill="#ffd23a" stroke="#6a3a00" stroke-width="2.6" stroke-linejoin="round")
+          path(d="M6 32 H42" stroke="#6a3a00" stroke-width="2.6")
+          circle(cx="24" cy="5" r="3" fill="#fff4b0" stroke="#6a3a00" stroke-width="2")
+          circle(cx="6.5" cy="10" r="2.4" fill="#ff5a78" stroke="#6a3a00" stroke-width="1.8")
+          circle(cx="41.5" cy="10" r="2.4" fill="#5ab8ff" stroke="#6a3a00" stroke-width="1.8")
+          path(d="M12 27 H36" stroke="rgba(255,255,255,0.7)" stroke-width="2" stroke-linecap="round")
+        //- Heart (loss): cracks; heals when forgiven; shielded on a boss round.
+        div.hero-heart(v-else-if="outcome === 'loss'")
+          svg.hero-icon(viewBox="0 0 24 24" aria-hidden="true")
+            path.hh-fill(d="M12 21 C12 21 3 14.6 3 8.6 C3 5.6 5.3 3.5 8 3.5 C9.8 3.5 11.2 4.5 12 5.9 C12.8 4.5 14.2 3.5 16 3.5 C18.7 3.5 21 5.6 21 8.6 C21 14.6 12 21 12 21 Z")
+            path.hh-crack(v-if="!boss" d="M12 6 L10.6 9.6 L13 11.6 L10.8 14.4 L12.4 16.8 L12 20.5" fill="none")
+          svg.hero-shield(v-if="boss" viewBox="0 0 24 24" aria-hidden="true")
+            path(d="M12 2.5 L20 5.5 V11.5 C20 16.5 16.5 20 12 21.5 C7.5 20 4 16.5 4 11.5 V5.5 Z" fill="rgba(120,200,255,0.35)" stroke="#bfe8ff" stroke-width="1.8" stroke-linejoin="round")
+        //- Draw: crossed blades.
+        svg.hero-icon.hero-draw(v-else viewBox="0 0 32 32" aria-hidden="true")
+          g(stroke="#0f1a30" stroke-width="2.2" stroke-linejoin="round")
+            path(d="M5 5 L18 18 L20.5 15.5 L8 3 L4 3 Z" fill="#cfd8ff")
+            path(d="M27 5 L14 18 L11.5 15.5 L24 3 L28 3 Z" fill="#cfd8ff")
+            path(d="M18.5 22.5 L22.5 26.5 L25.5 23.5 L21.5 19.5 Z" fill="#9aa6c8")
+            path(d="M13.5 22.5 L9.5 26.5 L6.5 23.5 L10.5 19.5 Z" fill="#9aa6c8")
+        div.hero-title.game-text {{ t(titleKey) }}
+
+      //- ── 2. Who ──
+      div.recap-opp(v-if="record")
+        span.opp-source(:class="'opp-source--' + oppSource" aria-hidden="true")
+          svg(v-if="oppSource === 'ghost'" viewBox="0 0 24 24")
+            circle(cx="12" cy="8" r="4.2" fill="currentColor")
+            path(d="M4 21 C4 16 7.6 13.5 12 13.5 C16.4 13.5 20 16 20 21 Z" fill="currentColor")
+          svg(v-else-if="oppSource === 'boss'" viewBox="0 0 24 24")
+            path(d="M12 3 C7 3 4 6.5 4 10.5 C4 13 5.3 14.7 7 15.4 V19 H17 V15.4 C18.7 14.7 20 13 20 10.5 C20 6.5 17 3 12 3 Z" fill="currentColor")
+            circle(cx="9" cy="11" r="2" fill="#1a0610")
+            circle(cx="15" cy="11" r="2" fill="#1a0610")
+          svg(v-else viewBox="0 0 24 24")
+            rect(x="5" y="7" width="14" height="11" rx="3" fill="currentColor")
+            circle(cx="9.5" cy="12.5" r="1.7" fill="#0f1a30")
+            circle(cx="14.5" cy="12.5" r="1.7" fill="#0f1a30")
+            path(d="M12 7 V4 M10 3.5 H14" stroke="currentColor" stroke-width="2" stroke-linecap="round")
+        span.opp-name.game-text {{ oppName }}
+        span.opp-trophies
+          img(:src="trophySrc" alt="" draggable="false")
+          span.game-text {{ record.opponent.trophies }}
+
+      //- ── 3. Hearts & wins ──
+      div.recap-stats
+        div.stat.stat--hearts(:class="{ 'is-tick': tickLives, 'is-down': record?.lifeLost }" role="img" :aria-label="t('legion.aria.hearts', { n: livesNow, max: legion.run.value.maxLives })")
+          svg.stat__icon(viewBox="0 0 24 24" aria-hidden="true")
+            path(d="M12 21 C12 21 3 14.6 3 8.6 C3 5.6 5.3 3.5 8 3.5 C9.8 3.5 11.2 4.5 12 5.9 C12.8 4.5 14.2 3.5 16 3.5 C18.7 3.5 21 5.6 21 8.6 C21 14.6 12 21 12 21 Z" fill="#ff3d5e" stroke="#5a0616" stroke-width="1.6")
+          span.stat__num.game-text {{ shownLives }}
+          span.stat__delta.stat__delta--bad(v-if="record?.lifeLost") −1
+        div.stat.stat--wins(:class="{ 'is-tick': tickWins, 'is-up': outcome === 'win' }" role="img" :aria-label="t('legion.aria.wins', { n: winsNow, max: WINS_TO_CROWN })")
+          svg.stat__icon(viewBox="0 0 24 18" aria-hidden="true")
+            path(d="M2 16 L3.4 5 L8.4 10 L12 2.5 L15.6 10 L20.6 5 L22 16 Z" fill="#ffd23a" stroke="#6a3a00" stroke-width="1.6" stroke-linejoin="round")
+          span.stat__num.game-text {{ shownWins }}
+          span.stat__of /{{ WINS_TO_CROWN }}
+          span.stat__delta.stat__delta--good(v-if="outcome === 'win'") +1
+
+      //- ── 4. MVP + why ──
+      div.recap-why(v-if="mvp || why.length")
+        div.mvp(v-if="mvp" role="img" :aria-label="t('legion.aria.mvp', { n: mvp.damage })")
+          div.mvp__token
+            UnitToken(:family="mvp.family" :rank="mvp.rank" :still="true")
+            svg.mvp__star(viewBox="0 0 24 24" aria-hidden="true")
+              path(d="M12 2 L14.6 9.1 L22 9.4 L16.2 14 L18.2 21.3 L12 17.1 L5.8 21.3 L7.8 14 L2 9.4 L9.4 9.1 Z" fill="#ffd23a" stroke="#6a3a00" stroke-width="1.6" stroke-linejoin="round")
+          span.mvp__dmg
+            svg(viewBox="0 0 24 24" aria-hidden="true")
+              path(d="M3 3 L6.5 3 L17 13.5 L13.5 17 L3 6.5 Z" fill="#f4f7ff" stroke="#0f1a30" stroke-width="1.6" stroke-linejoin="round")
+              path(d="M12 18.5 L18.5 12 L20 13.5 L13.5 20 Z" fill="#ffcf2e" stroke="#0f1a30" stroke-width="1.4" stroke-linejoin="round")
+              path(d="M16.2 17.2 L19.5 20.5" stroke="#0f1a30" stroke-width="3.2" stroke-linecap="round")
+              path(d="M16.2 17.2 L19.5 20.5" stroke="#b8742a" stroke-width="1.6" stroke-linecap="round")
+            span.game-text {{ fmt(shownDmg) }}
+        div.why(v-if="why.length" :class="'why--' + whySide")
+          div.why-item(
+            v-for="(w, i) in why"
+            :key="w.key"
+            :style="{ animationDelay: 700 + i * 110 + 'ms' }"
+          )
+            template(v-if="w.kind === 'trait' && w.family")
+              span.why-trait(:style="{ '--fc': FAMILIES[w.family].color, '--fd': FAMILIES[w.family].colorDeep }")
+                FamilyGlyph.why-trait__glyph(:family="w.family")
+              span.why-level(v-if="w.level") {{ w.level === 4 ? '④' : '②' }}
+            template(v-else-if="w.kind === 'shield'")
+              svg.why-icon(viewBox="0 0 24 24" aria-hidden="true")
+                path(d="M12 2.5 L20 5.5 V11.5 C20 16.5 16.5 20 12 21.5 C7.5 20 4 16.5 4 11.5 V5.5 Z" fill="#6fc3ff" stroke="#0c3f6a" stroke-width="1.8" stroke-linejoin="round")
+                path(d="M12 5.5 V18.5" stroke="rgba(255,255,255,0.7)" stroke-width="1.6")
+              span.why-num.game-text {{ fmt(w.value || 0) }}
+            template(v-else-if="w.kind === 'heal'")
+              svg.why-icon(viewBox="0 0 24 24" aria-hidden="true")
+                path(d="M9 3 H15 V9 H21 V15 H15 V21 H9 V15 H3 V9 H9 Z" fill="#6dff9c" stroke="#0c5a2a" stroke-width="1.8" stroke-linejoin="round")
+              span.why-num.game-text {{ fmt(w.value || 0) }}
+            template(v-else-if="w.kind === 'relic' && w.relic")
+              span.why-relic
+                RelicIcon(:relic="w.relic")
+
+      //- ── 5. Boss relic reward ──
+      div.recap-reward(v-if="relicReward")
+        div.recap-reward__rays
+        div.recap-reward__icon
+          RelicIcon(:relic="relicReward")
+        span.recap-reward__plus.game-text +1
+
+      //- ── 6. Second chance + continue ──
+      SecondChanceOffer
+      button.recap-continue(type="button" :disabled="closing" @click="onContinue")
+        span.recap-continue__base
+        span.recap-continue__face
+          span.game-text {{ t('continue') }}
+          svg(viewBox="0 0 24 24" aria-hidden="true")
+            path(d="M8 4 L18 12 L8 20 Z" fill="#fff" stroke="#0f1a30" stroke-width="2" stroke-linejoin="round")
+</template>
+
+<style scoped lang="sass">
+.recap
+  position: absolute
+  inset: 0
+  z-index: 30
+  display: flex
+  align-items: flex-end
+  justify-content: center
+  pointer-events: none
+  container-type: size
+
+.recap-card
+  pointer-events: auto
+  position: relative
+  width: min(100%, 460px)
+  max-height: 100%
+  overflow-y: auto
+  overscroll-behavior: contain
+  scrollbar-width: none
+  display: flex
+  flex-direction: column
+  align-items: center
+  gap: clamp(4px, 1.6cqh, 12px)
+  padding: clamp(8px, 2.4cqh, 18px) clamp(10px, 3cqw, 18px) clamp(8px, 2cqh, 14px)
+  border-radius: 22px
+  background: radial-gradient(120% 60% at 50% 0%, rgba(90, 110, 190, 0.45) 0%, rgba(14, 20, 42, 0.97) 60%), #0b1024
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.14), 0 -6px 30px rgba(0, 0, 0, 0.55)
+  animation: recap-in 0.45s cubic-bezier(0.25, 1.3, 0.45, 1) both
+  &::-webkit-scrollbar
+    display: none
+.recap--win .recap-card
+  background: radial-gradient(120% 60% at 50% 0%, rgba(255, 196, 60, 0.4) 0%, rgba(24, 20, 40, 0.97) 60%), #0e0c1e
+  box-shadow: inset 0 0 0 2px rgba(255, 214, 90, 0.55), 0 -6px 34px rgba(255, 190, 40, 0.25)
+.recap--loss .recap-card
+  background: radial-gradient(120% 60% at 50% 0%, rgba(200, 50, 80, 0.35) 0%, rgba(18, 14, 30, 0.97) 60%), #0d0a18
+.recap--forgiven .recap-card
+  background: radial-gradient(120% 60% at 50% 0%, rgba(90, 220, 150, 0.3) 0%, rgba(14, 20, 32, 0.97) 60%), #0b1220
+@keyframes recap-in
+  from
+    opacity: 0
+    transform: translateY(28%) scale(0.96)
+  to
+    opacity: 1
+    transform: none
+
+// ── Hero ──
+.recap-hero
+  position: relative
+  display: flex
+  flex-direction: column
+  align-items: center
+  gap: 2px
+.hero-icon
+  width: clamp(44px, 15cqh, 92px)
+  height: auto
+  aspect-ratio: 1 / 1
+  overflow: visible
+  filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.5))
+.hero-crown
+  aspect-ratio: 48 / 36
+  animation: crown-slam 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) 0.1s both
+  filter: drop-shadow(0 0 12px rgba(255, 210, 60, 0.85))
+@keyframes crown-slam
+  0%
+    transform: translateY(-60%) scale(2.2) rotate(-12deg)
+    opacity: 0
+  55%
+    transform: translateY(4%) scale(0.9) rotate(3deg)
+    opacity: 1
+  100%
+    transform: none
+.hero-rays
+  position: absolute
+  left: 50%
+  top: 42%
+  width: clamp(120px, 40cqh, 230px)
+  aspect-ratio: 1 / 1
+  translate: -50% -50%
+  border-radius: 50%
+  background: repeating-conic-gradient(from 0deg, rgba(255, 230, 140, 0) 0deg 9deg, rgba(255, 230, 140, 0.55) 13deg, rgba(255, 230, 140, 0) 17deg 24deg)
+  -webkit-mask: radial-gradient(circle closest-side, transparent 0 18%, #000 30%, transparent 100%)
+  mask: radial-gradient(circle closest-side, transparent 0 18%, #000 30%, transparent 100%)
+  animation: rays-spin 9s linear infinite, rays-in 0.6s ease-out both
+@keyframes rays-spin
+  to
+    rotate: 360deg
+@keyframes rays-in
+  from
+    opacity: 0
+    scale: 0.3
+  to
+    opacity: 1
+    scale: 1
+
+.hero-heart
+  position: relative
+  animation: heart-hit 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both
+.hh-fill
+  fill: #ff3d5e
+  stroke: #5a0616
+  stroke-width: 1.4
+.hh-crack
+  stroke: #1a0206
+  stroke-width: 1.4
+  stroke-linejoin: round
+  stroke-dasharray: 20
+  stroke-dashoffset: 20
+  animation: hh-crack 0.5s ease-out 0.35s forwards
+@keyframes hh-crack
+  to
+    stroke-dashoffset: 0
+@keyframes heart-hit
+  0%
+    transform: scale(1.6)
+    opacity: 0
+  60%
+    transform: scale(0.9) rotate(-5deg)
+    opacity: 1
+  100%
+    transform: none
+.recap--loss:not(.recap--forgiven):not(.recap--boss) .hero-heart .hero-icon
+  animation: heart-dim 0.6s ease-out 0.6s forwards
+@keyframes heart-dim
+  to
+    filter: saturate(0.5) brightness(0.7) drop-shadow(0 4px 4px rgba(0, 0, 0, 0.5))
+// Forgiven: crack then heal (green wash, the crack fades).
+.recap--forgiven .hh-crack
+  animation: hh-crack 0.5s ease-out 0.35s forwards, hh-crack-heal 0.6s ease-in 1.2s forwards
+@keyframes hh-crack-heal
+  to
+    opacity: 0
+.recap--forgiven .hero-heart .hero-icon
+  animation: heart-heal 0.8s ease-out 1.1s both
+@keyframes heart-heal
+  0%
+    filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.5))
+  40%
+    filter: brightness(1.8) drop-shadow(0 0 14px #7dffb0)
+  100%
+    filter: drop-shadow(0 0 6px rgba(125, 255, 176, 0.6))
+.hero-shield
+  position: absolute
+  inset: -18%
+  width: 136%
+  height: 136%
+  animation: shield-in 0.5s ease-out 0.3s both
+@keyframes shield-in
+  from
+    opacity: 0
+    transform: scale(1.4)
+  to
+    opacity: 1
+    transform: none
+.hero-draw
+  animation: heart-hit 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both
+
+.hero-title
+  position: relative
+  color: #fff
+  font-weight: 900
+  text-transform: uppercase
+  letter-spacing: 0.04em
+  font-size: clamp(18px, 6.5cqh, 34px)
+  line-height: 1
+  animation: title-in 0.4s cubic-bezier(0.3, 1.5, 0.5, 1) 0.25s both
+.recap--win .hero-title
+  color: #ffe27a
+.recap--loss .hero-title
+  color: #ff9aa8
+.recap--forgiven .hero-title
+  color: #b8ffd2
+@keyframes title-in
+  from
+    opacity: 0
+    transform: scale(0.5)
+  to
+    opacity: 1
+    transform: none
+
+// ── Opponent ──
+.recap-opp
+  display: flex
+  align-items: center
+  gap: 6px
+  max-width: 100%
+  padding: 3px 10px 3px 4px
+  border-radius: 999px
+  background: rgba(0, 0, 0, 0.35)
+.opp-source
+  width: clamp(20px, 5.5cqh, 26px)
+  height: clamp(20px, 5.5cqh, 26px)
+  border-radius: 50%
+  display: grid
+  place-items: center
+  flex-shrink: 0
+  color: #fff
+  background: #3a4570
+  svg
+    width: 72%
+    height: 72%
+.opp-source--ghost
+  background: #9a1f3a
+  box-shadow: 0 0 0 1.5px #ff6a86
+.opp-source--boss
+  background: #4a0f5a
+  box-shadow: 0 0 0 1.5px #d27bff
+.opp-name
+  color: #fff
+  font-weight: 900
+  font-size: clamp(12px, 3.6cqh, 16px)
+  white-space: nowrap
+  overflow: hidden
+  text-overflow: ellipsis
+  min-width: 0
+.opp-trophies
+  display: flex
+  align-items: center
+  gap: 2px
+  flex-shrink: 0
+  color: #ffe27a
+  font-weight: 900
+  font-size: clamp(11px, 3.4cqh, 15px)
+  img
+    width: 1.3em
+    height: 1.3em
+
+// ── Stats ──
+.recap-stats
+  display: flex
+  gap: 10px
+.stat
+  position: relative
+  display: flex
+  align-items: center
+  gap: 5px
+  padding: 4px 12px 4px 8px
+  border-radius: 999px
+  background: rgba(0, 0, 0, 0.38)
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.12)
+.stat__icon
+  width: clamp(18px, 6cqh, 28px)
+  height: clamp(18px, 6cqh, 28px)
+.stat__num
+  color: #fff
+  font-weight: 900
+  font-size: clamp(16px, 5.4cqh, 26px)
+  line-height: 1
+  font-variant-numeric: tabular-nums
+.stat__of
+  color: rgba(255, 255, 255, 0.5)
+  font-weight: 900
+  font-size: clamp(11px, 3.4cqh, 15px)
+.is-tick .stat__num
+  animation: stat-tick 0.45s cubic-bezier(0.3, 1.6, 0.5, 1)
+@keyframes stat-tick
+  0%
+    transform: scale(1.8)
+  100%
+    transform: none
+.is-down.is-tick .stat__icon
+  animation: stat-crack 0.5s ease-out
+@keyframes stat-crack
+  30%
+    transform: scale(1.3) rotate(-10deg)
+    filter: brightness(1.8)
+  100%
+    transform: none
+.stat__delta
+  position: absolute
+  right: -6px
+  top: -9px
+  padding: 1px 5px
+  border-radius: 999px
+  font-weight: 900
+  font-size: 11px
+  line-height: 1.2
+  animation: delta-in 0.4s cubic-bezier(0.3, 1.6, 0.5, 1) 0.7s both
+.stat__delta--bad
+  color: #fff
+  background: #d0203c
+.stat__delta--good
+  color: #3a2600
+  background: #ffd23a
+@keyframes delta-in
+  from
+    opacity: 0
+    transform: translateY(6px) scale(0.5)
+  to
+    opacity: 1
+    transform: none
+
+// ── MVP + why ──
+.recap-why
+  display: flex
+  align-items: center
+  justify-content: center
+  gap: clamp(6px, 2.5cqw, 14px)
+  flex-wrap: wrap
+  max-width: 100%
+.mvp
+  display: flex
+  align-items: center
+  gap: 4px
+.mvp__token
+  position: relative
+  width: clamp(40px, 13cqh, 64px)
+  height: clamp(40px, 13cqh, 64px)
+.mvp__star
+  position: absolute
+  left: -8%
+  top: -6%
+  width: 36%
+  height: 36%
+  filter: drop-shadow(0 0 4px rgba(255, 210, 60, 0.9))
+.mvp__dmg
+  display: flex
+  align-items: center
+  gap: 2px
+  color: #fff
+  font-weight: 900
+  font-size: clamp(13px, 4.4cqh, 20px)
+  svg
+    width: 1.25em
+    height: 1.25em
+    filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.4))
+.why
+  display: flex
+  align-items: center
+  gap: 5px
+  padding: 4px 8px
+  border-radius: 14px
+  background: rgba(0, 0, 0, 0.32)
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.1)
+.why--enemy
+  box-shadow: inset 0 0 0 1.5px rgba(255, 90, 120, 0.4)
+.why-item
+  display: flex
+  align-items: center
+  gap: 2px
+  animation: why-in 0.35s cubic-bezier(0.3, 1.5, 0.5, 1) both
+@keyframes why-in
+  from
+    opacity: 0
+    transform: translateY(8px) scale(0.6)
+  to
+    opacity: 1
+    transform: none
+.why-trait
+  width: clamp(22px, 7cqh, 32px)
+  height: clamp(22px, 7cqh, 32px)
+  border-radius: 50%
+  display: grid
+  place-items: center
+  color: #fff
+  background: radial-gradient(circle at 40% 30%, #fff 0%, var(--fc) 38%, var(--fd) 100%)
+  box-shadow: 0 0 0 1.5px #fff, 0 0 8px var(--fc)
+.why-trait__glyph
+  width: 62%
+  height: 62%
+.why-level
+  color: #fff
+  font-size: 12px
+  font-weight: 900
+.why-icon
+  width: clamp(18px, 6cqh, 26px)
+  height: clamp(18px, 6cqh, 26px)
+.why-num
+  color: #fff
+  font-weight: 900
+  font-size: clamp(12px, 3.8cqh, 16px)
+.why-relic
+  width: clamp(22px, 7cqh, 32px)
+  height: clamp(22px, 7cqh, 32px)
+  border-radius: 50%
+  padding: 2px
+  background: radial-gradient(circle, rgba(255, 220, 120, 0.4), rgba(40, 24, 4, 0.9) 75%)
+  box-shadow: inset 0 0 0 1.5px #ffd23a
+
+// ── Relic reward ──
+.recap-reward
+  position: relative
+  display: flex
+  align-items: center
+  gap: 6px
+.recap-reward__rays
+  position: absolute
+  left: 50%
+  top: 50%
+  width: clamp(90px, 26cqh, 150px)
+  aspect-ratio: 1 / 1
+  translate: -50% -50%
+  border-radius: 50%
+  background: repeating-conic-gradient(from 0deg, rgba(255, 220, 120, 0) 0deg 10deg, rgba(255, 220, 120, 0.5) 14deg, rgba(255, 220, 120, 0) 18deg 30deg)
+  -webkit-mask: radial-gradient(circle closest-side, transparent 0 25%, #000 40%, transparent 100%)
+  mask: radial-gradient(circle closest-side, transparent 0 25%, #000 40%, transparent 100%)
+  animation: rays-spin 7s linear infinite, rays-in 0.5s ease-out 0.9s both
+.recap-reward__icon
+  position: relative
+  width: clamp(40px, 13cqh, 60px)
+  height: clamp(40px, 13cqh, 60px)
+  padding: 4px
+  border-radius: 50%
+  background: radial-gradient(circle, rgba(255, 220, 120, 0.5), rgba(60, 36, 4, 0.95) 75%)
+  box-shadow: inset 0 0 0 2px #ffd23a, 0 0 16px rgba(255, 200, 60, 0.7)
+  animation: reward-flip 0.7s cubic-bezier(0.3, 1.4, 0.5, 1) 0.9s both
+@keyframes reward-flip
+  0%
+    opacity: 0
+    transform: perspective(200px) rotateY(180deg) scale(0.4)
+  100%
+    opacity: 1
+    transform: none
+.recap-reward__plus
+  position: relative
+  color: #ffe27a
+  font-weight: 900
+  font-size: clamp(16px, 5cqh, 24px)
+  animation: title-in 0.4s ease-out 1.3s both
+
+// ── Continue ──
+.recap-continue
+  position: relative
+  width: min(100%, 300px)
+  height: clamp(44px, 12cqh, 58px)
+  flex-shrink: 0
+  padding: 0
+  border: 0
+  background: none
+  cursor: pointer
+  animation: title-in 0.35s ease-out 0.5s both
+  -webkit-tap-highlight-color: transparent
+.recap-continue__base
+  position: absolute
+  inset: 5px 0 -1px 0
+  border-radius: 16px
+  background: #10357a
+.recap-continue__face
+  position: absolute
+  inset: 0 0 5px 0
+  display: flex
+  align-items: center
+  justify-content: center
+  gap: 8px
+  border-radius: 16px
+  border: 2.5px solid #0f1a30
+  background: linear-gradient(180deg, #6ab8ff 0%, #2e7dff 55%, #1f56d6 100%)
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45)
+  color: #fff
+  font-weight: 900
+  text-transform: uppercase
+  letter-spacing: 0.05em
+  font-size: clamp(16px, 5cqh, 22px)
+  transition: transform 0.08s ease
+  svg
+    width: 1.1em
+    height: 1.1em
+.recap-continue:active .recap-continue__face
+  transform: translateY(4px)
+
+@media (prefers-reduced-motion: reduce)
+  .recap-card, .hero-crown, .hero-rays, .hero-heart, .hero-title, .why-item, .recap-reward__icon, .recap-reward__rays, .recap-continue, .stat__delta
+    animation: none !important
+</style>

@@ -43,7 +43,7 @@ export default {
       'items250': { 'name': 'Yig\'uvchi', 'desc': 'Jami 250 ta buyum qutisini oling.' }
     }
   },
-  'gameName': 'Merge Legion',
+  'gameName': 'Merge Legions',
   'cancel': 'Bekor qilish',
   'close': 'Yopish',
   'ok': 'Ok',
@@ -183,7 +183,7 @@ export default {
     },
     'codex': {
       'title': 'Birliklar kodeksi',
-      'names': { 't1': 'Magma uchquni', 't2': 'Muzli quyun', 't3': 'Tosh gʻaddori', 't4': 'Muzlik posboni', 't5': 'Toshqin tomchisi', 't6': 'Qoyatosh koloss', 't7': 'Tumanlik koʻzi', 't8': 'Boʻshliq arvohi', 't9': 'Oltin panja', 't10': 'Feniks hukmdori', 't11': 'Obsidian sarkardasi', 't12': "Do'zax Titani", 't13': "Soya O'roqchisi", 't14': "Magma Leviafani", 't15': "Kosmik Yuksalgan", 't16': "Boʻron Hukmdori", 't17': "Tubsizlik Qorovuli", 't18': "Erigan Behemot", 't19': "Astral Yutuvchi", 't20': "Abadiy Xudolik", 't21': "Po'lat Soqchi", 't22': "Simob Hiylakor", 't23': "Magnit Zolim", 't24': "Qahrabo Posboni", 't25': "Qum Jini", 't26': "O'yuvchi Kolba", 't27': "Tikan Yurak", 't28': "Marjon Hukmdor", 't29': "Nurqo'ziqorin Donishmand", 't30': "Bo'ron G'azabi", 't31': "Nefrit Bashoratchi", 't32': "Runa Monoliti", 't33': "Xrono Mexanizmi", 't34': "Origami Ruhi", 't35': "Pufak Parisi", 't36': "Glitch Kub", 't37': "Aks-sado Qo'ng'irog'i", 't38': "Ruh Chirog'i", 't39': "Ko'zgu Arvohi", 't40': "Yoqut Yurak", 't41': "Ayoz Olovi", 't42': "Benuqson Olmos", 't43': "Plazma Dinamosi", 't44': "Kometa Jarchisi", 't45': "Qutb Nuri Serafimi", 't46': "Quyosh Imperatori", 't47': "Tilak Yulduzi", 't48': "Pulsar Mayoq", 't49': "Qorong'u Materiya", 't50': "Oliy Singulyarlik" },
+      'names': { 't1': 'Magma uchquni', 't2': 'Muzli quyun', 't3': 'Tosh gʻaddori', 't4': 'Muzlik posboni', 't5': 'Toshqin tomchisi', 't6': 'Qoyatosh koloss', 't7': 'Tumanlik koʻzi', 't8': 'Boʻshliq arvohi', 't9': 'Oltin panja', 't10': 'Feniks hukmdori', 't11': 'Obsidian sarkardasi', 't12': "Pushti Sayroqi", 't13': "Moviy Pari", 't14': "Yulduz Boyqushi", 't15': "Siyoh Tomchisi", 't16': "Nurli Joʻja", 't17': "Billur Golem", 't18': "Kapalak Parisi", 't19': "Kosmik Billur", 't20': "Oqsoqol Boyqush", 't21': "Po'lat Soqchi", 't22': "Simob Hiylakor", 't23': "Magnit Zolim", 't24': "Qahrabo Posboni", 't25': "Qum Jini", 't26': "O'yuvchi Kolba", 't27': "Tikan Yurak", 't28': "Marjon Hukmdor", 't29': "Nurqo'ziqorin Donishmand", 't30': "Bo'ron G'azabi", 't31': "Nefrit Bashoratchi", 't32': "Runa Monoliti", 't33': "Xrono Mexanizmi", 't34': "Origami Ruhi", 't35': "Pufak Parisi", 't36': "Glitch Kub", 't37': "Aks-sado Qo'ng'irog'i", 't38': "Ruh Chirog'i", 't39': "Ko'zgu Arvohi", 't40': "Yoqut Yurak", 't41': "Ayoz Olovi", 't42': "Benuqson Olmos", 't43': "Plazma Dinamosi", 't44': "Kometa Jarchisi", 't45': "Qutb Nuri Serafimi", 't46': "Quyosh Imperatori", 't47': "Tilak Yulduzi", 't48': "Pulsar Mayoq", 't49': "Qorong'u Materiya", 't50': "Oliy Singulyarlik" },
       'locked': 'Kashf qilish uchun ikkita {n}-daraja birlashtiring!',
       'effects': { 'none': "Tezkor zarbalar — chaqqon va shafqatsiz.", 'burn': "Zarbalar davom etuvchi zarar qoldiradi.", 'knockback': "Kuchli zarbalar dushmanlarni orqaga uloqtiradi.", 'heal': "Har bir zarba eng zaif ittifoqchingizni davolaydi.", 'splash': "Har bir zarba yaqindagi barcha dushmanlarga tegadi.", 'poison': "Zarbalar vaqt o'tishi bilan zarar to'playdi.", 'chain': "Hujumlar yana uchta dushmanga sakraydi.", 'frost': "Zarbada sekinlashtiradi; to'lqin yaqindagi guruhlarni karaxt qiladi.", 'midas': "Yuqori krit ehtimoli va har zarbada bonus oltin.", 'eruption': "Tekkanida portlab, yaqindagi barcha dushmanlarni yondiradi." },
       'abilities': {
@@ -321,5 +321,275 @@ export default {
   'tierReveal': {
     'title': 'YANGI BIRLIK!',
     'tier': '{n}-daraja'
+  },
+  // ═══ Merge Legions ════════════════════════════════════════════════════════
+  // Scene UI — shop, bench, line, HUD, recap card.
+  'legion': {
+    'fight': 'Jang',
+    'recap': {
+      'win': 'Gʻalaba!',
+      'bossWin': 'Boss yengildi!',
+      'loss': 'Magʻlubiyat',
+      'draw': 'Durang'
+    },
+    'aria': {
+      'offer': '{name}, narxi {cost} oltin',
+      'sold': '{name}, sotildi',
+      'freeze': 'Bu taklifni keyingi raund uchun muzlatish',
+      'unfreeze': 'Bu taklifni muzdan chiqarish',
+      'reroll': '{cost} oltinga yangi takliflar',
+      'fighting': 'Jang davom etmoqda',
+      'hearts': 'Yurak: {n} / {max}',
+      'wins': 'Gʻalaba: {n} / {max}',
+      'gold': '{n} oltin',
+      'traits': 'Faol xususiyatlar',
+      'trait': '{name}: safda {n} ta',
+      'relics': 'Artefaktlar',
+      'relicEmpty': 'Boʻsh artefakt uyasi',
+      'mvp': 'Eng qimmatli birlik: {n} zarar',
+      'resumed': 'Oʻyin davom etdi: {hearts} yurak, {wins} gʻalaba'
+    }
+  },
+  // Battle theatre inside the arena — banners, speed toggle, meteor.
+  'legionArena': {
+    'vs': 'VS',
+    'boss': 'BOSS',
+    'trophies': '{n} kubok',
+    'fight': 'JANG!',
+    'suddenDeath': 'QALTIS PALLA',
+    'victory': 'GʻALABA',
+    'defeat': 'MAGʻLUBIYAT',
+    'draw': 'DURANG',
+    'speedValue': '{n}×',
+    'speed': 'Jang tezligi {n}×',
+    'meteor': 'Meteorni tashlash',
+    'yourArmy': 'Sizning qoʻshiningiz',
+    'enemyArmy': 'Dushman qoʻshini',
+    'emptySlot': 'Saf uyasi {n}: boʻsh',
+    'slotUnit': 'Saf uyasi {n}: {name}, {rank}-daraja'
+  },
+  // Families, traits, relics, bosses: display names + one-line effects.
+  'legionData': {
+    'families': {
+      'ember': 'Choʻgʻ',
+      'frost': 'Ayoz',
+      'stone': 'Tosh',
+      'sky': 'Osmon',
+      'void': 'Boʻshliq',
+      'curio': 'Gʻaroyib',
+      'tide': 'Toshqin',
+      'wild': 'Yovvoyi'
+    },
+    'roles': {
+      'bruiser': 'Polvon',
+      'tank': 'Tank',
+      'skirmisher': 'Bosqinchi',
+      'controller': 'Nazoratchi',
+      'striker': 'Zarbachi',
+      'healer': 'Tabib',
+      'caster': 'Sehrgar',
+      'artillery': 'Artilleriya'
+    },
+    'traits': {
+      'ember': { 'l2': 'Barcha zarbalaringiz kuydiradi', 'l4': 'Yonayotgan dushmanlar yiqilganda portlaydi' },
+      'frost': { 'l2': 'Dushmanlar jangni sekinlashgan holda boshlaydi', 'l4': '3 soniyada muz portlashi dushman safiga uriladi' },
+      'stone': { 'l2': 'Oldingi birligingiz katta qalqon bilan boshlaydi', 'l4': 'Har bir birlik qalqon bilan boshlaydi; yaqin zarbalar orqaga uloqtiradi' },
+      'sky': { 'l2': 'Butun safingizga +10% krit ehtimoli', 'l4': 'Kritlar uch barobar kuchli uradi' },
+      'void': { 'l2': 'Boshlangʻich qora tuynuk dushmanni bir joyga tortadi', 'l4': 'Har 5 soniyada yangi qora tuynuk' },
+      'curio': { 'l2': 'Har 2-zarba zanjirli chaqmoq chiqaradi', 'l4': 'Zanjir uzoqroq sakraydi, yana bir dushmanga tegib, karaxt qiladi' },
+      'tide': { 'l2': 'Orqa qator zarbalari eng zaif birligingizni davolaydi', 'l4': 'Har bir zarba zaharlaydi' },
+      'wild': { 'l2': 'Butun safingiz sekin-asta sogʻligʻini tiklaydi', 'l4': 'Birinchi yiqilgan Yovvoyi qayta unib chiqadi' }
+    },
+    'relics': {
+      'meteor': { 'name': 'Meteor', 'desc': 'Dushmanga 5 ta meteor yogʻdiradi. Ularni ayni vaqtida tushirish uchun bosing; 6 soniyada oʻzlari tushadi.' },
+      'heal': { 'name': 'Davolash', 'desc': 'Ittifoqchining sogʻligʻi ilk bor yarmidan pastga tushganda, butun safingiz 20% davolanadi.' },
+      'reviveGuard': { 'name': 'Tiriltirish Qoʻriqchisi', 'desc': 'Birinchi yiqilgan birligingiz 20% sogʻliq bilan qayta turadi.' },
+      'shieldCrest': { 'name': 'Qalqon Gerbi', 'desc': 'Oldingi birligingiz dushmanning barcha hujumlarini oʻziga tortadi va qoʻshimcha qalqon bilan boshlaydi.' },
+      'warcry': { 'name': 'Jangovar Nido', 'desc': 'Safingiz ilk bor zarba berganda, 3 soniya davomida 20% kuchliroq uradi.' },
+      'legionCall': { 'name': 'Legion Chaqiruvi', 'desc': '5 soniyada safingizning asosiy oilasidan 3 ta arvoh jangchi jangga qoʻshiladi.' },
+      'executionersMark': { 'name': 'Jallod Tamgʻasi', 'desc': 'Dushmanning eng kuchli birligi 10% koʻproq zarar oladi va sogʻligʻi 12% dan tushganda qatl etiladi.' },
+      'soulPact': { 'name': 'Jonlar Ahdi', 'desc': 'Uni birlik ustiga tashlang: qolgan birliklaringizning eng zaifi uning nusxasiga aylanadi.' }
+    },
+    'bosses': {
+      'slime-tower': 'Yutuvchi Glorp',
+      'orc': 'Grumblor Prime',
+      'fire-dragon': 'Kuydiruvchi Piraksis',
+      'troll': 'Qari Moxorqa',
+      'worm': 'Mawzilla',
+      'silver-dragon': 'Kumush Ayoztish'
+    },
+    'walkers': {
+      'slime': 'Shilimshiq',
+      'caterpillar': 'Kapalak Qurti',
+      'goblin': 'Chopqir Goblin',
+      'ogre': 'Qoʻpol Dev',
+      'centaur': 'Tupuruvchi Kentavr',
+      'dryad': 'Oʻrmon Parisi'
+    }
+  },
+  // Run end, garrison, leagues, codex, rewarded offers.
+  'legionMeta': {
+    'achievementsSubtitle': 'Umrbod marralar urush sandigʻi oltinini beradi.',
+    'achievements': {
+      'firstMerge': { 'name': 'Egiz jonlar', 'desc': 'Ikkita bir xil birlikni birlashtiring.' },
+      'firstWin': { 'name': 'Birinchi qon', 'desc': 'Bitta raundda gʻalaba qozoning.' },
+      'firstCrown': { 'name': 'Tojdor', 'desc': 'Bitta oʻyinda 10 raundda gʻalaba qozoning.' },
+      'wins25': { 'name': 'Faxriy', 'desc': '25 raundda gʻalaba qozoning.' },
+      'wins100': { 'name': 'Sarkarda', 'desc': '100 raundda gʻalaba qozoning.' },
+      'wins500': { 'name': 'Saf afsonasi', 'desc': '500 raundda gʻalaba qozoning.' },
+      'crowns5': { 'name': 'Besh toj', 'desc': 'Tojni 5 marta qoʻlga kiriting.' },
+      'crowns25': { 'name': 'Toj kolleksiyachisi', 'desc': 'Tojni 25 marta qoʻlga kiriting.' },
+      'merges100': { 'name': 'Temirchi usta', 'desc': '100 marta birlashtiring.' },
+      'merges500': { 'name': 'Birlashtirish ustasi', 'desc': '500 marta birlashtiring.' },
+      'discover10': { 'name': 'Qiziquvchan aql', 'desc': '10 ta shakl kashf eting.' },
+      'discover25': { 'name': 'Tabiatshunos', 'desc': '25 ta shakl kashf eting.' },
+      'discover50': { 'name': 'Toʻliq kodeks', 'desc': 'Barcha 50 ta shaklni kashf eting.' },
+      'bossSlimeTower': { 'name': 'Minora qulatuvchi', 'desc': 'Shilimshiq Minorani yenging.' },
+      'bossOrc': { 'name': 'Ork sindiruvchi', 'desc': 'Orkni yenging.' },
+      'bossFireDragon': { 'name': 'Ajdar olovi soʻndi', 'desc': 'Olov Ajdarini yenging.' },
+      'bossTroll': { 'name': 'Troll boji', 'desc': 'Trollni yenging.' },
+      'bossWorm': { 'name': 'Chuvalchang yenguvchi', 'desc': 'Chuvalchangni yenging.' },
+      'bossSilverDragon': { 'name': 'Kumush qotil', 'desc': 'Kumush Ajdarni yenging.' },
+      'trait4': { 'name': 'Toʻliq uygʻunlik', 'desc': '4-darajali xususiyat bilan bitta raundda gʻalaba qozoning.' },
+      'trait4x10': { 'name': 'Hamohanglik', 'desc': '4-darajali xususiyat bilan 10 raundda gʻalaba qozoning.' },
+      'soulPact': { 'name': 'Jonga bogʻlangan', 'desc': 'Jonlar Ahdini tuzing.' },
+      'streak3': { 'name': 'Qaynoq seriya', 'desc': 'Ketma-ket 3 raundda gʻalaba qozoning.' },
+      'streak6': { 'name': 'Toʻxtatib boʻlmas', 'desc': 'Ketma-ket 6 raundda gʻalaba qozoning.' },
+      'streak10': { 'name': 'Benuqson toj', 'desc': 'Ketma-ket 10 raundda gʻalaba qozoning.' },
+      'leagueSilver': { 'name': 'Kumush andoza', 'desc': 'Kumush ligaga yeting.' },
+      'leagueGold': { 'name': 'Oltin vasvasasi', 'desc': 'Oltin ligaga yeting.' },
+      'leaguePlatinum': { 'name': 'Platina vazminligi', 'desc': 'Platina ligaga yeting.' },
+      'leagueDiamond': { 'name': 'Olmos aql', 'desc': 'Olmos ligaga yeting.' },
+      'leagueMaster': { 'name': 'Usta taktik', 'desc': 'Usta ligaga yeting.' },
+      'leagueGrandmaster': { 'name': 'Grossmeyster', 'desc': 'Grossmeyster ligaga yeting.' },
+      'leagueSingularity': { 'name': 'Hodisalar ufqi', 'desc': 'Singulyarlik ligaga yeting.' },
+      'runs10': { 'name': 'Yurish sarbozi', 'desc': '10 ta oʻyinni yakunlang.' },
+      'garrison25': { 'name': 'Temir garnizon', 'desc': '25 ta garnizon mudofaasida gʻalaba qozoning.' }
+    },
+    'battlePass': {
+      'perWin': 'har gʻalaba uchun',
+      'perMerge': 'har birlashtirish uchun',
+      'perDiscover': 'har yangi shakl uchun',
+      'perCrown': 'har toj uchun',
+      'tierUp': 'Yurish: {n}-daraja!'
+    },
+    'leagues': {
+      'bronze': 'Bronza',
+      'silver': 'Kumush',
+      'gold': 'Oltin',
+      'platinum': 'Platina',
+      'diamond': 'Olmos',
+      'master': 'Usta',
+      'grandmaster': 'Grossmeyster',
+      'singularity': 'Singulyarlik'
+    },
+    'leagueBadge': {
+      'aria': '{league} ligasi, {n} kubok',
+      'trophies': '{n} kubok',
+      'toNext': '{league} ligasigacha {n}',
+      'top': 'Eng yuqori ligaga yetdingiz'
+    },
+    'codex': {
+      'found': '{n} / {total} shakl',
+      'unlockRunsOrTrophies': '{runs} ta oʻyin yoki {n} kubokdan soʻng qoʻshiladi',
+      'unlockTrophies': '{n} kubokda qoʻshiladi',
+      'rank': '{n}-shakl',
+      'mergeHint': 'Kashf qilish uchun ikkita {name} birlashtiring',
+      'buyHint': 'Doʻkonda topiladi',
+      'tapHint': 'Nomini koʻrish uchun shaklni bosing',
+      'unknown': 'Kashf qilinmagan shakl'
+    },
+    'families': {
+      'ember': 'Choʻgʻ',
+      'frost': 'Ayoz',
+      'stone': 'Tosh',
+      'sky': 'Osmon',
+      'void': 'Boʻshliq',
+      'curio': 'Gʻaroyib',
+      'tide': 'Toshqin',
+      'wild': 'Yovvoyi'
+    },
+    'relics': {
+      'meteor': 'Meteor',
+      'heal': 'Davolash',
+      'reviveGuard': 'Tiriltirish Qoʻriqchisi',
+      'shieldCrest': 'Qalqon Gerbi',
+      'warcry': 'Jangovar Nido',
+      'legionCall': 'Legion Chaqiruvi',
+      'executionersMark': 'Jallod Tamgʻasi',
+      'soulPact': 'Jonlar Ahdi'
+    },
+    'features': {
+      'codex': 'Kodeks',
+      'league': 'Ligalar',
+      'relics': 'Artefaktlar',
+      'reroll': 'Yangilash',
+      'sell': 'Sotish',
+      'freeze': 'Muzlatish',
+      'speed': '2× tezlik',
+      'garrison': 'Garnizon',
+      'battlePass': 'Urush yurishi',
+      'leaderboard': 'Reyting',
+      'achievements': 'Yutuqlar',
+      'dailyRewards': 'Kunlik mukofotlar'
+    },
+    'leaderboard': {
+      'title': 'Reyting',
+      'trophies': '{n} kubok',
+      'unranked': 'Kubok yigʻib reytingga kirish uchun raundlarda gʻalaba qozoning.',
+      'you': 'Siz',
+      'loading': 'Reyting yuklanmoqda…'
+    },
+    'secondChance': {
+      'cta': '+1 yurak'
+    },
+    'adReroll': {
+      'cta': 'Bepul',
+      'aria': 'Bepul yangilash uchun reklama koʻring'
+    },
+    'runEnd': {
+      'crowned': 'Toj sizniki!',
+      'defeat': 'Legion quladi',
+      'winsAria': 'Gʻalaba: {n} / {total}',
+      'summary': '{wins} gʻalaba · {rounds} raund',
+      'promoted': 'Koʻtarildingiz!',
+      'warChest': 'Urush sandigʻi',
+      'double': '2× oltin',
+      'newFamily': 'Yangi oila',
+      'newRelic': 'Yangi artefakt',
+      'newFeature': 'Ochildi',
+      'unlocked': '{name} ochildi!',
+      'unlockNow': '{name}ni hozir ochish',
+      'next': 'Keyingi oʻyin'
+    },
+    'garrison': {
+      'title': 'Garnizon',
+      'lead': 'Siz {time} yoʻq boʻlganingizda…',
+      'result': 'Legioningiz {defended} marta mudofaa qildi va {won} marta yutdi',
+      'awayHours': '{h} soat {m} daq',
+      'awayMinutes': '{m} daq',
+      'double': '2× oltin'
+    }
+  },
+  // Screen-reader live-region sentences that mirror the wordless lessons.
+  'legionLessons': {
+    'buy': 'Birlikni zaxirangizga yollash uchun doʻkondagi kartani bosing.',
+    'merge': 'Ikkita bir xil birlik porlayapti. Ularni kuchliroq shaklga birlashtirish uchun birini ikkinchisining ustiga torting.',
+    'deploy': 'Zaxiradan birlikni jang safingizning porlayotgan uyasiga torting.',
+    'fight': 'Safingiz tayyor. Jangni boshlash uchun «Jang» tugmasini bosing.',
+    'arrange': 'Uzoqdan uruvchi birlik yaqin jang birligi oldida turibdi. Zarbalarni yaqin jang birligi qabul qilishi uchun ularning oʻrnini almashtiring.',
+    'trait': 'Safingizdagi bir oiladan ikkita birlik oʻz oilasining xususiyatini yoqadi.',
+    'speed': 'Jangni ikki barobar tezlikda koʻrish uchun tezlik tugmasini bosing.',
+    'meteor': 'Meteoringiz tayyor. Oʻzingiz tanlagan paytda zarba berish uchun uni bosing.',
+    'relic': 'Artefaktlar jangda butun safingizni kuchaytiradi. Artefaktlar qatoriga qoʻshish uchun ulardan birini bosing.',
+    'soulPact': 'Jonlar Ahdini eng yaxshi birligingiz ustiga torting. Qolgan birliklaringizning eng zaifi uning nusxasiga aylanadi.',
+    'reroll': 'Doʻkon takliflarini yangilariga almashtirish uchun yangilash tugmasini bosing.',
+    'sell': 'Zaxirangiz toʻla. Birlikni oltinga sotish uchun uni doʻkonga torting.',
+    'freeze': 'Kartani keyingi raundga saqlab qolish uchun undagi qor parchasini bosing.',
+    'hearts': 'Siz bu jangda yutqazdingiz va bitta yurakni yoʻqotdingiz. Barcha yuraklar tugaganda oʻyin tugaydi.',
+    'heartsForgiven': 'Birinchi magʻlubiyatingiz kechirildi. Bu safar yorilgan yurak tuzaladi.',
+    'crownPath': 'Har bir gʻalaba toj yoʻlidagi bitta belgini toʻldiradi. {n} ta gʻalaba toj keltiradi.',
+    'boss': 'Portal ortida boss kutmoqda. Bepul artefakt uchun uni yenging. Bossga yutqazsangiz, yurak yoʻqotmaysiz.',
+    'benchFull': 'Joy qolmadi. Ikkita bir xil birlikni birlashtiring yoki joy ochish uchun bittasini soting.'
   }
 }

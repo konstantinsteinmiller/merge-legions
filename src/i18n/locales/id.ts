@@ -43,7 +43,7 @@ export default {
       'items250': { 'name': 'Penimbun', 'desc': 'Ambil total 250 kotak item.' }
     }
   },
-  'gameName': 'Merge Legion',
+  'gameName': 'Merge Legions',
   'cancel': 'Batal',
   'close': 'Tutup',
   'ok': 'Ok',
@@ -137,7 +137,7 @@ export default {
     },
     'codex': {
       'title': 'Kodeks Unit',
-      'names': { 't1': 'Percik Magma', 't2': 'Pusaran Beku', 't3': 'Bruto Batu', 't4': 'Penjaga Gletser', 't5': 'Tetes Pasang', 't6': 'Kolosus Batu', 't7': 'Mata Nebula', 't8': 'Arwah Kehampaan', 't9': 'Cakar Emas', 't10': 'Penguasa Feniks', 't11': 'Panglima Obsidian', 't12': "Titan Neraka", 't13': "Pencabut Bayangan", 't14': "Leviathan Magma", 't15': "Perwujudan Kosmik", 't16': "Penguasa Badai", 't17': "Penjaga Jurang", 't18': "Behemoth Cair", 't19': "Pelahap Astral", 't20': "Ketuhanan Abadi", 't21': "Penjaga Baja", 't22': "Penipu Raksa", 't23': "Tiran Magnet", 't24': "Wali Ambar", 't25': "Jin Gurun", 't26': "Labu Kaustik", 't27': "Hati Duri", 't28': "Raja Karang", 't29': "Petapa Jamur Bercahaya", 't30': "Amukan Badai", 't31': "Orakel Giok", 't32': "Monolit Rune", 't33': "Mesin Kronos", 't34': "Roh Origami", 't35': "Peri Gelembung", 't36': "Kubus Glitch", 't37': "Lonceng Gema", 't38': "Lentera Roh", 't39': "Hantu Cermin", 't40': "Hati Delima", 't41': "Api Salju", 't42': "Berlian Sempurna", 't43': "Dinamo Plasma", 't44': "Bentara Komet", 't45': "Serafim Aurora", 't46': "Kaisar Surya", 't47': "Bintang Harapan", 't48': "Suar Pulsar", 't49': "Materi Gelap", 't50': "Singularitas Agung" },
+      'names': { 't1': 'Percik Magma', 't2': 'Pusaran Beku', 't3': 'Bruto Batu', 't4': 'Penjaga Gletser', 't5': 'Tetes Pasang', 't6': 'Kolosus Batu', 't7': 'Mata Nebula', 't8': 'Arwah Kehampaan', 't9': 'Cakar Emas', 't10': 'Penguasa Feniks', 't11': 'Panglima Obsidian', 't12': "Kenari Merah Muda", 't13': "Peri Biru", 't14': "Burung Hantu Bintang", 't15': "Tetes Tinta", 't16': "Anak Ayam Suci", 't17': "Golem Kristal", 't18': "Peri Ngengat", 't19': "Kristal Kosmik", 't20': "Burung Hantu Sesepuh", 't21': "Penjaga Baja", 't22': "Penipu Raksa", 't23': "Tiran Magnet", 't24': "Wali Ambar", 't25': "Jin Gurun", 't26': "Labu Kaustik", 't27': "Hati Duri", 't28': "Raja Karang", 't29': "Petapa Jamur Bercahaya", 't30': "Amukan Badai", 't31': "Orakel Giok", 't32': "Monolit Rune", 't33': "Mesin Kronos", 't34': "Roh Origami", 't35': "Peri Gelembung", 't36': "Kubus Glitch", 't37': "Lonceng Gema", 't38': "Lentera Roh", 't39': "Hantu Cermin", 't40': "Hati Delima", 't41': "Api Salju", 't42': "Berlian Sempurna", 't43': "Dinamo Plasma", 't44': "Bentara Komet", 't45': "Serafim Aurora", 't46': "Kaisar Surya", 't47': "Bintang Harapan", 't48': "Suar Pulsar", 't49': "Materi Gelap", 't50': "Singularitas Agung" },
       'locked': 'Gabungkan dua Tingkat {n} untuk menemukan!',
       'effects': { 'none': "Serangan cepat — gesit dan tanpa ampun.", 'burn': "Serangan meninggalkan damage yang terus berjalan.", 'knockback': "Pukulan berat melempar musuh ke belakang.", 'heal': "Setiap serangan menyembuhkan sekutu terlemahmu.", 'splash': "Setiap serangan meledak ke semua musuh di dekatnya.", 'poison': "Serangan menumpuk damage seiring waktu.", 'chain': "Serangan melompat ke tiga musuh lagi.", 'frost': "Memperlambat saat kena; denyut membuat kerumunan terdekat pingsan.", 'midas': "Peluang kritis tinggi dan emas bonus setiap serangan.", 'eruption': "Meledak saat menghantam dan membakar semua musuh di dekatnya." },
       'abilities': {
@@ -240,5 +240,275 @@ export default {
   'tierReveal': {
     'title': 'UNIT BARU!',
     'tier': 'Tingkat {n}'
+  },
+  // ═══ Merge Legions ════════════════════════════════════════════════════════
+  // Scene UI — shop, bench, line, HUD, recap card.
+  'legion': {
+    'fight': 'Tempur',
+    'recap': {
+      'win': 'Menang!',
+      'bossWin': 'Bos tumbang!',
+      'loss': 'Kalah',
+      'draw': 'Seri'
+    },
+    'aria': {
+      'offer': '{name}, harga {cost} emas',
+      'sold': '{name}, terjual',
+      'freeze': 'Bekukan tawaran ini untuk ronde berikutnya',
+      'unfreeze': 'Cairkan tawaran ini',
+      'reroll': 'Tawaran baru seharga {cost} emas',
+      'fighting': 'Pertempuran berlangsung',
+      'hearts': '{n} dari {max} hati',
+      'wins': '{n} dari {max} kemenangan',
+      'gold': '{n} emas',
+      'traits': 'Sifat aktif',
+      'trait': '{name}: {n} di barisan',
+      'relics': 'Relik',
+      'relicEmpty': 'Slot relik kosong',
+      'mvp': 'Unit paling berharga: {n} kerusakan',
+      'resumed': 'Permainan dilanjutkan: {hearts} hati, {wins} kemenangan'
+    }
+  },
+  // Battle theatre inside the arena — banners, speed toggle, meteor.
+  'legionArena': {
+    'vs': 'VS',
+    'boss': 'BOS',
+    'trophies': '{n} trofi',
+    'fight': 'TEMPUR!',
+    'suddenDeath': 'BABAK PENENTUAN',
+    'victory': 'MENANG',
+    'defeat': 'KALAH',
+    'draw': 'SERI',
+    'speedValue': '{n}×',
+    'speed': 'Kecepatan tempur {n}×',
+    'meteor': 'Luncurkan meteor',
+    'yourArmy': 'Pasukanmu',
+    'enemyArmy': 'Pasukan musuh',
+    'emptySlot': 'Slot barisan {n}: kosong',
+    'slotUnit': 'Slot barisan {n}: {name}, peringkat {rank}'
+  },
+  // Families, traits, relics, bosses: display names + one-line effects.
+  'legionData': {
+    'families': {
+      'ember': 'Bara',
+      'frost': 'Beku',
+      'stone': 'Batu',
+      'sky': 'Langit',
+      'void': 'Hampa',
+      'curio': 'Ajaib',
+      'tide': 'Pasang',
+      'wild': 'Liar'
+    },
+    'roles': {
+      'bruiser': 'Petarung',
+      'tank': 'Tank',
+      'skirmisher': 'Penyergap',
+      'controller': 'Pengendali',
+      'striker': 'Penyerang',
+      'healer': 'Penyembuh',
+      'caster': 'Penyihir',
+      'artillery': 'Artileri'
+    },
+    'traits': {
+      'ember': { 'l2': 'Semua seranganmu membakar', 'l4': 'Musuh yang terbakar meledak saat tumbang' },
+      'frost': { 'l2': 'Musuh memulai pertarungan dalam keadaan lambat', 'l4': 'Nova beku menghantam barisan musuh pada 3 dtk' },
+      'stone': { 'l2': 'Unit terdepanmu mulai dengan perisai besar', 'l4': 'Semua unit mulai berperisai; serangan jarak dekat memukul mundur' },
+      'sky': { 'l2': '+10% peluang kritis untuk seluruh barisanmu', 'l4': 'Serangan kritis tiga kali lebih kuat' },
+      'void': { 'l2': 'Lubang hitam pembuka menyedot musuh ke satu titik', 'l4': 'Lubang hitam baru setiap 5 dtk' },
+      'curio': { 'l2': 'Setiap serangan ke-2 memicu petir berantai', 'l4': 'Petir melompat lebih jauh, kena satu musuh lagi, dan membuat pingsan' },
+      'tide': { 'l2': 'Serangan barisan belakang menyembuhkan unit terlemahmu', 'l4': 'Setiap serangan meracuni' },
+      'wild': { 'l2': 'Seluruh barisanmu pulih perlahan', 'l4': 'Unit Liar pertama yang tumbang tumbuh kembali' }
+    },
+    'relics': {
+      'meteor': { 'name': 'Meteor', 'desc': 'Menghujani musuh dengan 5 meteor. Ketuk untuk menjatuhkannya di saat yang tepat; meteor jatuh sendiri pada 6 dtk.' },
+      'heal': { 'name': 'Penyembuhan', 'desc': 'Saat sekutu pertama kali turun di bawah setengah nyawa, seluruh barisanmu pulih 20%.' },
+      'reviveGuard': { 'name': 'Penjaga Kebangkitan', 'desc': 'Unit pertamamu yang tumbang bangkit lagi dengan 20% nyawa.' },
+      'shieldCrest': { 'name': 'Lambang Perisai', 'desc': 'Unit terdepanmu menarik semua serangan musuh dan mulai dengan perisai tambahan.' },
+      'warcry': { 'name': 'Pekik Perang', 'desc': 'Saat barisanmu pertama kali menyerang, serangannya 20% lebih kuat selama 3 dtk.' },
+      'legionCall': { 'name': 'Panggilan Legiun', 'desc': 'Pada 5 dtk, 3 pejuang arwah dari keluarga utama barisanmu ikut bertempur.' },
+      'executionersMark': { 'name': 'Tanda Algojo', 'desc': 'Unit terkuat musuh menerima 10% kerusakan lebih banyak dan dieksekusi di bawah 12% nyawa.' },
+      'soulPact': { 'name': 'Pakta Jiwa', 'desc': 'Jatuhkan ke sebuah unit: unit lain terlemahmu menjadi salinannya.' }
+    },
+    'bosses': {
+      'slime-tower': 'Glorp Sang Pelahap',
+      'orc': 'Grumblor Prime',
+      'fire-dragon': 'Pyraxis Sang Pembakar',
+      'troll': 'Si Tua Punggung Lumut',
+      'worm': 'Mawzilla',
+      'silver-dragon': 'Taring Beku Sang Perak'
+    },
+    'walkers': {
+      'slime': 'Lendir',
+      'caterpillar': 'Ulat',
+      'goblin': 'Goblin Pelari',
+      'ogre': 'Raksasa Buas',
+      'centaur': 'Kentaur Peludah',
+      'dryad': 'Peri Pohon'
+    }
+  },
+  // Run end, garrison, leagues, codex, rewarded offers.
+  'legionMeta': {
+    'achievementsSubtitle': 'Tonggak seumur hidup memberi emas peti perang.',
+    'achievements': {
+      'firstMerge': { 'name': 'Jiwa Kembar', 'desc': 'Gabungkan dua unit yang sama.' },
+      'firstWin': { 'name': 'Darah Pertama', 'desc': 'Menangkan satu ronde.' },
+      'firstCrown': { 'name': 'Bermahkota', 'desc': 'Menangkan 10 ronde dalam satu permainan.' },
+      'wins25': { 'name': 'Veteran', 'desc': 'Menangkan 25 ronde.' },
+      'wins100': { 'name': 'Panglima Perang', 'desc': 'Menangkan 100 ronde.' },
+      'wins500': { 'name': 'Legenda Barisan', 'desc': 'Menangkan 500 ronde.' },
+      'crowns5': { 'name': 'Lima Mahkota', 'desc': 'Raih mahkota 5 kali.' },
+      'crowns25': { 'name': 'Kolektor Mahkota', 'desc': 'Raih mahkota 25 kali.' },
+      'merges100': { 'name': 'Ahli Tempa', 'desc': 'Gabungkan 100 kali.' },
+      'merges500': { 'name': 'Ahli Penggabungan', 'desc': 'Gabungkan 500 kali.' },
+      'discover10': { 'name': 'Pikiran Penasaran', 'desc': 'Temukan 10 wujud.' },
+      'discover25': { 'name': 'Naturalis', 'desc': 'Temukan 25 wujud.' },
+      'discover50': { 'name': 'Kodeks Lengkap', 'desc': 'Temukan semua 50 wujud.' },
+      'bossSlimeTower': { 'name': 'Peruntuh Menara', 'desc': 'Kalahkan Menara Lendir.' },
+      'bossOrc': { 'name': 'Penghancur Orc', 'desc': 'Kalahkan si Orc.' },
+      'bossFireDragon': { 'name': 'Api Naga Padam', 'desc': 'Kalahkan Naga Api.' },
+      'bossTroll': { 'name': 'Upeti Troll', 'desc': 'Kalahkan si Troll.' },
+      'bossWorm': { 'name': 'Penakluk Cacing', 'desc': 'Kalahkan si Cacing.' },
+      'bossSilverDragon': { 'name': 'Pembantai Perak', 'desc': 'Kalahkan Naga Perak.' },
+      'trait4': { 'name': 'Sinergi Penuh', 'desc': 'Menangkan satu ronde dengan sifat level 4.' },
+      'trait4x10': { 'name': 'Harmoni', 'desc': 'Menangkan 10 ronde dengan sifat level 4.' },
+      'soulPact': { 'name': 'Terikat Jiwa', 'desc': 'Segel sebuah Pakta Jiwa.' },
+      'streak3': { 'name': 'Rentetan Panas', 'desc': 'Menangkan 3 ronde berturut-turut.' },
+      'streak6': { 'name': 'Tak Terbendung', 'desc': 'Menangkan 6 ronde berturut-turut.' },
+      'streak10': { 'name': 'Mahkota Sempurna', 'desc': 'Menangkan 10 ronde berturut-turut.' },
+      'leagueSilver': { 'name': 'Standar Perak', 'desc': 'Capai liga Perak.' },
+      'leagueGold': { 'name': 'Demam Emas', 'desc': 'Capai liga Emas.' },
+      'leaguePlatinum': { 'name': 'Anggun Platinum', 'desc': 'Capai liga Platinum.' },
+      'leagueDiamond': { 'name': 'Pikiran Berlian', 'desc': 'Capai liga Berlian.' },
+      'leagueMaster': { 'name': 'Ahli Taktik', 'desc': 'Capai liga Master.' },
+      'leagueGrandmaster': { 'name': 'Sang Grandmaster', 'desc': 'Capai liga Grandmaster.' },
+      'leagueSingularity': { 'name': 'Cakrawala Peristiwa', 'desc': 'Capai liga Singularitas.' },
+      'runs10': { 'name': 'Pejuang Kampanye', 'desc': 'Selesaikan 10 permainan.' },
+      'garrison25': { 'name': 'Garnisun Besi', 'desc': 'Menangkan 25 pertahanan Garnisun.' }
+    },
+    'battlePass': {
+      'perWin': 'per menang',
+      'perMerge': 'per gabung',
+      'perDiscover': 'per wujud baru',
+      'perCrown': 'per mahkota',
+      'tierUp': 'Tingkat kampanye {n}!'
+    },
+    'leagues': {
+      'bronze': 'Perunggu',
+      'silver': 'Perak',
+      'gold': 'Emas',
+      'platinum': 'Platinum',
+      'diamond': 'Berlian',
+      'master': 'Master',
+      'grandmaster': 'Grandmaster',
+      'singularity': 'Singularitas'
+    },
+    'leagueBadge': {
+      'aria': 'Liga {league}, {n} trofi',
+      'trophies': '{n} trofi',
+      'toNext': '{n} lagi ke {league}',
+      'top': 'Liga teratas tercapai'
+    },
+    'codex': {
+      'found': '{n} / {total} wujud',
+      'unlockRunsOrTrophies': 'Bergabung setelah {runs} permainan atau {n} trofi',
+      'unlockTrophies': 'Bergabung di {n} trofi',
+      'rank': 'Wujud {n}',
+      'mergeHint': 'Gabungkan dua {name} untuk menemukan',
+      'buyHint': 'Ada di toko',
+      'tapHint': 'Ketuk wujud untuk melihat namanya',
+      'unknown': 'Wujud belum ditemukan'
+    },
+    'families': {
+      'ember': 'Bara',
+      'frost': 'Beku',
+      'stone': 'Batu',
+      'sky': 'Langit',
+      'void': 'Hampa',
+      'curio': 'Ajaib',
+      'tide': 'Pasang',
+      'wild': 'Liar'
+    },
+    'relics': {
+      'meteor': 'Meteor',
+      'heal': 'Penyembuhan',
+      'reviveGuard': 'Penjaga Kebangkitan',
+      'shieldCrest': 'Lambang Perisai',
+      'warcry': 'Pekik Perang',
+      'legionCall': 'Panggilan Legiun',
+      'executionersMark': 'Tanda Algojo',
+      'soulPact': 'Pakta Jiwa'
+    },
+    'features': {
+      'codex': 'Kodeks',
+      'league': 'Liga',
+      'relics': 'Relik',
+      'reroll': 'Acak Ulang',
+      'sell': 'Jual',
+      'freeze': 'Bekukan',
+      'speed': 'Kecepatan 2×',
+      'garrison': 'Garnisun',
+      'battlePass': 'Kampanye Perang',
+      'leaderboard': 'Papan Peringkat',
+      'achievements': 'Pencapaian',
+      'dailyRewards': 'Hadiah Harian'
+    },
+    'leaderboard': {
+      'title': 'Papan Peringkat',
+      'trophies': '{n} trofi',
+      'unranked': 'Menangkan ronde untuk mendapat trofi dan masuk papan.',
+      'you': 'Kamu',
+      'loading': 'Memuat papan…'
+    },
+    'secondChance': {
+      'cta': '+1 Hati'
+    },
+    'adReroll': {
+      'cta': 'Gratis',
+      'aria': 'Tonton iklan untuk acak ulang gratis'
+    },
+    'runEnd': {
+      'crowned': 'Bermahkota!',
+      'defeat': 'Legiun Tumbang',
+      'winsAria': '{n} dari {total} kemenangan',
+      'summary': '{wins} menang · {rounds} ronde',
+      'promoted': 'Naik liga!',
+      'warChest': 'Peti perang',
+      'double': '2× Emas',
+      'newFamily': 'Keluarga baru',
+      'newRelic': 'Relik baru',
+      'newFeature': 'Terbuka',
+      'unlocked': '{name} terbuka!',
+      'unlockNow': 'Buka {name} sekarang',
+      'next': 'Main lagi'
+    },
+    'garrison': {
+      'title': 'Garnisun',
+      'lead': 'Selama kamu pergi {time}…',
+      'result': 'Legiunmu bertahan {defended} kali dan menang {won} kali',
+      'awayHours': '{h} j {m} mnt',
+      'awayMinutes': '{m} mnt',
+      'double': '2× Emas'
+    }
+  },
+  // Screen-reader live-region sentences that mirror the wordless lessons.
+  'legionLessons': {
+    'buy': 'Ketuk kartu di toko untuk merekrut unit itu ke bangku cadanganmu.',
+    'merge': 'Dua unit yang sama sedang bersinar. Seret satu ke yang lain untuk menggabungkannya menjadi wujud yang lebih kuat.',
+    'deploy': 'Seret unit dari bangku cadanganmu ke slot yang bersinar di barisan tempurmu.',
+    'fight': 'Barisanmu siap. Ketuk Tempur untuk memulai pertempuran.',
+    'arrange': 'Unit jarak jauh berdiri di depan unit jarak dekat. Tukar posisi mereka agar unit jarak dekat yang menerima serangan.',
+    'trait': 'Dua unit dari keluarga yang sama di barisanmu mengaktifkan sifat keluarga mereka.',
+    'speed': 'Ketuk tombol kecepatan untuk menonton pertempuran dengan kecepatan ganda.',
+    'meteor': 'Meteormu sudah terisi. Ketuk untuk menyerang pada saat yang kamu pilih.',
+    'relic': 'Relik memperkuat seluruh barisanmu dalam pertempuran. Ketuk salah satu untuk menambahkannya ke deretan relikmu.',
+    'soulPact': 'Seret Pakta Jiwa ke unit terbaikmu. Unit lain terlemahmu menjadi salinannya.',
+    'reroll': 'Ketuk acak ulang untuk mengganti tawaran toko dengan yang baru.',
+    'sell': 'Bangku cadanganmu penuh. Seret unit ke toko untuk menjualnya demi emas.',
+    'freeze': 'Ketuk kepingan salju pada kartu untuk menyimpannya untuk ronde berikutnya.',
+    'hearts': 'Kamu kalah dalam pertempuran ini dan kehilangan satu hati. Saat semua hatimu habis, permainan berakhir.',
+    'heartsForgiven': 'Kekalahan pertamamu dimaafkan. Hati yang retak pulih kali ini.',
+    'crownPath': 'Setiap kemenangan mengisi satu titik di jalur mahkota. {n} kemenangan memberimu mahkota.',
+    'boss': 'Bos menunggu di balik portal. Kalahkan untuk mendapat relik gratis. Kalah dari bos tidak mengurangi hati.',
+    'benchFull': 'Tidak ada ruang tersisa. Gabungkan dua unit yang sama atau jual satu untuk memberi ruang.'
   }
 }

@@ -3,7 +3,7 @@
 // this folder mirror the shape. Vite ships each non-English locale as its own
 // lazy chunk (see `src/i18n/index.ts`).
 export default {
-  'gameName': 'Merge Legion',
+  'gameName': 'Merge Legions',
   // ─── Merge Legion UI chrome (source locale; en is the runtime fallback for
   // every other locale via vue-i18n `fallbackLocale`). Unit & boss
   // proper-nouns live in the data files — full content localisation is a
@@ -62,7 +62,7 @@ export default {
     },
     'codex': {
       'title': 'Unit Codex',
-      'names': { 't1': 'Magma Mote', 't2': 'Frost Whirl', 't3': 'Boulder Brute', 't4': 'Glacier Guard', 't5': 'Tide Drop', 't6': 'Crag Colossus', 't7': 'Nebula Eye', 't8': 'Void Wraith', 't9': 'Golden Talon', 't10': 'Phoenix Sovereign', 't11': 'Obsidian Warlord', 't12': "Infernal Titan", 't13': "Umbral Reaper", 't14': "Magma Leviathan", 't15': "Cosmic Ascendant", 't16': "Tempest Sovereign", 't17': "Abyssal Warden", 't18': "Molten Behemoth", 't19': "Astral Devourer", 't20': "Eternal Godhead", 't21': "Steel Sentinel", 't22': "Mercury Trickster", 't23': "Lodestone Tyrant", 't24': "Amber Warden", 't25': "Dune Djinn", 't26': "Caustic Flask", 't27': "Bramble Heart", 't28': "Coral Monarch", 't29': "Glowcap Sage", 't30': "Stormcloud Fury", 't31': "Jade Oracle", 't32': "Rune Monolith", 't33': "Chrono Engine", 't34': "Origami Spirit", 't35': "Bubble Sprite", 't36': "Glitch Cube", 't37': "Echo Bell", 't38': "Spirit Lantern", 't39': "Mirror Specter", 't40': "Ruby Heart", 't41': "Frostfire Wisp", 't42': "Diamond Paragon", 't43': "Plasma Dynamo", 't44': "Comet Herald", 't45': "Aurora Seraph", 't46': "Solar Emperor", 't47': "Wishing Star", 't48': "Pulsar Beacon", 't49': "Dark Matter", 't50': "Singularity Prime" },
+      'names': { 't1': 'Magma Mote', 't2': 'Frost Whirl', 't3': 'Boulder Brute', 't4': 'Glacier Guard', 't5': 'Tide Drop', 't6': 'Crag Colossus', 't7': 'Nebula Eye', 't8': 'Void Wraith', 't9': 'Golden Talon', 't10': 'Phoenix Sovereign', 't11': 'Obsidian Warlord', 't12': "Pink Songbird", 't13': "Blue Fae", 't14': "Star Owl", 't15': "Ink Drop", 't16': "Halo Chick", 't17': "Crystal Golem", 't18': "Moth Sprite", 't19': "Cosmic Crystal", 't20': "Elder Owl", 't21': "Steel Sentinel", 't22': "Mercury Trickster", 't23': "Lodestone Tyrant", 't24': "Amber Warden", 't25': "Dune Djinn", 't26': "Caustic Flask", 't27': "Bramble Heart", 't28': "Coral Monarch", 't29': "Glowcap Sage", 't30': "Stormcloud Fury", 't31': "Jade Oracle", 't32': "Rune Monolith", 't33': "Chrono Engine", 't34': "Origami Spirit", 't35': "Bubble Sprite", 't36': "Glitch Cube", 't37': "Echo Bell", 't38': "Spirit Lantern", 't39': "Mirror Specter", 't40': "Ruby Heart", 't41': "Frostfire Wisp", 't42': "Diamond Paragon", 't43': "Plasma Dynamo", 't44': "Comet Herald", 't45': "Aurora Seraph", 't46': "Solar Emperor", 't47': "Wishing Star", 't48': "Pulsar Beacon", 't49': "Dark Matter", 't50': "Singularity Prime" },
       'locked': 'Merge two Tier {n} to discover!',
       'effects': { 'none': "Rapid strikes — fast and relentless.", 'burn': "Hits leave damage that keeps ticking.", 'knockback': "Heavy blows knock enemies backward.", 'heal': "Every hit heals your weakest ally.", 'splash': "Each hit bursts onto every nearby enemy.", 'poison': "Hits stack damage over time.", 'chain': "Attacks leap to three more enemies.", 'frost': "Slows on hit; a pulse stuns nearby crowds.", 'midas': "High crit chance and bonus gold on every hit.", 'eruption': "Explodes on impact, burning every nearby enemy." },
       'abilities': {
@@ -341,5 +341,303 @@ export default {
   'tierReveal': {
     'title': 'NEW UNIT!',
     'tier': 'Tier {n}'
+  },
+  // ═══ Merge Legions ════════════════════════════════════════════════════════
+  // One namespace per workstream (game-implementation-plan.md §6). Add keys
+  // only inside your own namespace; every key must later reach all 21 locales.
+  // Scene UI — shop, bench, line, HUD, recap card. Owner: scene-ui.
+  'legion': {
+    // The one word on the thumb-zone button.
+    'fight': 'Fight',
+    'recap': {
+      'win': 'Victory!',
+      'bossWin': 'Boss slain!',
+      'loss': 'Defeat',
+      'draw': 'Draw'
+    },
+    // Screen-reader labels for the wordless controls. {name} = unit / relic
+    // name, {cost}/{n}/{max} = numbers.
+    'aria': {
+      'offer': '{name}, costs {cost} gold',
+      'sold': '{name}, sold',
+      'freeze': 'Freeze this offer for the next round',
+      'unfreeze': 'Unfreeze this offer',
+      'reroll': 'New offers for {cost} gold',
+      'fighting': 'Battle in progress',
+      'hearts': '{n} of {max} hearts',
+      'wins': '{n} of {max} wins',
+      'gold': '{n} gold',
+      'traits': 'Active traits',
+      'trait': '{name}: {n} in the line',
+      'relics': 'Relics',
+      'relicEmpty': 'Empty relic slot',
+      'mvp': 'Most valuable unit: {n} damage',
+      'resumed': 'Run resumed: {hearts} hearts, {wins} wins'
+    }
+  },
+  // Battle theatre inside the arena — banners, speed toggle, meteor. Owner: arena.
+  'legionArena': {
+    // "vs" card of the battle intro; the boss tag replaces the trophy count on boss rounds.
+    'vs': 'VS',
+    'boss': 'BOSS',
+    // Screen-reader label of the trophy count on the "vs" card. {n} = trophies.
+    'trophies': '{n} trophies',
+    // One-word flash when the intro ends and the fight begins.
+    'fight': 'FIGHT!',
+    // From 30 s every hit is amplified until one side falls.
+    'suddenDeath': 'SUDDEN DEATH',
+    // Result banner — one short word under the crown / cracked shield / crossed blades.
+    'victory': 'VICTORY',
+    'defeat': 'DEFEAT',
+    'draw': 'DRAW',
+    // Speed toggle: visible label and its screen-reader label. {n} = 1 or 2.
+    'speedValue': '{n}×',
+    'speed': 'Battle speed {n}×',
+    // Meteor relic button (screen reader).
+    'meteor': 'Cast the meteor',
+    // Screen-reader labels of the two army health bars at the top of the arena.
+    'yourArmy': 'Your army',
+    'enemyArmy': 'Enemy army',
+    // Screen-reader labels of the five line slots. {n} = slot number (1 = front).
+    'emptySlot': 'Line slot {n}: empty',
+    'slotUnit': 'Line slot {n}: {name}, rank {rank}'
+  },
+  // Families, traits, relics, bosses: display names + one-line effects. Owner: battle.
+  // Numbers in the copy mirror src/game/legion/{traits,relics}.ts — keep them in step.
+  'legionData': {
+    // The eight elemental families (trait chip / codex headers).
+    'families': {
+      'ember': 'Ember',
+      'frost': 'Frost',
+      'stone': 'Stone',
+      'sky': 'Sky',
+      'void': 'Void',
+      'curio': 'Curio',
+      'tide': 'Tide',
+      'wild': 'Wild'
+    },
+    // Combat role of a family (codex / unit info).
+    'roles': {
+      'bruiser': 'Bruiser',
+      'tank': 'Tank',
+      'skirmisher': 'Skirmisher',
+      'controller': 'Controller',
+      'striker': 'Striker',
+      'healer': 'Healer',
+      'caster': 'Caster',
+      'artillery': 'Artillery'
+    },
+    // What a line trait does with 2 / 4 units of the family in the line. One short line each.
+    'traits': {
+      'ember': { 'l2': 'All your hits burn', 'l4': 'Burning enemies explode when they fall' },
+      'frost': { 'l2': 'Enemies start the fight slowed', 'l4': 'A freeze nova hits the enemy line at 3 s' },
+      'stone': { 'l2': 'Your front unit starts with a big shield', 'l4': 'Every unit starts shielded; melee hits knock back' },
+      'sky': { 'l2': '+10% crit chance for your whole line', 'l4': 'Crits hit three times as hard' },
+      'void': { 'l2': 'An opening black hole drags the enemy together', 'l4': 'A new black hole every 5 s' },
+      'curio': { 'l2': 'Every 2nd hit chains lightning', 'l4': 'Chains jump further, hit one more foe and stun' },
+      'tide': { 'l2': 'Back-row hits heal your weakest unit', 'l4': 'Every hit poisons' },
+      'wild': { 'l2': 'Your whole line slowly regrows health', 'l4': 'The first Wild to fall sprouts back' }
+    },
+    // Relic names + one-line effects (shop card, relic strip, recap).
+    'relics': {
+      'meteor': { 'name': 'Meteor', 'desc': 'Rains 5 meteors on the enemy. Tap to drop them at the perfect moment; they fall on their own at 6 s.' },
+      'heal': { 'name': 'Heal', 'desc': 'The first time an ally drops below half health, your whole line heals 20%.' },
+      'reviveGuard': { 'name': 'Revive Guard', 'desc': 'The first of your units to fall rises again with 20% health.' },
+      'shieldCrest': { 'name': 'Shield Crest', 'desc': 'Your front unit draws every enemy attack and starts with an extra shield.' },
+      'warcry': { 'name': 'Warcry', 'desc': 'When your line first strikes, it hits 20% harder for 3 s.' },
+      'legionCall': { 'name': 'Legion Call', 'desc': 'At 5 s, 3 spectral warriors of your line’s main family join the fight.' },
+      'executionersMark': { 'name': 'Executioner’s Mark', 'desc': 'The enemy’s strongest unit takes 10% more damage and is executed below 12% health.' },
+      'soulPact': { 'name': 'Soul Pact', 'desc': 'Drop it on a unit: your weakest other unit becomes its copy.' }
+    },
+    // Boss names, one per MIW boss sprite (the "vs" card, the boss bar, the recap).
+    'bosses': {
+      'slime-tower': 'Glorp the Devourer',
+      'orc': 'Grumblor Prime',
+      'fire-dragon': 'Pyraxis the Scorcher',
+      'troll': 'Old Mossback',
+      'worm': 'Mawzilla',
+      'silver-dragon': 'Frostfang the Silver'
+    },
+    // PvE walker names (FTUE bots, boss escorts).
+    'walkers': {
+      'slime': 'Slime',
+      'caterpillar': 'Caterpillar',
+      'goblin': 'Goblin Runner',
+      'ogre': 'Ogre Brute',
+      'centaur': 'Centaur Spitter',
+      'dryad': 'Dryad'
+    }
+  },
+  // Run end, garrison, leagues, codex, rewarded offers. Owner: meta.
+  'legionMeta': {
+    'achievementsSubtitle': 'Lifetime milestones pay war-chest gold.',
+    'achievements': {
+      'firstMerge': { 'name': 'Twin Souls', 'desc': 'Merge two identical units.' },
+      'firstWin': { 'name': 'First Blood', 'desc': 'Win a round.' },
+      'firstCrown': { 'name': 'Crowned', 'desc': 'Win 10 rounds in a single run.' },
+      'wins25': { 'name': 'Veteran', 'desc': 'Win 25 rounds.' },
+      'wins100': { 'name': 'Warlord', 'desc': 'Win 100 rounds.' },
+      'wins500': { 'name': 'Legend of the Line', 'desc': 'Win 500 rounds.' },
+      'crowns5': { 'name': 'Five Crowns', 'desc': 'Earn the crown 5 times.' },
+      'crowns25': { 'name': 'Crown Collector', 'desc': 'Earn the crown 25 times.' },
+      'merges100': { 'name': 'Forgemaster', 'desc': 'Merge 100 times.' },
+      'merges500': { 'name': 'Merge Master', 'desc': 'Merge 500 times.' },
+      'discover10': { 'name': 'Curious Mind', 'desc': 'Discover 10 forms.' },
+      'discover25': { 'name': 'Naturalist', 'desc': 'Discover 25 forms.' },
+      'discover50': { 'name': 'Complete Codex', 'desc': 'Discover all 50 forms.' },
+      'bossSlimeTower': { 'name': 'Tower Toppler', 'desc': 'Defeat the Slime Tower.' },
+      'bossOrc': { 'name': 'Orc Breaker', 'desc': 'Defeat the Orc.' },
+      'bossFireDragon': { 'name': 'Dragonfire Doused', 'desc': 'Defeat the Fire Dragon.' },
+      'bossTroll': { 'name': 'Troll Toll', 'desc': 'Defeat the Troll.' },
+      'bossWorm': { 'name': 'Worm Turner', 'desc': 'Defeat the Worm.' },
+      'bossSilverDragon': { 'name': 'Silver Slayer', 'desc': 'Defeat the Silver Dragon.' },
+      'trait4': { 'name': 'Full Synergy', 'desc': 'Win a round with a level-4 trait.' },
+      'trait4x10': { 'name': 'Harmony', 'desc': 'Win 10 rounds with a level-4 trait.' },
+      'soulPact': { 'name': 'Soul Bound', 'desc': 'Seal a Soul Pact.' },
+      'streak3': { 'name': 'Hot Streak', 'desc': 'Win 3 rounds in a row.' },
+      'streak6': { 'name': 'Unstoppable', 'desc': 'Win 6 rounds in a row.' },
+      'streak10': { 'name': 'Flawless Crown', 'desc': 'Win 10 rounds in a row.' },
+      'leagueSilver': { 'name': 'Silver Standard', 'desc': 'Reach the Silver league.' },
+      'leagueGold': { 'name': 'Gold Rush', 'desc': 'Reach the Gold league.' },
+      'leaguePlatinum': { 'name': 'Platinum Poise', 'desc': 'Reach the Platinum league.' },
+      'leagueDiamond': { 'name': 'Diamond Mind', 'desc': 'Reach the Diamond league.' },
+      'leagueMaster': { 'name': 'Master Tactician', 'desc': 'Reach the Master league.' },
+      'leagueGrandmaster': { 'name': 'Grandmaster', 'desc': 'Reach the Grandmaster league.' },
+      'leagueSingularity': { 'name': 'Event Horizon', 'desc': 'Reach the Singularity league.' },
+      'runs10': { 'name': 'Campaigner', 'desc': 'Finish 10 runs.' },
+      'garrison25': { 'name': 'Iron Garrison', 'desc': 'Win 25 Garrison defences.' }
+    },
+    // War Campaign XP sources ({n} = tier number in `tierUp`).
+    'battlePass': {
+      'perWin': 'per win',
+      'perMerge': 'per merge',
+      'perDiscover': 'per new form',
+      'perCrown': 'per crown',
+      'tierUp': 'Campaign tier {n}!'
+    },
+    'leagues': {
+      'bronze': 'Bronze',
+      'silver': 'Silver',
+      'gold': 'Gold',
+      'platinum': 'Platinum',
+      'diamond': 'Diamond',
+      'master': 'Master',
+      'grandmaster': 'Grandmaster',
+      'singularity': 'Singularity'
+    },
+    // HUD league badge tooltip. {league} = league name, {n} = trophies.
+    'leagueBadge': {
+      'aria': '{league} league, {n} trophies',
+      'trophies': '{n} trophies',
+      'toNext': '{n} to {league}',
+      'top': 'Top league reached'
+    },
+    'codex': {
+      'found': '{n} / {total} forms',
+      'unlockRunsOrTrophies': 'Joins after {runs} runs or {n} trophies',
+      'unlockTrophies': 'Joins at {n} trophies',
+      'rank': 'Form {n}',
+      'mergeHint': 'Merge two {name} to discover',
+      'buyHint': 'Found in the shop',
+      'tapHint': 'Tap a form to see its name',
+      'unknown': 'Undiscovered form'
+    },
+    // Fallback display names (the battle namespace `legionData` wins when present).
+    'families': {
+      'ember': 'Ember',
+      'frost': 'Frost',
+      'stone': 'Stone',
+      'sky': 'Sky',
+      'void': 'Void',
+      'curio': 'Curio',
+      'tide': 'Tide',
+      'wild': 'Wild'
+    },
+    'relics': {
+      'meteor': 'Meteor',
+      'heal': 'Heal',
+      'reviveGuard': 'Revive Guard',
+      'shieldCrest': 'Shield Crest',
+      'warcry': 'Warcry',
+      'legionCall': 'Legion Call',
+      'executionersMark': "Executioner's Mark",
+      'soulPact': 'Soul Pact'
+    },
+    // Progressive-reveal features, named on the run-end unlock cards.
+    'features': {
+      'codex': 'Codex',
+      'league': 'Leagues',
+      'relics': 'Relics',
+      'reroll': 'Reroll',
+      'sell': 'Selling',
+      'freeze': 'Freeze',
+      'speed': '2× Speed',
+      'garrison': 'The Garrison',
+      'battlePass': 'War Campaign',
+      'leaderboard': 'Leaderboard',
+      'achievements': 'Achievements',
+      'dailyRewards': 'Daily Rewards'
+    },
+    'leaderboard': {
+      'title': 'Leaderboard',
+      'trophies': '{n} trophies',
+      'unranked': 'Win rounds to earn trophies and join the board.',
+      'you': 'You',
+      'loading': 'Loading the board…'
+    },
+    'secondChance': {
+      'cta': '+1 Heart'
+    },
+    'adReroll': {
+      'cta': 'Free',
+      'aria': 'Watch an ad for a free reroll'
+    },
+    // Run-end screen. {wins} / {rounds} / {n} / {total} are integers; {name} a family or relic.
+    'runEnd': {
+      'crowned': 'Crowned!',
+      'defeat': 'The Legion Falls',
+      'winsAria': '{n} of {total} wins',
+      'summary': '{wins} wins · {rounds} rounds',
+      'promoted': 'Promoted!',
+      'warChest': 'War chest',
+      'double': '2× Gold',
+      'newFamily': 'New family',
+      'newRelic': 'New relic',
+      'newFeature': 'Unlocked',
+      'unlocked': '{name} unlocked!',
+      'unlockNow': 'Unlock {name} now',
+      'next': 'Next run'
+    },
+    // Garrison report. {time} = a formatted absence ("3 h 20 min"); {defended} / {won} integers.
+    'garrison': {
+      'title': 'The Garrison',
+      'lead': 'While you were away for {time}…',
+      'result': 'Your Legion defended {defended} times and won {won}',
+      'awayHours': '{h} h {m} min',
+      'awayMinutes': '{m} min',
+      'double': '2× Gold'
+    }
+  },
+  // Lessons are WORDLESS on screen; these are the screen-reader live-region
+  // sentences that mirror each one. Owner: lessons.
+  'legionLessons': {
+    'buy': 'Tap a card in the shop to recruit that unit onto your bench.',
+    'merge': 'Two identical units are glowing. Drag one onto the other to merge them into a stronger form.',
+    'deploy': 'Drag a unit from your bench into the glowing slot of your battle line.',
+    'fight': 'Your line is ready. Tap Fight to start the battle.',
+    'arrange': 'A ranged unit stands in front of a melee unit. Swap them so the melee unit takes the hits.',
+    'trait': 'Two units of the same family in your line switch on their family trait.',
+    'speed': 'Tap the speed button to watch the battle at double speed.',
+    'meteor': 'Your meteor is charged. Tap it to strike at the moment you choose.',
+    'relic': 'Relics power up your whole line in battle. Tap one to add it to your relic strip.',
+    'soulPact': 'Drag the Soul Pact onto your best unit. Your weakest other unit becomes a copy of it.',
+    'reroll': 'Tap reroll to swap the shop offers for new ones.',
+    'sell': 'Your bench is full. Drag a unit onto the shop to sell it for gold.',
+    'freeze': 'Tap the snowflake on a card to keep it for the next round.',
+    'hearts': 'You lost this battle and a heart. When all your hearts are gone, the run ends.',
+    'heartsForgiven': 'Your first loss is forgiven. The cracked heart heals this time.',
+    'crownPath': 'Every win fills a pip on the crown path. {n} wins earn the crown.',
+    'boss': 'A boss waits beyond the portal. Beat it for a free relic. Losing to a boss costs no heart.',
+    'benchFull': 'There is no room left. Merge two identical units or sell one to make space.'
   }
 }

@@ -43,7 +43,7 @@ export default {
       'items250': { 'name': 'Hamsteraar', 'desc': 'Pak in totaal 250 itemkisten.' }
     }
   },
-  'gameName': 'Merge Legion',
+  'gameName': 'Merge Legions',
   'cancel': 'Annuleren',
   'close': 'Sluiten',
   'ok': 'Ok',
@@ -183,7 +183,7 @@ export default {
     },
     'codex': {
       'title': 'Eenhedencodex',
-      'names': { 't1': 'Magmavonk', 't2': 'Vorstwerveling', 't3': 'Rotsbruut', 't4': 'Gletsjerwachter', 't5': 'Vloeddruppel', 't6': 'Rotskolos', 't7': 'Neveloog', 't8': 'Leegteschim', 't9': 'Gouden Klauw', 't10': 'Feniksvorst', 't11': 'Obsidiaan-Krijgsheer', 't12': "Inferno-Titaan", 't13': "Schaduwmaaier", 't14': "Magma-Leviathan", 't15': "Kosmische Verhevene", 't16': "Stormvorst", 't17': "Afgrondwachter", 't18': "Gesmolten Behemoth", 't19': "Astrale Verslinder", 't20': "Eeuwige Godheid", 't21': "Stalen Schildwacht", 't22': "Kwikzilveren Schelm", 't23': "Magneettiran", 't24': "Barnsteenhoeder", 't25': "Duinendjinn", 't26': "Bijtende Fles", 't27': "Doornhart", 't28': "Koraalvorst", 't29': "Lichtzwam-Wijze", 't30': "Stormwolkfurie", 't31': "Jade-Orakel", 't32': "Runenmonoliet", 't33': "Chronomachine", 't34': "Origamigeest", 't35': "Zeepbelkobold", 't36': "Glitchkubus", 't37': "Echoklok", 't38': "Geestlantaarn", 't39': "Spiegelschim", 't40': "Robijnhart", 't41': "Vorstvuur-Dwaallicht", 't42': "Volmaakte Diamant", 't43': "Plasmadynamo", 't44': "Komeetheraut", 't45': "Poollichtserafijn", 't46': "Zonnekeizer", 't47': "Wensster", 't48': "Pulsarbaken", 't49': "Donkere Materie", 't50': "Oppersingulariteit" },
+      'names': { 't1': 'Magmavonk', 't2': 'Vorstwerveling', 't3': 'Rotsbruut', 't4': 'Gletsjerwachter', 't5': 'Vloeddruppel', 't6': 'Rotskolos', 't7': 'Neveloog', 't8': 'Leegteschim', 't9': 'Gouden Klauw', 't10': 'Feniksvorst', 't11': 'Obsidiaan-Krijgsheer', 't12': "Roze Zangvogel", 't13': "Blauwe Fee", 't14': "Sterrenuil", 't15': "Inktdruppel", 't16': "Halokuiken", 't17': "Kristalgolem", 't18': "Motgeest", 't19': "Kosmisch Kristal", 't20': "Oeruil", 't21': "Stalen Schildwacht", 't22': "Kwikzilveren Schelm", 't23': "Magneettiran", 't24': "Barnsteenhoeder", 't25': "Duinendjinn", 't26': "Bijtende Fles", 't27': "Doornhart", 't28': "Koraalvorst", 't29': "Lichtzwam-Wijze", 't30': "Stormwolkfurie", 't31': "Jade-Orakel", 't32': "Runenmonoliet", 't33': "Chronomachine", 't34': "Origamigeest", 't35': "Zeepbelkobold", 't36': "Glitchkubus", 't37': "Echoklok", 't38': "Geestlantaarn", 't39': "Spiegelschim", 't40': "Robijnhart", 't41': "Vorstvuur-Dwaallicht", 't42': "Volmaakte Diamant", 't43': "Plasmadynamo", 't44': "Komeetheraut", 't45': "Poollichtserafijn", 't46': "Zonnekeizer", 't47': "Wensster", 't48': "Pulsarbaken", 't49': "Donkere Materie", 't50': "Oppersingulariteit" },
       'locked': 'Fuseer twee tier {n} om te ontdekken!',
       'effects': { 'none': "Snelle slagen — vlug en meedogenloos.", 'burn': "Treffers laten schade achter die blijft doortikken.", 'knockback': "Zware klappen slaan vijanden terug.", 'heal': "Elke treffer geneest je zwakste bondgenoot.", 'splash': "Elke treffer spat uit over alle vijanden in de buurt.", 'poison': "Treffers stapelen schade over tijd.", 'chain': "Aanvallen springen over naar nog drie vijanden.", 'frost': "Vertraagt bij een treffer; een puls verdooft groepen in de buurt.", 'midas': "Grote kans op kritiek en extra goud bij elke treffer.", 'eruption': "Ontploft bij inslag en zet alle vijanden in de buurt in brand." },
       'abilities': {
@@ -321,5 +321,279 @@ export default {
   'tierReveal': {
     'title': 'NIEUWE EENHEID!',
     'tier': 'Tier {n}'
+  },
+  // ═══ Merge Legions ════════════════════════════════════════════════════════
+  // Scene UI — shop, bench, line, HUD, recap card. Owner: scene-ui.
+  'legion': {
+    'fight': 'Vecht',
+    'recap': {
+      'win': 'Overwinning!',
+      'bossWin': 'Baas verslagen!',
+      'loss': 'Nederlaag',
+      'draw': 'Gelijkspel'
+    },
+    // Screen-reader labels for the wordless controls.
+    'aria': {
+      'offer': '{name}, kost {cost} goud',
+      'sold': '{name}, verkocht',
+      'freeze': 'Bevries dit aanbod voor de volgende ronde',
+      'unfreeze': 'Ontdooi dit aanbod',
+      'reroll': 'Nieuw aanbod voor {cost} goud',
+      'fighting': 'Gevecht bezig',
+      'hearts': '{n} van {max} harten',
+      'wins': '{n} van {max} overwinningen',
+      'gold': '{n} goud',
+      'traits': 'Actieve eigenschappen',
+      'trait': '{name}: {n} in de linie',
+      'relics': 'Relikwieën',
+      'relicEmpty': 'Leeg relikwievak',
+      'mvp': 'Meest waardevolle eenheid: {n} schade',
+      'resumed': 'Run hervat: {hearts} harten, {wins} overwinningen'
+    }
+  },
+  // Battle theatre inside the arena — banners, speed toggle, meteor. Owner: arena.
+  'legionArena': {
+    'vs': 'VS',
+    'boss': 'BAAS',
+    'trophies': '{n} trofeeën',
+    'fight': 'VECHT!',
+    'suddenDeath': 'PLOTSE DOOD',
+    'victory': 'OVERWINNING',
+    'defeat': 'NEDERLAAG',
+    'draw': 'GELIJKSPEL',
+    'speedValue': '{n}×',
+    'speed': 'Gevechtssnelheid {n}×',
+    'meteor': 'Werp de meteoor',
+    'yourArmy': 'Jouw leger',
+    'enemyArmy': 'Vijandelijk leger',
+    'emptySlot': 'Linievak {n}: leeg',
+    'slotUnit': 'Linievak {n}: {name}, rang {rank}'
+  },
+  // Families, traits, relics, bosses: display names + one-line effects. Owner: battle.
+  // Numbers in the copy mirror src/game/legion/{traits,relics}.ts — keep them in step.
+  'legionData': {
+    'families': {
+      'ember': 'Sintel',
+      'frost': 'Vorst',
+      'stone': 'Steen',
+      'sky': 'Hemel',
+      'void': 'Leegte',
+      'curio': 'Rariteit',
+      'tide': 'Getij',
+      'wild': 'Wild'
+    },
+    'roles': {
+      'bruiser': 'Vechtjas',
+      'tank': 'Tank',
+      'skirmisher': 'Schermutselaar',
+      'controller': 'Beheerser',
+      'striker': 'Aanvaller',
+      'healer': 'Genezer',
+      'caster': 'Magiër',
+      'artillery': 'Artillerie'
+    },
+    'traits': {
+      'ember': { 'l2': 'Al je treffers steken in brand', 'l4': 'Brandende vijanden ontploffen als ze vallen' },
+      'frost': { 'l2': 'Vijanden beginnen het gevecht vertraagd', 'l4': 'Na 3 sec. raakt een vriesnova de vijandelijke linie' },
+      'stone': { 'l2': 'Je voorste eenheid begint met een groot schild', 'l4': 'Elke eenheid begint met een schild; melee-treffers stoten terug' },
+      'sky': { 'l2': '+10% kans op kritiek voor je hele linie', 'l4': 'Kritieke treffers raken drie keer zo hard' },
+      'void': { 'l2': 'Een zwart gat bij de start trekt de vijand samen', 'l4': 'Elke 5 sec. een nieuw zwart gat' },
+      'curio': { 'l2': 'Elke 2e treffer vuurt kettingbliksem af', 'l4': 'Ketens springen verder, raken één vijand meer en verdoven' },
+      'tide': { 'l2': 'Treffers van de achterste rij genezen je zwakste eenheid', 'l4': 'Elke treffer vergiftigt' },
+      'wild': { 'l2': 'Je hele linie herstelt langzaam gezondheid', 'l4': 'De eerste Wild-eenheid die valt, groeit weer aan' }
+    },
+    'relics': {
+      'meteor': { 'name': 'Meteoor', 'desc': 'Laat 5 meteoren op de vijand regenen. Tik om ze op het perfecte moment te laten vallen; na 6 sec. vallen ze vanzelf.' },
+      'heal': { 'name': 'Genezing', 'desc': 'De eerste keer dat een bondgenoot onder de helft van zijn gezondheid zakt, geneest je hele linie 20%.' },
+      'reviveGuard': { 'name': 'Herrijzingswacht', 'desc': 'De eerste van je eenheden die valt, staat weer op met 20% gezondheid.' },
+      'shieldCrest': { 'name': 'Schildwapen', 'desc': 'Je voorste eenheid trekt elke vijandelijke aanval naar zich toe en begint met een extra schild.' },
+      'warcry': { 'name': 'Strijdkreet', 'desc': 'Wanneer je linie voor het eerst toeslaat, raakt ze 3 sec. lang 20% harder.' },
+      'legionCall': { 'name': 'Roep van het Legioen', 'desc': 'Na 5 sec. voegen 3 spookkrijgers van de hoofdfamilie van je linie zich bij het gevecht.' },
+      'executionersMark': { 'name': 'Merkteken van de Beul', 'desc': 'De sterkste vijandelijke eenheid krijgt 10% meer schade en wordt onder 12% gezondheid geëxecuteerd.' },
+      'soulPact': { 'name': 'Zielenpact', 'desc': 'Sleep het op een eenheid: je zwakste andere eenheid wordt er een kopie van.' }
+    },
+    'bosses': {
+      'slime-tower': 'Glorp de Verslinder',
+      'orc': 'Grumblor Prime',
+      'fire-dragon': 'Pyraxis de Verschroeier',
+      'troll': 'Oude Mosrug',
+      'worm': 'Mawzilla',
+      'silver-dragon': 'Vorsttand de Zilveren'
+    },
+    'walkers': {
+      'slime': 'Slijm',
+      'caterpillar': 'Rups',
+      'goblin': 'Goblinrenner',
+      'ogre': 'Ogerbruut',
+      'centaur': 'Centaurspuwer',
+      'dryad': 'Dryade'
+    }
+  },
+  // Run end, garrison, leagues, codex, rewarded offers. Owner: meta.
+  'legionMeta': {
+    'achievementsSubtitle': 'Mijlpalen vullen je oorlogskist met goud.',
+    'achievements': {
+      'firstMerge': { 'name': 'Tweelingzielen', 'desc': 'Fuseer twee identieke eenheden.' },
+      'firstWin': { 'name': 'Eerste Bloed', 'desc': 'Win een ronde.' },
+      'firstCrown': { 'name': 'Gekroond', 'desc': 'Win 10 rondes in één run.' },
+      'wins25': { 'name': 'Veteraan', 'desc': 'Win 25 rondes.' },
+      'wins100': { 'name': 'Krijgsheer', 'desc': 'Win 100 rondes.' },
+      'wins500': { 'name': 'Legende van de Linie', 'desc': 'Win 500 rondes.' },
+      'crowns5': { 'name': 'Vijf Kronen', 'desc': 'Verdien de kroon 5 keer.' },
+      'crowns25': { 'name': 'Kronenverzamelaar', 'desc': 'Verdien de kroon 25 keer.' },
+      'merges100': { 'name': 'Smeedmeester', 'desc': 'Fuseer 100 keer.' },
+      'merges500': { 'name': 'Fusiemeester', 'desc': 'Fuseer 500 keer.' },
+      'discover10': { 'name': 'Nieuwsgierige Geest', 'desc': 'Ontdek 10 vormen.' },
+      'discover25': { 'name': 'Natuurkenner', 'desc': 'Ontdek 25 vormen.' },
+      'discover50': { 'name': 'Volledige Codex', 'desc': 'Ontdek alle 50 vormen.' },
+      'bossSlimeTower': { 'name': 'Torensloper', 'desc': 'Versla de Slijmtoren.' },
+      'bossOrc': { 'name': 'Orkbreker', 'desc': 'Versla de Ork.' },
+      'bossFireDragon': { 'name': 'Drakenvuur Gedoofd', 'desc': 'Versla de Vuurdraak.' },
+      'bossTroll': { 'name': 'Trollentol', 'desc': 'Versla de Trol.' },
+      'bossWorm': { 'name': 'Wormentemmer', 'desc': 'Versla de Worm.' },
+      'bossSilverDragon': { 'name': 'Zilverdoder', 'desc': 'Versla de Zilverdraak.' },
+      'trait4': { 'name': 'Volle Synergie', 'desc': 'Win een ronde met een eigenschap op niveau 4.' },
+      'trait4x10': { 'name': 'Harmonie', 'desc': 'Win 10 rondes met een eigenschap op niveau 4.' },
+      'soulPact': { 'name': 'Zielsverbonden', 'desc': 'Sluit een Zielenpact.' },
+      'streak3': { 'name': 'Op Dreef', 'desc': 'Win 3 rondes op rij.' },
+      'streak6': { 'name': 'Onstuitbaar', 'desc': 'Win 6 rondes op rij.' },
+      'streak10': { 'name': 'Smetteloze Kroon', 'desc': 'Win 10 rondes op rij.' },
+      'leagueSilver': { 'name': 'Zilveren Standaard', 'desc': 'Bereik de Zilverliga.' },
+      'leagueGold': { 'name': 'Goudkoorts', 'desc': 'Bereik de Goudliga.' },
+      'leaguePlatinum': { 'name': 'Platina Kalmte', 'desc': 'Bereik de Platinaliga.' },
+      'leagueDiamond': { 'name': 'Diamanten Geest', 'desc': 'Bereik de Diamantliga.' },
+      'leagueMaster': { 'name': 'Meestertacticus', 'desc': 'Bereik de Meesterliga.' },
+      'leagueGrandmaster': { 'name': 'Grootmeester', 'desc': 'Bereik de Grootmeesterliga.' },
+      'leagueSingularity': { 'name': 'Waarnemingshorizon', 'desc': 'Bereik de Singulariteitsliga.' },
+      'runs10': { 'name': 'Campagnevoerder', 'desc': 'Voltooi 10 runs.' },
+      'garrison25': { 'name': 'IJzeren Garnizoen', 'desc': 'Win 25 garnizoensverdedigingen.' }
+    },
+    'battlePass': {
+      'perWin': 'per overwinning',
+      'perMerge': 'per fusie',
+      'perDiscover': 'per nieuwe vorm',
+      'perCrown': 'per kroon',
+      'tierUp': 'Campagnetier {n}!'
+    },
+    'leagues': {
+      'bronze': 'Brons',
+      'silver': 'Zilver',
+      'gold': 'Goud',
+      'platinum': 'Platina',
+      'diamond': 'Diamant',
+      'master': 'Meester',
+      'grandmaster': 'Grootmeester',
+      'singularity': 'Singulariteit'
+    },
+    'leagueBadge': {
+      'aria': '{league}-liga, {n} trofeeën',
+      'trophies': '{n} trofeeën',
+      'toNext': 'Nog {n} tot {league}',
+      'top': 'Hoogste liga bereikt'
+    },
+    'codex': {
+      'found': '{n} / {total} vormen',
+      'unlockRunsOrTrophies': 'Komt vrij na run {runs} of bij {n} trofeeën',
+      'unlockTrophies': 'Komt vrij bij {n} trofeeën',
+      'rank': 'Vorm {n}',
+      'mergeHint': 'Fuseer twee {name} om te ontdekken',
+      'buyHint': 'Te koop in de winkel',
+      'tapHint': 'Tik op een vorm om de naam te zien',
+      'unknown': 'Onontdekte vorm'
+    },
+    // Fallback display names (the battle namespace `legionData` wins when present).
+    'families': {
+      'ember': 'Sintel',
+      'frost': 'Vorst',
+      'stone': 'Steen',
+      'sky': 'Hemel',
+      'void': 'Leegte',
+      'curio': 'Rariteit',
+      'tide': 'Getij',
+      'wild': 'Wild'
+    },
+    'relics': {
+      'meteor': 'Meteoor',
+      'heal': 'Genezing',
+      'reviveGuard': 'Herrijzingswacht',
+      'shieldCrest': 'Schildwapen',
+      'warcry': 'Strijdkreet',
+      'legionCall': 'Roep van het Legioen',
+      'executionersMark': 'Merkteken van de Beul',
+      'soulPact': 'Zielenpact'
+    },
+    'features': {
+      'codex': 'Codex',
+      'league': "Liga's",
+      'relics': 'Relikwieën',
+      'reroll': 'Vernieuwen',
+      'sell': 'Verkopen',
+      'freeze': 'Bevriezen',
+      'speed': '2× snelheid',
+      'garrison': 'Het Garnizoen',
+      'battlePass': 'Oorlogscampagne',
+      'leaderboard': 'Ranglijst',
+      'achievements': 'Prestaties',
+      'dailyRewards': 'Dagelijkse Beloningen'
+    },
+    'leaderboard': {
+      'title': 'Ranglijst',
+      'trophies': '{n} trofeeën',
+      'unranked': 'Win rondes om trofeeën te verdienen en op de ranglijst te komen.',
+      'you': 'Jij',
+      'loading': 'Ranglijst laden…'
+    },
+    'secondChance': {
+      'cta': '+1 hart'
+    },
+    'adReroll': {
+      'cta': 'Gratis',
+      'aria': 'Bekijk een advertentie om gratis te vernieuwen'
+    },
+    'runEnd': {
+      'crowned': 'Gekroond!',
+      'defeat': 'Het Legioen valt',
+      'winsAria': '{n} van {total} overwinningen',
+      'summary': '{wins} overwinningen · {rounds} rondes',
+      'promoted': 'Gepromoveerd!',
+      'warChest': 'Oorlogskist',
+      'double': '2× goud',
+      'newFamily': 'Nieuwe familie',
+      'newRelic': 'Nieuwe relikwie',
+      'newFeature': 'Ontgrendeld',
+      'unlocked': '{name} ontgrendeld!',
+      'unlockNow': 'Ontgrendel {name} nu',
+      'next': 'Nieuwe run'
+    },
+    'garrison': {
+      'title': 'Het Garnizoen',
+      'lead': 'Terwijl je {time} weg was…',
+      'result': 'Je Legioen verdedigde {defended} keer en won {won} keer',
+      'awayHours': '{h} u {m} min',
+      'awayMinutes': '{m} min',
+      'double': '2× goud'
+    }
+  },
+  // Lessons are WORDLESS on screen; these are the screen-reader live-region
+  // sentences that mirror each one. Owner: lessons.
+  'legionLessons': {
+    'buy': 'Tik op een kaart in de winkel om die eenheid op je bank te rekruteren.',
+    'merge': 'Twee identieke eenheden gloeien op. Sleep de ene op de andere om ze te fuseren tot een sterkere vorm.',
+    'deploy': 'Sleep een eenheid van je bank naar het gloeiende vak van je gevechtslinie.',
+    'fight': 'Je linie is klaar. Tik op Vecht om het gevecht te starten.',
+    'arrange': 'Een afstandseenheid staat vóór een melee-eenheid. Wissel ze om, zodat de melee-eenheid de klappen opvangt.',
+    'trait': 'Twee eenheden van dezelfde familie in je linie activeren hun familie-eigenschap.',
+    'speed': 'Tik op de snelheidsknop om het gevecht op dubbele snelheid te bekijken.',
+    'meteor': 'Je meteoor is opgeladen. Tik erop om toe te slaan op het moment dat jij kiest.',
+    'relic': 'Relikwieën versterken je hele linie in het gevecht. Tik op een relikwie om die aan je relikwiebalk toe te voegen.',
+    'soulPact': 'Sleep het Zielenpact op je beste eenheid. Je zwakste andere eenheid wordt er een kopie van.',
+    'reroll': 'Tik op vernieuwen om het winkelaanbod door nieuw aanbod te vervangen.',
+    'sell': 'Je bank is vol. Sleep een eenheid naar de winkel om die voor goud te verkopen.',
+    'freeze': 'Tik op de sneeuwvlok op een kaart om die te bewaren voor de volgende ronde.',
+    'hearts': 'Je hebt dit gevecht en een hart verloren. Als al je harten op zijn, eindigt de run.',
+    'heartsForgiven': 'Je eerste nederlaag wordt vergeven. Het gebarsten hart herstelt deze keer.',
+    'crownPath': 'Elke overwinning vult een bolletje op het kroonpad. {n} overwinningen leveren de kroon op.',
+    'boss': 'Achter het portaal wacht een baas. Versla hem voor een gratis relikwie. Verliezen van een baas kost geen hart.',
+    'benchFull': 'Er is geen ruimte meer. Fuseer twee identieke eenheden of verkoop er een om plaats te maken.'
   }
 }

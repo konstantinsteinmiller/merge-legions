@@ -43,7 +43,7 @@ export default {
       'items250': { 'name': '수집광', 'desc': '총 250개의 아이템 상자를 획득하세요.' }
     }
   },
-  'gameName': 'Merge Legion',
+  'gameName': 'Merge Legions',
   'cancel': '취소',
   'close': '닫기',
   'ok': '확인',
@@ -183,7 +183,7 @@ export default {
     },
     'codex': {
       'title': '유닛 도감',
-      'names': { 't1': '마그마 불씨', 't2': '얼음 소용돌이', 't3': '바위 난폭자', 't4': '빙하 수호자', 't5': '조수 물방울', 't6': '바위 거상', 't7': '성운의 눈', 't8': '공허의 망령', 't9': '황금 발톱', 't10': '불사조 군주', 't11': '흑요석 전쟁군주', 't12': "지옥의 타이탄", 't13': "그림자 사신", 't14': "마그마 리바이어던", 't15': "우주의 승천자", 't16': "폭풍의 군주", 't17': "심연의 수호자", 't18': "용융의 베헤모스", 't19': "천상의 포식자", 't20': "영원한 신격", 't21': "강철 파수꾼", 't22': "수은 장난꾼", 't23': "자석 폭군", 't24': "호박 수호자", 't25': "모래언덕 지니", 't26': "부식 플라스크", 't27': "가시 심장", 't28': "산호 군주", 't29': "빛버섯 현자", 't30': "폭풍구름 분노", 't31': "비취 신탁자", 't32': "룬 석판", 't33': "크로노 엔진", 't34': "종이접기 정령", 't35': "비눗방울 요정", 't36': "글리치 큐브", 't37': "메아리 종", 't38': "영혼 등불", 't39': "거울 망령", 't40': "루비 심장", 't41': "서리불 도깨비불", 't42': "완벽한 다이아몬드", 't43': "플라스마 발전기", 't44': "혜성 전령", 't45': "오로라 세라핌", 't46': "태양 황제", 't47': "소원의 별", 't48': "펄서 등대", 't49': "암흑 물질", 't50': "궁극의 특이점" },
+      'names': { 't1': '마그마 불씨', 't2': '얼음 소용돌이', 't3': '바위 난폭자', 't4': '빙하 수호자', 't5': '조수 물방울', 't6': '바위 거상', 't7': '성운의 눈', 't8': '공허의 망령', 't9': '황금 발톱', 't10': '불사조 군주', 't11': '흑요석 전쟁군주', 't12': "분홍 노래새", 't13': "푸른 요정", 't14': "별 부엉이", 't15': "잉크 방울", 't16': "후광 병아리", 't17': "수정 골렘", 't18': "나방 요정", 't19': "우주 수정", 't20': "장로 부엉이", 't21': "강철 파수꾼", 't22': "수은 장난꾼", 't23': "자석 폭군", 't24': "호박 수호자", 't25': "모래언덕 지니", 't26': "부식 플라스크", 't27': "가시 심장", 't28': "산호 군주", 't29': "빛버섯 현자", 't30': "폭풍구름 분노", 't31': "비취 신탁자", 't32': "룬 석판", 't33': "크로노 엔진", 't34': "종이접기 정령", 't35': "비눗방울 요정", 't36': "글리치 큐브", 't37': "메아리 종", 't38': "영혼 등불", 't39': "거울 망령", 't40': "루비 심장", 't41': "서리불 도깨비불", 't42': "완벽한 다이아몬드", 't43': "플라스마 발전기", 't44': "혜성 전령", 't45': "오로라 세라핌", 't46': "태양 황제", 't47': "소원의 별", 't48': "펄서 등대", 't49': "암흑 물질", 't50': "궁극의 특이점" },
       'locked': '티어 {n} 두 개를 합쳐 발견하세요!',
       'effects': { 'none': "빠른 연타 — 날쌔고 무자비하다.", 'burn': "공격이 계속 피해를 주는 흔적을 남긴다.", 'knockback': "묵직한 일격으로 적을 뒤로 날려 보낸다.", 'heal': "공격할 때마다 가장 약한 아군을 치유한다.", 'splash': "공격이 근처의 모든 적에게 퍼진다.", 'poison': "공격이 시간에 따라 피해를 누적한다.", 'chain': "공격이 적 3명에게 더 튄다.", 'frost': "명중 시 둔화시키고, 파동이 주변 무리를 기절시킨다.", 'midas': "높은 치명타 확률과 매 공격 보너스 골드.", 'eruption': "충돌 시 폭발해 주변의 모든 적을 불태운다." },
       'abilities': {
@@ -321,5 +321,303 @@ export default {
   'tierReveal': {
     'title': '새 유닛!',
     'tier': '티어 {n}'
+  },
+  // ═══ Merge Legions ════════════════════════════════════════════════════════
+  // One namespace per workstream (game-implementation-plan.md §6). Add keys
+  // only inside your own namespace; every key must later reach all 21 locales.
+  // Scene UI — shop, bench, line, HUD, recap card. Owner: scene-ui.
+  'legion': {
+    // The one word on the thumb-zone button.
+    'fight': '전투',
+    'recap': {
+      'win': '승리!',
+      'bossWin': '보스 처치!',
+      'loss': '패배',
+      'draw': '무승부'
+    },
+    // Screen-reader labels for the wordless controls. {name} = unit / relic
+    // name, {cost}/{n}/{max} = numbers.
+    'aria': {
+      'offer': '{name}, 가격 {cost}골드',
+      'sold': '{name}, 판매됨',
+      'freeze': '다음 라운드까지 이 상품 빙결',
+      'unfreeze': '이 상품 빙결 해제',
+      'reroll': '{cost}골드로 상품 새로고침',
+      'fighting': '전투 진행 중',
+      'hearts': '하트 {max}개 중 {n}개',
+      'wins': '{max}승 중 {n}승',
+      'gold': '{n}골드',
+      'traits': '활성화된 특성',
+      'trait': '{name}: 전열에 {n}명',
+      'relics': '유물',
+      'relicEmpty': '빈 유물 슬롯',
+      'mvp': '최우수 유닛: 피해량 {n}',
+      'resumed': '이어서 플레이: 하트 {hearts}개, {wins}승'
+    }
+  },
+  // Battle theatre inside the arena — banners, speed toggle, meteor. Owner: arena.
+  'legionArena': {
+    // "vs" card of the battle intro; the boss tag replaces the trophy count on boss rounds.
+    'vs': 'VS',
+    'boss': '보스',
+    // Screen-reader label of the trophy count on the "vs" card. {n} = trophies.
+    'trophies': '트로피 {n}개',
+    // One-word flash when the intro ends and the fight begins.
+    'fight': '전투 개시!',
+    // From 30 s every hit is amplified until one side falls.
+    'suddenDeath': '서든 데스',
+    // Result banner — one short word under the crown / cracked shield / crossed blades.
+    'victory': '승리',
+    'defeat': '패배',
+    'draw': '무승부',
+    // Speed toggle: visible label and its screen-reader label. {n} = 1 or 2.
+    'speedValue': '{n}×',
+    'speed': '전투 속도 {n}×',
+    // Meteor relic button (screen reader).
+    'meteor': '유성 발사',
+    // Screen-reader labels of the two army health bars at the top of the arena.
+    'yourArmy': '아군',
+    'enemyArmy': '적군',
+    // Screen-reader labels of the five line slots. {n} = slot number (1 = front).
+    'emptySlot': '전열 {n}번 칸: 비어 있음',
+    'slotUnit': '전열 {n}번 칸: {name}, 랭크 {rank}'
+  },
+  // Families, traits, relics, bosses: display names + one-line effects. Owner: battle.
+  // Numbers in the copy mirror src/game/legion/{traits,relics}.ts — keep them in step.
+  'legionData': {
+    // The eight elemental families (trait chip / codex headers).
+    'families': {
+      'ember': '화염',
+      'frost': '서리',
+      'stone': '바위',
+      'sky': '하늘',
+      'void': '공허',
+      'curio': '기묘',
+      'tide': '조수',
+      'wild': '야생'
+    },
+    // Combat role of a family (codex / unit info).
+    'roles': {
+      'bruiser': '투사',
+      'tank': '탱커',
+      'skirmisher': '유격',
+      'controller': '제어',
+      'striker': '강습',
+      'healer': '힐러',
+      'caster': '마법사',
+      'artillery': '포격'
+    },
+    // What a line trait does with 2 / 4 units of the family in the line. One short line each.
+    'traits': {
+      'ember': { 'l2': '모든 공격에 화상 부여', 'l4': '화상 입은 적이 쓰러지면 폭발' },
+      'frost': { 'l2': '적이 둔화된 채로 전투 시작', 'l4': '3초에 냉기 파동이 적 전열을 강타' },
+      'stone': { 'l2': '맨 앞 유닛이 큰 보호막을 두르고 시작', 'l4': '모든 유닛이 보호막을 두르고 시작, 근접 공격은 넉백' },
+      'sky': { 'l2': '전열 전체 치명타 확률 +10%', 'l4': '치명타 피해 3배' },
+      'void': { 'l2': '개전 블랙홀이 적을 한데 끌어모음', 'l4': '5초마다 새 블랙홀 생성' },
+      'curio': { 'l2': '2번째 공격마다 연쇄 번개', 'l4': '연쇄가 더 멀리 튀고, 적 하나를 더 맞히며 기절' },
+      'tide': { 'l2': '후열의 공격이 가장 약한 아군을 치유', 'l4': '모든 공격에 중독 부여' },
+      'wild': { 'l2': '전열 전체가 서서히 체력 회복', 'l4': '처음 쓰러진 야생 유닛이 새싹처럼 되살아남' }
+    },
+    // Relic names + one-line effects (shop card, relic strip, recap).
+    'relics': {
+      'meteor': { 'name': '유성', 'desc': '적에게 유성 5개를 떨어뜨립니다. 탭해서 완벽한 순간에 떨어뜨리세요. 6초가 되면 저절로 떨어집니다.' },
+      'heal': { 'name': '치유', 'desc': '아군의 체력이 처음으로 절반 아래로 떨어지면 전열 전체가 20% 회복합니다.' },
+      'reviveGuard': { 'name': '부활 수호', 'desc': '처음 쓰러진 아군 유닛이 체력 20%로 다시 일어납니다.' },
+      'shieldCrest': { 'name': '방패 문장', 'desc': '맨 앞 유닛이 적의 모든 공격을 끌어들이고 추가 보호막을 두르고 시작합니다.' },
+      'warcry': { 'name': '함성', 'desc': '전열이 처음 공격하면 3초 동안 피해량이 20% 증가합니다.' },
+      'legionCall': { 'name': '군단 소환', 'desc': '5초에 전열 주력 속성의 유령 전사 3명이 전투에 합류합니다.' },
+      'executionersMark': { 'name': '처형자의 낙인', 'desc': '적의 가장 강한 유닛이 받는 피해가 10% 증가하고, 체력 12% 미만이면 처형됩니다.' },
+      'soulPact': { 'name': '영혼의 계약', 'desc': '유닛 위에 놓으세요: 다른 유닛 중 가장 약한 유닛이 그 복제본이 됩니다.' }
+    },
+    // Boss names, one per MIW boss sprite (the "vs" card, the boss bar, the recap).
+    'bosses': {
+      'slime-tower': '탐식자 글로프',
+      'orc': '그럼블로 프라임',
+      'fire-dragon': '작열의 파이락시스',
+      'troll': '늙은 이끼등',
+      'worm': '마우질라',
+      'silver-dragon': '은빛 서리송곳니'
+    },
+    // PvE walker names (FTUE bots, boss escorts).
+    'walkers': {
+      'slime': '슬라임',
+      'caterpillar': '애벌레',
+      'goblin': '고블린 질주병',
+      'ogre': '오우거 난폭자',
+      'centaur': '침 뱉는 켄타우로스',
+      'dryad': '드라이어드'
+    }
+  },
+  // Run end, garrison, leagues, codex, rewarded offers. Owner: meta.
+  'legionMeta': {
+    'achievementsSubtitle': '평생 이정표를 달성해 군자금 골드를 받으세요.',
+    'achievements': {
+      'firstMerge': { 'name': '쌍둥이 영혼', 'desc': '똑같은 유닛 두 개를 합체하세요.' },
+      'firstWin': { 'name': '첫 승리', 'desc': '라운드에서 승리하세요.' },
+      'firstCrown': { 'name': '왕관의 주인', 'desc': '한 판에서 10라운드 승리하세요.' },
+      'wins25': { 'name': '베테랑', 'desc': '25라운드 승리하세요.' },
+      'wins100': { 'name': '전쟁 군주', 'desc': '100라운드 승리하세요.' },
+      'wins500': { 'name': '전열의 전설', 'desc': '500라운드 승리하세요.' },
+      'crowns5': { 'name': '다섯 왕관', 'desc': '왕관을 5번 획득하세요.' },
+      'crowns25': { 'name': '왕관 수집가', 'desc': '왕관을 25번 획득하세요.' },
+      'merges100': { 'name': '대장간의 명인', 'desc': '100번 합체하세요.' },
+      'merges500': { 'name': '합체의 달인', 'desc': '500번 합체하세요.' },
+      'discover10': { 'name': '호기심', 'desc': '형태 10개를 발견하세요.' },
+      'discover25': { 'name': '박물학자', 'desc': '형태 25개를 발견하세요.' },
+      'discover50': { 'name': '도감 완성', 'desc': '형태 50개를 모두 발견하세요.' },
+      'bossSlimeTower': { 'name': '탑 무너뜨리기', 'desc': '슬라임 타워를 처치하세요.' },
+      'bossOrc': { 'name': '오크 분쇄자', 'desc': '오크를 처치하세요.' },
+      'bossFireDragon': { 'name': '용의 불꽃 진화', 'desc': '화염 드래곤을 처치하세요.' },
+      'bossTroll': { 'name': '트롤 통행료', 'desc': '트롤을 처치하세요.' },
+      'bossWorm': { 'name': '웜 사냥꾼', 'desc': '웜을 처치하세요.' },
+      'bossSilverDragon': { 'name': '은빛 학살자', 'desc': '은빛 드래곤을 처치하세요.' },
+      'trait4': { 'name': '완전한 시너지', 'desc': '레벨 4 특성으로 라운드에서 승리하세요.' },
+      'trait4x10': { 'name': '조화', 'desc': '레벨 4 특성으로 10라운드 승리하세요.' },
+      'soulPact': { 'name': '영혼의 결속', 'desc': '영혼의 계약을 맺으세요.' },
+      'streak3': { 'name': '연승 행진', 'desc': '3연승하세요.' },
+      'streak6': { 'name': '멈출 수 없는', 'desc': '6연승하세요.' },
+      'streak10': { 'name': '완벽한 왕관', 'desc': '10연승하세요.' },
+      'leagueSilver': { 'name': '실버의 품격', 'desc': '실버 리그에 도달하세요.' },
+      'leagueGold': { 'name': '골드 러시', 'desc': '골드 리그에 도달하세요.' },
+      'leaguePlatinum': { 'name': '플래티넘의 기품', 'desc': '플래티넘 리그에 도달하세요.' },
+      'leagueDiamond': { 'name': '다이아몬드 정신', 'desc': '다이아몬드 리그에 도달하세요.' },
+      'leagueMaster': { 'name': '전술의 대가', 'desc': '마스터 리그에 도달하세요.' },
+      'leagueGrandmaster': { 'name': '그랜드마스터', 'desc': '그랜드마스터 리그에 도달하세요.' },
+      'leagueSingularity': { 'name': '사건의 지평선', 'desc': '특이점 리그에 도달하세요.' },
+      'runs10': { 'name': '역전의 용사', 'desc': '10판을 끝까지 플레이하세요.' },
+      'garrison25': { 'name': '강철 수비대', 'desc': '수비대 방어에서 25번 승리하세요.' }
+    },
+    // War Campaign XP sources ({n} = tier number in `tierUp`).
+    'battlePass': {
+      'perWin': '승리당',
+      'perMerge': '합체당',
+      'perDiscover': '새 형태당',
+      'perCrown': '왕관당',
+      'tierUp': '캠페인 {n}단계!'
+    },
+    'leagues': {
+      'bronze': '브론즈',
+      'silver': '실버',
+      'gold': '골드',
+      'platinum': '플래티넘',
+      'diamond': '다이아몬드',
+      'master': '마스터',
+      'grandmaster': '그랜드마스터',
+      'singularity': '특이점'
+    },
+    // HUD league badge tooltip. {league} = league name, {n} = trophies.
+    'leagueBadge': {
+      'aria': '{league} 리그, 트로피 {n}개',
+      'trophies': '트로피 {n}개',
+      'toNext': '{league}까지 {n}',
+      'top': '최상위 리그 도달'
+    },
+    'codex': {
+      'found': '형태 {n} / {total}',
+      'unlockRunsOrTrophies': '{runs}판 플레이 또는 트로피 {n}개 달성 시 합류',
+      'unlockTrophies': '트로피 {n}개 달성 시 합류',
+      'rank': '형태 {n}',
+      'mergeHint': '{name} 두 개를 합체해 발견',
+      'buyHint': '상점에서 발견',
+      'tapHint': '형태를 탭하면 이름이 보입니다',
+      'unknown': '미발견 형태'
+    },
+    // Fallback display names (the battle namespace `legionData` wins when present).
+    'families': {
+      'ember': '화염',
+      'frost': '서리',
+      'stone': '바위',
+      'sky': '하늘',
+      'void': '공허',
+      'curio': '기묘',
+      'tide': '조수',
+      'wild': '야생'
+    },
+    'relics': {
+      'meteor': '유성',
+      'heal': '치유',
+      'reviveGuard': '부활 수호',
+      'shieldCrest': '방패 문장',
+      'warcry': '함성',
+      'legionCall': '군단 소환',
+      'executionersMark': '처형자의 낙인',
+      'soulPact': '영혼의 계약'
+    },
+    // Progressive-reveal features, named on the run-end unlock cards.
+    'features': {
+      'codex': '도감',
+      'league': '리그',
+      'relics': '유물',
+      'reroll': '새로고침',
+      'sell': '판매',
+      'freeze': '빙결',
+      'speed': '2배속',
+      'garrison': '수비대',
+      'battlePass': '전쟁 캠페인',
+      'leaderboard': '순위표',
+      'achievements': '업적',
+      'dailyRewards': '일일 보상'
+    },
+    'leaderboard': {
+      'title': '순위표',
+      'trophies': '트로피 {n}개',
+      'unranked': '라운드에서 승리해 트로피를 얻고 순위표에 오르세요.',
+      'you': '나',
+      'loading': '순위표 불러오는 중…'
+    },
+    'secondChance': {
+      'cta': '+1 하트'
+    },
+    'adReroll': {
+      'cta': '무료',
+      'aria': '광고를 보고 무료로 새로고침'
+    },
+    // Run-end screen. {wins} / {rounds} / {n} / {total} are integers; {name} a family or relic.
+    'runEnd': {
+      'crowned': '왕관 획득!',
+      'defeat': '군단이 무너졌다',
+      'winsAria': '{total}승 중 {n}승',
+      'summary': '{wins}승 · {rounds}라운드',
+      'promoted': '승급!',
+      'warChest': '군자금',
+      'double': '골드 2배',
+      'newFamily': '새 속성',
+      'newRelic': '새 유물',
+      'newFeature': '해금',
+      'unlocked': '{name} 해금!',
+      'unlockNow': '지금 {name} 해금',
+      'next': '다음 판'
+    },
+    // Garrison report. {time} = a formatted absence ("3 h 20 min"); {defended} / {won} integers.
+    'garrison': {
+      'title': '수비대',
+      'lead': '{time} 동안 자리를 비운 사이…',
+      'result': '군단이 {defended}번 방어해 {won}번 승리했습니다',
+      'awayHours': '{h}시간 {m}분',
+      'awayMinutes': '{m}분',
+      'double': '골드 2배'
+    }
+  },
+  // Lessons are WORDLESS on screen; these are the screen-reader live-region
+  // sentences that mirror each one. Owner: lessons.
+  'legionLessons': {
+    'buy': '상점의 카드를 탭하면 그 유닛을 대기석으로 모집합니다.',
+    'merge': '똑같은 유닛 두 개가 빛나고 있습니다. 하나를 다른 하나 위로 끌어 더 강한 형태로 합체하세요.',
+    'deploy': '대기석의 유닛을 전열의 빛나는 칸으로 끌어다 놓으세요.',
+    'fight': '전열이 준비되었습니다. 전투를 탭해 싸움을 시작하세요.',
+    'arrange': '원거리 유닛이 근접 유닛 앞에 서 있습니다. 자리를 바꿔 근접 유닛이 공격을 받게 하세요.',
+    'trait': '전열에 같은 속성의 유닛이 두 개 있으면 그 속성의 특성이 켜집니다.',
+    'speed': '속도 버튼을 탭하면 전투를 2배속으로 볼 수 있습니다.',
+    'meteor': '유성이 충전되었습니다. 원하는 순간에 탭해 공격하세요.',
+    'relic': '유물은 전투에서 전열 전체를 강화합니다. 하나를 탭해 유물 칸에 추가하세요.',
+    'soulPact': '영혼의 계약을 가장 좋은 유닛 위로 끌어다 놓으세요. 다른 유닛 중 가장 약한 유닛이 그 복제본이 됩니다.',
+    'reroll': '새로고침을 탭하면 상점의 상품이 새것으로 바뀝니다.',
+    'sell': '대기석이 가득 찼습니다. 유닛을 상점으로 끌어다 놓으면 골드를 받고 판매합니다.',
+    'freeze': '카드의 눈송이를 탭하면 다음 라운드까지 보관됩니다.',
+    'hearts': '이번 전투에서 져서 하트 하나를 잃었습니다. 하트가 모두 사라지면 이번 판이 끝납니다.',
+    'heartsForgiven': '첫 패배는 봐드립니다. 이번에는 금 간 하트가 다시 회복됩니다.',
+    'crownPath': '승리할 때마다 왕관 길의 칸이 하나씩 채워집니다. {n}승을 거두면 왕관을 얻습니다.',
+    'boss': '포털 너머에서 보스가 기다립니다. 처치하면 유물을 무료로 얻습니다. 보스에게 져도 하트는 줄지 않습니다.',
+    'benchFull': '남은 자리가 없습니다. 똑같은 유닛 두 개를 합체하거나 하나를 판매해 공간을 만드세요.'
   }
 }

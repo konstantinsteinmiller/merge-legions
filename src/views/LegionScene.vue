@@ -1,0 +1,468 @@
+<script setup lang="ts">
+/**
+ * Merge Legions — the one scene (GDD §11). Boots straight into the run: no
+ * menu, the shop of the current round is the first thing on screen.
+ *
+ *   ┌ HUD — hearts · win pips → crown · round gold · league · mute · ⚙
+ *   ├ ARENA (self-driving `LegionArena`) — ≈40–46 % tall in the shop, growing to
+ *   │   60 % in battle while the shop row folds away; trait chips + relic strip
+ *   │   ride its top edge, the meta buttons its right edge (shop only)
+ *   ├ BENCH — 2×4 merge grid
+ *   ├ SHOP — unit cards + relic card (morphs into the sell zone while an owned
+ *   │   unit is in hand)
+ *   └ [⟳] [   F I G H T   ] [▶⟳] — the thumb zone
+ *
+ * Landscape / desktop: arena left, a controls console right (bench · shop ·
+ * FIGHT). Sizes come from the measured stage, not fixed px: the arena takes what
+ * the controls leave (within a band), the bench is the largest 2×4 that fits
+ * its box. Safe-area insets all round; the Android nav-bar strip is reserved at
+ * the bottom (`androidNavBarPx`, a floor over the reported inset).
+ *
+ * All pointer input for units / cards goes through ONE pipeline
+ * (`useLegionDrag`, installed on this root). Mounted once here: ParticleCanvas,
+ * TierRevealFx, the FX layer (ghost, flights, tips), LessonLayer, RunEndModal,
+ * GarrisonReportModal, MetaButtons and the Options modal.
+ */
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import useLegionRun from '@/use/useLegionRun'
+import useLegionDrag from '@/use/useLegionDrag'
+import useLegionText from '@/use/useLegionText'
+import { useMusic } from '@/use/useSound'
+import useScreenshake from '@/use/useScreenshake'
+import { artSrc } from '@/use/useArtOverrides'
+import { showTip } from '@/use/useLegionFx'
+import { sourceFromKey } from '@/use/legionDragIntent'
+import { FAMILIES } from '@/game/legion/families'
+import { RELIC_SLOTS } from '@/game/legion/constants'
+import { featureVisible } from '@/use/useFeatureReveal'
+import { windowWidth, windowHeight, androidNavBarPx, isRoomyHud } from '@/use/useUser'
+
+import LegionHud from '@/components/legion/LegionHud.vue'
+import LegionArena from '@/components/legion/LegionArena.vue'
+import TraitChips from '@/components/legion/TraitChips.vue'
+import RelicStrip from '@/components/legion/RelicStrip.vue'
+import BenchGrid from '@/components/legion/BenchGrid.vue'
+import ShopBar from '@/components/legion/ShopBar.vue'
+import FightButton from '@/components/legion/FightButton.vue'
+import RerollButton from '@/components/legion/RerollButton.vue'
+import RecapCard from '@/components/legion/RecapCard.vue'
+import ResumeBanner from '@/components/legion/ResumeBanner.vue'
+import LegionFxLayer from '@/components/legion/LegionFxLayer.vue'
+import LessonLayer from '@/components/legion/LessonLayer.vue'
+import AdRerollButton from '@/components/legion/meta/AdRerollButton.vue'
+import MetaButtons from '@/components/legion/meta/MetaButtons.vue'
+import RunEndModal from '@/components/legion/meta/RunEndModal.vue'
+import GarrisonReportModal from '@/components/legion/meta/GarrisonReportModal.vue'
+import ParticleCanvas from '@/components/organisms/ParticleCanvas.vue'
+import TierRevealFx from '@/components/organisms/TierRevealFx.vue'
+import OptionsModal from '@/components/organisms/OptionsModal.vue'
+
+const legion = useLegionRun()
+const { unitName, familyName, relicName, relicDesc } = useLegionText()
+const { startBattleMusic, stopBattleMusic } = useMusic()
+const { shakeStyle } = useScreenshake()
+
+const rootEl = ref<HTMLElement | null>(null)
+const stageEl = ref<HTMLElement | null>(null)
+const showOptions = ref(false)
+
+const phase = computed(() => legion.phase.value)
+const inBattle = computed(() => phase.value === 'battle')
+const showRecap = computed(() => phase.value === 'recap' && !!legion.lastRound.value)
+
+// ─── Drag / tap pipeline + long-press tips ──────────────────────────────────
+useLegionDrag(rootEl, {
+  onLongPress: (key, el) => {
+    const src = sourceFromKey(key, {
+      phase: legion.phase.value,
+      gold: legion.gold.value,
+      bench: legion.bench.value,
+      line: legion.line.value,
+      offers: legion.offers.value,
+      sellEnabled: featureVisible('sell'),
+      relics: legion.relics.value,
+      relicSlots: RELIC_SLOTS
+    })
+    if (!src) return
+    if (src.kind === 'owned' || src.offer.unit) {
+      const u = src.kind === 'owned' ? src.unit : src.offer.unit!
+      showTip(el, unitName(u), familyName(u.family), FAMILIES[u.family].color)
+      return
+    }
+    if (src.offer.relic) showTip(el, relicName(src.offer.relic), relicDesc(src.offer.relic))
+  }
+})
+
+// ─── Layout ─────────────────────────────────────────────────────────────────
+/** Arena | console side by side whenever the viewport is clearly landscape. */
+const sideBySide = computed(() => windowWidth.value > windowHeight.value * 1.15)
+
+const stageW = ref(0)
+const stageH = ref(0)
+let ro: ResizeObserver | null = null
+const measure = (): void => {
+  const el = stageEl.value
+  if (!el) return
+  stageW.value = el.clientWidth
+  stageH.value = el.clientHeight
+}
+
+const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v))
+
+/** Every size the stage needs, from its measured box. */
+const dims = computed(() => {
+  const W = stageW.value || windowWidth.value
+  const H = stageH.value || windowHeight.value * 0.9
+  const roomy = isRoomyHud.value
+  // Big screens grow the bench with the viewport instead of floating it in space.
+  const cellMax = roomy ? clamp(windowHeight.value * 0.13, 134, 172) : 108
+  const cardMax = roomy ? clamp(windowHeight.value * 0.12, 118, 156) : 104
+  if (sideBySide.value) {
+    const gap = clamp(H * 0.018, 5, 14)
+    const benchGap = clamp(H * 0.012, 4, 10)
+    const shopH = clamp(H * 0.19, 56, roomy ? cardMax * 1.3 : 104)
+    const fightH = clamp(H * 0.13, 42, roomy ? clamp(windowHeight.value * 0.075, 66, 92) : 66)
+    const benchBox = H - shopH - fightH - gap * 2
+    const cell = Math.min(cellMax, (benchBox - benchGap) / 2)
+    // The console is as wide as its 2×4 needs (+ breathing room), within a band.
+    const cw = clamp(Math.max(cell * 4 + benchGap * 3 + 24, W * 0.36), 280, Math.min(W * 0.46, 780))
+    return { sbs: true, gap, benchGap, shopH, fightH, cellMax, cardMax, cw, arenaH: H, arenaW: W - cw - gap }
+  }
+  const gap = clamp(H * 0.012, 4, 10)
+  const benchGap = clamp(W * 0.016, 4, 8)
+  const shopH = clamp(H * 0.125, 62, roomy ? 124 : 112)
+  const fightH = clamp(H * 0.08, 46, 70)
+  const cellW = Math.min(cellMax, (Math.min(W, 520) - benchGap * 3) / 4)
+  const benchNeed = cellW * 2 + benchGap
+  const need = benchNeed + shopH + fightH + gap * 3
+  const arenaShop = clamp(H - need, H * 0.32, H * 0.46)
+  const arenaBattle = H * 0.6
+  return { sbs: false, gap, benchGap, shopH, fightH, cellMax, cardMax, cw: W, arenaH: inBattle.value ? arenaBattle : arenaShop, arenaW: W, arenaShop }
+})
+
+const stageStyle = computed<Record<string, string>>(() => {
+  const d = dims.value
+  return {
+    '--gap': `${d.gap.toFixed(1)}px`,
+    '--bench-gap': `${d.benchGap.toFixed(1)}px`,
+    '--shop-h': `${inBattle.value ? 0 : d.shopH.toFixed(1)}px`,
+    '--shop-h-full': `${d.shopH.toFixed(1)}px`,
+    '--fight-h': `${d.fightH.toFixed(1)}px`,
+    '--cell-max': `${d.cellMax.toFixed(1)}px`,
+    '--card-max': `${d.cardMax.toFixed(1)}px`,
+    '--cw': `${d.cw.toFixed(1)}px`,
+    '--arena-h': `${d.arenaH.toFixed(1)}px`,
+    '--arena-shop-h': `${(d.sbs ? d.arenaH : (d as { arenaShop: number }).arenaShop).toFixed(1)}px`
+  }
+})
+
+// ─── Safe areas ─────────────────────────────────────────────────────────────
+const bottomInset = computed(() => androidNavBarPx.value > 0
+  ? `max(env(safe-area-inset-bottom, 0px), ${androidNavBarPx.value}px)`
+  : 'env(safe-area-inset-bottom, 0px)')
+const padStyle = computed(() => ({
+  paddingTop: 'calc(4px + env(safe-area-inset-top, 0px))',
+  paddingBottom: `calc(6px + ${bottomInset.value})`,
+  paddingLeft: 'calc(8px + env(safe-area-inset-left, 0px))',
+  paddingRight: 'calc(8px + env(safe-area-inset-right, 0px))'
+}))
+
+// ─── Backdrop ───────────────────────────────────────────────────────────────
+const bgStyle = computed<Record<string, string>>(() => {
+  const art = artSrc(sideBySide.value ? 'legion-bg-landscape' : 'legion-bg-portrait')
+  const style: Record<string, string> = {}
+  if (art) Object.assign(style, { backgroundImage: `url(${art})`, backgroundSize: 'cover', backgroundPosition: 'center' })
+  return style
+})
+
+onMounted(() => {
+  startBattleMusic()
+  measure()
+  if (typeof ResizeObserver !== 'undefined' && stageEl.value) {
+    ro = new ResizeObserver(measure)
+    ro.observe(stageEl.value)
+  }
+})
+onBeforeUnmount(() => {
+  stopBattleMusic()
+  ro?.disconnect()
+  ro = null
+})
+</script>
+
+<template lang="pug">
+  div.legion-scene.relative.w-screen.overflow-hidden(
+    ref="rootEl"
+    class="h-screen h-dvh"
+    :class="['phase-' + phase, sideBySide ? 'is-sbs' : 'is-stacked', { 'has-art': !!bgStyle.backgroundImage }]"
+    :style="[shakeStyle, bgStyle]"
+    @contextmenu.prevent
+  )
+    div.scene-atmos(aria-hidden="true")
+    div.scene-inner(:style="padStyle")
+      LegionHud.scene-hud(:stacked="!sideBySide" @settings="showOptions = true")
+
+      div.stage(ref="stageEl" :style="stageStyle")
+        //- ── Arena ──
+        div.arena-wrap(data-legion-arena)
+          div.arena-frame
+            LegionArena.arena-comp
+          //- Overlays riding the arena's top edge.
+          div.arena-top
+            TraitChips
+            RelicStrip
+          Transition(name="fade")
+            div.arena-meta(v-show="phase === 'shop'")
+              MetaButtons
+          div.arena-banner
+            ResumeBanner
+
+        //- ── Controls ──
+        div.controls
+          div.bench-box
+            div.bench-fit
+              BenchGrid
+          div.shop-box(:class="{ 'is-folded': inBattle }")
+            div.shop-inner
+              ShopBar
+          div.bottom-row
+            div.bottom-side.bottom-side--l
+              RerollButton
+            div.fight-cell
+              FightButton
+            div.bottom-side.bottom-side--r
+              AdRerollButton
+
+        //- ── Recap (over the shop; the next shop is already underneath) ──
+        div.recap-zone(v-if="showRecap")
+          RecapCard(:key="legion.round.value + '-' + legion.run.value.history.length")
+
+    //- ── Mounted once ──
+    ParticleCanvas
+    TierRevealFx
+    LegionFxLayer
+    LessonLayer
+    RunEndModal
+    GarrisonReportModal
+    OptionsModal(:is-open="showOptions" @close="showOptions = false")
+</template>
+
+<style scoped lang="sass">
+// ─── Scene & backdrop ───────────────────────────────────────────────────────
+.legion-scene
+  touch-action: none
+  user-select: none
+  -webkit-user-select: none
+  -webkit-touch-callout: none
+  background-color: #070a14
+  // A war camp at dusk: warm ember glow low-left, cold frost high-right, a
+  // violet void haze at the centre line, a vignette over all of it.
+  background-image: radial-gradient(ellipse 70% 45% at 12% 88%, rgba(255, 110, 40, 0.28) 0%, rgba(255, 110, 40, 0) 70%), radial-gradient(ellipse 60% 40% at 92% 10%, rgba(90, 170, 255, 0.24) 0%, rgba(90, 170, 255, 0) 70%), radial-gradient(ellipse 80% 50% at 50% 42%, rgba(150, 90, 255, 0.16) 0%, rgba(150, 90, 255, 0) 70%), linear-gradient(180deg, #111a33 0%, #0b1024 45%, #080b18 100%)
+  img
+    -webkit-user-drag: none
+    user-select: none
+.scene-atmos
+  position: absolute
+  inset: 0
+  pointer-events: none
+  background: radial-gradient(ellipse at 50% 45%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.55) 100%), repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.012) 0 2px, rgba(255, 255, 255, 0) 2px 9px)
+.has-art .scene-atmos
+  background: radial-gradient(ellipse at 50% 45%, rgba(0, 0, 0, 0) 60%, rgba(0, 0, 0, 0.45) 100%)
+
+.scene-inner
+  position: absolute
+  inset: 0
+  display: flex
+  flex-direction: column
+  gap: 4px
+  min-height: 0
+
+.scene-hud
+  flex: 0 0 auto
+  position: relative
+  z-index: 20
+
+// ─── Stage ──────────────────────────────────────────────────────────────────
+.stage
+  position: relative
+  flex: 1 1 0
+  min-height: 0
+  display: flex
+  flex-direction: column
+  gap: var(--gap)
+.is-sbs .stage
+  flex-direction: row
+
+// ── Arena ──
+.arena-wrap
+  position: relative
+  flex: 0 0 auto
+  height: var(--arena-h)
+  transition: height 0.55s cubic-bezier(0.22, 0.9, 0.24, 1)
+  will-change: height
+.is-sbs .arena-wrap
+  height: auto
+  flex: 1 1 0
+  min-width: 0
+.arena-frame
+  position: absolute
+  inset: 0
+  border-radius: clamp(12px, 3vmin, 22px)
+  overflow: hidden
+  background: radial-gradient(ellipse at 50% 70%, #1d2a4a 0%, #0c1222 75%)
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.1), inset 0 -18px 30px rgba(0, 0, 0, 0.35), 0 8px 22px rgba(0, 0, 0, 0.45)
+.arena-comp
+  width: 100%
+  height: 100%
+.arena-top
+  position: absolute
+  left: 6px
+  right: 6px
+  top: 6px
+  display: flex
+  align-items: flex-start
+  justify-content: space-between
+  gap: 6px
+  z-index: 6
+  pointer-events: none
+  :deep(.relic-strip)
+    pointer-events: auto
+    margin-left: auto
+    transform-origin: top right
+    transition: transform 0.45s cubic-bezier(0.22, 0.9, 0.24, 1)
+  :deep(.trait-chips)
+    transform-origin: top left
+    transition: transform 0.45s cubic-bezier(0.22, 0.9, 0.24, 1)
+// In battle the arena's own HUD (HP bars) needs the top band: the overlays
+// tuck themselves smaller into the corners.
+.phase-battle .arena-top, .phase-recap .arena-top
+  :deep(.trait-chips), :deep(.relic-strip)
+    transform: scale(0.78)
+.arena-meta
+  position: absolute
+  right: 6px
+  top: calc(6px + 44px)
+  z-index: 6
+.arena-banner
+  position: absolute
+  left: 0
+  right: 0
+  top: 18%
+  display: flex
+  justify-content: center
+  z-index: 7
+  pointer-events: none
+
+// ── Controls ──
+.controls
+  position: relative
+  flex: 1 1 0
+  min-height: 0
+  display: flex
+  flex-direction: column
+  gap: var(--gap)
+.is-sbs .controls
+  flex: 0 0 var(--cw)
+  width: var(--cw)
+  justify-content: center
+  padding: 8px
+  border-radius: clamp(12px, 3vmin, 22px)
+  background: linear-gradient(180deg, rgba(20, 28, 54, 0.55), rgba(8, 12, 26, 0.65))
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.07)
+// Over the painted plaza the console is a light glass: the dusk sky and the
+// banners show through at the top, the controls sit on a darker floor.
+.has-art.is-sbs .controls
+  background: linear-gradient(180deg, rgba(14, 18, 38, 0.12) 0%, rgba(10, 14, 30, 0.3) 45%, rgba(6, 9, 20, 0.55) 100%)
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.09), 0 10px 30px rgba(0, 0, 0, 0.25)
+
+.bench-box
+  position: relative
+  flex: 1 1 0
+  min-height: 0
+  container-type: size
+  display: grid
+  place-items: center
+.is-sbs .bench-box
+  flex: 1 1 auto
+  max-height: calc(var(--cell-max) * 2 + var(--bench-gap) + 8px)
+.bench-fit
+  // The largest 2×4 of square cells that fits the box (and never bloats).
+  --cell: min(calc((100cqw - 3 * var(--bench-gap)) / 4), calc((100cqh - var(--bench-gap)) / 2), var(--cell-max))
+  width: calc(var(--cell) * 4 + var(--bench-gap) * 3)
+  height: calc(var(--cell) * 2 + var(--bench-gap))
+
+.shop-box
+  position: relative
+  flex: 0 0 auto
+  height: var(--shop-h)
+  transition: height 0.5s cubic-bezier(0.22, 0.9, 0.24, 1), opacity 0.3s ease, transform 0.45s ease
+  &.is-folded
+    opacity: 0
+    pointer-events: none
+.shop-inner
+  position: absolute
+  left: 0
+  right: 0
+  top: 0
+  height: var(--shop-h-full)
+  transition: transform 0.45s ease
+.is-folded .shop-inner
+  transform: translateY(45%) scale(0.94)
+
+.bottom-row
+  flex: 0 0 auto
+  height: var(--fight-h)
+  display: grid
+  grid-template-columns: 1fr minmax(0, 3.2fr) 1fr
+  align-items: stretch
+  gap: var(--gap)
+  transition: height 0.4s ease
+.phase-battle .bottom-row, .phase-recap .bottom-row
+  height: calc(var(--fight-h) * 0.72)
+.bottom-side
+  display: flex
+  align-items: stretch
+  min-width: 0
+.bottom-side--l
+  justify-content: flex-end
+.bottom-side--r
+  justify-content: flex-start
+.fight-cell
+  position: relative
+  min-width: 0
+
+// ── Recap zone: over the shop, reaching a little into the arena ──
+.recap-zone
+  position: absolute
+  left: 0
+  right: 0
+  bottom: 0
+  top: calc(var(--arena-shop-h) * 0.8)
+  z-index: 25
+.is-sbs .recap-zone
+  top: 0
+  left: auto
+  width: var(--cw)
+// A scrim over what the card leaves showing, so the shop underneath recedes
+// instead of peeking out half-covered.
+.recap-zone::before
+  content: ''
+  position: absolute
+  inset: 0
+  border-radius: clamp(12px, 3vmin, 22px)
+  background: linear-gradient(180deg, rgba(5, 8, 18, 0) 0%, rgba(5, 8, 18, 0.72) 22%, rgba(5, 8, 18, 0.85) 100%)
+  animation: scrim-in 0.35s ease-out both
+  pointer-events: auto
+@keyframes scrim-in
+  from
+    opacity: 0
+
+.fade-enter-active, .fade-leave-active
+  transition: opacity 0.3s ease
+.fade-enter-from, .fade-leave-to
+  opacity: 0
+
+@media (prefers-reduced-motion: reduce)
+  .arena-wrap, .shop-box, .bottom-row
+    transition: none
+</style>

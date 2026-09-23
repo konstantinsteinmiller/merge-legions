@@ -1,25 +1,23 @@
-# Merge Idle War
+# Merge Legions
 
-Merge elemental units into a 15-tier army and crush endless enemy waves. Combos, fever gold rushes, meteor storms — the war never stops!
+Draft elementals, merge twins into mightier forms, set your battle line — and out-merge other
+commanders' legions. An async-PvP auto-battler roguelite for web portals, mobile portrait first.
 
+- **Design:** [`GDD.md`](GDD.md) · **Build plan / resume point:** [`game-implementation-plan.md`](game-implementation-plan.md)
+- **Art style (the reference for every art task):** [`art-style.md`](art-style.md)
+- **Store copy:** [`description.md`](description.md)
+- **Ghost service + leaderboard Worker:** [`worker/SETUP.md`](worker/SETUP.md)
+- **Background painting prompts:** `pnpm art:prompts` → `art-sheets/PROMPTS-LEGIONS-BACKGROUNDS.md`
+- **Logo:** `node scripts/logo/build-logo.mjs` (see `art-sheets/PROMPT-LEGIONS-LOGO.md` for a painted master)
 
-It features a github pages deployed CI cd pipeline and a windows build + demo build.
+```
+pnpm dev                      # the game at /
+pnpm test                     # vitest (tests/legion/** is the Merge Legions suite)
+pnpm build:<platform>         # crazy-web, poki, playgama, gamepix, gamemonetize, yandex, itch, glitch, …
+```
 
-WIP: [playable demo](https://konstantinsteinmiller.github.io/merge-idle-war/)
+Dev-only benches: `/#/legion-arena-lab` (any two lines through the real battle renderer),
+`/#/legion-lessons-lab` (every wordless lesson and reveal), `/#/art-sheets`, `/#/playground`.
 
-![merge-idle-war Gameplay](https://github.com/konstantinsteinmiller/merge-idle-war/blob/main/src/assets/documentation/gameplay.webp)
-
-
-- [ ] Leaderboard
-- [ ] Complex bosses
-  - [x] Slime boss spawns additional slimes, up to 5 companion slimes
-  - [ ] Orc boss does aoe damage (circular stone slam (vfx needed) every 5s and a 1s charge up)
-  - [ ] Fire dragon boss does damage over time and has a (every 20s) cone fire breath attack
-  - [ ] 
-- [ ] Full skill system
-  - [ ] Unlock Skills with coins
-    - [x] Heal 25% of all units on the battlefield, 1% charge per killed monster (200k coins)
-    - [ ] 20 bounces chain lightning on enemy units on the battlefield (200k coins)
-    - [x] Create Tank unit(highest tier melee unit) on the battlefield, 1% charge per killed monster (150k coins)
-    - [x] revive all units on the battlefield automatically for 30 seconds, 1% charge per killed monster (200k coins)
-    - [ ] 2x def buff for 2 minutes for all units on the battlefield (500k coins)
+Built on the Merge Idle War stack (platform builds, SaveManager, ads, i18n in 21 locales, the art
+pipeline); that game's wave-battler code remains in the tree as a dormant reference.

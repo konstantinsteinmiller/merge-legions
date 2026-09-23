@@ -1,8 +1,10 @@
 /**
- * Best-wave leaderboard submission (retention-roadmap #16).
+ * Best-score leaderboard submission (retention-roadmap #16). Merge Legions
+ * ranks BEST TROPHIES (`submitBestScore`, called by `useLegionMeta`); the
+ * predecessor's best-wave names survive as aliases for the dormant wave game.
  *
  * Platform-gated, defensive, fire-and-forget:
- *   • Yandex   — ysdk.getLeaderboards().setLeaderboardScore('bestWave', …);
+ *   • Yandex   — ysdk.getLeaderboards().setLeaderboardScore('bestTrophies', …);
  *                afterwards the player's entry is fetched so the wave-clear
  *                banner can show their rank. Silently no-ops for guests or
  *                when the leaderboard isn't configured in the console.
@@ -25,11 +27,15 @@ import { getYandexSdk } from '@/utils/yandexPlugin'
 import { getPlaygamaBridge } from '@/utils/playgamaPlugin'
 import { gamePixUpdateScore } from '@/utils/gamepixPlugin'
 
-const LEADERBOARD_NAME = 'bestWave'
+/** Portal-console board id. Merge Legions ranks best trophies — each portal's
+ *  console needs a board with THIS id (Yandex / Playgama). */
+const LEADERBOARD_NAME = 'bestTrophies'
 
-/** Player's rank on the best-wave board, when a platform reported one
- *  (currently Yandex only). Drives the "· #N" suffix on wave-clear banners. */
-export const bestWaveRank = ref<number | null>(null)
+/** Player's rank on the best-score board, when a platform reported one
+ *  (currently Yandex only). */
+export const bestScoreRank = ref<number | null>(null)
+/** @deprecated predecessor name — the same ref. */
+export const bestWaveRank = bestScoreRank
 
 let lastSubmitted = 0
 
@@ -44,7 +50,7 @@ const submitYandex = async (w: number): Promise<void> => {
     await lb.setLeaderboardScore(LEADERBOARD_NAME, w)
     const entry = await lb.getLeaderboardPlayerEntry(LEADERBOARD_NAME).catch(() => null)
     const rank = Number(entry?.rank)
-    if (Number.isFinite(rank) && rank > 0) bestWaveRank.value = rank
+    if (Number.isFinite(rank) && rank > 0) bestScoreRank.value = rank
   } catch { /* guest player / board not configured — silent no-op */ }
 }
 
@@ -65,12 +71,16 @@ const submitPlaygama = (w: number): void => {
   } catch { /* portal without leaderboard support — silent no-op */ }
 }
 
-/** Called from the wave-clear checkpoint with the (possibly new) best wave. */
-export const submitBestWave = (wave: number): void => {
-  const w = Math.floor(Number(wave))
+/** Submit the (possibly new) personal best — a no-op unless it beats the last
+ *  submission this session. */
+export const submitBestScore = (score: number): void => {
+  const w = Math.floor(Number(score))
   if (!Number.isFinite(w) || w <= lastSubmitted) return
   lastSubmitted = w
   if (isYandex) void submitYandex(w)
   else if (isPlaygama) submitPlaygama(w)
   else if (isGamepix) gamePixUpdateScore(w)
 }
+
+/** @deprecated predecessor name (best wave) — the same submission. */
+export const submitBestWave = submitBestScore

@@ -16,7 +16,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 
-const STATE_KEY = 'merge-idle-war_state'
+const STATE_KEY = 'merge-legions_state'
 
 /** Seed the single-blob save, then import the modules fresh so `useTutorial`
  *  resolves its starting step from that blob the way a real boot does. */

@@ -1,15 +1,34 @@
-name = "merge-idle-war-leaderboard"
+name = "merge-legions-leaderboard"
 main = "src/index.ts"
 compatibility_date = "2024-11-01"
 
+# The ghost routes import the game's PURE modules (`@/game/legion/*` — the
+# battle sim, families, relics, leagues) straight from the game's source, so the
+# Worker re-simulates a reported battle with the exact code the client ran.
+# esbuild resolves the game's `@/…` specifiers through this alias (relative to
+# this file). `worker/tsconfig.json` carries the same mapping for editors.
+[alias]
+"@" = "../src"
+
 [[d1_databases]]
 binding = "DB"
-database_name = "merge-idle-war-leaderboard"
-# The id `wrangler d1 create merge-idle-war-leaderboard` printed (2026-09-11).
-database_id = "9fbbce39-3226-492e-a931-82d3e9822e87"
+database_name = "merge-legions-leaderboard"
+# ⚠ NOT CREATED YET — paste the id `npx wrangler d1 create merge-legions-leaderboard`
+# prints (SETUP.md step 3). Deliberately a placeholder: this file used to carry
+# 9fbbce39-3226-492e-a931-82d3e9822e87, which is MERGE IDLE WAR's LIVE database
+# (merge-idle-war-leaderboard). Deploying with it would have pointed this game's
+# leaderboard AND ghost pool at the predecessor's production data.
+database_id = "REPLACE_ME"
+# `npx wrangler d1 migrations apply merge-legions-leaderboard --remote`
+migrations_dir = "migrations"
 
 [vars]
 # Empty = allow any origin. Every portal build serves the game from a different
-# origin and a sandboxed iframe sends `null`, so an allowlist is opt-in.
+# origin and a sandboxed iframe sends `null`, so an allowlist is opt-in. Once
+# set, the ghost routes REFUSE (403) any other origin server-side — their POSTs
+# are CORS-simple (text/plain) and are never preflighted. Add `null` to the list
+# to keep admitting sandboxed iframes.
 ALLOWED_ORIGINS = ""
-# SCORE_SECRET is deliberately NOT here — `wrangler secret put SCORE_SECRET`.
+# SCORE_SECRET / GHOST_SECRET are deliberately NOT here — `wrangler secret put`.
+# GHOST_RESIM = "off" would disable the server-side re-simulation of reported
+# ghost battles (the reported outcome is then trusted, within the caps).

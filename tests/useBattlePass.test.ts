@@ -31,13 +31,26 @@ describe('useBattlePass', () => {
     expect(bp.claimStage(1)).toBeNull()
   })
 
-  it('coin reward grows monotonically across the season', async () => {
+  it('coin reward grows monotonically across the season (chests on the 5s aside)', async () => {
     const { bpCoinReward, BP_TOTAL_STAGES } = await import('@/use/useBattlePass')
+    // The plain tiers ramp…
     let prev = bpCoinReward(1)
     for (let s = 2; s <= BP_TOTAL_STAGES; s++) {
+      if (s % 5 === 0) continue
       const cur = bpCoinReward(s)
       expect(cur).toBeGreaterThanOrEqual(prev)
       prev = cur
+    }
+    // …the war chests ramp among themselves…
+    let chest = bpCoinReward(5)
+    for (let s = 10; s <= BP_TOTAL_STAGES; s += 5) {
+      expect(bpCoinReward(s)).toBeGreaterThan(chest)
+      chest = bpCoinReward(s)
+    }
+    // …and every chest beats both of its neighbours.
+    for (let s = 5; s < BP_TOTAL_STAGES; s += 5) {
+      expect(bpCoinReward(s)).toBeGreaterThan(bpCoinReward(s - 1))
+      expect(bpCoinReward(s)).toBeGreaterThan(bpCoinReward(s + 1))
     }
   })
 })

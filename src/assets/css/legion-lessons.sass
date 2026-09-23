@@ -1,0 +1,157 @@
+// ─── Merge Legions — wordless lessons & progressive reveal (global) ─────────
+//
+// Owner: lessons workstream (game-implementation-plan §3.4). Imported once from
+// `index.sass`. Everything here animates the INDIVIDUAL transform properties
+// (`scale`, `translate`, `rotate`) and `filter`, never `transform`, so it
+// composes with whatever transform the element already has (a lift on hover, a
+// drag offset, a layout translate) instead of replacing it.
+//
+//   [data-lesson-beckon="…"]   set by LessonLayer on a lesson's target element
+//                              (an ATTRIBUTE: Vue rewrites className, not this)
+//   .lesson-breathe            the same breath, for components that want it
+//   .reveal-pop                a revealed control's entrance (0 → 1.15 → 1);
+//                              LessonLayer adds the radial sparkle burst
+//   .reveal-fresh              a slow breathing glow until the control is used
+//
+// Usage (see useFeatureReveal.ts):
+//   :class="{ 'reveal-pop reveal-fresh': featureFresh('reroll') }"
+//
+// Because `animation` is one property, every combination an element can wear
+// at once is spelled out below (a fresh control that is also a lesson target
+// breathes AND glows) — otherwise the later rule would silently cancel the
+// earlier one.
+
+@use 'sass:map'
+
+$pop: lsn-reveal-pop 0.78s cubic-bezier(0.3, 0.8, 0.35, 1) both
+$fresh: lsn-reveal-fresh 2.6s ease-in-out 0.78s infinite
+$beckons: (breathe: (lsn-beckon 6.4s ease-in-out infinite), twin: (lsn-twin 1.6s ease-in-out infinite), wiggle: (lsn-wiggle 6.4s ease-in-out infinite), slot: (lsn-slot 1.6s ease-in-out infinite))
+$beckons-after-pop: (breathe: (lsn-beckon 6.4s ease-in-out 0.78s infinite), twin: (lsn-twin 1.6s ease-in-out 0.78s infinite), wiggle: (lsn-wiggle 6.4s ease-in-out 0.78s infinite), slot: (lsn-slot 1.6s ease-in-out 0.78s infinite))
+
+.reveal-pop
+  animation: $pop
+.reveal-fresh
+  animation: $fresh
+.reveal-pop.reveal-fresh
+  animation: $pop, $fresh
+
+.lesson-breathe
+  animation: map.get($beckons, breathe)
+.lesson-breathe.reveal-fresh
+  animation: $fresh, map.get($beckons, breathe)
+
+@each $mode, $anim in $beckons
+  [data-lesson-beckon="#{$mode}"]
+    animation: $anim
+    will-change: scale, translate
+  [data-lesson-beckon="#{$mode}"].reveal-fresh
+    animation: $fresh, $anim
+  [data-lesson-beckon="#{$mode}"].reveal-pop
+    animation: $pop, map.get($beckons-after-pop, $mode)
+  [data-lesson-beckon="#{$mode}"].reveal-pop.reveal-fresh
+    animation: $pop, $fresh, map.get($beckons-after-pop, $mode)
+
+// ── Keyframes ─────────────────────────────────────────────────────────────
+
+// Four breaths of 1.6 s; the third ends in a tiny attention hop (anticipation
+// squash → lift → landing squash), so the eye catches it without it ever
+// reading as an alarm.
+@keyframes lsn-beckon
+  0%, 25%, 50%, 75%, 100%
+    scale: 1
+    translate: 0 0
+    animation-timing-function: ease-in-out
+  12.5%, 37.5%, 87.5%
+    scale: 1.06
+    animation-timing-function: ease-in-out
+  53%
+    scale: 1.04
+    translate: 0 0
+  56%
+    scale: 1.09 0.92
+    translate: 0 1px
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1)
+  60%
+    scale: 0.95 1.08
+    translate: 0 -9px
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.4)
+  64%
+    scale: 1.07 0.93
+    translate: 0 0
+  68%
+    scale: 1.01
+
+// Twins breathe together, a touch deeper, no hop — the sync IS the message.
+@keyframes lsn-twin
+  0%, 100%
+    scale: 1
+  50%
+    scale: 1.075
+
+// A drop target: an open, inviting breath.
+@keyframes lsn-slot
+  0%, 100%
+    scale: 1
+  50%
+    scale: 1.05
+
+// Reroll: breathes, and on the third beat shakes its dice.
+@keyframes lsn-wiggle
+  0%, 25%, 75%, 100%
+    scale: 1
+    rotate: 0deg
+  12.5%, 37.5%, 87.5%
+    scale: 1.06
+  50%
+    scale: 1.02
+    rotate: 0deg
+  53%
+    scale: 1.08
+    rotate: -10deg
+  56%
+    rotate: 9deg
+  59%
+    rotate: -7deg
+  62%
+    rotate: 5deg
+  65%
+    rotate: -2deg
+  68%
+    scale: 1.02
+    rotate: 0deg
+
+@keyframes lsn-reveal-pop
+  0%
+    scale: 0
+    opacity: 0
+  55%
+    scale: 1.15
+    opacity: 1
+  78%
+    scale: 0.96
+  100%
+    scale: 1
+    opacity: 1
+
+@keyframes lsn-reveal-fresh
+  0%, 100%
+    filter: drop-shadow(0 0 0 rgba(255, 209, 102, 0)) drop-shadow(0 0 0 rgba(255, 255, 255, 0))
+  50%
+    filter: drop-shadow(0 0 7px rgba(255, 209, 102, 0.95)) drop-shadow(0 0 2px rgba(255, 246, 214, 0.8))
+
+@keyframes lsn-fade-in
+  from
+    opacity: 0
+  to
+    opacity: 1
+
+// ── Reduced motion: nothing moves; things glow ───────────────────────────────
+@media (prefers-reduced-motion: reduce)
+  [data-lesson-beckon], .lesson-breathe
+    animation: none !important
+    will-change: auto
+  .reveal-pop
+    animation: lsn-fade-in 0.3s ease-out both !important
+  .reveal-fresh, [data-lesson-beckon].reveal-fresh, .reveal-pop.reveal-fresh
+    animation: lsn-fade-in 0.3s ease-out both !important
+    filter: drop-shadow(0 0 6px rgba(255, 209, 102, 0.85))

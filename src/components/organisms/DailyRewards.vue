@@ -1,63 +1,54 @@
 <script setup lang="ts">
-import { ref, computed, nextTick } from 'vue'
+/**
+ * Daily rewards — a 7-day war-chest streak. Two ways to mount it:
+ *   • default — its own HUD button + the modal;
+ *   • `buttonless` + `v-model:open` — modal only (Merge Legions' `MetaButtons`
+ *     owns the button, gated by the `dailyRewards` progressive reveal).
+ * `isDailyCollectable` is exported so the meta button can show its dot.
+ */
+import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import FModal from '@/components/molecules/FModal.vue'
-import FIconButton from '@/components/atoms/FIconButton.vue'
 import IconCoin from '@/components/icons/IconCoin.vue'
+import CoinBadge from '@/components/organisms/CoinBadge.vue'
 import useEpicConfig from '@/use/useEpicConfig'
 import useSounds from '@/use/useSound.ts'
 import { spawnCoinExplosion } from '@/use/useCoinExplosion'
-import { getState, setState } from '@/use/useEpicState'
 import { flushSaveNow } from '@/use/useSaveStatus'
+import { dailyState, isDailyCollectable, isDailyStreakBroken, saveDailyState, DAILY_REWARDS } from '@/use/useDailyRewards'
+
+const props = withDefaults(defineProps<{
+  /** Modal open state when driven from outside (`v-model:open`). */
+  open?: boolean
+  /** Render the modal only — the caller supplies the button. */
+  buttonless?: boolean
+}>(), { open: undefined, buttonless: false })
 
 const emit = defineEmits<{
   (e: 'coins-awarded', sourceEl: HTMLElement): void
+  (e: 'update:open', v: boolean): void
 }>()
 
 const { addCoins } = useEpicConfig()
 const { t } = useI18n()
 const dailyBtnRef = ref<HTMLElement | null>(null)
+const walletRef = ref<InstanceType<typeof CoinBadge> | null>(null)
 const { playSound } = useSounds()
 
-// Scaled to the new, slower coin economy (~40 coins on a good early run): a
-// daily login is a meaningful boost without trivialising upgrade costs.
-// Each streak level pays 3× its prior baseline (was [10,15,25,40,60,90,150]).
-const DAILY_REWARDS = [30, 45, 75, 120, 180, 270, 450]
-const STORAGE_KEY = 'spinner_daily_rewards'
-
-interface DailyState {
-  /** Index of next reward to collect (0..6). Wraps to 0 after day 7. */
-  currentDay: number
-  /** ISO date string of the last collection. */
-  lastCollected: string | null
-}
-
-const loadState = (): DailyState => {
-  const v = getState<DailyState | null>(STORAGE_KEY, null)
-  if (v && typeof v.currentDay === 'number') return v
-  return { currentDay: 0, lastCollected: null }
-}
-
-const saveState = (s: DailyState) => {
-  setState(STORAGE_KEY, s)
-}
-
-const todayStr = () => new Date().toISOString().slice(0, 10)
-const yesterdayStr = () => {
-  const d = new Date()
-  d.setDate(d.getDate() - 1)
-  return d.toISOString().slice(0, 10)
-}
-
-const state = ref<DailyState>(loadState())
-const isModalOpen = ref(false)
-
-const isCollectableToday = computed(() => state.value.lastCollected !== todayStr())
-const dayBroken = computed(() =>
-  state.value.lastCollected !== null
-  && state.value.lastCollected !== todayStr()
-  && state.value.lastCollected !== yesterdayStr()
-)
+// The streak view: a broken streak shows day 1 as today's card.
+const state = computed(() => ({
+  currentDay: isDailyStreakBroken.value ? 0 : dailyState.value.currentDay,
+  lastCollected: dailyState.value.lastCollected
+}))
+const localOpen = ref(false)
+const isModalOpen = computed({
+  get: () => (props.open === undefined ? localOpen.value : props.open),
+  set: (v: boolean) => {
+    localOpen.value = v
+    emit('update:open', v)
+  }
+})
+const isCollectableToday = isDailyCollectable
 
 const onOpen = () => {
   isModalOpen.value = true
@@ -65,19 +56,21 @@ const onOpen = () => {
 
 const claim = (sourceEl: HTMLElement) => {
   if (!isCollectableToday.value) return
-  // streak break — restart from day 0
-  if (dayBroken.value) state.value.currentDay = 0
-  const reward = DAILY_REWARDS[state.value.currentDay] ?? 50
+  // `state` already restarts a broken streak at day 0.
+  const reward = DAILY_REWARDS[state.value.currentDay] ?? DAILY_REWARDS[0]!
   addCoins(reward)
   emit('coins-awarded', sourceEl)
   playSound('reward-continue', 0.06)
-  state.value.currentDay = (state.value.currentDay + 1) % DAILY_REWARDS.length
-  state.value.lastCollected = todayStr()
-  saveState(state.value)
+  const target = walletRef.value?.rootEl
+  if (target) spawnCoinExplosion({ sourceEl, targetEl: target, count: Math.min(24, 8 + Math.round(reward / 10)) })
+  saveDailyState({
+    currentDay: (state.value.currentDay + 1) % DAILY_REWARDS.length,
+    lastCollected: new Date().toISOString().slice(0, 10)
+  })
   // Discrete daily-reward claim — flush immediately (the claim + its coins
   // must survive an instant reload, not ride the coin throttle).
   void flushSaveNow()
-  setTimeout(() => { isModalOpen.value = false }, 700)
+  setTimeout(() => { isModalOpen.value = false }, 1100)
 }
 
 const onCardClick = (event: MouseEvent, idx: number) => {
@@ -88,7 +81,9 @@ const onCardClick = (event: MouseEvent, idx: number) => {
 
 <template lang="pug">
   button.daily-rewards-btn(
+    v-if="!buttonless"
     ref="dailyBtnRef"
+    :aria-label="t('dailyRewards.title')"
     class="cursor-pointer pointer-events-auto active:scale-95 transition-transform scale-80 sm:scale-100"
     :class="{ 'pulse-collect': isCollectableToday }"
     @click="onOpen"
@@ -121,7 +116,9 @@ const onCardClick = (event: MouseEvent, idx: number) => {
     :title="t('dailyRewards.title')"
   )
     div.flex.flex-col.gap-3.p-3
-      p.text-center.text-white.game-text(class="text-sm sm:text-base") {{ t('dailyRewards.subtitle') }}
+      div.flex.items-center.justify-between.gap-2
+        p.text-left.text-white.game-text(class="text-sm sm:text-base") {{ t('dailyRewards.subtitle') }}
+        CoinBadge(ref="walletRef")
       div.grid.grid-cols-7.gap-1(class="sm:gap-2")
         div(
           v-for="(reward, idx) in DAILY_REWARDS"

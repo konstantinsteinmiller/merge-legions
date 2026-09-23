@@ -25,6 +25,10 @@ import { shallowRef, type ShallowRef } from 'vue'
 export type RevealTarget =
   | { kind: 'grid'; idx: number }
   | { kind: 'fighter'; fighterId: number }
+  /** Merge Legions: any unit holder carrying `data-reveal-key="<key>"`
+   *  (`bench-3`, `line-0` — plan §3.3). While that unit is carried, a drag
+   *  ghost with `data-drag-ghost="<key>"` is followed instead. */
+  | { kind: 'el'; key: string }
 
 export interface TierReveal {
   /** Unique per discovery; a retarget (unit dragged / deployed) keeps it. */
@@ -56,6 +60,7 @@ let soundClaimedFor = 0
 const sameTarget = (a: RevealTarget, b: RevealTarget): boolean => {
   if (a.kind === 'grid' && b.kind === 'grid') return a.idx === b.idx
   if (a.kind === 'fighter' && b.kind === 'fighter') return a.fighterId === b.fighterId
+  if (a.kind === 'el' && b.kind === 'el') return a.key === b.key
   return false
 }
 
@@ -113,3 +118,13 @@ export const __resetTierReveal = (): void => {
   activeReveal.value = null
   soundClaimedFor = 0
 }
+
+/**
+ * The legacy merge grid's tier at a slot — registered by that grid itself
+ * (`MergeGrid.vue`), so `TierRevealFx` can check a `grid` reveal is still in its
+ * slot WITHOUT importing the predecessor game's grid module (which drags its
+ * whole wave engine into the bundle). Null when no grid is mounted.
+ */
+let gridProbe: ((idx: number) => number) | null = null
+export const setRevealGridProbe = (fn: ((idx: number) => number) | null): void => { gridProbe = fn }
+export const revealGridTier = (idx: number): number | null => (gridProbe ? gridProbe(idx) : null)

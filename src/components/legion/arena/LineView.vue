@@ -1,0 +1,407 @@
+<script setup lang="ts">
+/**
+ * The shop-phase line: the player's five slots standing on the arena ground at
+ * `PLAYER_SLOT_POS`, facing the fog. Occupied slots show the unit (idle bob,
+ * family ground ring, rank pips); empty slots glow as summoning sigils.
+ *
+ * DOM anchors (plan §3.3) on every slot: `data-drop="line-i"`,
+ * `data-drag-src="line-i"` (occupied only), `data-lesson="line-i"`,
+ * `data-reveal-key="line-i"`. This component NEVER handles pointer events —
+ * `useLegionDrag` (scene-ui) owns input and publishes what the finger is over
+ * through `useLegionDragState`, which lights the slots:
+ *
+ *   merge → gold · place / move → the dragged unit's family colour ·
+ *   swap → white arrows · pact → violet · invalid → nothing
+ *
+ * plus a soft "candidate" glow on every slot the carried unit could land on.
+ * Landing / merge juice plays off the legion event bus.
+ */
+import { computed, onMounted, onUnmounted, reactive, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import ArenaUnit from '@/components/legion/arena/ArenaUnit.vue'
+import { PLAYER_SLOT_POS } from '@/game/legion/layout'
+import { maxRank, portraitTier } from '@/game/legion/families'
+import { unitScale } from '@/game/legion/stats'
+import { onLegionEvent } from '@/game/legion/events'
+import type { LegionUnit } from '@/game/legion/types'
+import { dragActive, dragUnit, dragRelic, dragFrom, hoverDrop, hoverIntent } from '@/use/useLegionDragState'
+import { incomingKeys, landedKeys } from '@/use/useLegionFx'
+import { fighterLook, familyColor } from '@/components/legion/arena/arenaLook'
+
+const props = withDefaults(defineProps<{
+  line: readonly (LegionUnit | null)[]
+  /** Drop keys that hold a twin of some owned unit (`useLegionRun().mergeTargets`). */
+  mergeTargets?: ReadonlySet<string> | null
+}>(), { mergeTargets: null })
+
+const { t } = useI18n()
+
+const slots = computed(() => PLAYER_SLOT_POS.map((pos, i) => ({ pos, i, key: `line-${i}`, unit: props.line[i] ?? null })))
+
+/** Colour the carried thing paints its targets with. */
+const dragColor = computed(() => {
+  if (dragRelic.value) return '#c084fc'
+  return dragUnit.value ? familyColor(dragUnit.value.family) : '#ffffff'
+})
+
+const canMergeWith = (u: LegionUnit | null): boolean => {
+  const d = dragUnit.value
+  return !!(d && u && d.family === u.family && d.rank === u.rank && u.rank < maxRank(u.family))
+}
+
+const slotClass = (key: string, u: LegionUnit | null): Record<string, boolean> => {
+  const dragging = dragActive.value
+  const isSrc = dragging && dragFrom.value === key
+  const hovered = dragging && hoverDrop.value === key
+  const intent = hovered ? hoverIntent.value : null
+  const pactDrag = dragging && dragRelic.value === 'soulPact'
+  return {
+    'lv-occupied': !!u,
+    'is-drag-src': isSrc,
+    'hl-merge': intent === 'merge',
+    'hl-place': intent === 'place' || intent === 'move',
+    'hl-swap': intent === 'swap',
+    'hl-pact': intent === 'pact',
+    'hl-cand-merge': dragging && !hovered && !isSrc && canMergeWith(u),
+    'hl-cand-place': dragging && !hovered && !isSrc && !u && !!dragUnit.value,
+    'hl-cand-pact': pactDrag && !hovered && !!u,
+    'is-twin': !dragging && !!u && !!props.mergeTargets?.has(key),
+    // Still flying in from the shop / bench (scene-ui's flight token): hide it.
+    'is-incoming': !!u && incomingKeys.value.has(key),
+    'fx-land': fx[key] === 'land',
+    'fx-merge': fx[key] === 'merge'
+  }
+}
+
+const slotStyle = (pos: { x: number; y: number }): Record<string, string> => ({
+  left: `${pos.x}%`,
+  top: `${pos.y}%`,
+  zIndex: String(100 + Math.round(pos.y * 10)),
+  '--dc': dragColor.value
+})
+
+const unitName = (u: LegionUnit): string => t(`battle.codex.names.t${portraitTier(u.family, u.rank)}`)
+const ariaFor = (i: number, u: LegionUnit | null): string =>
+  u ? t('legionArena.slotUnit', { n: i + 1, name: unitName(u), rank: u.rank }) : t('legionArena.emptySlot', { n: i + 1 })
+
+// ─── Landing / merge juice (legion bus) ─────────────────────────────────────
+const fx = reactive<Record<string, 'land' | 'merge' | null>>({})
+const fxTimers = new Map<string, number>()
+const playFx = (key: string, kind: 'land' | 'merge'): void => {
+  window.clearTimeout(fxTimers.get(key))
+  fx[key] = null
+  // Next frame so a re-trigger restarts the CSS animation.
+  requestAnimationFrame(() => {
+    fx[key] = kind
+    fxTimers.set(key, window.setTimeout(() => { fx[key] = null }, kind === 'merge' ? 700 : 480))
+  })
+}
+
+/** A landing thump — unless the unit is still flying in: then the scene's
+ *  `landedKeys` plays it the moment the token touches down. */
+const land = (key: string): void => {
+  requestAnimationFrame(() => { if (!incomingKeys.value.has(key)) playFx(key, 'land') })
+}
+watch(landedKeys, (now, before) => {
+  for (const key in now) if (key.startsWith('line-') && now[key] !== before?.[key]) playFx(key, 'land')
+})
+
+let offBus: (() => void) | null = null
+onMounted(() => {
+  offBus = onLegionEvent((e) => {
+    if ((e.type === 'place' || e.type === 'buy') && e.to.zone === 'line') land(`line-${e.to.index}`)
+    else if (e.type === 'move' && e.to.zone === 'line') {
+      land(`line-${e.to.index}`)
+      if (e.swapped && e.from.zone === 'line') land(`line-${e.from.index}`)
+    } else if (e.type === 'merge' && e.at.zone === 'line') playFx(`line-${e.at.index}`, 'merge')
+    else if (e.type === 'soulPact') {
+      for (let i = 0; i < props.line.length; i++) {
+        const u = props.line[i]
+        if (u && u.family === e.copied.family && u.rank === e.copied.rank) playFx(`line-${i}`, 'merge')
+      }
+    }
+  })
+})
+onUnmounted(() => {
+  offBus?.()
+  for (const id of fxTimers.values()) window.clearTimeout(id)
+})
+</script>
+
+<template lang="pug">
+  div.lv
+    div.lv-slot(
+      v-for="s in slots" :key="s.key"
+      :class="slotClass(s.key, s.unit)"
+      :style="slotStyle(s.pos)"
+      :data-drop="s.key"
+      :data-drag-src="s.unit ? s.key : undefined"
+      :data-lesson="s.key"
+      :data-reveal-key="s.key"
+      role="img"
+      :aria-label="ariaFor(s.i, s.unit)"
+    )
+      div.lv-anchor
+        //- Ground glow for every highlight state.
+        div.lv-glow
+        //- Empty: a summoning sigil on the ground.
+        div.lv-sigil(v-if="!s.unit")
+          svg(viewBox="0 0 100 30" preserveAspectRatio="none")
+            ellipse.lv-sigil-outer(cx="50" cy="15" rx="47" ry="13")
+            ellipse.lv-sigil-inner(cx="50" cy="15" rx="34" ry="9")
+            path.lv-sigil-rune(d="M50 4 L58 15 L50 26 L42 15 Z")
+          div.lv-sigil-beam
+        ArenaUnit.lv-unit(
+          v-else
+          :key="s.unit.uid"
+          :look="fighterLook(s.unit.family, s.unit.rank)"
+          :family="s.unit.family"
+          :rank="s.unit.rank"
+          :scale="unitScale(s.unit)"
+          side="player"
+          :facing="1"
+        )
+        //- Swap: white arrows over the target.
+        div.lv-swap(v-if="slotClass(s.key, s.unit)['hl-swap']")
+          svg(viewBox="0 0 48 24")
+            path(d="M6 8 H36 L30 3 M6 8" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round")
+            path(d="M42 16 H12 L18 21 M42 16" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round")
+        div.lv-burst
+</template>
+
+<style scoped lang="sass">
+.lv
+  position: absolute
+  inset: 0
+  z-index: 1
+  pointer-events: none
+  --u: clamp(36px, min(17.5cqw, 21cqh), 120px)
+
+// The slot is the drop / drag hit box: a little larger than the unit, feet at 85%.
+.lv-slot
+  position: absolute
+  width: calc(var(--u, 56px) * 1.2)
+  height: calc(var(--u, 56px) * 1.32)
+  transform: translate(-50%, -85%)
+  pointer-events: auto
+  touch-action: none
+  -webkit-tap-highlight-color: transparent
+  user-select: none
+  -webkit-user-select: none
+.lv-anchor
+  position: absolute
+  left: 50%
+  top: 85%
+  width: 0
+  height: 0
+  pointer-events: none
+
+// ── Empty sigil ──
+.lv-sigil
+  position: absolute
+  left: 0
+  top: 0
+  width: calc(var(--u, 56px) * 1.05)
+  height: calc(var(--u, 56px) * 0.32)
+  transform: translate(-50%, -50%)
+  svg
+    width: 100%
+    height: 100%
+    overflow: visible
+    filter: drop-shadow(0 0 4px rgba(140, 200, 255, 0.8))
+    animation: lv-sigil 2.8s ease-in-out infinite
+.lv-sigil-outer
+  fill: rgba(120, 180, 255, 0.1)
+  stroke: rgba(170, 215, 255, 0.85)
+  stroke-width: 1.6
+  stroke-dasharray: 7 4
+  vector-effect: non-scaling-stroke
+.lv-sigil-inner
+  fill: none
+  stroke: rgba(170, 215, 255, 0.5)
+  stroke-width: 1
+  vector-effect: non-scaling-stroke
+.lv-sigil-rune
+  fill: rgba(190, 225, 255, 0.35)
+  stroke: rgba(210, 235, 255, 0.8)
+  stroke-width: 1
+  vector-effect: non-scaling-stroke
+.lv-sigil-beam
+  position: absolute
+  left: 22%
+  right: 22%
+  bottom: 50%
+  height: calc(var(--u, 56px) * 0.9)
+  background: linear-gradient(0deg, rgba(150, 205, 255, 0.28) 0%, rgba(150, 205, 255, 0.08) 55%, transparent 100%)
+  border-radius: 40% 40% 0 0
+  animation: lv-beam 2.8s ease-in-out infinite
+@keyframes lv-sigil
+  0%, 100%
+    opacity: 0.6
+  50%
+    opacity: 1
+@keyframes lv-beam
+  0%, 100%
+    opacity: 0.45
+    transform: scaleY(0.9)
+  50%
+    opacity: 0.85
+    transform: scaleY(1.05)
+
+// ── Highlight glow (ground disc + column) ──
+.lv-glow
+  position: absolute
+  left: 0
+  top: 0
+  width: calc(var(--u, 56px) * 1.25)
+  height: calc(var(--u, 56px) * 0.42)
+  transform: translate(-50%, -50%) scale(0.6)
+  border-radius: 50%
+  opacity: 0
+  --gc: var(--dc, #fff)
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--gc) 75%, transparent) 0%, color-mix(in srgb, var(--gc) 30%, transparent) 45%, transparent 72%)
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--gc) 85%, transparent), 0 0 18px 4px color-mix(in srgb, var(--gc) 55%, transparent)
+  transition: opacity 0.15s ease, transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1)
+  &::after
+    // A light column rising from the disc.
+    content: ''
+    position: absolute
+    left: 18%
+    right: 18%
+    bottom: 50%
+    height: 280%
+    border-radius: 40% 40% 0 0
+    background: linear-gradient(0deg, color-mix(in srgb, var(--gc) 45%, transparent) 0%, transparent 100%)
+    opacity: 0
+    transition: opacity 0.15s ease
+
+.hl-cand-place .lv-glow, .hl-cand-merge .lv-glow, .hl-cand-pact .lv-glow
+  opacity: 0.55
+  transform: translate(-50%, -50%) scale(0.85)
+  animation: lv-cand 1.1s ease-in-out infinite
+.hl-cand-merge .lv-glow
+  --gc: #ffd23c
+.hl-cand-pact .lv-glow
+  --gc: #c084fc
+.hl-place .lv-glow, .hl-merge .lv-glow, .hl-swap .lv-glow, .hl-pact .lv-glow
+  opacity: 1
+  transform: translate(-50%, -50%) scale(1.08)
+  &::after
+    opacity: 1
+.hl-merge .lv-glow
+  --gc: #ffd23c
+.hl-swap .lv-glow
+  --gc: #ffffff
+.hl-pact .lv-glow
+  --gc: #c084fc
+.hl-merge .lv-unit, .hl-pact .lv-unit
+  animation: lv-lift 0.5s ease-in-out infinite alternate
+.hl-place .lv-sigil svg
+  filter: drop-shadow(0 0 6px var(--dc))
+@keyframes lv-cand
+  0%, 100%
+    opacity: 0.35
+  50%
+    opacity: 0.75
+@keyframes lv-lift
+  from
+    translate: 0 0
+    filter: brightness(1)
+  to
+    translate: 0 -5%
+    filter: brightness(1.25) drop-shadow(0 0 6px rgba(255, 210, 60, 0.9))
+
+.is-incoming .lv-unit
+  opacity: 0
+// The unit being carried away stays as a faint ghost.
+.is-drag-src .lv-unit
+  opacity: 0.3
+  filter: grayscale(0.6)
+  transition: opacity 0.12s ease
+
+// Merge-able twin: a slow gold shimmer on its ring.
+.is-twin .lv-unit :deep(.au-ring)
+  border-color: #ffd23c
+  animation: lv-twin 1.6s ease-in-out infinite
+@keyframes lv-twin
+  0%, 100%
+    box-shadow: 0 0 6px rgba(255, 210, 60, 0.5)
+  50%
+    box-shadow: 0 0 14px rgba(255, 210, 60, 0.95)
+
+// Swap arrows.
+.lv-swap
+  position: absolute
+  left: 0
+  top: calc(var(--u, 56px) * -0.55)
+  width: calc(var(--u, 56px) * 0.7)
+  transform: translate(-50%, -50%)
+  animation: lv-swap 0.6s ease-in-out infinite alternate
+  svg
+    width: 100%
+    height: auto
+    filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 6px rgba(255, 255, 255, 0.7))
+@keyframes lv-swap
+  from
+    scale: 0.92
+  to
+    scale: 1.08
+
+// ── Juice: landing thump / merge burst ──
+.lv-burst
+  position: absolute
+  left: 0
+  top: 0
+  width: calc(var(--u, 56px) * 1.3)
+  height: calc(var(--u, 56px) * 0.42)
+  transform: translate(-50%, -50%)
+  border-radius: 50%
+  opacity: 0
+.fx-land .lv-burst
+  border: 2px solid rgba(255, 255, 255, 0.85)
+  animation: lv-dust 0.45s ease-out forwards
+.fx-land .lv-unit
+  animation: lv-land 0.45s cubic-bezier(0.3, 1.5, 0.5, 1)
+.fx-merge .lv-burst
+  border: 3px solid #ffe23a
+  box-shadow: 0 0 16px 4px rgba(255, 210, 60, 0.85)
+  animation: lv-dust 0.6s ease-out forwards
+.fx-merge .lv-unit
+  animation: lv-merge 0.6s cubic-bezier(0.34, 1.56, 0.64, 1)
+@keyframes lv-dust
+  0%
+    opacity: 1
+    transform: translate(-50%, -50%) scale(0.3)
+  100%
+    opacity: 0
+    transform: translate(-50%, -50%) scale(1.5)
+@keyframes lv-land
+  0%
+    translate: 0 -40%
+    scale: 0.9 1.1
+  55%
+    translate: 0 0
+    scale: 1.15 0.85
+  100%
+    translate: 0 0
+    scale: 1
+@keyframes lv-merge
+  0%
+    scale: 1
+    filter: brightness(1)
+  25%
+    scale: 0.75
+    filter: brightness(2.2)
+  60%
+    scale: 1.22
+    filter: brightness(1.5) drop-shadow(0 0 10px rgba(255, 220, 90, 1))
+  100%
+    scale: 1
+    filter: brightness(1)
+
+@media (prefers-reduced-motion: reduce)
+  .lv-sigil svg, .lv-sigil-beam, .lv-swap, .hl-merge .lv-unit, .hl-pact .lv-unit, .is-twin .lv-unit :deep(.au-ring)
+    animation: none
+  .fx-land .lv-unit, .fx-merge .lv-unit
+    animation-duration: 0.01s
+</style>

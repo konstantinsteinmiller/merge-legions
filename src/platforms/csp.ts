@@ -198,6 +198,18 @@ const leaderboardOrigin = (raw: string | undefined): string | null => {
 }
 
 /**
+ * Every Worker origin this build talks to: the leaderboard (`VITE_LEADERBOARD_URL`)
+ * and the ghost service (`VITE_GHOST_URL`, `useGhosts`). Normally the SAME
+ * Worker — one deploy serves both — so the list is de-duplicated rather than
+ * naming one origin twice. Same origin-only rule as above for both.
+ */
+const workerOrigins = (env: Record<string, string>): string[] =>
+  [...new Set(
+    [leaderboardOrigin(env.VITE_LEADERBOARD_URL), leaderboardOrigin(env.VITE_GHOST_URL)]
+      .filter((o): o is string => o !== null)
+  )]
+
+/**
  * Build the full CSP string for the given build env. Mirrors what
  * vite.config.ts used to do inline; intended to be called from there at
  * `transformIndexHtml` time.
@@ -287,12 +299,12 @@ export const buildCsp = (env: Record<string, string>): string => {
       // open `https:` / `wss:` added below for ad-waterfall builds still
       // covers what's actually needed at runtime).
       ...(isYandex ? [] : CONNECT_BASE_EXTRA),
-      // The global leaderboard (`useLeaderboard`). Skipped on Yandex AS WELL AS
-      // emptied in `.env.yandex.local`: moderation greps the bundle, CSP tag
-      // included, for third-party storage endpoints, and the two switches fail
-      // independently. (Poki / Playgama / GamePix emit no meta tag at all.)
-      ...(isYandex ? [] : [leaderboardOrigin(env.VITE_LEADERBOARD_URL)]
-        .filter((o): o is string => o !== null)),
+      // The global leaderboard (`useLeaderboard`) and the ghost service
+      // (`useGhosts`). Skipped on Yandex AS WELL AS emptied in
+      // `.env.yandex.local`: moderation greps the bundle, CSP tag included, for
+      // third-party storage endpoints, and the two switches fail independently.
+      // (Poki / Playgama / GamePix emit no meta tag at all.)
+      ...(isYandex ? [] : workerOrigins(env)),
       // GD / Playgama partner analytics / ad telemetry beacons.
       ...(adWaterfallBuild ? ['https:', 'wss:'] : [])
     ],

@@ -26,17 +26,17 @@ export interface PlayerIdentity {
 }
 
 /**
- * The id's own localStorage key, deliberately OUTSIDE the `merge-idle-war_state`
+ * The id's own localStorage key, deliberately OUTSIDE the `merge-legions_state`
  * blob.
  *
  * That blob is exactly what the cloud save layer mirrors (see `isPayloadKey`),
  * so a hydrate from an older cloud blob can hand the game a save with no id in
  * it — and the game would mint a second one, and the player would have two
  * rows. This copy exists to be the one thing a cloud round-trip cannot
- * overwrite. (`merge-idle-war_*` matches none of the payload prefixes.)
+ * overwrite. (`merge-legions_*` matches none of the payload prefixes.)
  */
-const DEVICE_UID_KEY = 'merge-idle-war_uid'
-const DEVICE_NAME_KEY = 'merge-idle-war_name'
+const DEVICE_UID_KEY = 'merge-legions_uid'
+const DEVICE_NAME_KEY = 'merge-legions_name'
 
 /** The shape the worker validates against. Keep the two in step. */
 const ID_RE = /^[a-zA-Z0-9_-]{8,64}$/

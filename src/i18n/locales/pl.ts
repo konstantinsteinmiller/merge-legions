@@ -43,7 +43,7 @@ export default {
       'items250': { 'name': 'Zbieracz', 'desc': 'Złap łącznie 250 skrzyń z przedmiotami.' }
     }
   },
-  'gameName': 'Merge Legion',
+  'gameName': 'Merge Legions',
   'cancel': 'Anuluj',
   'close': 'Zamknij',
   'ok': 'Ok',
@@ -183,7 +183,7 @@ export default {
     },
     'codex': {
       'title': 'Kodeks jednostek',
-      'names': { 't1': 'Iskra Magmy', 't2': 'Lodowy Wir', 't3': 'Skalny Brutal', 't4': 'Lodowcowy Strażnik', 't5': 'Kropla Przypływu', 't6': 'Kamienny Kolos', 't7': 'Oko Mgławicy', 't8': 'Widmo Pustki', 't9': 'Złoty Szpon', 't10': 'Władca Feniks', 't11': 'Obsydianowy Wódz', 't12': "Piekielny Tytan", 't13': "Mroczny Żniwiarz", 't14': "Lewiatan Magmy", 't15': "Kosmiczny Wniebowstąpiony", 't16': "Władca Burzy", 't17': "Strażnik Otchłani", 't18': "Roztopiony Behemot", 't19': "Astralny Pożeracz", 't20': "Wieczne Bóstwo", 't21': "Stalowy Strażnik", 't22': "Rtęciowy Psotnik", 't23': "Tyran Magnetu", 't24': "Bursztynowy Opiekun", 't25': "Dżin Wydm", 't26': "Żrąca Kolba", 't27': "Cierniowe Serce", 't28': "Koralowy Monarcha", 't29': "Grzybowy Mędrzec", 't30': "Burzowa Furia", 't31': "Jadeitowa Wyrocznia", 't32': "Runiczny Monolit", 't33': "Silnik Chrono", 't34': "Duch Origami", 't35': "Bańkowy Chochlik", 't36': "Kostka Glitch", 't37': "Dzwon Echa", 't38': "Latarnia Duchów", 't39': "Lustrzana Zjawa", 't40': "Rubinowe Serce", 't41': "Mroźny Błędny Ognik", 't42': "Diament Doskonały", 't43': "Plazmowe Dynamo", 't44': "Herold Komety", 't45': "Serafin Zorzy", 't46': "Słoneczny Cesarz", 't47': "Gwiazda Życzeń", 't48': "Sygnał Pulsara", 't49': "Ciemna Materia", 't50': "Najwyższa Osobliwość" },
+      'names': { 't1': 'Iskra Magmy', 't2': 'Lodowy Wir', 't3': 'Skalny Brutal', 't4': 'Lodowcowy Strażnik', 't5': 'Kropla Przypływu', 't6': 'Kamienny Kolos', 't7': 'Oko Mgławicy', 't8': 'Widmo Pustki', 't9': 'Złoty Szpon', 't10': 'Władca Feniks', 't11': 'Obsydianowy Wódz', 't12': "Różowy Śpiewak", 't13': "Niebieska Wróżka", 't14': "Gwiezdna Sowa", 't15': "Kropla Atramentu", 't16': "Pisklę z Aureolą", 't17': "Kryształowy Golem", 't18': "Ćmi Duszek", 't19': "Kosmiczny Kryształ", 't20': "Sędziwa Sowa", 't21': "Stalowy Strażnik", 't22': "Rtęciowy Psotnik", 't23': "Tyran Magnetu", 't24': "Bursztynowy Opiekun", 't25': "Dżin Wydm", 't26': "Żrąca Kolba", 't27': "Cierniowe Serce", 't28': "Koralowy Monarcha", 't29': "Grzybowy Mędrzec", 't30': "Burzowa Furia", 't31': "Jadeitowa Wyrocznia", 't32': "Runiczny Monolit", 't33': "Silnik Chrono", 't34': "Duch Origami", 't35': "Bańkowy Chochlik", 't36': "Kostka Glitch", 't37': "Dzwon Echa", 't38': "Latarnia Duchów", 't39': "Lustrzana Zjawa", 't40': "Rubinowe Serce", 't41': "Mroźny Błędny Ognik", 't42': "Diament Doskonały", 't43': "Plazmowe Dynamo", 't44': "Herold Komety", 't45': "Serafin Zorzy", 't46': "Słoneczny Cesarz", 't47': "Gwiazda Życzeń", 't48': "Sygnał Pulsara", 't49': "Ciemna Materia", 't50': "Najwyższa Osobliwość" },
       'locked': 'Połącz dwie jednostki poziomu {n}, aby odkryć!',
       'effects': { 'none': "Szybkie ciosy — zwinne i bezlitosne.", 'burn': "Trafienia zostawiają obrażenia, które wciąż narastają.", 'knockback': "Potężne ciosy odrzucają wrogów.", 'heal': "Każde trafienie leczy twojego najsłabszego sojusznika.", 'splash': "Każde trafienie rozchodzi się na wszystkich pobliskich wrogów.", 'poison': "Trafienia kumulują obrażenia w czasie.", 'chain': "Ataki przeskakują na trzech kolejnych wrogów.", 'frost': "Spowalnia przy trafieniu; impuls ogłusza pobliskie grupy.", 'midas': "Duża szansa na krytyk i dodatkowe złoto przy każdym trafieniu.", 'eruption': "Wybucha przy uderzeniu i podpala pobliskich wrogów." },
       'abilities': {
@@ -321,5 +321,279 @@ export default {
   'tierReveal': {
     'title': 'NOWA JEDNOSTKA!',
     'tier': 'Poziom {n}'
+  },
+  // ═══ Merge Legions ════════════════════════════════════════════════════════
+  // Scene UI — shop, bench, line, HUD, recap card. Owner: scene-ui.
+  'legion': {
+    'fight': 'Walcz',
+    'recap': {
+      'win': 'Zwycięstwo!',
+      'bossWin': 'Boss pokonany!',
+      'loss': 'Porażka',
+      'draw': 'Remis'
+    },
+    // Screen-reader labels for the wordless controls.
+    'aria': {
+      'offer': '{name}, koszt w złocie: {cost}',
+      'sold': '{name}: sprzedano',
+      'freeze': 'Zamroź tę ofertę na następną rundę',
+      'unfreeze': 'Odmroź tę ofertę',
+      'reroll': 'Nowe oferty za złoto: {cost}',
+      'fighting': 'Trwa bitwa',
+      'hearts': 'Serca: {n} z {max}',
+      'wins': 'Zwycięstwa: {n} z {max}',
+      'gold': 'Złoto: {n}',
+      'traits': 'Aktywne cechy',
+      'trait': '{name}: w linii {n}',
+      'relics': 'Relikwie',
+      'relicEmpty': 'Puste miejsce na relikwię',
+      'mvp': 'Najcenniejsza jednostka, obrażenia: {n}',
+      'resumed': 'Wyprawa wznowiona. Serca: {hearts}, zwycięstwa: {wins}'
+    }
+  },
+  // Battle theatre inside the arena — banners, speed toggle, meteor. Owner: arena.
+  'legionArena': {
+    'vs': 'VS',
+    'boss': 'BOSS',
+    'trophies': 'Trofea: {n}',
+    'fight': 'WALKA!',
+    'suddenDeath': 'NAGŁA ŚMIERĆ',
+    'victory': 'ZWYCIĘSTWO',
+    'defeat': 'PORAŻKA',
+    'draw': 'REMIS',
+    'speedValue': '{n}×',
+    'speed': 'Prędkość bitwy {n}×',
+    'meteor': 'Rzuć meteor',
+    'yourArmy': 'Twoja armia',
+    'enemyArmy': 'Armia wroga',
+    'emptySlot': 'Miejsce {n} w linii: puste',
+    'slotUnit': 'Miejsce {n} w linii: {name}, ranga {rank}'
+  },
+  // Families, traits, relics, bosses: display names + one-line effects. Owner: battle.
+  // Numbers in the copy mirror src/game/legion/{traits,relics}.ts — keep them in step.
+  'legionData': {
+    'families': {
+      'ember': 'Żar',
+      'frost': 'Mróz',
+      'stone': 'Kamień',
+      'sky': 'Niebo',
+      'void': 'Pustka',
+      'curio': 'Dziwo',
+      'tide': 'Przypływ',
+      'wild': 'Dzicz'
+    },
+    'roles': {
+      'bruiser': 'Zabijaka',
+      'tank': 'Tank',
+      'skirmisher': 'Harcownik',
+      'controller': 'Kontroler',
+      'striker': 'Szturmowiec',
+      'healer': 'Uzdrowiciel',
+      'caster': 'Mag',
+      'artillery': 'Artyleria'
+    },
+    'traits': {
+      'ember': { 'l2': 'Wszystkie twoje trafienia podpalają', 'l4': 'Płonący wrogowie wybuchają, gdy padają' },
+      'frost': { 'l2': 'Wrogowie zaczynają walkę spowolnieni', 'l4': 'Po 3 s fala mrozu uderza w linię wroga' },
+      'stone': { 'l2': 'Twoja przednia jednostka zaczyna z dużą tarczą', 'l4': 'Każda jednostka zaczyna z tarczą; ciosy wręcz odrzucają' },
+      'sky': { 'l2': '+10% szansy na krytyk dla całej linii', 'l4': 'Krytyki trafiają trzy razy mocniej' },
+      'void': { 'l2': 'Czarna dziura na starcie ściąga wrogów w jedno miejsce', 'l4': 'Nowa czarna dziura co 5 s' },
+      'curio': { 'l2': 'Co 2. trafienie wyzwala łańcuch piorunów', 'l4': 'Łańcuchy skaczą dalej, trafiają jednego wroga więcej i ogłuszają' },
+      'tide': { 'l2': 'Trafienia z tylnego rzędu leczą twoją najsłabszą jednostkę', 'l4': 'Każde trafienie zatruwa' },
+      'wild': { 'l2': 'Cała twoja linia powoli odnawia zdrowie', 'l4': 'Pierwsza poległa jednostka Dziczy odrasta' }
+    },
+    'relics': {
+      'meteor': { 'name': 'Meteor', 'desc': 'Zsyła 5 meteorów na wroga. Dotknij, by zrzucić je w idealnym momencie; po 6 s spadną same.' },
+      'heal': { 'name': 'Leczenie', 'desc': 'Gdy sojusznik po raz pierwszy spadnie poniżej połowy zdrowia, cała twoja linia leczy się o 20%.' },
+      'reviveGuard': { 'name': 'Straż Wskrzeszenia', 'desc': 'Pierwsza z twoich jednostek, która padnie, powstaje z 20% zdrowia.' },
+      'shieldCrest': { 'name': 'Herb Tarczy', 'desc': 'Twoja przednia jednostka ściąga na siebie każdy atak wroga i zaczyna z dodatkową tarczą.' },
+      'warcry': { 'name': 'Okrzyk Wojenny', 'desc': 'Gdy twoja linia uderzy po raz pierwszy, przez 3 s trafia o 20% mocniej.' },
+      'legionCall': { 'name': 'Zew Legionu', 'desc': 'Po 5 s do walki dołączają 3 widmowi wojownicy z głównej rodziny twojej linii.' },
+      'executionersMark': { 'name': 'Znak Kata', 'desc': 'Najsilniejsza jednostka wroga otrzymuje o 10% więcej obrażeń i ginie poniżej 12% zdrowia.' },
+      'soulPact': { 'name': 'Pakt Dusz', 'desc': 'Upuść go na jednostkę: twoja najsłabsza inna jednostka staje się jej kopią.' }
+    },
+    'bosses': {
+      'slime-tower': 'Glorp Pożeracz',
+      'orc': 'Grumblor Prime',
+      'fire-dragon': 'Pyraxis Spopielacz',
+      'troll': 'Stary Mchogrzbiet',
+      'worm': 'Mawzilla',
+      'silver-dragon': 'Mroźny Kieł Srebrny'
+    },
+    'walkers': {
+      'slime': 'Szlam',
+      'caterpillar': 'Gąsienica',
+      'goblin': 'Goblin Biegacz',
+      'ogre': 'Ogr Osiłek',
+      'centaur': 'Plujący Centaur',
+      'dryad': 'Driada'
+    }
+  },
+  // Run end, garrison, leagues, codex, rewarded offers. Owner: meta.
+  'legionMeta': {
+    'achievementsSubtitle': 'Kamienie milowe napełniają skrzynię wojenną złotem.',
+    'achievements': {
+      'firstMerge': { 'name': 'Bliźniacze Dusze', 'desc': 'Połącz dwie identyczne jednostki.' },
+      'firstWin': { 'name': 'Pierwsza Krew', 'desc': 'Wygraj rundę.' },
+      'firstCrown': { 'name': 'Koronacja', 'desc': 'Wygraj 10 rund w jednej wyprawie.' },
+      'wins25': { 'name': 'Weteran', 'desc': 'Wygraj 25 rund.' },
+      'wins100': { 'name': 'Władca Wojny', 'desc': 'Wygraj 100 rund.' },
+      'wins500': { 'name': 'Legenda Linii', 'desc': 'Wygraj 500 rund.' },
+      'crowns5': { 'name': 'Pięć Koron', 'desc': 'Zdobądź koronę 5 razy.' },
+      'crowns25': { 'name': 'Kolekcjoner Koron', 'desc': 'Zdobądź koronę 25 razy.' },
+      'merges100': { 'name': 'Mistrz Kuźni', 'desc': 'Połącz jednostki 100 razy.' },
+      'merges500': { 'name': 'Mistrz Fuzji', 'desc': 'Połącz jednostki 500 razy.' },
+      'discover10': { 'name': 'Ciekawski Umysł', 'desc': 'Odkryj 10 form.' },
+      'discover25': { 'name': 'Przyrodnik', 'desc': 'Odkryj 25 form.' },
+      'discover50': { 'name': 'Pełny Kodeks', 'desc': 'Odkryj wszystkie 50 form.' },
+      'bossSlimeTower': { 'name': 'Burzyciel Wież', 'desc': 'Pokonaj Wieżę Szlamu.' },
+      'bossOrc': { 'name': 'Pogromca Orków', 'desc': 'Pokonaj Orka.' },
+      'bossFireDragon': { 'name': 'Smoczy Ogień Zgaszony', 'desc': 'Pokonaj Ognistego Smoka.' },
+      'bossTroll': { 'name': 'Trollowe Myto', 'desc': 'Pokonaj Trolla.' },
+      'bossWorm': { 'name': 'Pogromca Czerwi', 'desc': 'Pokonaj Czerwia.' },
+      'bossSilverDragon': { 'name': 'Srebrny Pogromca', 'desc': 'Pokonaj Srebrnego Smoka.' },
+      'trait4': { 'name': 'Pełna Synergia', 'desc': 'Wygraj rundę z cechą na poziomie 4.' },
+      'trait4x10': { 'name': 'Harmonia', 'desc': 'Wygraj 10 rund z cechą na poziomie 4.' },
+      'soulPact': { 'name': 'Związani Duszą', 'desc': 'Zawrzyj Pakt Dusz.' },
+      'streak3': { 'name': 'Dobra Passa', 'desc': 'Wygraj 3 rundy z rzędu.' },
+      'streak6': { 'name': 'Niepowstrzymany', 'desc': 'Wygraj 6 rund z rzędu.' },
+      'streak10': { 'name': 'Nieskazitelna Korona', 'desc': 'Wygraj 10 rund z rzędu.' },
+      'leagueSilver': { 'name': 'Srebrny Standard', 'desc': 'Dotrzyj do ligi Srebro.' },
+      'leagueGold': { 'name': 'Gorączka Złota', 'desc': 'Dotrzyj do ligi Złoto.' },
+      'leaguePlatinum': { 'name': 'Platynowy Spokój', 'desc': 'Dotrzyj do ligi Platyna.' },
+      'leagueDiamond': { 'name': 'Diamentowy Umysł', 'desc': 'Dotrzyj do ligi Diament.' },
+      'leagueMaster': { 'name': 'Mistrz Taktyki', 'desc': 'Dotrzyj do ligi Mistrz.' },
+      'leagueGrandmaster': { 'name': 'Arcymistrz', 'desc': 'Dotrzyj do ligi Arcymistrz.' },
+      'leagueSingularity': { 'name': 'Horyzont Zdarzeń', 'desc': 'Dotrzyj do ligi Osobliwość.' },
+      'runs10': { 'name': 'Weteran Wypraw', 'desc': 'Ukończ 10 wypraw.' },
+      'garrison25': { 'name': 'Żelazny Garnizon', 'desc': 'Wygraj 25 obron Garnizonu.' }
+    },
+    'battlePass': {
+      'perWin': 'za zwycięstwo',
+      'perMerge': 'za fuzję',
+      'perDiscover': 'za nową formę',
+      'perCrown': 'za koronę',
+      'tierUp': 'Poziom kampanii {n}!'
+    },
+    'leagues': {
+      'bronze': 'Brąz',
+      'silver': 'Srebro',
+      'gold': 'Złoto',
+      'platinum': 'Platyna',
+      'diamond': 'Diament',
+      'master': 'Mistrz',
+      'grandmaster': 'Arcymistrz',
+      'singularity': 'Osobliwość'
+    },
+    'leagueBadge': {
+      'aria': 'Liga {league}, trofea: {n}',
+      'trophies': 'Trofea: {n}',
+      'toNext': '{n} do ligi {league}',
+      'top': 'Najwyższa liga osiągnięta'
+    },
+    'codex': {
+      'found': 'Formy: {n} / {total}',
+      'unlockRunsOrTrophies': 'Potrzeba wypraw: {runs} lub trofeów: {n}',
+      'unlockTrophies': 'Potrzeba trofeów: {n}',
+      'rank': 'Forma {n}',
+      'mergeHint': 'Połącz 2× {name}, aby odkryć',
+      'buyHint': 'Do kupienia w sklepie',
+      'tapHint': 'Dotknij formy, aby zobaczyć jej nazwę',
+      'unknown': 'Nieodkryta forma'
+    },
+    // Fallback display names (the battle namespace `legionData` wins when present).
+    'families': {
+      'ember': 'Żar',
+      'frost': 'Mróz',
+      'stone': 'Kamień',
+      'sky': 'Niebo',
+      'void': 'Pustka',
+      'curio': 'Dziwo',
+      'tide': 'Przypływ',
+      'wild': 'Dzicz'
+    },
+    'relics': {
+      'meteor': 'Meteor',
+      'heal': 'Leczenie',
+      'reviveGuard': 'Straż Wskrzeszenia',
+      'shieldCrest': 'Herb Tarczy',
+      'warcry': 'Okrzyk Wojenny',
+      'legionCall': 'Zew Legionu',
+      'executionersMark': 'Znak Kata',
+      'soulPact': 'Pakt Dusz'
+    },
+    'features': {
+      'codex': 'Kodeks',
+      'league': 'Ligi',
+      'relics': 'Relikwie',
+      'reroll': 'Losowanie',
+      'sell': 'Sprzedaż',
+      'freeze': 'Zamrażanie',
+      'speed': 'Prędkość 2×',
+      'garrison': 'Garnizon',
+      'battlePass': 'Kampania wojenna',
+      'leaderboard': 'Ranking',
+      'achievements': 'Osiągnięcia',
+      'dailyRewards': 'Nagrody Dzienne'
+    },
+    'leaderboard': {
+      'title': 'Ranking',
+      'trophies': 'Trofea: {n}',
+      'unranked': 'Wygrywaj rundy, by zdobywać trofea i trafić do rankingu.',
+      'you': 'Ty',
+      'loading': 'Wczytywanie rankingu…'
+    },
+    'secondChance': {
+      'cta': '+1 serce'
+    },
+    'adReroll': {
+      'cta': 'Za darmo',
+      'aria': 'Obejrzyj reklamę, aby losować oferty za darmo'
+    },
+    'runEnd': {
+      'crowned': 'Koronacja!',
+      'defeat': 'Legion upada',
+      'winsAria': 'Zwycięstwa: {n} z {total}',
+      'summary': 'Zwycięstwa: {wins} · Rundy: {rounds}',
+      'promoted': 'Awans!',
+      'warChest': 'Skrzynia wojenna',
+      'double': '2× złota',
+      'newFamily': 'Nowa rodzina',
+      'newRelic': 'Nowa relikwia',
+      'newFeature': 'Odblokowano',
+      'unlocked': 'Odblokowano: {name}!',
+      'unlockNow': 'Odblokuj teraz: {name}',
+      'next': 'Nowa wyprawa'
+    },
+    'garrison': {
+      'title': 'Garnizon',
+      'lead': 'Nie było cię przez {time}…',
+      'result': 'Twój Legion odparł ataki: {won} z {defended}',
+      'awayHours': '{h} godz. {m} min',
+      'awayMinutes': '{m} min',
+      'double': '2× złota'
+    }
+  },
+  // Lessons are WORDLESS on screen; these are the screen-reader live-region
+  // sentences that mirror each one. Owner: lessons.
+  'legionLessons': {
+    'buy': 'Dotknij karty w sklepie, aby zwerbować tę jednostkę na ławkę.',
+    'merge': 'Dwie identyczne jednostki świecą. Przeciągnij jedną na drugą, aby połączyć je w silniejszą formę.',
+    'deploy': 'Przeciągnij jednostkę z ławki na świecące miejsce w linii bojowej.',
+    'fight': 'Twoja linia jest gotowa. Dotknij „Walcz”, aby rozpocząć bitwę.',
+    'arrange': 'Jednostka dystansowa stoi przed jednostką walczącą wręcz. Zamień je, aby ciosy przyjmowała jednostka walcząca wręcz.',
+    'trait': 'Dwie jednostki z tej samej rodziny w twojej linii aktywują cechę rodziny.',
+    'speed': 'Dotknij przycisku prędkości, aby oglądać bitwę w podwójnym tempie.',
+    'meteor': 'Twój meteor jest naładowany. Dotknij go, aby uderzyć w wybranym momencie.',
+    'relic': 'Relikwie wzmacniają całą twoją linię w bitwie. Dotknij jednej, aby dodać ją do paska relikwii.',
+    'soulPact': 'Przeciągnij Pakt Dusz na swoją najlepszą jednostkę. Twoja najsłabsza inna jednostka stanie się jej kopią.',
+    'reroll': 'Dotknij przycisku losowania, aby wymienić oferty w sklepie na nowe.',
+    'sell': 'Twoja ławka jest pełna. Przeciągnij jednostkę na sklep, aby sprzedać ją za złoto.',
+    'freeze': 'Dotknij płatka śniegu na karcie, aby zachować ją na następną rundę.',
+    'hearts': 'Ta bitwa jest przegrana i tracisz serce. Gdy skończą się wszystkie serca, wyprawa dobiega końca.',
+    'heartsForgiven': 'Pierwsza porażka zostaje wybaczona. Tym razem pęknięte serce się zagoi.',
+    'crownPath': 'Każde zwycięstwo wypełnia punkt na ścieżce korony. Zwycięstwa potrzebne do korony: {n}.',
+    'boss': 'Za portalem czeka boss. Pokonaj go, by zdobyć darmową relikwię. Porażka z bossem nie kosztuje serca.',
+    'benchFull': 'Brak miejsca. Połącz dwie identyczne jednostki albo sprzedaj jedną, aby zrobić miejsce.'
   }
 }

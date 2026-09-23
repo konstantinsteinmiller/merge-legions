@@ -1,0 +1,1144 @@
+<script setup lang="ts">
+/**
+ * The run-end screen (GDD §7 / §10, plan §3.5). Self-shows on `phase === 'ended'`.
+ *
+ * ORDER OF EVENTS — each step is a playbook Phase 6 rule:
+ *   1. The `ended` edge takes a modal hold (`acquireModalOpen`) at once: the
+ *      sim is frozen and the portal gameplay bracket stops (CrazyGames
+ *      `gameplayStop`, Poki / Playgama via `usePortalGameplay`) — one stop per
+ *      run end, one start when the next run begins.
+ *   2. The between-runs interstitial plays FIRST (`playRunEndInterstitial`):
+ *      waits for any ad another placement has in flight, skips the first run,
+ *      respects the shared pacing clock, and every await is capped (≈6 s
+ *      never-opened / ≈60 s opened) — so the screen ALWAYS appears. Nothing but
+ *      an invisible tap-blocker is on screen meanwhile.
+ *   3. THEN the moment: crown burst or broken banner, win pips, trophy count-up,
+ *      the league bar (promotion celebration when a floor is crossed), the
+ *      war-chest payout with the rewarded 2× (before claiming), unlock cards,
+ *      early-unlock offers, the global rank, and "Next run".
+ */
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import CoinBadge from '@/components/organisms/CoinBadge.vue'
+import IconCoin from '@/components/icons/IconCoin.vue'
+import IngredientUnit from '@/components/organisms/IngredientUnit.vue'
+import RankBadge from '@/components/atoms/RankBadge.vue'
+import LeagueEmblem from '@/components/legion/meta/LeagueEmblem.vue'
+import RewardButton from '@/components/legion/meta/RewardButton.vue'
+import FeatureGlyph from '@/components/legion/meta/FeatureGlyph.vue'
+import useLegionMeta, {
+  COIN_MODE_COST, metaPreview, playRunEndInterstitial, rankedTrophies, type RunEndUnlock
+} from '@/use/useLegionMeta'
+import useReward from '@/use/useReward'
+import { acquireModalOpen } from '@/use/useModalState'
+import { spawnCoinExplosion } from '@/use/useCoinExplosion'
+import { leaderboardEnabled } from '@/use/useLeaderboard'
+import { featureVisible } from '@/use/useFeatureReveal'
+import { artSrc } from '@/use/useArtOverrides'
+import { leagueFor, LEAGUES } from '@/game/legion/leagues'
+import { FAMILIES, type FamilyId } from '@/game/legion/families'
+import { RELIC_DEFS } from '@/game/legion/relics'
+import { WINS_TO_CROWN } from '@/game/legion/constants'
+import type { FeatureId, RelicId } from '@/game/legion/types'
+import { familyName, featureName, relicName } from '@/components/legion/meta/metaText'
+import useSounds from '@/use/useSound'
+
+const i18n = useI18n()
+const { t } = i18n
+const { playSound } = useSounds()
+const meta = useLegionMeta()
+const { redeem } = useReward()
+
+const view = meta.runEndView
+
+// ─── Stage machine ───────────────────────────────────────────────────────────
+type Stage = 'hidden' | 'ad' | 'moment' | 'panel'
+const stage = ref<Stage>('hidden')
+const shownRunId = ref<string | null>(null)
+const pipsShown = ref(0)
+const displayTrophies = ref(0)
+const promoted = ref(false)
+const busy = ref(false)
+const cardsShown = ref(0)
+const bought = ref<Set<string>>(new Set())
+
+let releaseHold: (() => void) | null = null
+const hold = (): void => { if (!releaseHold) releaseHold = acquireModalOpen() }
+const unhold = (): void => { releaseHold?.(); releaseHold = null }
+
+const timers = new Set<ReturnType<typeof setTimeout>>()
+const later = (ms: number, fn: () => void): void => {
+  const id = setTimeout(() => { timers.delete(id); fn() }, ms)
+  timers.add(id)
+}
+const clearTimers = (): void => { for (const id of timers) clearTimeout(id); timers.clear() }
+let raf = 0
+
+const reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+const countUp = (from: number, to: number, ms: number): void => {
+  cancelAnimationFrame(raf)
+  if (from === to || reducedMotion) { displayTrophies.value = to; return }
+  const start = performance.now()
+  let lastTick = 0
+  const step = (now: number): void => {
+    const k = Math.min(1, (now - start) / ms)
+    const eased = 1 - Math.pow(1 - k, 3)
+    const v = Math.round(from + (to - from) * eased)
+    if (v !== displayTrophies.value && now - lastTick > 70) {
+      lastTick = now
+      playSound('combo-tick', 0.02, 1 + Math.min(0.6, Math.abs(v - from) * 0.02))
+    }
+    displayTrophies.value = v
+    if (k < 1) raf = requestAnimationFrame(step)
+  }
+  raf = requestAnimationFrame(step)
+}
+
+const begin = async (): Promise<void> => {
+  const v = view.value
+  if (!v || shownRunId.value === v.runId) return
+  shownRunId.value = v.runId
+  clearTimers()
+  hold()
+  stage.value = 'ad'
+  if (!v.preview) await playRunEndInterstitial(v.runIndex)
+  // The run may have been left while the ad played (should not happen — the
+  // hold blocks input — but never reveal onto a different state).
+  if (!view.value || view.value.runId !== v.runId) return
+  reveal()
+}
+
+const reveal = (): void => {
+  const v = view.value
+  if (!v) return
+  stage.value = 'moment'
+  pipsShown.value = 0
+  displayTrophies.value = v.trophiesBefore
+  promoted.value = false
+  cardsShown.value = v.claimed ? v.unlocks.length : 0
+  playSound(v.crowned ? 'celebration-2' : 'lose', 0.06)
+  if (v.crowned) later(450, () => playSound('win', 0.05))
+  // Win pips fill one by one.
+  for (let i = 1; i <= Math.min(WINS_TO_CROWN, v.wins); i++) {
+    later(500 + i * (reducedMotion ? 0 : 70), () => { pipsShown.value = i })
+  }
+  later(reducedMotion ? 200 : 1100, () => {
+    stage.value = 'panel'
+    later(250, () => countUp(v.trophiesBefore, v.trophiesAfter, 1200))
+    if (v.claimed) later(300, flipCards)
+  })
+}
+
+/** Tap on the moment → skip straight to the panel. */
+const skipMoment = (): void => {
+  if (stage.value !== 'moment') return
+  const v = view.value
+  if (!v) return
+  clearTimers()
+  pipsShown.value = Math.min(WINS_TO_CROWN, v.wins)
+  stage.value = 'panel'
+  countUp(v.trophiesBefore, v.trophiesAfter, 600)
+  if (v.claimed) flipCards()
+}
+
+// Promotion: the displayed trophies crossing a league floor.
+const displayStanding = computed(() => leagueFor(displayTrophies.value))
+watch(() => displayStanding.value.index, (next, prev) => {
+  if (stage.value !== 'panel' || next <= prev) return
+  promoted.value = true
+  playSound('level-up', 0.07)
+})
+
+watch(view, (v) => {
+  if (v && v.runId !== shownRunId.value) void begin()
+  if (!v && stage.value !== 'hidden') close()
+}, { immediate: true })
+
+const close = (): void => {
+  clearTimers()
+  cancelAnimationFrame(raf)
+  stage.value = 'hidden'
+  shownRunId.value = null
+  unhold()
+}
+
+// ─── Rewards ─────────────────────────────────────────────────────────────────
+const goldRef = ref<HTMLElement | null>(null)
+const walletRef = ref<InstanceType<typeof CoinBadge> | null>(null)
+const claimed = computed(() => view.value?.claimed ?? null)
+const doubleCost = computed(() => COIN_MODE_COST.double(view.value?.gold ?? 0))
+
+const flyCoins = (amount: number): void => {
+  const src = goldRef.value
+  const dst = walletRef.value?.rootEl
+  if (src && dst) spawnCoinExplosion({ sourceEl: src, targetEl: dst, count: Math.min(36, 10 + Math.round(amount / 8)) })
+  else playSound('coin-pickup', 0.05)
+}
+
+const flipCards = (): void => {
+  const v = view.value
+  if (!v) return
+  for (let i = 1; i <= v.unlocks.length; i++) {
+    later(reducedMotion ? 0 : 350 + i * 260, () => {
+      cardsShown.value = i
+      playSound('anchor-swap', 0.035)
+    })
+  }
+}
+
+const onClaim = (): void => {
+  if (busy.value || claimed.value) return
+  const paid = meta.claimRunRewards(false)
+  if (paid > 0) {
+    flyCoins(paid)
+    flipCards()
+  }
+}
+
+const onDouble = async (): Promise<void> => {
+  if (busy.value || claimed.value) return
+  busy.value = true
+  try {
+    const ok = await redeem(doubleCost.value)
+    if (!ok || claimed.value) return
+    const paid = meta.claimRunRewards(true)
+    if (paid > 0) {
+      playSound('celebration-1', 0.06)
+      flyCoins(paid)
+      flipCards()
+    }
+  } finally {
+    busy.value = false
+  }
+}
+
+// ─── Unlock cards ────────────────────────────────────────────────────────────
+interface Card { key: string; kind: RunEndUnlock['kind']; title: string; label: string; color: string; tier?: number; art?: string | null; feature?: string }
+const cards = computed<Card[]>(() => (view.value?.unlocks ?? []).map((u): Card => {
+  if (u.kind === 'family') {
+    const f = FAMILIES[u.id as FamilyId]
+    return { key: `f:${u.id}`, kind: 'family', title: t('legionMeta.runEnd.newFamily'), label: familyName(i18n, u.id as FamilyId), color: f?.color ?? '#ffd23a', tier: f?.forms[0] }
+  }
+  if (u.kind === 'relic') {
+    const def = RELIC_DEFS[u.id as RelicId]
+    return { key: `r:${u.id}`, kind: 'relic', title: t('legionMeta.runEnd.newRelic'), label: relicName(i18n, u.id as RelicId), color: '#c77dff', art: def ? artSrc(def.artKey) : null }
+  }
+  return { key: `x:${u.id}`, kind: 'feature', title: t('legionMeta.runEnd.newFeature'), label: featureName(i18n, u.id as FeatureId), color: '#7fe8d8', feature: u.id }
+}))
+
+// ─── Early unlocks (war-chest gold) ─────────────────────────────────────────
+const offers = computed(() => {
+  if (!claimed.value) return []
+  return meta.unlockOffers.value
+    .filter((o) => bought.value.has(`${o.kind}:${o.id}`) || meta.coins.value >= o.price)
+    .map((o) => {
+      const isFam = o.kind === 'family'
+      const fam = isFam ? FAMILIES[o.id as FamilyId] : null
+      const relic = !isFam ? RELIC_DEFS[o.id as RelicId] : null
+      return {
+        ...o,
+        key: `${o.kind}:${o.id}`,
+        name: isFam ? familyName(i18n, o.id as FamilyId) : relicName(i18n, o.id as RelicId),
+        color: fam?.color ?? '#c77dff',
+        tier: fam?.forms[0],
+        art: relic ? artSrc(relic.artKey) : null
+      }
+    })
+})
+
+const onBuyUnlock = (o: { kind: 'family' | 'relic'; id: string; key: string }, ev: MouseEvent): void => {
+  if (bought.value.has(o.key)) return
+  const ok = meta.buyEarlyUnlock(o.kind, o.id as FamilyId & RelicId)
+  if (!ok) { playSound('barricade', 0.04); return }
+  bought.value = new Set([...bought.value, o.key])
+  playSound('level-up', 0.06)
+  const dst = walletRef.value?.rootEl
+  const src = ev.currentTarget as HTMLElement | null
+  if (src && dst) spawnCoinExplosion({ sourceEl: dst, targetEl: src, count: 12, burstRadius: 60 })
+}
+
+// ─── Next run ────────────────────────────────────────────────────────────────
+const onNext = (): void => {
+  const v = view.value
+  if (!v) return
+  if (!claimed.value) meta.claimRunRewards(false)
+  playSound('reward-continue', 0.05)
+  if (v.preview) {
+    metaPreview.runEnd = null
+    close()
+    return
+  }
+  close()
+  meta.legion.startNextRun()
+}
+
+// ─── View helpers ────────────────────────────────────────────────────────────
+const crowned = computed(() => !!view.value?.crowned)
+const delta = computed(() => (view.value ? view.value.trophiesAfter - view.value.trophiesBefore : 0))
+const nextLeague = computed(() => LEAGUES[displayStanding.value.index + 1] ?? null)
+const toNext = computed(() => (displayStanding.value.next === null ? 0 : displayStanding.value.next - displayTrophies.value))
+const bgArt = computed(() => artSrc('legion-crown-bg'))
+const showRank = computed(() => leaderboardEnabled && featureVisible('leaderboard') && rankedTrophies.value > 0)
+const confetti = Array.from({ length: 26 }, (_, i) => ({
+  left: (i * 37) % 100,
+  delay: ((i * 53) % 100) / 60,
+  dur: 2.6 + ((i * 29) % 10) / 8,
+  color: ['#ffd23a', '#ff6a1f', '#8fd3ff', '#7fd66a', '#c77dff', '#fff'][i % 6],
+  rot: (i * 47) % 360,
+  w: 6 + (i % 3) * 3
+}))
+const embers = Array.from({ length: 14 }, (_, i) => ({
+  left: 8 + ((i * 61) % 84),
+  delay: ((i * 37) % 100) / 30,
+  dur: 4 + ((i * 17) % 10) / 3
+}))
+
+onMounted(() => { if (view.value) void begin() })
+onUnmounted(() => {
+  clearTimers()
+  cancelAnimationFrame(raf)
+  unhold()
+})
+</script>
+
+<template lang="pug">
+  Teleport(to="body")
+    //- While the between-runs interstitial runs: an invisible tap-blocker only
+    //- (the result screen must never be seen before the ad).
+    div.run-end-blocker(v-if="stage === 'ad'" aria-hidden="true")
+    Transition(name="re-fade")
+      div.run-end(
+        v-if="view && (stage === 'moment' || stage === 'panel')"
+        :class="{ 'is-crowned': crowned, 'is-defeat': !crowned, 'is-panel': stage === 'panel' }"
+        role="dialog"
+        aria-modal="true"
+        :aria-label="crowned ? t('legionMeta.runEnd.crowned') : t('legionMeta.runEnd.defeat')"
+      )
+        div.run-end__bg(:style="bgArt ? { backgroundImage: `url(${bgArt})` } : undefined")
+        div.run-end__rays(v-if="crowned" aria-hidden="true")
+        div.run-end__confetti(v-if="crowned" aria-hidden="true")
+          i(
+            v-for="(c, k) in confetti"
+            :key="k"
+            :style="{ left: c.left + '%', animationDelay: c.delay + 's', animationDuration: c.dur + 's', background: c.color, width: c.w + 'px', '--r': c.rot + 'deg' }"
+          )
+        div.run-end__embers(v-else aria-hidden="true")
+          i(v-for="(e, k) in embers" :key="k" :style="{ left: e.left + '%', animationDelay: e.delay + 's', animationDuration: e.dur + 's' }")
+
+        div.run-end__layout
+          //- ── The moment ──
+          section.run-end__moment(@click="skipMoment")
+            div.run-end__hero(aria-hidden="true")
+              svg.run-end__crown(v-if="crowned" viewBox="0 0 120 96")
+                defs
+                  linearGradient#re-gold(x1="0" y1="0" x2="0" y2="1")
+                    stop(offset="0%" stop-color="#fff6b0")
+                    stop(offset="45%" stop-color="#ffd23a")
+                    stop(offset="100%" stop-color="#b8740a")
+                path(d="M10 78 L4 22 L34 48 L60 8 L86 48 L116 22 L110 78 Z" fill="url(#re-gold)" stroke="#3a2404" stroke-width="4" stroke-linejoin="round")
+                rect(x="10" y="76" width="100" height="14" rx="4" fill="url(#re-gold)" stroke="#3a2404" stroke-width="4")
+                circle(cx="60" cy="58" r="8" fill="#ff3d5a" stroke="#3a2404" stroke-width="3")
+                circle(cx="32" cy="64" r="5.5" fill="#3fd8c0" stroke="#3a2404" stroke-width="2.5")
+                circle(cx="88" cy="64" r="5.5" fill="#8fd3ff" stroke="#3a2404" stroke-width="2.5")
+                circle(cx="4" cy="22" r="5" fill="#fff6b0" stroke="#3a2404" stroke-width="2.5")
+                circle(cx="60" cy="8" r="6" fill="#fff6b0" stroke="#3a2404" stroke-width="2.5")
+                circle(cx="116" cy="22" r="5" fill="#fff6b0" stroke="#3a2404" stroke-width="2.5")
+                path(d="M20 30 L26 70" stroke="#fff" stroke-width="3" opacity="0.45" stroke-linecap="round")
+              svg.run-end__banner(v-else viewBox="0 0 120 120")
+                defs
+                  linearGradient#re-cloth(x1="0" y1="0" x2="0" y2="1")
+                    stop(offset="0%" stop-color="#b3202f")
+                    stop(offset="100%" stop-color="#5a0a14")
+                //- Snapped pole.
+                path(d="M18 10 L96 10" stroke="#5c4a38" stroke-width="7" stroke-linecap="round")
+                path(d="M96 10 L112 22" stroke="#5c4a38" stroke-width="7" stroke-linecap="round")
+                circle(cx="18" cy="10" r="6" fill="#c8a97e" stroke="#2b1405" stroke-width="2")
+                //- Torn cloth, one half hanging askew.
+                path.run-end__cloth(d="M26 13 H58 L55 70 L48 62 L42 80 L36 66 L28 76 Z" fill="url(#re-cloth)" stroke="#2b0508" stroke-width="3" stroke-linejoin="round")
+                path.run-end__cloth2(d="M62 13 H92 L96 58 L86 50 L80 72 L72 56 L66 92 Z" fill="url(#re-cloth)" stroke="#2b0508" stroke-width="3" stroke-linejoin="round")
+                //- The emblem, cracked.
+                path(d="M42 26 L50 30 C50 42 47 48 42 52 C37 48 34 42 34 30 Z" fill="#d8b04a" stroke="#2b0508" stroke-width="2")
+                path(d="M42 27 L40 36 L44 41 L41 51" fill="none" stroke="#2b0508" stroke-width="2" stroke-linecap="round")
+            h1.run-end__title.game-text {{ crowned ? t('legionMeta.runEnd.crowned') : t('legionMeta.runEnd.defeat') }}
+            div.run-end__pips(role="img" :aria-label="t('legionMeta.runEnd.winsAria', { n: view.wins, total: WINS_TO_CROWN })")
+              span.run-end__pip(
+                v-for="n in WINS_TO_CROWN"
+                :key="n"
+                :class="{ 'is-won': n <= pipsShown, 'is-crown': n === WINS_TO_CROWN }"
+              )
+            div.run-end__sub.game-text {{ t('legionMeta.runEnd.summary', { wins: view.wins, rounds: view.rounds }) }}
+
+          //- ── The panel ──
+          Transition(name="re-panel")
+            section.run-end__panel(v-if="stage === 'panel'")
+              div.run-end__scroll
+                //- League + trophies
+                div.re-league(:class="{ 'is-promoted': promoted }" :style="{ '--lg': displayStanding.league.color }")
+                  div.re-league__emblem
+                    LeagueEmblem(:league="displayStanding.index")
+                    span.re-league__burst(v-if="promoted" aria-hidden="true")
+                  div.re-league__body
+                    div.re-league__row
+                      span.re-league__name.game-text {{ t(`legionMeta.leagues.${displayStanding.league.id}`) }}
+                      span.re-league__promo.game-text(v-if="promoted") {{ t('legionMeta.runEnd.promoted') }}
+                    div.re-league__row
+                      svg.re-league__trophy(viewBox="0 0 24 24" aria-hidden="true")
+                        path(d="M6 3h12v2h3v3a5 5 0 0 1-4.6 5A6 6 0 0 1 13 16.9V19h3.5v2h-9v-2H11v-2.1a6 6 0 0 1-3.4-3.9A5 5 0 0 1 3 8V5h3V3Zm0 4H5v1a3 3 0 0 0 1.6 2.7A8 8 0 0 1 6 8V7Zm12 0v1a8 8 0 0 1-.6 2.7A3 3 0 0 0 19 8V7h-1Z" fill="currentColor")
+                      span.re-league__count.game-text {{ displayTrophies }}
+                      span.re-league__delta.game-text(:class="{ 'is-neg': delta < 0 }") {{ delta >= 0 ? '+' + delta : delta }}
+                    div.re-league__bar
+                      div.re-league__fill(:style="{ width: displayStanding.progress * 100 + '%' }")
+                    div.re-league__next.game-text(v-if="nextLeague") {{ t('legionMeta.leagueBadge.toNext', { n: toNext, league: t(`legionMeta.leagues.${nextLeague.id}`) }) }}
+                    div.re-league__next.game-text(v-else) {{ t('legionMeta.leagueBadge.top') }}
+
+                //- War chest
+                div.re-gold
+                  div.re-gold__head
+                    span.re-gold__label.game-text {{ t('legionMeta.runEnd.warChest') }}
+                    CoinBadge(ref="walletRef")
+                  div.re-gold__amount(ref="goldRef" :class="{ 'is-claimed': !!claimed }")
+                    IconCoin.re-gold__coin
+                    span.game-text +{{ claimed ? claimed.gold : view.gold }}
+                    span.re-gold__x2.game-text(v-if="claimed && claimed.doubled") ×2
+                    svg.re-gold__check(v-if="claimed" viewBox="0 0 24 24" aria-hidden="true")
+                      circle(cx="12" cy="12" r="11" fill="#10a35a" stroke="#b6ffd9" stroke-width="1.5")
+                      path(d="M6.5 12.5 l3.5 3.5 l7.5 -8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round")
+                  div.re-gold__actions(v-if="!claimed")
+                    RewardButton(
+                      :label="t('legionMeta.runEnd.double')"
+                      :cost="doubleCost"
+                      :busy="busy"
+                      size="md"
+                      @redeem="onDouble"
+                    )
+                    button.re-btn.re-btn--claim(type="button" :disabled="busy" @click="onClaim")
+                      span.game-text {{ t('achievements.claim') }}
+
+                //- Unlocks earned this run
+                div.re-cards(v-if="claimed && cards.length")
+                  div.re-card(
+                    v-for="(c, k) in cards"
+                    :key="c.key"
+                    :class="[`re-card--${c.kind}`, { 'is-shown': k < cardsShown }]"
+                    :style="{ '--cc': c.color }"
+                  )
+                    span.re-card__art
+                      IngredientUnit(v-if="c.tier" :tier="c.tier" :still="true" :bare="true")
+                      img(v-else-if="c.art" :src="c.art" alt="" draggable="false")
+                      FeatureGlyph(v-else-if="c.feature" :feature="c.feature")
+                      svg(v-else viewBox="0 0 24 24" aria-hidden="true")
+                        path(d="M12 2 L19 8 L12 22 L5 8 Z" fill="currentColor")
+                    span.re-card__title.game-text {{ c.title }}
+                    span.re-card__label.game-text {{ c.label }}
+
+                //- Early unlocks (war-chest gold) — only what the wallet affords.
+                div.re-offers(v-if="offers.length")
+                  div.re-offer(v-for="o in offers" :key="o.key" :style="{ '--cc': o.color }" :class="{ 'is-bought': bought.has(o.key) }")
+                    span.re-offer__art
+                      IngredientUnit(v-if="o.tier" :tier="o.tier" :still="true" :bare="true")
+                      img(v-else-if="o.art" :src="o.art" alt="" draggable="false")
+                      svg(v-else viewBox="0 0 24 24" aria-hidden="true")
+                        path(d="M12 2 L19 8 L12 22 L5 8 Z" fill="currentColor")
+                    span.re-offer__text.game-text {{ bought.has(o.key) ? t('legionMeta.runEnd.unlocked', { name: o.name }) : t('legionMeta.runEnd.unlockNow', { name: o.name }) }}
+                    button.re-btn.re-btn--buy(v-if="!bought.has(o.key)" type="button" @click="onBuyUnlock(o, $event)")
+                      IconCoin.re-btn__coin
+                      span.game-text {{ o.price }}
+
+                div.re-rank(v-if="showRank && claimed")
+                  RankBadge(:score="rankedTrophies")
+
+              //- Primary CTA
+              div.run-end__cta
+                button.re-btn.re-btn--next(v-if="claimed" type="button" @click="onNext")
+                  span.game-text {{ t('legionMeta.runEnd.next') }}
+                  svg(viewBox="0 0 24 24" aria-hidden="true")
+                    path(d="M8 5 L19 12 L8 19 Z" fill="currentColor")
+</template>
+
+<style scoped lang="sass">
+.run-end-blocker
+  position: fixed
+  inset: 0
+  z-index: 80
+  background: transparent
+
+.run-end
+  position: fixed
+  inset: 0
+  z-index: 80
+  display: flex
+  overflow: hidden
+  color: #fff
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px)
+
+.run-end__bg
+  position: absolute
+  inset: 0
+  background: radial-gradient(ellipse at 50% 28%, #3a2a66 0%, #16143a 45%, #07060f 100%)
+  background-size: cover
+  background-position: center
+
+// The defeat reuses the one painted backdrop, drained and darkened so its
+// golden rays read as dusk over a lost field rather than a celebration.
+.run-end.is-defeat .run-end__bg
+  background-color: #0a0710
+  filter: grayscale(0.75) brightness(0.38) sepia(0.25) hue-rotate(-18deg)
+
+.run-end.is-defeat .run-end__bg:not([style])
+  background-image: radial-gradient(ellipse at 50% 30%, #4a1422 0%, #1a0a18 50%, #050308 100%)
+  filter: none
+
+.run-end.is-defeat::before
+  content: ''
+  position: absolute
+  inset: 0
+  z-index: 0
+  pointer-events: none
+  background: radial-gradient(ellipse at 50% 32%, rgba(160, 20, 40, 0.28) 0%, rgba(40, 0, 10, 0) 60%)
+
+.run-end__bg::after
+  content: ''
+  position: absolute
+  inset: 0
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.1) 0%, rgba(0, 0, 0, 0.55) 70%, rgba(0, 0, 0, 0.75) 100%)
+
+.run-end__rays
+  position: absolute
+  left: 50%
+  top: 19%
+  width: 160vmax
+  height: 160vmax
+  margin: -80vmax 0 0 -80vmax
+  background: repeating-conic-gradient(from 0deg, rgba(255, 214, 90, 0.16) 0deg 9deg, transparent 9deg 22deg)
+  mask-image: radial-gradient(circle, #000 0%, transparent 42%)
+  -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 42%)
+  animation: re-spin 26s linear infinite
+  pointer-events: none
+
+.run-end__confetti, .run-end__embers
+  position: absolute
+  inset: 0
+  pointer-events: none
+  overflow: hidden
+
+.run-end__confetti i
+  position: absolute
+  top: -4%
+  height: 12px
+  border-radius: 2px
+  opacity: 0
+  animation: re-confetti linear infinite
+  will-change: transform, opacity
+
+.run-end__embers i
+  position: absolute
+  bottom: -2%
+  width: 4px
+  height: 4px
+  border-radius: 50%
+  background: #ff7a3a
+  box-shadow: 0 0 6px #ff7a3a
+  opacity: 0
+  animation: re-ember ease-out infinite
+  will-change: transform, opacity
+
+.run-end__layout
+  position: relative
+  z-index: 1
+  flex: 1
+  display: flex
+  flex-direction: column
+  align-items: center
+  justify-content: center
+  gap: 1.6vh
+  min-height: 0
+  width: 100%
+  max-width: 34rem
+  margin: 0 auto
+  padding: 3vh 4vw 2.5vh
+
+.run-end__moment
+  flex: 0 0 auto
+  display: flex
+  flex-direction: column
+  align-items: center
+  gap: 0.4rem
+  transition: transform 0.5s cubic-bezier(0.34, 1.3, 0.64, 1)
+
+.run-end__hero
+  width: clamp(96px, 34vw, 170px)
+  aspect-ratio: 1.25
+  display: flex
+  align-items: center
+  justify-content: center
+  transition: width 0.5s ease
+
+.run-end.is-panel .run-end__hero
+  width: clamp(72px, 22vw, 120px)
+
+.run-end__crown
+  width: 100%
+  filter: drop-shadow(0 0 18px rgba(255, 210, 58, 0.75)) drop-shadow(0 6px 6px rgba(0, 0, 0, 0.5))
+  animation: re-crown 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) both, re-bob 3.2s ease-in-out 0.9s infinite
+
+.run-end__banner
+  width: 90%
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.6))
+  transform-origin: 15% 8%
+  animation: re-banner 1.2s cubic-bezier(0.25, 1.4, 0.5, 1) both
+
+.run-end__cloth2
+  transform-origin: 62px 13px
+  animation: re-sway 3.4s ease-in-out 1.2s infinite
+
+.run-end__title
+  margin: 0
+  font-size: clamp(1.7rem, 8.5vw, 2.8rem)
+  font-weight: 900
+  line-height: 1
+  letter-spacing: 0.03em
+  text-transform: uppercase
+  text-align: center
+  animation: re-title 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.15s both
+
+.run-end.is-crowned .run-end__title
+  color: #ffe27a
+  text-shadow: 0 3px 0 #6a3a04, 0 0 18px rgba(255, 200, 60, 0.7), 2px 2px 0 #000, -1px -1px 0 #000
+
+.run-end.is-defeat .run-end__title
+  color: #ffb3bd
+  text-shadow: 0 3px 0 #3a0610, 2px 2px 0 #000, -1px -1px 0 #000
+
+.run-end__pips
+  display: flex
+  gap: clamp(3px, 1.2vw, 6px)
+  align-items: center
+
+.run-end__pip
+  width: clamp(14px, 4.4vw, 20px)
+  height: clamp(14px, 4.4vw, 20px)
+  transform: rotate(45deg) scale(0.8)
+  border-radius: 3px
+  border: 2px solid rgba(255, 255, 255, 0.35)
+  background: rgba(0, 0, 0, 0.45)
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s ease, box-shadow 0.2s ease
+
+  &.is-won
+    transform: rotate(45deg) scale(1)
+    border-color: #fff6b0
+    background: linear-gradient(135deg, #fff6b0, #ffd23a 50%, #c07a08)
+    box-shadow: 0 0 8px rgba(255, 210, 58, 0.8)
+
+  &.is-crown
+    width: clamp(18px, 5.5vw, 25px)
+    height: clamp(18px, 5.5vw, 25px)
+
+.run-end__sub
+  font-size: clamp(0.8rem, 3.4vw, 1rem)
+  opacity: 0.9
+
+.run-end__panel
+  flex: 0 1 auto
+  min-height: 0
+  max-height: 100%
+  width: 100%
+  display: flex
+  flex-direction: column
+  border-radius: 1.2rem
+  border: 2px solid rgba(255, 210, 58, 0.55)
+  background: linear-gradient(180deg, rgba(20, 28, 56, 0.93), rgba(10, 14, 30, 0.95))
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.12)
+  overflow: hidden
+
+.run-end.is-defeat .run-end__panel
+  border-color: rgba(255, 140, 150, 0.45)
+
+.run-end__scroll
+  flex: 1 1 auto
+  min-height: 0
+  overflow-y: auto
+  padding: 0.8rem 0.9rem 0.9rem
+  display: flex
+  flex-direction: column
+  gap: 0.75rem
+  overscroll-behavior: contain
+  // A soft fade on the last line hints that the panel scrolls when it must.
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 14px), transparent)
+  mask-image: linear-gradient(180deg, #000 calc(100% - 14px), transparent)
+
+// League block
+.re-league
+  display: flex
+  align-items: center
+  gap: 0.7rem
+
+.re-league__emblem
+  position: relative
+  width: clamp(52px, 15vw, 68px)
+  height: clamp(52px, 15vw, 68px)
+  flex: 0 0 auto
+
+.re-league.is-promoted .re-league__emblem
+  animation: re-promote 0.9s cubic-bezier(0.34, 1.56, 0.64, 1)
+
+.re-league__burst
+  position: absolute
+  inset: -50%
+  border-radius: 50%
+  background: radial-gradient(circle, color-mix(in srgb, var(--lg) 75%, white) 0%, transparent 62%)
+  animation: re-burst 1.1s ease-out forwards
+  pointer-events: none
+
+.re-league__body
+  flex: 1
+  min-width: 0
+  display: flex
+  flex-direction: column
+  gap: 0.2rem
+
+.re-league__row
+  display: flex
+  align-items: center
+  gap: 0.4rem
+
+.re-league__name
+  font-weight: 900
+  font-size: 1.05rem
+  text-transform: uppercase
+  color: var(--lg)
+
+.re-league__promo
+  font-size: 0.7rem
+  font-weight: 900
+  padding: 0.1rem 0.45rem
+  border-radius: 999px
+  background: linear-gradient(180deg, #ffe27a, #f59e0b)
+  color: #3a2404
+  text-shadow: none
+  animation: re-title 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both
+
+.re-league__trophy
+  width: 1.2rem
+  height: 1.2rem
+  color: #ffd23a
+
+.re-league__count
+  font-size: 1.35rem
+  font-weight: 900
+  font-variant-numeric: tabular-nums
+
+.re-league__delta
+  font-size: 0.85rem
+  font-weight: 900
+  color: #7fe89a
+
+  &.is-neg
+    color: #ff8a9a
+
+.re-league__bar
+  height: 0.55rem
+  border-radius: 999px
+  background: rgba(0, 0, 0, 0.5)
+  border: 1px solid rgba(255, 255, 255, 0.18)
+  overflow: hidden
+
+.re-league__fill
+  height: 100%
+  border-radius: 999px
+  background: linear-gradient(90deg, color-mix(in srgb, var(--lg) 70%, #000), var(--lg))
+  box-shadow: 0 0 8px var(--lg)
+
+.re-league__next
+  font-size: 0.7rem
+  opacity: 0.8
+
+// War chest
+.re-gold
+  display: flex
+  flex-direction: column
+  gap: 0.45rem
+  padding: 0.6rem 0.7rem
+  border-radius: 0.9rem
+  background: rgba(0, 0, 0, 0.3)
+  border: 1px solid rgba(255, 210, 58, 0.3)
+
+.re-gold__head
+  display: flex
+  align-items: center
+  justify-content: space-between
+  gap: 0.5rem
+
+.re-gold__label
+  font-size: 0.8rem
+  font-weight: 900
+  text-transform: uppercase
+  letter-spacing: 0.04em
+  color: #ffe27a
+
+.re-gold__amount
+  display: flex
+  align-items: center
+  justify-content: center
+  gap: 0.4rem
+  font-size: clamp(1.6rem, 7.5vw, 2.2rem)
+  font-weight: 900
+  color: #fff7d6
+  transition: opacity 0.3s ease
+
+  &.is-claimed
+    color: #d8f5e4
+
+.re-gold__check
+  width: 0.8em
+  height: 0.8em
+  animation: re-title 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both
+
+.re-gold__coin
+  width: 1.1em
+  height: 1.1em
+
+.re-gold__x2
+  font-size: 0.6em
+  padding: 0.05em 0.4em
+  border-radius: 0.4em
+  background: #10a35a
+  transform: rotate(-8deg)
+
+.re-gold__actions
+  display: flex
+  gap: 0.5rem
+  justify-content: center
+  flex-wrap: wrap
+
+// Buttons
+.re-btn
+  display: inline-flex
+  align-items: center
+  justify-content: center
+  gap: 0.35rem
+  min-height: 44px
+  padding: 0.45rem 1.1rem
+  border-radius: 0.9rem
+  border: 2px solid #0f1a30
+  font-weight: 900
+  color: #fff
+  cursor: pointer
+  -webkit-tap-highlight-color: transparent
+  touch-action: manipulation
+  transition: transform 0.12s ease
+
+  &:active:not(:disabled)
+    transform: translateY(2px) scale(0.97)
+
+  &:disabled
+    opacity: 0.5
+
+  span
+    text-transform: uppercase
+
+.re-btn--claim
+  background: linear-gradient(180deg, #ffcd00, #f7a000)
+  box-shadow: 0 4px 0 #7a4a04
+  min-width: 7rem
+
+.re-btn--buy
+  flex: 0 0 auto
+  padding: 0.3rem 0.7rem
+  background: linear-gradient(180deg, #ffcd00, #f7a000)
+  box-shadow: 0 3px 0 #7a4a04
+
+.re-btn__coin
+  width: 1.1rem
+  height: 1.1rem
+
+.re-btn--next
+  width: 100%
+  font-size: 1.15rem
+  padding: 0.65rem 1rem
+  background: linear-gradient(180deg, #50aaff, #2266ff 60%, #1b3e95)
+  border-color: #cfe6ff
+  box-shadow: 0 5px 0 #0d1f55, 0 0 18px rgba(80, 170, 255, 0.45)
+  animation: re-next 1.6s ease-in-out infinite
+
+  svg
+    width: 1.1rem
+    height: 1.1rem
+
+// Unlock cards
+.re-cards
+  display: grid
+  grid-template-columns: repeat(auto-fill, minmax(5.4rem, 1fr))
+  gap: 0.5rem
+  perspective: 600px
+
+.re-card
+  display: flex
+  flex-direction: column
+  align-items: center
+  gap: 0.2rem
+  padding: 0.45rem 0.3rem 0.5rem
+  border-radius: 0.8rem
+  border: 2px solid var(--cc)
+  background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--cc) 40%, transparent), rgba(0, 0, 0, 0.45) 75%)
+  box-shadow: 0 0 12px color-mix(in srgb, var(--cc) 35%, transparent)
+  opacity: 0
+  transform: rotateY(90deg) scale(0.8)
+  transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease
+
+  &.is-shown
+    opacity: 1
+    transform: rotateY(0) scale(1)
+
+.re-card__art
+  width: 2.8rem
+  height: 2.8rem
+  color: var(--cc)
+  display: flex
+  align-items: center
+  justify-content: center
+
+  img, svg
+    width: 100%
+    height: 100%
+    object-fit: contain
+
+.re-card__title
+  font-size: 0.6rem
+  font-weight: 900
+  text-transform: uppercase
+  color: var(--cc)
+  text-align: center
+
+.re-card__label
+  font-size: 0.75rem
+  font-weight: 900
+  text-align: center
+  line-height: 1.1
+
+// Early unlock offers
+.re-offers
+  display: flex
+  flex-direction: column
+  gap: 0.4rem
+
+.re-offer
+  display: flex
+  align-items: center
+  gap: 0.55rem
+  padding: 0.4rem 0.5rem
+  border-radius: 0.8rem
+  border: 1.5px dashed color-mix(in srgb, var(--cc) 70%, transparent)
+  background: rgba(0, 0, 0, 0.3)
+
+  &.is-bought
+    border-style: solid
+    background: color-mix(in srgb, var(--cc) 20%, rgba(0, 0, 0, 0.3))
+
+.re-offer__art
+  width: 2.3rem
+  height: 2.3rem
+  flex: 0 0 auto
+  color: var(--cc)
+
+  img, svg
+    width: 100%
+    height: 100%
+    object-fit: contain
+
+.re-offer__text
+  flex: 1
+  font-size: 0.8rem
+  font-weight: 900
+  line-height: 1.15
+
+.re-rank
+  display: flex
+  justify-content: center
+
+  :deep(.rank-badge)
+    border-top: 1.5px solid rgba(255, 210, 58, 0.8)
+    border-radius: 0.7em
+    font-size: 14px
+
+.run-end__cta
+  flex: 0 0 auto
+  padding: 0 0.9rem 0.8rem
+
+  &:empty
+    display: none
+
+// ── Landscape phones: moment left, panel right ──
+@media (orientation: landscape) and (max-height: 560px)
+  .run-end__layout
+    flex-direction: row
+    align-items: stretch
+    max-width: 60rem
+    gap: 3vw
+    padding: 2.5vh 3vw
+
+  .run-end__moment
+    flex: 0 0 40%
+    justify-content: center
+
+  .run-end__hero
+    width: clamp(80px, 18vh + 6vw, 150px)
+
+  .run-end.is-panel .run-end__hero
+    width: clamp(70px, 16vh + 4vw, 120px)
+
+  .run-end__title
+    font-size: clamp(1.4rem, 4.6vw, 2.4rem)
+
+  .run-end__panel
+    flex: 1 1 0
+    align-self: center
+    max-height: 100%
+
+  .run-end__scroll
+    display: grid
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr)
+    align-items: start
+    gap: 0.55rem
+    padding: 0.6rem 0.7rem 0.8rem
+
+  .re-cards, .re-offers, .re-rank
+    grid-column: 1 / -1
+
+  .re-league
+    flex-direction: column
+    align-items: stretch
+    gap: 0.3rem
+
+  .re-league__emblem
+    width: 44px
+    height: 44px
+    align-self: center
+
+  .re-gold
+    padding: 0.45rem 0.55rem
+
+  .re-gold__amount
+    font-size: 1.5rem
+
+  .re-cards
+    grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr))
+
+  .re-card__art
+    width: 2.2rem
+    height: 2.2rem
+
+  .run-end__cta
+    padding: 0 0.7rem 0.6rem
+
+  .re-btn--next
+    font-size: 1rem
+    padding: 0.45rem 1rem
+
+// ── Transitions ──
+.re-fade-enter-active
+  transition: opacity 0.35s ease
+.re-fade-leave-active
+  transition: opacity 0.25s ease
+.re-fade-enter-from, .re-fade-leave-to
+  opacity: 0
+
+.re-panel-enter-active
+  transition: transform 0.55s cubic-bezier(0.34, 1.3, 0.64, 1), opacity 0.3s ease
+.re-panel-enter-from
+  transform: translateY(40px)
+  opacity: 0
+
+// ── Keyframes ──
+@keyframes re-spin
+  to
+    transform: rotate(360deg)
+
+@keyframes re-confetti
+  0%
+    opacity: 0
+    transform: translate3d(0, 0, 0) rotate(var(--r))
+  8%
+    opacity: 1
+  100%
+    opacity: 0.9
+    transform: translate3d(3vw, 108vh, 0) rotate(calc(var(--r) + 540deg))
+
+@keyframes re-ember
+  0%
+    opacity: 0
+    transform: translate3d(0, 0, 0) scale(1)
+  15%
+    opacity: 0.9
+  100%
+    opacity: 0
+    transform: translate3d(2vw, -70vh, 0) scale(0.4)
+
+@keyframes re-crown
+  0%
+    transform: translateY(-40%) scale(0.2) rotate(-20deg)
+    opacity: 0
+  60%
+    transform: translateY(4%) scale(1.15) rotate(4deg)
+    opacity: 1
+  100%
+    transform: translateY(0) scale(1) rotate(0)
+
+@keyframes re-bob
+  0%, 100%
+    transform: translateY(0)
+  50%
+    transform: translateY(-4%)
+
+@keyframes re-banner
+  0%
+    transform: rotate(-30deg) translateY(-30%)
+    opacity: 0
+  60%
+    transform: rotate(10deg)
+    opacity: 1
+  100%
+    transform: rotate(4deg)
+
+@keyframes re-sway
+  0%, 100%
+    transform: rotate(0deg)
+  50%
+    transform: rotate(5deg)
+
+@keyframes re-title
+  0%
+    transform: scale(0.4)
+    opacity: 0
+  100%
+    transform: scale(1)
+    opacity: 1
+
+@keyframes re-promote
+  0%
+    transform: scale(1)
+  35%
+    transform: scale(1.35) rotate(-6deg)
+  70%
+    transform: scale(0.95) rotate(3deg)
+  100%
+    transform: scale(1)
+
+@keyframes re-burst
+  0%
+    opacity: 1
+    transform: scale(0.3)
+  100%
+    opacity: 0
+    transform: scale(1.7)
+
+@keyframes re-next
+  0%, 100%
+    box-shadow: 0 5px 0 #0d1f55, 0 0 12px rgba(80, 170, 255, 0.35)
+  50%
+    box-shadow: 0 5px 0 #0d1f55, 0 0 24px rgba(80, 170, 255, 0.8)
+
+@media (prefers-reduced-motion: reduce)
+  .run-end__rays, .run-end__confetti i, .run-end__embers i, .run-end__crown, .run-end__cloth2, .re-btn--next
+    animation: none !important
+</style>

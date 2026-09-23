@@ -2,40 +2,49 @@ import { ref, computed, watch, type Ref } from 'vue'
 import useEpicConfig from '@/use/useEpicConfig'
 import { saveDataVersion, flushSaveNow } from '@/use/useSaveStatus'
 import { getState, setState } from '@/use/useEpicState'
-import { BATTLE_BEST_WAVE_KEY, PRISM_MAX_TIER_KEY } from '@/keys'
 
 /**
- * "War Campaign" — the free-track battle pass (retention-roadmap #18).
- * 30 reward tiers, 100 XP per tier. Campaign XP ticks off the battler's
- * existing `bumpStat` calls in `useBattle` (kills / merges / field merges /
- * wave clears / boss kills — see `CAMPAIGN_XP_SOURCES`), so every subsystem
- * feeds the pass without extra instrumentation.
+ * "War Campaign" — the free-track battle pass, re-pointed at Merge Legions.
  *
- * Tier rewards: gold on a ramp that also scales with the player's best wave
- * (so late claims never feel stale), and a free unit every 5th tier drawn from
- * the player's own codex (see `bpUnitTier`), so it is never a relic. The 5s
- * used to hand out an Instant Spawn buff instead — two minutes of faster
- * tapping reads as nothing next to the tier that follows it, so those slots now
- * pay in units too, one rank below the 10s. Unclaimed tiers stay claimable
- * until tapped. The 30-day season resets from its first XP tick (no server
- * needed). State persists inside the consolidated `merge-idle-war_state` blob.
+ * 30 reward tiers, 100 XP per tier. XP comes off the legion event bus
+ * (`useLegionMeta` subscribes and calls `awardXp` with the values in
+ * `LEGION_XP_SOURCES`): round wins, merges, crowns, discoveries, boss wins and
+ * finished runs. Every tier pays war-chest gold (the persistent `epic_coins`
+ * wallet); every 5th tier is a war chest worth a noticeably bigger pile. There
+ * are no unit rewards any more — a legion unit only exists inside a run, and
+ * async PvP must stay fair, so the pass never hands out power.
+ *
+ * The 30-day season starts on its first XP tick (no server needed). State
+ * persists inside the consolidated `merge-legions_state` blob under the
+ * historical `spinner_battle_pass` field (renaming it would strand progress).
  */
 
 export const BP_TOTAL_STAGES = 30
 export const BP_XP_PER_STAGE = 100
 export const BP_SEASON_DAYS = 30
 
-// Campaign XP per battler event — single source of truth; `useBattle.bumpStat`
-// applies these and the modal's "how to earn" explainer displays them.
-// BALANCE (2026-07-04): halved from the launch values (kill 1 / merge 2 /
-// fieldMerge 4 / wave 15 / boss 30) — the pass was paying out gold too fast,
-// with the wave/boss ticks doing most of the inflating. Kill stays at the
-// 1-XP floor (fractions would render as "37.5 / 100 XP").
+/**
+ * Campaign XP per legion event — the single source of truth. `useLegionMeta`
+ * applies these from the event bus and the pass's "how to earn" row displays
+ * them. A 15-minute run with ~7 wins, ~12 merges and a couple of discoveries is
+ * worth ~110 XP → roughly one tier per run, two for a crowned one.
+ */
+export const LEGION_XP_SOURCES = {
+  win: 8,
+  merge: 1,
+  discover: 4,
+  boss: 12,
+  crown: 40,
+  run: 6
+} as const
+
+/** @deprecated Merge Idle War's per-event XP. Only the dormant wave battler
+ *  (`useBattle.bumpStat`) still reads it; nothing routes to that module. */
 export const CAMPAIGN_XP_SOURCES = {
   kill: 1, merge: 1, fieldMerge: 2, wave: 7, boss: 15
 } as const
 
-// Legacy epicrolla-scene XP grants (still referenced by useEpicGame/useMissions).
+// Legacy scene XP grants (still referenced by the dormant useEpicGame/useMissions).
 export const BP_XP_CAMPAIGN_WIN = 50
 export const BP_XP_ATTEMPT = 12
 
@@ -77,7 +86,7 @@ const loadState = (): BattlePassState => {
     && Array.isArray(parsed.claimedStages)
   ) {
     const loaded: BattlePassState = {
-      xp: parsed.xp,
+      xp: Math.max(0, parsed.xp),
       unlockedStages: Math.max(0, Math.min(BP_TOTAL_STAGES, parsed.unlockedStages)),
       claimedStages: parsed.claimedStages.filter(
         (n): n is number => typeof n === 'number' && n >= 1 && n <= BP_TOTAL_STAGES
@@ -102,65 +111,40 @@ const saveState = () => {
 
 export interface CampaignReward {
   coins: number
-  /** Tier grants a free unit of this merge tier (dropped onto the grid). */
-  unitTier?: number
+  /** Every 5th tier is a war chest (bigger pile, chest glyph in the grid). */
+  chest: boolean
 }
 
+/**
+ * War-chest gold for a tier: a gentle ramp across the season (20 → ~190), and
+ * every 5th tier a chest worth 2.5× its slot. Sized against the run economy in
+ * `useLegionMeta` (~12 gold per round win, +100 for a crown), so a tier is
+ * "about a round's worth" early and "about a run's worth" late.
+ */
 export const bpCoinReward = (stage: number): number => {
-  // Gold ramp across the 30 tiers, scaled by best wave so a claim always
-  // feels relevant to the player's current economy.
-  const clamped = Math.max(1, Math.min(BP_TOTAL_STAGES, stage))
-  const bestWave = Math.max(1, Math.floor(Number(getState(BATTLE_BEST_WAVE_KEY, 1))) || 1)
-  const raw = (30 + (clamped - 1) * 18) * (1 + (bestWave - 1) * 0.08)
+  const clamped = Math.max(1, Math.min(BP_TOTAL_STAGES, Math.floor(stage) || 1))
+  const base = 20 + (clamped - 1) * 6
+  const raw = clamped % 5 === 0 ? base * 2.5 : base
   return Math.round(raw / 5) * 5
 }
 
-/** The authored unit ladder — tiers 4 / 5 / 6 at stages 10 / 20 / 30. Still the
- *  floor for a young player, for whom a T4 gift is a real leg up. The 5s never
- *  had an authored unit (they paid a buff), so they carry no floor: their
- *  reward is purely "one rank below the 10s". */
-const bpAuthoredUnitTier = (stage: number): number =>
-  stage % 10 === 0 ? Math.min(9, 3 + stage / 10) : 1
-
-/** How far below the codex watermark a unit-bearing stage pays out: the
- *  player's outright highest unit at the final tier of the pass, his
- *  second-highest at the other 10s, his third-best on the 5s. */
-const bpUnitRank = (stage: number): number =>
-  (stage >= BP_TOTAL_STAGES ? 0 : stage % 10 === 0 ? 1 : 2)
-
-/** The free unit a unit-bearing tier hands over.
- *
- *  The authored ladder alone made this reward a relic: a player deep enough to
- *  be finishing the pass merges past T6 long before stage 10, so the "free
- *  high-tier unit" arrived as junk they would have to merge four times over to
- *  even use. It tracks the player's OWN codex high-water mark
- *  (`prism_max_tier`, the same number the Unit Codex reads) instead — see
- *  `bpUnitRank` for which rank each stage pays. The authored ladder stays as a
- *  floor on the 10s, so an early player still gets the leg up it was written
- *  for.
- *
- *  Read out of the save blob rather than imported from `usePrismGame`: that
- *  module pulls in `useBattle`, which imports THIS one — the import would
- *  close a cycle. `getState` reads the reactive blob, so a card rendered from
- *  this is live and re-renders the moment the watermark moves (which is what
- *  makes an open modal show the right unit). */
-export const bpUnitTier = (stage: number): number => {
-  const best = Math.max(1, Math.floor(Number(getState(PRISM_MAX_TIER_KEY, 1))) || 1)
-  return Math.max(1, bpAuthoredUnitTier(stage), best - bpUnitRank(stage))
-}
-
-/** Full reward descriptor for a tier: gold always, plus a free unit from the
- *  player's own codex every 5th tier. The claim UI lands the unit. */
-export const bpReward = (stage: number): CampaignReward => {
-  const coins = bpCoinReward(stage)
-  if (stage % 5 === 0) return { coins, unitTier: bpUnitTier(stage) }
-  return { coins }
-}
+/** Full reward descriptor for a tier. */
+export const bpReward = (stage: number): CampaignReward => ({
+  coins: bpCoinReward(stage),
+  chest: stage % 5 === 0
+})
 
 const { addCoins } = useEpicConfig()
 
+/** Listeners for tier-unlock edges (the meta layer shows a pop on the button). */
+const tierListeners = new Set<(stage: number) => void>()
+export const onBattlePassTier = (fn: (stage: number) => void): (() => void) => {
+  tierListeners.add(fn)
+  return () => { tierListeners.delete(fn) }
+}
+
 const addXp = (amount: number) => {
-  if (amount <= 0) return
+  if (!(amount > 0)) return
   if (isSeasonExpired(state.value.seasonStartedAt)) {
     state.value = defaultState()
     saveState()
@@ -170,20 +154,26 @@ const addXp = (amount: number) => {
     state.value.seasonStartedAt = new Date().toISOString().slice(0, 10)
   }
   state.value.xp += amount
+  const before = state.value.unlockedStages
   while (
     state.value.xp >= BP_XP_PER_STAGE
     && state.value.unlockedStages < BP_TOTAL_STAGES
-    ) {
+  ) {
     state.value.xp -= BP_XP_PER_STAGE
     state.value.unlockedStages += 1
   }
   if (state.value.unlockedStages >= BP_TOTAL_STAGES) state.value.xp = 0
   saveState()
+  for (let s = before + 1; s <= state.value.unlockedStages; s++) {
+    for (const fn of [...tierListeners]) {
+      try { fn(s) } catch (e) { console.warn('[battle-pass] tier listener failed', e) }
+    }
+  }
 }
 
 const awardCampaignWin = () => addXp(BP_XP_CAMPAIGN_WIN)
 const awardAttempt = () => addXp(BP_XP_ATTEMPT)
-/** Grant an arbitrary XP amount (e.g. a daily-mission claim). Guards NaN. */
+/** Grant an arbitrary XP amount (legion events, a daily-mission claim). Guards NaN. */
 const awardXp = (amount: number) => addXp(Number(amount) || 0)
 
 export interface ClaimResult extends CampaignReward {
@@ -195,14 +185,13 @@ const claimStage = (stage: number): ClaimResult | null => {
   if (stage > state.value.unlockedStages) return null
   if (state.value.claimedStages.includes(stage)) return null
   const reward = bpReward(stage)
-  const coins = reward.coins
-  addCoins(coins)
+  addCoins(reward.coins)
   state.value.claimedStages = [...state.value.claimedStages, stage]
   saveState()
   // Discrete reward claim — flush immediately so the claim (and its coins)
   // survive an instant reload instead of riding the coin throttle.
   void flushSaveNow()
-  return { ...reward, stage, coins }
+  return { ...reward, stage }
 }
 
 const currentXp = computed(() => state.value.xp)

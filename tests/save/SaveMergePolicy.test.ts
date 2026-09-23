@@ -3,12 +3,14 @@ import {
   applyBonusCoins,
   computeMeta,
   decideMerge,
+  legionProgressScore,
   parseMeta,
   SAVE_KEYS,
   SCHEMA_VERSION,
   serializeMeta,
   type SaveMeta
 } from '@/utils/save/SaveMergePolicy'
+import { STATE_KEY } from '@/use/useEpicState'
 
 // Tiny in-memory snapshot reader used by every test below. Lets each
 // scenario describe its localStorage state as a plain object literal.
@@ -77,6 +79,56 @@ describe('SaveMergePolicy.computeMeta', () => {
       [SAVE_KEYS.UPGRADES]: '{not json'
     }))
     expect(meta.progressScore).toBe(3 * 500)
+  })
+})
+
+describe('SaveMergePolicy.computeMeta — Merge Legions progress', () => {
+  // Merge Legions keeps its progress INSIDE the single `merge-legions_state` blob.
+  const blob = (fields: Record<string, unknown>): Record<string, string> =>
+    ({ [STATE_KEY]: JSON.stringify(fields) })
+  const hist = (n: number) => Array.from({ length: n }, (_, i) => ({ round: i + 1, outcome: 'win' }))
+
+  it('adds runsStarted×2000 + bestTrophies×50 + discovered×100 + rounds×30 + wins×10', () => {
+    const meta = computeMeta(reader(blob({
+      legion_profile: { runsStarted: 2, bestTrophies: 14, trophies: 12, discovered: [1, 10, 11, 2] },
+      legion_run: { runIndex: 2, round: 5, wins: 3, history: hist(4) }
+    })))
+    expect(legionProgressScore(reader(blob({
+      legion_profile: { runsStarted: 2, bestTrophies: 14, discovered: [1, 10, 11, 2] },
+      legion_run: { wins: 3, history: hist(4) }
+    })))).toBe(2 * 2000 + 14 * 50 + 4 * 100 + 4 * 30 + 3 * 10)
+    // Legacy terms stay: stage defaults to 1 → +500.
+    expect(meta.progressScore).toBe(500 + 2 * 2000 + 14 * 50 + 4 * 100 + 4 * 30 + 3 * 10)
+    expect(meta.maxStage).toBe(1)
+  })
+
+  it('a save one run ahead beats a save deep into the previous run', () => {
+    const deep = computeMeta(reader(blob({
+      legion_profile: { runsStarted: 3, bestTrophies: 40, discovered: [1, 2, 3, 4, 5] },
+      legion_run: { wins: 9, history: hist(25) }
+    })))
+    const ahead = computeMeta(reader(blob({
+      legion_profile: { runsStarted: 4, bestTrophies: 40, discovered: [1, 2, 3, 4, 5] },
+      legion_run: { wins: 0, history: [] }
+    })))
+    expect(ahead.progressScore).toBeGreaterThan(deep.progressScore)
+    expect(decideMerge(deep, ahead)).toMatchObject({ kind: 'remote-wins' })
+  })
+
+  it('within a run, every fought round raises the score', () => {
+    const at = (rounds: number, wins: number) => computeMeta(reader(blob({
+      legion_profile: { runsStarted: 1, bestTrophies: wins, discovered: [1] },
+      legion_run: { wins, history: hist(rounds) }
+    }))).progressScore
+    expect(at(3, 2)).toBeGreaterThan(at(2, 2))
+    expect(at(3, 3)).toBeGreaterThan(at(3, 2))
+  })
+
+  it('is 0 for a snapshot that never played Merge Legions, and tolerates junk', () => {
+    expect(legionProgressScore(reader({}))).toBe(0)
+    expect(legionProgressScore(reader(blob({ legion_profile: 'nope', legion_run: 7 })))).toBe(0)
+    expect(legionProgressScore(reader(blob({ legion_profile: { runsStarted: -4, bestTrophies: 'x', discovered: 'y' } })))).toBe(0)
+    expect(computeMeta(reader({ [STATE_KEY]: '{broken' })).progressScore).toBe(500)
   })
 })
 

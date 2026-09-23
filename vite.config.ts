@@ -348,7 +348,7 @@ const artBenchPlugin = (): Plugin => ({
         written.push('sheet-index.json')
       }
       for (const [name, text] of Object.entries(body.docs ?? {})) {
-        if (!/^PROMPTS-[A-Z]+\.md$/.test(name) || typeof text !== 'string') continue
+        if (!/^PROMPTS-[A-Z-]+\.md$/.test(name) || typeof text !== 'string') continue
         writeFileSync(resolve(ART_SHEETS_DIR, name), text, 'utf-8')
         written.push(name)
       }
@@ -566,7 +566,14 @@ export default defineConfig(({ mode, command }) => {
           // of the bundle. The file is intentionally tiny so excluding it
           // doesn't meaningfully reduce obfuscation coverage of App.vue (which
           // still gets obfuscated normally and just imports from this helper).
-          /platforms[\\/]plattformText\.ts$/
+          /platforms[\\/]plattformText\.ts$/,
+          // Merge Legions: the lesson layer reaches the run composable and the
+          // achievements module lazily (so the lesson chunk does not drag the
+          // meta graph in). Same obfuscator-vs-dynamic-import constraint as the
+          // entries above — without these the production build's import fails
+          // and the lessons silently fall back to reading the saved run.
+          /use[\\/]lessons[\\/]runWorld\.ts$/,
+          /use[\\/]useFeatureRevealRules\.ts$/
         ],
         // ─── Obfuscation profile (tuned 2026-04-30) ─────────────────────
         // The previous profile enabled every aggressive transform the

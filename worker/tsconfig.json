@@ -1,0 +1,22 @@
+{
+  // Editor + `npx tsc -p worker` support only — wrangler bundles with esbuild
+  // and never type-checks. `@/*` mirrors the `[alias]` in wrangler.toml: the
+  // ghost routes import the game's pure modules from ../src.
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ES2022",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022"],
+    "types": ["@cloudflare/workers-types"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["../src/*"]
+    }
+  },
+  "include": ["src/**/*.ts"]
+}

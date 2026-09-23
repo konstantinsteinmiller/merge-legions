@@ -180,6 +180,9 @@ Slice repainted contact sheets back into drop-in bitmaps.
   --fit squash|crop  How to square up a single-cell image that came back
                    non-square. squash (default) keeps every feature and
                    distorts; crop keeps proportions and loses the edges.
+                   Also applies to a full-bleed backdrop (scenery) that came
+                   back at a neighbouring ratio: crop centre-crops it to its
+                   declared shape (cover) instead of squashing it.
   --frames <n>     Accept a walk sheet that came back with n panels instead of
                    the 8 it was asked for, and play them as one cycle. Must
                    match the grid the slicer measured.
@@ -255,7 +258,7 @@ const TARGETS = [
     // Both `bg-mountains-far` and a plain `mountains-far` are accepted: the
     // prefix is a convenience of the export, not something a painter should
     // have to preserve through a chat window and a download folder.
-    // merge-idle-war: plus the catalogue keys (`scene-bg.png` → arena-scene-bg).
+    // merge-legions: plus the catalogue keys (`scene-bg.png` → arena-scene-bg).
     stems: [a.file.replace(/\.png$/, ''), a.id, ...(a.aliases ?? [])],
     width: a.width, height: a.height,
     tileable: a.tileable,
@@ -281,16 +284,16 @@ const TARGETS = [
     // weapon bolted to it — so a return is fitted INSIDE it in both axes. A
     // creature's box is not: it stands on open ground, and shrinking it
     // because a painted arm swings wider would lift its feet off the line.
-    // merge-idle-war: the manifest says so per drawable (the merge-slot tile).
+    // merge-legions: the manifest says so per drawable (the merge-slot tile).
     tight: a.tight ?? a.kind === 'fixture',
     // `walk-grumpling` and a bare `grumpling` both land; longest stem wins, so
-    // the prefixed form is never mistaken for anything else. merge-idle-war
+    // the prefixed form is never mistaken for anything else. merge-legions
     // adds the catalogue keys as aliases, so `fighter-10.png` lands on
     // `unit-fighter-10` (longest wins, so `fighter-1` never claims it).
     stems: [a.file.replace(/\.png$/, ''), a.id, ...(a.aliases ?? [])],
     width: a.width, height: a.height,
     frames: a.frames, cols: a.cols, rows: a.rows,
-    // merge-idle-war: 3×3 VFX sheets compose back into their grid; impact
+    // merge-legions: 3×3 VFX sheets compose back into their grid; impact
     // sheets skip the measured-grid refusal (see the header).
     layout: a.layout ?? 'strip',
     gridCheck: a.gridCheck ?? 'measure',
@@ -575,7 +578,8 @@ try {
     // nothing left for a repaint to knock out of alignment.
     if (sheet.kind === 'scenery' && Math.abs((w / h) / (sheet.width / sheet.height) - 1) > 0.06) {
       console.warn(`  ! aspect is ${(w / h).toFixed(2)}:1, wanted`
-        + ` ${(sheet.width / sheet.height).toFixed(2)}:1 — it will be squeezed to fit.`)
+        + ` ${(sheet.width / sheet.height).toFixed(2)}:1 — it will be `
+        + (FIT === 'crop' ? 'centre-cropped to fit (--fit crop).' : 'squeezed to fit (--fit crop crops it instead).'))
     }
     if (sheet.tileable) {
       console.log('  · tileable band — checking the seam after slicing')
@@ -763,7 +767,7 @@ try {
           + ' touch each other or the background is not one flat colour.')
         console.warn(`    Cutting the nominal ${wantCols}x${wantRows} anyway.`)
       } else if (sheet.gridCheck === 'nominal') {
-        // merge-idle-war: an impact sheet fades to near-empty panels and the
+        // merge-legions: an impact sheet fades to near-empty panels and the
         // wings overlay has an empty gap down its middle, BY DESIGN — both
         // read as a different grid. The lattice is trusted instead; the
         // aspect guard above still refuses a re-composed sheet.
@@ -828,7 +832,9 @@ try {
       // A single-cell image is capped: a model handed back 1536x1536 would
       // otherwise become a 1536 px block sprite, which is six times the size
       // `art-todo.md` asks for and pure payload for no visible gain.
-      fit: sheet.kind === 'cell' ? FIT : 'squash',
+      // merge-legions: `--fit crop` also covers a backdrop that came back at
+      // the painter's nearest ratio (no 2:1 in Gemini) — cropped, not squashed.
+      fit: sheet.kind === 'cell' || sheet.kind === 'scenery' ? FIT : 'squash',
       isBlock: (c.target ?? '').startsWith('images/blocks/'),
       trim: !NO_TRIM && sheet.kind !== 'scenery',
       // Never on a block: a block fills its cell by contract, so its border IS
@@ -894,7 +900,7 @@ try {
         const FIT_REF = ${JSON.stringify(NO_FIT ? null : (sheet.fit ?? null))};
         const FIT_TIGHT = ${sheet.tight ? 'true' : 'false'};
         const ANCHOR_REF = ${JSON.stringify(sheet.anchor ?? 'feet')};
-        // merge-idle-war: compose a multi-panel sheet back into its lattice.
+        // merge-legions: compose a multi-panel sheet back into its lattice.
         const LAYOUT = ${JSON.stringify(sheet.layout === 'grid' ? { cols: sheet.cols, rows: sheet.rows } : null)};
         const out = [];
         // Walk-cycle panels, held back so they can be composed into one strip.
@@ -1298,7 +1304,15 @@ try {
             // A landscape band: written at its declared shape, never squared.
             dst = document.createElement('canvas');
             dst.width = p.outW; dst.height = p.outH;
-            dst.getContext('2d').drawImage(cell, 0, 0, p.outW, p.outH);
+            if (p.fit === 'crop') {
+              // merge-legions: cover — keep the painting's proportions and
+              // lose the overhang, centred.
+              const k = Math.max(p.outW / p.sw, p.outH / p.sh);
+              const cw = p.outW / k, ch = p.outH / k;
+              dst.getContext('2d').drawImage(cell, (p.sw - cw) / 2, (p.sh - ch) / 2, cw, ch, 0, 0, p.outW, p.outH);
+            } else {
+              dst.getContext('2d').drawImage(cell, 0, 0, p.outW, p.outH);
+            }
           } else if (!trimmed && p.out === p.sw && p.out === p.sh) {
             dst = cell;
           } else if (trimmed) {
@@ -1471,7 +1485,7 @@ try {
               const byFeet = ANCHOR_REF !== 'centre';
               const gotMidY = (by0 + by1) / 2;
               const fromY = FIT_TIGHT ? gotMidY : byFeet ? gotBottom : gotMidY;
-              // merge-idle-war: a centred sprite goes back to where the
+              // merge-legions: a centred sprite goes back to where the
               // reference's OWN middle was (the index records cy), not to
               // the panel's — a sprite drawn a touch high stays a touch high.
               const toY = FIT_TIGHT ? 0.5 : byFeet ? FIT.bottom
@@ -1494,7 +1508,7 @@ try {
               }
             }
             const cv = document.createElement('canvas');
-            // merge-idle-war: a 3×3 VFX sheet goes back into its lattice
+            // merge-legions: a 3×3 VFX sheet goes back into its lattice
             // (the arena steps through it left→right, top→bottom); everything
             // else is the template's one horizontal strip.
             const gcols = LAYOUT ? LAYOUT.cols : strip.length;
@@ -1600,7 +1614,7 @@ try {
             + ` of ${r.frames} came back EMPTY — the walk will hitch there.`)
         }
         const spread = (xs) => (xs?.length ? Math.max(...xs) - Math.min(...xs) : 0)
-        // merge-idle-war: the bob / drift / scale checks below are about a WALK.
+        // merge-legions: the bob / drift / scale checks below are about a WALK.
         // A 3×3 VFX sheet is a burst that grows and fades on purpose, and a
         // flight loop that shimmers — for those, "frame sizes vary" is the art
         // working. A missing (empty) frame is still reported above.
@@ -1671,7 +1685,7 @@ try {
     + `${skipped ? `, skipped ${skipped} empty` : ''}`
     + `${failed ? `, ${failed} FAILED` : ''}`)
   if (written && !DRY) {
-    // merge-idle-war: painted art is ON by default (useArtOverrides.ts); the
+    // merge-legions: painted art is ON by default (useArtOverrides.ts); the
     // flag exists to turn it OFF for an A/B, never to turn it on.
     console.log('\nTo see it: pnpm dev, then  /#/playground  — its button flips painted ⇄ drawn.')
     console.log('Already open? Run  __art.refresh()  in the dev console to re-read from disk.')

@@ -1,0 +1,587 @@
+/**
+ * Merge Legions — the scene's ONE pointer pipeline (drag + tap-to-select).
+ *
+ * Mounted once by `LegionScene` on its root element. Every draggable carries
+ * `data-drag-src` (`bench-i`, `line-i` — the arena renders those — and
+ * `shop-i`), every target `data-drop` (`bench-i`, `line-i`, `sell`, `relics`).
+ * Nothing else in the scene handles pointer input for units or cards.
+ *
+ *   pointerdown on a source → a pending gesture (window listeners from here on:
+ *     pointer capture is unreliable on mobile — MergeGrid's lesson — and a drop
+ *     that lands on another control must still end the drag)
+ *   moved past a few px     → DRAG: a floating ghost follows the pointer, lifted
+ *     above the fingertip on touch so the thumb never hides it; the drop target
+ *     under the ghost and the live intent (merge / place / swap / move / buy /
+ *     sell / pact / invalid) are published in `useLegionDragState` for the arena
+ *     and the lessons
+ *   released                → the intent is executed through `useLegionRun`
+ *   released without moving → a TAP (tap-to-select, see `resolveTap`)
+ *   held still ~0.5 s       → long-press → the scene's info tip
+ *
+ * The decisions themselves are pure (`legionDragIntent.ts`, unit-tested); this
+ * file is gestures, ghost motion and bookkeeping. Blocked actions shake their
+ * source, play a soft deny and buzz (`useHaptics`).
+ */
+import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, watchEffect, type Ref } from 'vue'
+import useLegionRun from '@/use/useLegionRun'
+import useSounds from '@/use/useSound'
+import { haptic } from '@/use/useHaptics'
+import { featureVisible } from '@/use/useFeatureReveal'
+import { revealTargets, retargetReveal } from '@/use/useTierReveal'
+import {
+  dragActive, dragUnit, dragRelic, dragFrom, hoverDrop, hoverIntent,
+  noteInteraction, resetDragState, type DropIntent
+} from '@/use/useLegionDragState'
+import {
+  resolveDropIntent, resolveTap, sourceFromKey, validTargets, keyLoc,
+  type DragSourceInfo, type IntentBoard
+} from '@/use/legionDragIntent'
+import { denyShake, srcElFor, hideTip, reducedMotion } from '@/use/useLegionFx'
+import { RELIC_SLOTS } from '@/game/legion/constants'
+import type { RelicId, UnitRef } from '@/game/legion/types'
+
+// ─── Shared, read-only for the rest of the scene ────────────────────────────
+
+/** Source key lifted by a TAP (tap-to-select), or null. */
+export const selectedKey = ref<string | null>(null)
+/** Valid targets of the current drag / selection with their intents. The
+ *  bench lights from this; the arena MAY too (`dragTargets.value.get('line-2')`). */
+export const dragTargets = shallowRef<Map<string, DropIntent>>(new Map())
+
+export interface GhostState {
+  key: string
+  unit: UnitRef | null
+  relic: RelicId | null
+  size: number
+}
+/** The floating drag ghost (rendered by LegionFxLayer). */
+export const ghost = shallowRef<GhostState | null>(null)
+
+/** The action being executed right now, so the bus-driven juice (LegionFxLayer)
+ *  knows whether a `buy` / `merge` came from a drop (already at its slot) or a
+ *  tap (needs a flight). Set synchronously around the `useLegionRun` call —
+ *  the run emits its events inside that call. */
+export interface PendingAction {
+  origin: 'drag' | 'tap'
+  from: string
+  to: string | null
+  intent: DropIntent | 'buyDefault' | 'buyRelic'
+  /** The unit carried from `from` (owned or offered), captured before the run
+   *  changes — flights draw it. */
+  unit?: UnitRef | null
+  /** The unit that stood at `to` (swap / merge partner), if any. */
+  other?: UnitRef | null
+}
+let pending: PendingAction | null = null
+export const currentAction = (): PendingAction | null => pending
+
+let ghostEl: HTMLElement | null = null
+let ghostInner: HTMLElement | null = null
+let ghostPos = { x: 0, y: 0 }
+let ghostLift = 0
+let ghostPickup: { dx: number; dy: number } | null = null
+
+const writeGhost = (): void => {
+  if (ghostEl) ghostEl.style.transform = `translate3d(${ghostPos.x}px, ${ghostPos.y}px, 0)`
+}
+
+/** LegionFxLayer hands the ghost's elements over as they mount. */
+export const setGhostEl = (outer: HTMLElement | null, inner: HTMLElement | null): void => {
+  if (outer === ghostEl) return
+  ghostEl = outer
+  ghostInner = inner
+  if (!outer || !inner) return
+  writeGhost()
+  // Pick-up: start exactly over the source, then ease up into the lifted spot.
+  const p = ghostPickup
+  inner.style.transition = 'none'
+  inner.style.setProperty('--ox', `${p ? p.dx : 0}px`)
+  inner.style.setProperty('--oy', `${p ? p.dy : 0}px`)
+  inner.style.setProperty('--gs', '1')
+  void inner.offsetWidth
+  inner.style.transition = reducedMotion() ? 'none' : ''
+  inner.style.setProperty('--ox', '0px')
+  inner.style.setProperty('--oy', `${-ghostLift}px`)
+  inner.style.setProperty('--gs', '1.12')
+}
+
+export interface LegionDragOptions {
+  /** Held still on a source: show what it is (the scene builds the tip). */
+  onLongPress?: (key: string, el: HTMLElement) => void
+}
+
+interface Gesture {
+  pointerId: number
+  touch: boolean
+  startX: number
+  startY: number
+  srcKey: string | null
+  dropKey: string | null
+  dragging: boolean
+  longPressed: boolean
+  src: DragSourceInfo | null
+}
+
+interface DropRect { key: string; l: number; t: number; r: number; b: number; area: number }
+
+const TAP_SLOP_TOUCH = 10
+const TAP_SLOP_MOUSE = 5
+const LONG_PRESS_MS = 480
+
+export default function useLegionDrag(rootRef: Ref<HTMLElement | null>, opts: LegionDragOptions = {}) {
+  const legion = useLegionRun()
+  const { playSound } = useSounds()
+
+  const board = (): IntentBoard => ({
+    phase: legion.phase.value,
+    gold: legion.gold.value,
+    bench: legion.bench.value,
+    line: legion.line.value,
+    offers: legion.offers.value,
+    sellEnabled: featureVisible('sell'),
+    relics: legion.relics.value,
+    relicSlots: RELIC_SLOTS
+  })
+
+  // Valid targets follow the drag / selection AND the board (a selection
+  // survives e.g. a reroll, and its lit targets must follow).
+  watchEffect(() => {
+    const key = dragActive.value ? dragFrom.value : null
+    if (!key) {
+      if (dragTargets.value.size) dragTargets.value = new Map()
+      return
+    }
+    const b = board()
+    dragTargets.value = validTargets(sourceFromKey(key, b), b)
+  })
+
+  let g: Gesture | null = null
+  let longTimer = 0
+  let rects: DropRect[] = []
+  let rectsAt = 0
+  let lastNote = 0
+
+  const note = (): void => {
+    const now = performance.now()
+    if (now - lastNote < 80) return
+    lastNote = now
+    noteInteraction()
+  }
+
+  // ── Drag-state publishing ──
+  const publishSource = (src: DragSourceInfo): void => {
+    dragActive.value = true
+    dragFrom.value = src.key
+    if (src.kind === 'owned') {
+      dragUnit.value = { family: src.unit.family, rank: src.unit.rank }
+      dragRelic.value = null
+    } else {
+      dragUnit.value = src.offer.unit ? { ...src.offer.unit } : null
+      dragRelic.value = src.offer.relic ?? null
+    }
+    hoverDrop.value = null
+    hoverIntent.value = null
+  }
+
+  const clearSelection = (): void => {
+    if (selectedKey.value === null) return
+    selectedKey.value = null
+    if (!g?.dragging) resetDragState()
+  }
+
+  const deny = (key: string | null): void => {
+    if (key) denyShake(srcElFor(key))
+    playSound('grid-full', 0.015)
+    haptic('blocked')
+  }
+
+  // ── Hit testing ──
+  const collectRects = (): void => {
+    const root = rootRef.value
+    rects = []
+    rectsAt = performance.now()
+    if (!root) return
+    for (const el of Array.from(root.querySelectorAll<HTMLElement>('[data-drop]'))) {
+      const key = el.dataset.drop
+      if (!key) continue
+      const r = el.getBoundingClientRect()
+      if (r.width === 0 || r.height === 0) continue
+      // A little forgiveness around small targets.
+      const px = Math.min(10, r.width * 0.08)
+      const py = Math.min(10, r.height * 0.08)
+      rects.push({ key, l: r.left - px, t: r.top - py, r: r.right + px, b: r.bottom + py, area: r.width * r.height })
+    }
+  }
+
+  const hitAt = (x: number, y: number): string | null => {
+    let best: DropRect | null = null
+    for (const d of rects) {
+      if (x < d.l || x > d.r || y < d.t || y > d.b) continue
+      if (!best || d.area < best.area) best = d
+    }
+    return best ? best.key : null
+  }
+
+  /** What is under the carried unit: the ghost's centre first (that is what the
+   *  player aims), the fingertip second. */
+  const targetUnder = (px: number, py: number): string | null =>
+    hitAt(px, py - ghostLift) ?? (ghostLift > 0 ? hitAt(px, py) : null)
+
+  // ── Execution ──
+  const run = (action: PendingAction, fn: () => boolean): boolean => {
+    pending = action
+    try {
+      return fn()
+    } catch (err) {
+      console.error('[legion-drag] action failed', err)
+      return false
+    } finally {
+      pending = null
+    }
+  }
+
+  const followReveal = (from: string, to: string, swapped: boolean): void => {
+    if (revealTargets({ kind: 'el', key: from })) retargetReveal({ kind: 'el', key: from }, { kind: 'el', key: to })
+    else if (swapped && revealTargets({ kind: 'el', key: to })) retargetReveal({ kind: 'el', key: to }, { kind: 'el', key: from })
+  }
+
+  /** Perform `from` → `to` with a known intent. Returns success. */
+  const execute = (fromKey: string, toKey: string, intent: DropIntent, origin: 'drag' | 'tap'): boolean => {
+    const b = board()
+    const src = sourceFromKey(fromKey, b)
+    if (!src || intent === 'invalid') return false
+    const toLoc = keyLoc(toKey)
+    const carried: UnitRef | null = src.kind === 'owned' ? { family: src.unit.family, rank: src.unit.rank } : (src.offer.unit ? { ...src.offer.unit } : null)
+    const there = toLoc ? (toLoc.zone === 'bench' ? b.bench : b.line)[toLoc.index] ?? null : null
+    const action: PendingAction = {
+      origin, from: fromKey, to: toKey, intent,
+      unit: carried,
+      other: there ? { family: there.family, rank: there.rank } : null
+    }
+
+    if (src.kind === 'owned') {
+      if (intent === 'sell') return run(action, () => legion.sell(src.loc))
+      if (!toLoc) return false
+      return run(action, () => {
+        const res = legion.moveUnit(src.loc, toLoc)
+        if (res === 'moved' || res === 'swapped') followReveal(fromKey, toKey, res === 'swapped')
+        return res !== 'invalid'
+      })
+    }
+
+    const offer = src.offer
+    if (offer.kind === 'unit') {
+      if (!toLoc || (intent !== 'buy' && intent !== 'merge')) return false
+      // Onto an empty slot it lands there; onto its twin, `buy` merges it in.
+      return run(action, () => legion.buy(src.index, toLoc))
+    }
+    if (offer.relic === 'soulPact') {
+      if (!toLoc || intent !== 'pact') return false
+      return run(action, () => legion.soulPact(src.index, toLoc))
+    }
+    if (intent === 'buy') return run(action, () => legion.buyRelic(src.index))
+    return false
+  }
+
+  // ── Ghost ──
+  const ghostSizeFor = (el: HTMLElement | null): number => {
+    const portrait = el?.querySelector<HTMLElement>('[data-ghost-size]') ?? el
+    const r = portrait?.getBoundingClientRect()
+    const base = r ? Math.min(r.width, r.height) : 72
+    return Math.round(Math.max(56, Math.min(124, base * 1.08)))
+  }
+
+  const startDrag = (e: PointerEvent): boolean => {
+    if (!g || !g.srcKey) return false
+    const b = board()
+    const src = sourceFromKey(g.srcKey, b)
+    if (!src || b.phase !== 'shop') return false
+    // Sold cards are not draggable.
+    if (src.kind === 'offer' && src.offer.sold) return false
+    g.src = src
+    g.dragging = true
+    window.clearTimeout(longTimer)
+    hideTip()
+    selectedKey.value = null
+    publishSource(src)
+
+    const el = srcElFor(src.key)
+    const size = ghostSizeFor(el)
+    ghostLift = g.touch ? Math.round(size * 0.55 + 24) : 0
+    const r = el?.getBoundingClientRect()
+    ghostPickup = r ? { dx: r.left + r.width / 2 - e.clientX, dy: r.top + r.height / 2 - e.clientY } : null
+    ghostPos = { x: e.clientX, y: e.clientY }
+    ghost.value = {
+      key: src.key,
+      unit: src.kind === 'owned' ? { family: src.unit.family, rank: src.unit.rank } : (src.offer.unit ? { ...src.offer.unit } : null),
+      relic: src.kind === 'offer' ? (src.offer.relic ?? null) : null,
+      size
+    }
+    collectRects()
+    // The sell zone only renders once the drag has begun — measure again.
+    void nextTick(() => requestAnimationFrame(collectRects))
+    playSound('spawn-tick', 0.012, 1.25)
+    haptic('tick')
+    return true
+  }
+
+  const moveDrag = (x: number, y: number): void => {
+    ghostPos = { x, y }
+    writeGhost()
+    if (performance.now() - rectsAt > 180) collectRects()
+    const key = targetUnder(x, y)
+    const intent = g?.src ? resolveDropIntent(g.src, key, board()) : null
+    if (hoverDrop.value !== key) hoverDrop.value = key
+    if (hoverIntent.value !== intent) hoverIntent.value = intent
+  }
+
+  /** The ghost glides back to its source and fades (nothing happened / refused). */
+  const returnGhost = (key: string): void => {
+    const outer = ghostEl
+    const inner = ghostInner
+    const r = srcElFor(key)?.getBoundingClientRect()
+    if (!outer || !inner || !r || reducedMotion()) {
+      ghost.value = null
+      return
+    }
+    outer.style.transition = 'transform 0.2s cubic-bezier(0.3, 0.9, 0.4, 1)'
+    outer.style.transform = `translate3d(${r.left + r.width / 2}px, ${r.top + r.height / 2}px, 0)`
+    inner.style.setProperty('--oy', '0px')
+    inner.style.setProperty('--gs', '1')
+    inner.style.opacity = '0.4'
+    const mine = ghost.value
+    window.setTimeout(() => { if (ghost.value === mine) ghost.value = null }, 210)
+  }
+
+  /** A successful drop: the ghost dissolves where it was released. */
+  const dropGhost = (): void => {
+    const inner = ghostInner
+    if (!inner || reducedMotion()) {
+      ghost.value = null
+      return
+    }
+    inner.style.transition = 'opacity 0.09s linear, scale 0.09s ease-in'
+    inner.style.opacity = '0'
+    const mine = ghost.value
+    window.setTimeout(() => { if (ghost.value === mine) ghost.value = null }, 95)
+  }
+
+  const endDrag = (x: number, y: number, cancelled: boolean): void => {
+    if (!g?.src) return
+    const src = g.src
+    const key = cancelled ? null : targetUnder(x, y)
+    const intent = cancelled ? null : resolveDropIntent(src, key, board())
+    resetDragState()
+    if (!key || intent === null) {
+      returnGhost(src.key)
+      return
+    }
+    if (intent === 'invalid') {
+      returnGhost(src.key)
+      deny(src.key)
+      return
+    }
+    const ok = execute(src.key, key, intent, 'drag')
+    if (ok) dropGhost()
+    else {
+      returnGhost(src.key)
+      deny(src.key)
+    }
+  }
+
+  // ── Taps ──
+  const applySelection = (key: string): void => {
+    const src = sourceFromKey(key, board())
+    if (!src) return
+    selectedKey.value = key
+    publishSource(src)
+    playSound('spawn-tick', 0.012, 1.35)
+    haptic('tick')
+  }
+
+  const tap = (tappedKey: string | null): void => {
+    const b = board()
+    const out = resolveTap(selectedKey.value, tappedKey, b)
+    switch (out.kind) {
+      case 'none':
+        return
+      case 'select':
+        applySelection(out.key)
+        return
+      case 'deselect':
+        clearSelection()
+        return
+      case 'deny':
+        deny(out.key)
+        if (!out.keep) clearSelection()
+        return
+      case 'drop': {
+        clearSelection()
+        resetDragState()
+        if (!execute(out.from, out.to, out.intent, 'tap')) deny(out.from)
+        return
+      }
+      case 'buy': {
+        clearSelection()
+        const key = `shop-${out.index}`
+        const offered = b.offers[out.index]?.unit
+        const ok = run({ origin: 'tap', from: key, to: null, intent: 'buyDefault', unit: offered ? { ...offered } : null }, () => legion.buy(out.index))
+        if (!ok) deny(key)
+        return
+      }
+      case 'buyRelic': {
+        clearSelection()
+        const key = `shop-${out.index}`
+        const ok = run({ origin: 'tap', from: key, to: 'relics', intent: 'buyRelic' }, () => legion.buyRelic(out.index))
+        if (!ok) deny(key)
+        return
+      }
+    }
+  }
+
+  // ── Pointer events ──
+  const onDown = (e: PointerEvent): void => {
+    note()
+    if (g) return // one finger at a time
+    if (e.pointerType === 'mouse' && e.button !== 0) {
+      clearSelection()
+      return
+    }
+    const target = e.target as Element | null
+    const root = rootRef.value
+    if (!target || !root || !root.contains(target)) return
+    // Real controls inside a card (the freeze toggle) keep their own click.
+    const control = target.closest('button, a, input, select, [data-no-drag]')
+    const srcEl = target.closest<HTMLElement>('[data-drag-src]')
+    const dropEl = target.closest<HTMLElement>('[data-drop]')
+    if (control && (!srcEl || srcEl.contains(control))) {
+      // A control (FIGHT, reroll, settings, freeze…) — never a drag. A tap on a
+      // control outside the shop cards also puts a lifted unit down.
+      if (!srcEl && !dropEl) clearSelection()
+      return
+    }
+    const touch = e.pointerType !== 'mouse'
+    g = {
+      pointerId: e.pointerId,
+      touch,
+      startX: e.clientX,
+      startY: e.clientY,
+      srcKey: srcEl?.dataset.dragSrc ?? null,
+      dropKey: dropEl?.dataset.drop ?? null,
+      dragging: false,
+      longPressed: false,
+      src: null
+    }
+    if (srcEl) {
+      // Stops image drag, text selection and the emulated mouse events.
+      e.preventDefault()
+      if (opts.onLongPress) {
+        const key = g.srcKey!
+        longTimer = window.setTimeout(() => {
+          if (!g || g.dragging || g.srcKey !== key) return
+          g.longPressed = true
+          opts.onLongPress?.(key, srcEl)
+        }, LONG_PRESS_MS)
+      }
+    }
+    window.addEventListener('pointermove', onMove, { passive: false })
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onCancel)
+  }
+
+  const onMove = (e: PointerEvent): void => {
+    if (!g || e.pointerId !== g.pointerId) return
+    note()
+    if (!g.dragging) {
+      const slop = g.touch ? TAP_SLOP_TOUCH : TAP_SLOP_MOUSE
+      if (Math.hypot(e.clientX - g.startX, e.clientY - g.startY) < slop) return
+      if (!g.srcKey || !startDrag(e)) {
+        // Moved off a non-draggable: this gesture is no longer a tap either.
+        if (!g.srcKey) g.dropKey = null
+        window.clearTimeout(longTimer)
+        return
+      }
+    }
+    e.preventDefault()
+    moveDrag(e.clientX, e.clientY)
+  }
+
+  const finishGesture = (): void => {
+    window.clearTimeout(longTimer)
+    window.removeEventListener('pointermove', onMove)
+    window.removeEventListener('pointerup', onUp)
+    window.removeEventListener('pointercancel', onCancel)
+    g = null
+  }
+
+  const onUp = (e: PointerEvent): void => {
+    if (!g || e.pointerId !== g.pointerId) return
+    note()
+    const gest = g
+    finishGesture()
+    if (gest.dragging) {
+      e.preventDefault()
+      g = gest
+      endDrag(e.clientX, e.clientY, false)
+      g = null
+      return
+    }
+    if (gest.longPressed) return
+    const moved = Math.hypot(e.clientX - gest.startX, e.clientY - gest.startY) > (gest.touch ? TAP_SLOP_TOUCH : TAP_SLOP_MOUSE) * 2
+    if (moved) return
+    tap(gest.srcKey ?? gest.dropKey)
+  }
+
+  const onCancel = (e: PointerEvent): void => {
+    if (!g || e.pointerId !== g.pointerId) return
+    const gest = g
+    finishGesture()
+    if (gest.dragging) {
+      g = gest
+      endDrag(e.clientX, e.clientY, true)
+      g = null
+    }
+  }
+
+  const onKey = (e: KeyboardEvent): void => {
+    if (e.key === 'Escape') clearSelection()
+  }
+
+  /** Abort whatever the pointer is doing (phase change, unmount). */
+  const cancel = (): void => {
+    if (g?.dragging && g.src) {
+      const key = g.src.key
+      finishGesture()
+      resetDragState()
+      returnGhost(key)
+    } else {
+      finishGesture()
+    }
+    selectedKey.value = null
+    resetDragState()
+  }
+
+  // Leaving the shop (FIGHT) drops any lift; a selection whose unit vanished
+  // (merged away by a lesson-driven action, sold…) is dropped too.
+  watch(() => legion.phase.value, (p) => { if (p !== 'shop') cancel() })
+  watch(
+    () => [legion.bench.value, legion.line.value, legion.offers.value] as const,
+    () => {
+      const k = selectedKey.value
+      if (k && !sourceFromKey(k, board())) clearSelection()
+    }
+  )
+
+  onMounted(() => {
+    rootRef.value?.addEventListener('pointerdown', onDown)
+    window.addEventListener('keydown', onKey)
+  })
+  onBeforeUnmount(() => {
+    rootRef.value?.removeEventListener('pointerdown', onDown)
+    window.removeEventListener('keydown', onKey)
+    cancel()
+    ghost.value = null
+  })
+
+  return { cancel, execute, board }
+}

@@ -1,0 +1,306 @@
+/**
+ * A small pooled particle engine that lives INSIDE the arena (one canvas,
+ * arena-local pixels), stepped from the battle view's own rAF — so particles
+ * freeze with the fight on an ad / modal and slow down with the killing blow.
+ *
+ * Fixed pool, zero allocation after construction, emitters silently drop when
+ * saturated (cheap back-pressure), idle frames cost one boolean check.
+ */
+
+export type ParticleKind = 'spark' | 'ember' | 'dust' | 'confetti' | 'bubble' | 'snow' | 'swirl' | 'shard'
+
+interface Particle {
+  on: boolean
+  kind: ParticleKind
+  x: number
+  y: number
+  vx: number
+  vy: number
+  life: number
+  max: number
+  size: number
+  rot: number
+  spin: number
+  g: number
+  drag: number
+  color: string
+  // swirl: orbit around (cx, cy)
+  cx: number
+  cy: number
+  ang: number
+  rad: number
+  w: number
+}
+
+const CONFETTI = ['#ff4d6d', '#ffd23c', '#36d399', '#3c9aff', '#b07bff', '#ff9a3c', '#ffffff']
+
+export interface BurstOpts {
+  count?: number
+  speed?: number
+  size?: number
+  life?: number
+  spread?: number
+  /** Direction bias (radians) — default: all around. */
+  dir?: number
+  up?: number
+}
+
+export class ArenaParticles {
+  private pool: Particle[] = []
+  private cursor = 0
+  private live = 0
+  /** Halve every emission (reduced motion / low-end). */
+  thin = false
+
+  constructor(private readonly max = 240) {
+    for (let i = 0; i < max; i++) {
+      this.pool.push({
+        on: false, kind: 'spark', x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 1, rot: 0, spin: 0,
+        g: 0, drag: 1, color: '#fff', cx: 0, cy: 0, ang: 0, rad: 0, w: 0
+      })
+    }
+  }
+
+  get alive(): number {
+    return this.live
+  }
+
+  clear(): void {
+    for (const p of this.pool) p.on = false
+    this.live = 0
+  }
+
+  private take(): Particle | null {
+    for (let i = 0; i < this.max; i++) {
+      const idx = (this.cursor + i) % this.max
+      const p = this.pool[idx]!
+      if (!p.on) {
+        this.cursor = (idx + 1) % this.max
+        p.on = true
+        this.live++
+        return p
+      }
+    }
+    return null
+  }
+
+  /** Burst `kind` particles at arena pixel (x, y). */
+  burst(kind: ParticleKind, x: number, y: number, color: string, o: BurstOpts = {}): void {
+    let count = o.count ?? 10
+    if (this.thin) count = Math.ceil(count / 2)
+    const speed = o.speed ?? 1
+    for (let i = 0; i < count; i++) {
+      const p = this.take()
+      if (!p) return
+      const a = o.dir !== undefined ? o.dir + (Math.random() - 0.5) * (o.spread ?? 1.2) : Math.random() * Math.PI * 2
+      p.kind = kind
+      p.x = x
+      p.y = y
+      p.rot = Math.random() * Math.PI * 2
+      p.spin = (Math.random() - 0.5) * 0.3
+      p.color = color
+      switch (kind) {
+        case 'spark': {
+          const v = (1.4 + Math.random() * 3.2) * speed
+          p.vx = Math.cos(a) * v
+          p.vy = Math.sin(a) * v - (o.up ?? 0.8)
+          p.max = p.life = (o.life ?? 420) * (0.7 + Math.random() * 0.6)
+          p.size = (o.size ?? 2.2) * (0.6 + Math.random() * 0.8)
+          p.g = 0.05
+          p.drag = 0.93
+          break
+        }
+        case 'ember': {
+          p.vx = (Math.random() - 0.5) * 0.9 * speed
+          p.vy = -(0.6 + Math.random() * 1.4) * speed
+          p.max = p.life = (o.life ?? 900) * (0.6 + Math.random() * 0.7)
+          p.size = (o.size ?? 2) * (0.6 + Math.random() * 0.8)
+          p.g = -0.004
+          p.drag = 0.985
+          break
+        }
+        case 'dust': {
+          const v = (0.6 + Math.random() * 1.6) * speed
+          p.vx = Math.cos(a) * v * 1.6
+          p.vy = Math.sin(a) * v * 0.35 - 0.25
+          p.max = p.life = (o.life ?? 620) * (0.7 + Math.random() * 0.6)
+          p.size = (o.size ?? 5) * (0.6 + Math.random() * 0.8)
+          p.g = -0.002
+          p.drag = 0.92
+          break
+        }
+        case 'confetti': {
+          const v = (2.5 + Math.random() * 5) * speed
+          p.vx = Math.cos(a) * v
+          p.vy = Math.sin(a) * v - (o.up ?? 3.5)
+          p.max = p.life = (o.life ?? 1100) * (0.7 + Math.random() * 0.6)
+          p.size = (o.size ?? 5) * (0.7 + Math.random() * 0.8)
+          p.spin = (Math.random() - 0.5) * 0.5
+          p.g = 0.09
+          p.drag = 0.975
+          p.color = color === 'multi' ? CONFETTI[(Math.random() * CONFETTI.length) | 0]! : color
+          break
+        }
+        case 'bubble': {
+          p.vx = (Math.random() - 0.5) * 0.5
+          p.vy = -(0.4 + Math.random() * 0.8) * speed
+          p.max = p.life = (o.life ?? 800) * (0.7 + Math.random() * 0.6)
+          p.size = (o.size ?? 2.6) * (0.6 + Math.random() * 0.8)
+          p.g = 0
+          p.drag = 0.99
+          p.x += (Math.random() - 0.5) * 14
+          break
+        }
+        case 'snow': {
+          const v = (0.8 + Math.random() * 2.2) * speed
+          p.vx = Math.cos(a) * v
+          p.vy = Math.sin(a) * v - 0.4
+          p.max = p.life = (o.life ?? 700) * (0.7 + Math.random() * 0.6)
+          p.size = (o.size ?? 2) * (0.6 + Math.random() * 0.8)
+          p.g = 0.02
+          p.drag = 0.95
+          break
+        }
+        case 'shard': {
+          const v = (1.8 + Math.random() * 3.5) * speed
+          p.vx = Math.cos(a) * v
+          p.vy = Math.sin(a) * v - (o.up ?? 2)
+          p.max = p.life = (o.life ?? 650) * (0.7 + Math.random() * 0.6)
+          p.size = (o.size ?? 4) * (0.6 + Math.random() * 0.8)
+          p.g = 0.12
+          p.drag = 0.97
+          break
+        }
+        case 'swirl':
+          // Use `swirl()` for orbiting particles; a plain burst degrades to sparks.
+          p.kind = 'spark'
+          p.vx = Math.cos(a) * 2
+          p.vy = Math.sin(a) * 2
+          p.max = p.life = 400
+          p.size = 2
+          p.g = 0
+          p.drag = 0.95
+          break
+      }
+    }
+  }
+
+  /** Particles spiralling INTO (cx, cy) — the black hole's pull. */
+  swirl(cx: number, cy: number, radius: number, color: string, count = 18, life = 1100): void {
+    const n = this.thin ? Math.ceil(count / 2) : count
+    for (let i = 0; i < n; i++) {
+      const p = this.take()
+      if (!p) return
+      p.kind = 'swirl'
+      p.cx = cx
+      p.cy = cy
+      p.ang = Math.random() * Math.PI * 2
+      p.rad = radius * (0.55 + Math.random() * 0.6)
+      p.w = 0.0045 + Math.random() * 0.004
+      p.max = p.life = life * (0.6 + Math.random() * 0.5)
+      p.size = 1.4 + Math.random() * 2.2
+      p.color = color
+      p.x = cx + Math.cos(p.ang) * p.rad
+      p.y = cy + Math.sin(p.ang) * p.rad * 0.55
+    }
+  }
+
+  update(dtMs: number): void {
+    if (this.live === 0 || dtMs <= 0) return
+    const k = dtMs / 16.667
+    for (const p of this.pool) {
+      if (!p.on) continue
+      p.life -= dtMs
+      if (p.life <= 0) {
+        p.on = false
+        this.live--
+        continue
+      }
+      if (p.kind === 'swirl') {
+        const t = 1 - p.life / p.max
+        p.ang += p.w * dtMs * (1 + t * 2.5)
+        p.rad *= Math.pow(0.9975, dtMs * (1 + t))
+        p.x = p.cx + Math.cos(p.ang) * p.rad
+        p.y = p.cy + Math.sin(p.ang) * p.rad * 0.55
+        continue
+      }
+      const drag = Math.pow(p.drag, k)
+      p.vx *= drag
+      p.vy = p.vy * drag + p.g * k
+      p.x += p.vx * k
+      p.y += p.vy * k
+      p.rot += p.spin * k
+      if (p.kind === 'ember') p.vx += (Math.random() - 0.5) * 0.08 * k
+    }
+  }
+
+  draw(ctx: CanvasRenderingContext2D): void {
+    if (this.live === 0) return
+    for (const p of this.pool) {
+      if (!p.on) continue
+      const t = p.life / p.max // 1 → 0
+      switch (p.kind) {
+        case 'spark':
+        case 'ember':
+        case 'swirl':
+        case 'snow': {
+          ctx.globalCompositeOperation = p.kind === 'snow' ? 'source-over' : 'lighter'
+          ctx.globalAlpha = Math.min(1, t * 1.6)
+          ctx.fillStyle = p.color
+          const s = p.size * (p.kind === 'ember' ? 0.6 + t * 0.6 : 0.5 + t * 0.7)
+          ctx.beginPath()
+          ctx.arc(p.x, p.y, s, 0, Math.PI * 2)
+          ctx.fill()
+          if (p.kind !== 'snow') {
+            ctx.globalAlpha = Math.min(1, t * 1.6) * 0.3
+            ctx.beginPath()
+            ctx.arc(p.x, p.y, s * 2.4, 0, Math.PI * 2)
+            ctx.fill()
+          }
+          break
+        }
+        case 'dust': {
+          ctx.globalCompositeOperation = 'source-over'
+          ctx.globalAlpha = t * 0.45
+          ctx.fillStyle = p.color
+          ctx.beginPath()
+          ctx.arc(p.x, p.y, p.size * (1.6 - t * 0.8), 0, Math.PI * 2)
+          ctx.fill()
+          break
+        }
+        case 'bubble': {
+          ctx.globalCompositeOperation = 'source-over'
+          ctx.globalAlpha = Math.min(1, t * 2) * 0.85
+          ctx.strokeStyle = p.color
+          ctx.lineWidth = 1.2
+          ctx.beginPath()
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2)
+          ctx.stroke()
+          break
+        }
+        case 'confetti':
+        case 'shard': {
+          ctx.globalCompositeOperation = 'source-over'
+          ctx.globalAlpha = Math.min(1, t * 2.2)
+          ctx.fillStyle = p.color
+          ctx.save()
+          ctx.translate(p.x, p.y)
+          ctx.rotate(p.rot)
+          if (p.kind === 'confetti') ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2)
+          else {
+            ctx.beginPath()
+            ctx.moveTo(0, -p.size)
+            ctx.lineTo(p.size * 0.6, p.size * 0.4)
+            ctx.lineTo(-p.size * 0.5, p.size * 0.6)
+            ctx.closePath()
+            ctx.fill()
+          }
+          ctx.restore()
+          break
+        }
+      }
+    }
+    ctx.globalAlpha = 1
+    ctx.globalCompositeOperation = 'source-over'
+  }
+}

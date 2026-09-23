@@ -43,7 +43,7 @@ export default {
       'items250': { 'name': '収集家', 'desc': '合計250個のアイテムボックスを取る。' }
     }
   },
-  'gameName': 'Merge Legion',
+  'gameName': 'Merge Legions',
   'cancel': 'キャンセル',
   'close': '閉じる',
   'ok': 'OK',
@@ -183,7 +183,7 @@ export default {
     },
     'codex': {
       'title': 'ユニット図鑑',
-      'names': { 't1': 'マグマの火花', 't2': '氷の渦', 't3': '岩塊の荒くれ', 't4': '氷河の守護者', 't5': '潮のしずく', 't6': '岩の巨像', 't7': '星雲の眼', 't8': '虚無の亡霊', 't9': '黄金の爪', 't10': '不死鳥の王', 't11': '黒曜の戦王', 't12': "業火の巨神", 't13': "影の死神", 't14': "マグマのリヴァイアサン", 't15': "宇宙の超越者", 't16': "嵐の君主", 't17': "深淵の番人", 't18': "溶融のベヒモス", 't19': "星幽の貪食者", 't20': "永遠の神格", 't21': "鋼鉄の番兵", 't22': "水銀のいたずら者", 't23': "磁石の暴君", 't24': "琥珀の守り手", 't25': "砂丘のジン", 't26': "腐食のフラスコ", 't27': "茨の心臓", 't28': "珊瑚の君主", 't29': "光茸の賢者", 't30': "嵐雲の憤怒", 't31': "翡翠の神託者", 't32': "ルーンの石碑", 't33': "時の機関", 't34': "折り紙の精霊", 't35': "シャボン玉の妖精", 't36': "グリッチキューブ", 't37': "残響の鐘", 't38': "魂の灯籠", 't39': "鏡の亡霊", 't40': "紅玉の心臓", 't41': "霜火の鬼火", 't42': "至高のダイヤモンド", 't43': "プラズマダイナモ", 't44': "彗星の使者", 't45': "オーロラの熾天使", 't46': "太陽の皇帝", 't47': "願い星", 't48': "パルサーの灯台", 't49': "ダークマター", 't50': "究極の特異点" },
+      'names': { 't1': 'マグマの火花', 't2': '氷の渦', 't3': '岩塊の荒くれ', 't4': '氷河の守護者', 't5': '潮のしずく', 't6': '岩の巨像', 't7': '星雲の眼', 't8': '虚無の亡霊', 't9': '黄金の爪', 't10': '不死鳥の王', 't11': '黒曜の戦王', 't12': "桃色の歌鳥", 't13': "青い妖精", 't14': "星のフクロウ", 't15': "インクのしずく", 't16': "光輪のひよこ", 't17': "水晶のゴーレム", 't18': "蛾の妖精", 't19': "宇宙の水晶", 't20': "長老フクロウ", 't21': "鋼鉄の番兵", 't22': "水銀のいたずら者", 't23': "磁石の暴君", 't24': "琥珀の守り手", 't25': "砂丘のジン", 't26': "腐食のフラスコ", 't27': "茨の心臓", 't28': "珊瑚の君主", 't29': "光茸の賢者", 't30': "嵐雲の憤怒", 't31': "翡翠の神託者", 't32': "ルーンの石碑", 't33': "時の機関", 't34': "折り紙の精霊", 't35': "シャボン玉の妖精", 't36': "グリッチキューブ", 't37': "残響の鐘", 't38': "魂の灯籠", 't39': "鏡の亡霊", 't40': "紅玉の心臓", 't41': "霜火の鬼火", 't42': "至高のダイヤモンド", 't43': "プラズマダイナモ", 't44': "彗星の使者", 't45': "オーロラの熾天使", 't46': "太陽の皇帝", 't47': "願い星", 't48': "パルサーの灯台", 't49': "ダークマター", 't50': "究極の特異点" },
       'locked': 'ティア{n}を2体マージで解放!',
       'effects': { 'none': "素早い連撃 — 速く、容赦ない。", 'burn': "攻撃がダメージを残し、効果が続く。", 'knockback': "重い一撃で敵を吹き飛ばす。", 'heal': "攻撃するたびに最も弱い味方を回復する。", 'splash': "攻撃が近くの敵すべてに炸裂する。", 'poison': "攻撃が継続ダメージを蓄積する。", 'chain': "攻撃がさらに3体の敵へ跳ぶ。", 'frost': "命中で減速させ、波動で周囲の敵をスタンさせる。", 'midas': "高いクリティカル率と毎撃ボーナスゴールド。", 'eruption': "着弾で爆発し、周囲の敵すべてを炎上させる。" },
       'abilities': {
@@ -321,5 +321,303 @@ export default {
   'tierReveal': {
     'title': '新ユニット!',
     'tier': 'ティア{n}'
+  },
+  // ═══ Merge Legions ════════════════════════════════════════════════════════
+  // One namespace per workstream (game-implementation-plan.md §6). Add keys
+  // only inside your own namespace; every key must later reach all 21 locales.
+  // Scene UI — shop, bench, line, HUD, recap card. Owner: scene-ui.
+  'legion': {
+    // The one word on the thumb-zone button.
+    'fight': '戦う',
+    'recap': {
+      'win': '勝利！',
+      'bossWin': 'ボス撃破！',
+      'loss': '敗北',
+      'draw': '引き分け'
+    },
+    // Screen-reader labels for the wordless controls. {name} = unit / relic
+    // name, {cost}/{n}/{max} = numbers.
+    'aria': {
+      'offer': '{name}、価格{cost}ゴールド',
+      'sold': '{name}、売却済み',
+      'freeze': 'この商品を次のラウンドまで凍結',
+      'unfreeze': 'この商品の凍結を解除',
+      'reroll': '{cost}ゴールドで商品を入れ替え',
+      'fighting': 'バトル中',
+      'hearts': 'ハート{max}個中{n}個',
+      'wins': '{max}勝中{n}勝',
+      'gold': '{n}ゴールド',
+      'traits': '発動中の特性',
+      'trait': '{name}：戦列に{n}体',
+      'relics': 'レリック',
+      'relicEmpty': '空きレリック枠',
+      'mvp': '最優秀ユニット：{n}ダメージ',
+      'resumed': 'ラン再開：ハート{hearts}個、{wins}勝'
+    }
+  },
+  // Battle theatre inside the arena — banners, speed toggle, meteor. Owner: arena.
+  'legionArena': {
+    // "vs" card of the battle intro; the boss tag replaces the trophy count on boss rounds.
+    'vs': 'VS',
+    'boss': 'ボス',
+    // Screen-reader label of the trophy count on the "vs" card. {n} = trophies.
+    'trophies': 'トロフィー{n}個',
+    // One-word flash when the intro ends and the fight begins.
+    'fight': 'ファイト！',
+    // From 30 s every hit is amplified until one side falls.
+    'suddenDeath': 'サドンデス',
+    // Result banner — one short word under the crown / cracked shield / crossed blades.
+    'victory': '勝利',
+    'defeat': '敗北',
+    'draw': '引き分け',
+    // Speed toggle: visible label and its screen-reader label. {n} = 1 or 2.
+    'speedValue': '{n}×',
+    'speed': 'バトル速度{n}×',
+    // Meteor relic button (screen reader).
+    'meteor': 'メテオを放つ',
+    // Screen-reader labels of the two army health bars at the top of the arena.
+    'yourArmy': '自軍',
+    'enemyArmy': '敵軍',
+    // Screen-reader labels of the five line slots. {n} = slot number (1 = front).
+    'emptySlot': '戦列スロット{n}：空き',
+    'slotUnit': '戦列スロット{n}：{name}、ランク{rank}'
+  },
+  // Families, traits, relics, bosses: display names + one-line effects. Owner: battle.
+  // Numbers in the copy mirror src/game/legion/{traits,relics}.ts — keep them in step.
+  'legionData': {
+    // The eight elemental families (trait chip / codex headers).
+    'families': {
+      'ember': '炎',
+      'frost': '氷',
+      'stone': '岩',
+      'sky': '天空',
+      'void': '虚無',
+      'curio': '奇物',
+      'tide': '潮',
+      'wild': '野生'
+    },
+    // Combat role of a family (codex / unit info).
+    'roles': {
+      'bruiser': '闘士',
+      'tank': 'タンク',
+      'skirmisher': '遊撃',
+      'controller': '妨害',
+      'striker': '強襲',
+      'healer': 'ヒーラー',
+      'caster': '術師',
+      'artillery': '砲撃'
+    },
+    // What a line trait does with 2 / 4 units of the family in the line. One short line each.
+    'traits': {
+      'ember': { 'l2': '全攻撃が燃焼を付与', 'l4': '燃える敵は倒れる時に爆発' },
+      'frost': { 'l2': '敵は減速状態で戦闘開始', 'l4': '3秒時に氷結ノヴァが敵戦列を襲う' },
+      'stone': { 'l2': '先頭ユニットが大きなシールドで開始', 'l4': '全ユニットがシールド付きで開始、近接攻撃でノックバック' },
+      'sky': { 'l2': '戦列全体のクリティカル率+10%', 'l4': 'クリティカルのダメージが3倍' },
+      'void': { 'l2': '開幕のブラックホールが敵を一か所に集める', 'l4': '5秒ごとに新たなブラックホール' },
+      'curio': { 'l2': '2回に1回の攻撃で連鎖雷', 'l4': '連鎖がより遠くへ跳び、1体多く命中しスタン' },
+      'tide': { 'l2': '後列の攻撃で最も弱い味方を回復', 'l4': '全攻撃が毒を与える' },
+      'wild': { 'l2': '戦列全体のHPが徐々に回復', 'l4': '最初に倒れた野生ユニットが芽吹いて復活' }
+    },
+    // Relic names + one-line effects (shop card, relic strip, recap).
+    'relics': {
+      'meteor': { 'name': 'メテオ', 'desc': '敵に隕石を5つ降らせる。タップで最高の瞬間に落とそう。6秒で自動的に落下する。' },
+      'heal': { 'name': '回復', 'desc': '味方のHPが初めて半分を切った時、戦列全体のHPを20%回復。' },
+      'reviveGuard': { 'name': '復活の守り', 'desc': '最初に倒れた味方ユニットがHP20%で復活する。' },
+      'shieldCrest': { 'name': '盾の紋章', 'desc': '先頭ユニットが敵の攻撃をすべて引き付け、追加シールドを持って開始する。' },
+      'warcry': { 'name': '鬨の声', 'desc': '戦列が最初に攻撃した時から3秒間、与ダメージ20%アップ。' },
+      'legionCall': { 'name': '軍団召喚', 'desc': '5秒時、戦列の主力属性の霊体戦士3体が参戦する。' },
+      'executionersMark': { 'name': '処刑人の刻印', 'desc': '敵の最強ユニットは被ダメージ10%アップ、HP12%未満で処刑される。' },
+      'soulPact': { 'name': '魂の契約', 'desc': 'ユニットに重ねると、他の最も弱いユニットがそのコピーになる。' }
+    },
+    // Boss names, one per MIW boss sprite (the "vs" card, the boss bar, the recap).
+    'bosses': {
+      'slime-tower': '貪食のグロルプ',
+      'orc': 'グラムブロア・プライム',
+      'fire-dragon': '灼熱のパイラクシス',
+      'troll': '苔背の古老',
+      'worm': 'マウジラ',
+      'silver-dragon': '白銀の霜牙'
+    },
+    // PvE walker names (FTUE bots, boss escorts).
+    'walkers': {
+      'slime': 'スライム',
+      'caterpillar': 'イモムシ',
+      'goblin': '俊足ゴブリン',
+      'ogre': '荒くれオーガ',
+      'centaur': '唾吐きケンタウロス',
+      'dryad': 'ドリアード'
+    }
+  },
+  // Run end, garrison, leagues, codex, rewarded offers. Owner: meta.
+  'legionMeta': {
+    'achievementsSubtitle': '生涯マイルストーンで軍資金ゴールドを獲得。',
+    'achievements': {
+      'firstMerge': { 'name': '双子の魂', 'desc': '同じユニットを2体マージする。' },
+      'firstWin': { 'name': '初陣', 'desc': 'ラウンドに勝利する。' },
+      'firstCrown': { 'name': '戴冠', 'desc': '1回のランで10ラウンド勝利する。' },
+      'wins25': { 'name': '古参兵', 'desc': '25ラウンド勝利する。' },
+      'wins100': { 'name': '戦争の覇者', 'desc': '100ラウンド勝利する。' },
+      'wins500': { 'name': '戦列の伝説', 'desc': '500ラウンド勝利する。' },
+      'crowns5': { 'name': '五つの王冠', 'desc': '王冠を5回獲得する。' },
+      'crowns25': { 'name': '王冠コレクター', 'desc': '王冠を25回獲得する。' },
+      'merges100': { 'name': '鍛冶の匠', 'desc': '100回マージする。' },
+      'merges500': { 'name': 'マージの達人', 'desc': '500回マージする。' },
+      'discover10': { 'name': '好奇心', 'desc': '10種の形態を発見する。' },
+      'discover25': { 'name': '博物学者', 'desc': '25種の形態を発見する。' },
+      'discover50': { 'name': '図鑑完成', 'desc': '全50種の形態を発見する。' },
+      'bossSlimeTower': { 'name': '塔崩し', 'desc': 'スライムタワーを倒す。' },
+      'bossOrc': { 'name': 'オーク砕き', 'desc': 'オークを倒す。' },
+      'bossFireDragon': { 'name': '竜炎鎮火', 'desc': '火竜を倒す。' },
+      'bossTroll': { 'name': 'トロールの通行料', 'desc': 'トロールを倒す。' },
+      'bossWorm': { 'name': 'ワーム退治', 'desc': 'ワームを倒す。' },
+      'bossSilverDragon': { 'name': '銀竜殺し', 'desc': '銀竜を倒す。' },
+      'trait4': { 'name': 'フルシナジー', 'desc': 'レベル4の特性でラウンドに勝利する。' },
+      'trait4x10': { 'name': '調和', 'desc': 'レベル4の特性で10ラウンド勝利する。' },
+      'soulPact': { 'name': '魂の絆', 'desc': '魂の契約を結ぶ。' },
+      'streak3': { 'name': '連勝街道', 'desc': '3連勝する。' },
+      'streak6': { 'name': '止められない', 'desc': '6連勝する。' },
+      'streak10': { 'name': '完全なる王冠', 'desc': '10連勝する。' },
+      'leagueSilver': { 'name': 'シルバーの矜持', 'desc': 'シルバーリーグに到達する。' },
+      'leagueGold': { 'name': 'ゴールドラッシュ', 'desc': 'ゴールドリーグに到達する。' },
+      'leaguePlatinum': { 'name': 'プラチナの気品', 'desc': 'プラチナリーグに到達する。' },
+      'leagueDiamond': { 'name': 'ダイヤの心', 'desc': 'ダイヤモンドリーグに到達する。' },
+      'leagueMaster': { 'name': '名軍師', 'desc': 'マスターリーグに到達する。' },
+      'leagueGrandmaster': { 'name': 'グランドマスター', 'desc': 'グランドマスターリーグに到達する。' },
+      'leagueSingularity': { 'name': '事象の地平線', 'desc': '特異点リーグに到達する。' },
+      'runs10': { 'name': '歴戦の兵', 'desc': 'ランを10回終える。' },
+      'garrison25': { 'name': '鉄の守備隊', 'desc': '守備隊の防衛に25回勝利する。' }
+    },
+    // War Campaign XP sources ({n} = tier number in `tierUp`).
+    'battlePass': {
+      'perWin': '勝利ごと',
+      'perMerge': 'マージごと',
+      'perDiscover': '新形態ごと',
+      'perCrown': '王冠ごと',
+      'tierUp': 'キャンペーン・ティア{n}！'
+    },
+    'leagues': {
+      'bronze': 'ブロンズ',
+      'silver': 'シルバー',
+      'gold': 'ゴールド',
+      'platinum': 'プラチナ',
+      'diamond': 'ダイヤモンド',
+      'master': 'マスター',
+      'grandmaster': 'グランドマスター',
+      'singularity': '特異点'
+    },
+    // HUD league badge tooltip. {league} = league name, {n} = trophies.
+    'leagueBadge': {
+      'aria': '{league}リーグ、トロフィー{n}個',
+      'trophies': 'トロフィー{n}個',
+      'toNext': '{league}まであと{n}',
+      'top': '最上位リーグに到達'
+    },
+    'codex': {
+      'found': '{n} / {total}形態',
+      'unlockRunsOrTrophies': 'ラン{runs}回かトロフィー{n}個で加入',
+      'unlockTrophies': 'トロフィー{n}個で加入',
+      'rank': '形態{n}',
+      'mergeHint': '{name}を2体マージして発見',
+      'buyHint': 'ショップで入手',
+      'tapHint': '形態をタップして名前を表示',
+      'unknown': '未発見の形態'
+    },
+    // Fallback display names (the battle namespace `legionData` wins when present).
+    'families': {
+      'ember': '炎',
+      'frost': '氷',
+      'stone': '岩',
+      'sky': '天空',
+      'void': '虚無',
+      'curio': '奇物',
+      'tide': '潮',
+      'wild': '野生'
+    },
+    'relics': {
+      'meteor': 'メテオ',
+      'heal': '回復',
+      'reviveGuard': '復活の守り',
+      'shieldCrest': '盾の紋章',
+      'warcry': '鬨の声',
+      'legionCall': '軍団召喚',
+      'executionersMark': '処刑人の刻印',
+      'soulPact': '魂の契約'
+    },
+    // Progressive-reveal features, named on the run-end unlock cards.
+    'features': {
+      'codex': '図鑑',
+      'league': 'リーグ',
+      'relics': 'レリック',
+      'reroll': 'リロール',
+      'sell': '売却',
+      'freeze': '凍結',
+      'speed': '2倍速',
+      'garrison': '守備隊',
+      'battlePass': '戦争キャンペーン',
+      'leaderboard': 'ランキング',
+      'achievements': '実績',
+      'dailyRewards': 'デイリーボーナス'
+    },
+    'leaderboard': {
+      'title': 'ランキング',
+      'trophies': 'トロフィー{n}個',
+      'unranked': 'ラウンドに勝ってトロフィーを集め、ランキングに参加しよう。',
+      'you': 'あなた',
+      'loading': 'ランキングを読み込み中…'
+    },
+    'secondChance': {
+      'cta': '+1ハート'
+    },
+    'adReroll': {
+      'cta': '無料',
+      'aria': '広告を見て無料でリロール'
+    },
+    // Run-end screen. {wins} / {rounds} / {n} / {total} are integers; {name} a family or relic.
+    'runEnd': {
+      'crowned': '戴冠！',
+      'defeat': '軍団、陥落',
+      'winsAria': '{total}勝中{n}勝',
+      'summary': '{wins}勝 · {rounds}ラウンド',
+      'promoted': '昇格！',
+      'warChest': '軍資金',
+      'double': 'ゴールド2倍',
+      'newFamily': '新しい属性',
+      'newRelic': '新しいレリック',
+      'newFeature': '解放',
+      'unlocked': '{name}を解放！',
+      'unlockNow': '今すぐ{name}を解放',
+      'next': '次のラン'
+    },
+    // Garrison report. {time} = a formatted absence ("3 h 20 min"); {defended} / {won} integers.
+    'garrison': {
+      'title': '守備隊',
+      'lead': '{time}の留守の間に…',
+      'result': '軍団は{defended}回防衛し、{won}回勝利',
+      'awayHours': '{h}時間{m}分',
+      'awayMinutes': '{m}分',
+      'double': 'ゴールド2倍'
+    }
+  },
+  // Lessons are WORDLESS on screen; these are the screen-reader live-region
+  // sentences that mirror each one. Owner: lessons.
+  'legionLessons': {
+    'buy': 'ショップのカードをタップすると、そのユニットをベンチに雇えます。',
+    'merge': '同じユニットが2体光っています。片方をもう片方にドラッグして、より強い形態にマージしましょう。',
+    'deploy': 'ベンチのユニットを、戦列の光っているスロットにドラッグしましょう。',
+    'fight': '戦列の準備が整いました。「戦う」をタップしてバトルを始めましょう。',
+    'arrange': '遠距離ユニットが近接ユニットの前にいます。入れ替えて、近接ユニットに攻撃を受け止めさせましょう。',
+    'trait': '戦列に同じ属性のユニットが2体いると、その属性の特性が発動します。',
+    'speed': '速度ボタンをタップすると、バトルを2倍速で見られます。',
+    'meteor': 'メテオのチャージが完了しました。タップして、好きなタイミングで攻撃しましょう。',
+    'relic': 'レリックはバトル中、戦列全体を強化します。タップしてレリック欄に加えましょう。',
+    'soulPact': '魂の契約を最強のユニットにドラッグしましょう。他の最も弱いユニットがそのコピーになります。',
+    'reroll': 'リロールをタップすると、ショップの商品が新しくなります。',
+    'sell': 'ベンチが満杯です。ユニットをショップにドラッグすると、ゴールドで売却できます。',
+    'freeze': 'カードの雪の結晶をタップすると、次のラウンドまでキープできます。',
+    'hearts': 'このバトルに負けて、ハートを1つ失いました。ハートがすべてなくなるとランは終了です。',
+    'heartsForgiven': '最初の敗北は大目に見てもらえます。今回はひび割れたハートが元に戻ります。',
+    'crownPath': '勝つたびに、王冠への道のマスが1つ埋まります。{n}勝で王冠を獲得できます。',
+    'boss': 'ポータルの先でボスが待っています。倒すとレリックを無料で獲得できます。ボスに負けてもハートは減りません。',
+    'benchFull': '空きがありません。同じユニットを2体マージするか、1体売却して場所を空けましょう。'
   }
 }

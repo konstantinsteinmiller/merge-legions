@@ -12,7 +12,7 @@
  * Seeding it from the live board would not work either: a live board is a
  * record of everyone who ever opened the game once — a survivorship sample,
  * frozen with whatever skew it had on build day. So this generates the board
- * from a stated RETENTION CURVE instead. It is modelled data, and it says so in
+ * from a stated RETENTION CURVE instead (in trophies — Merge Legions' score). It is modelled data, and it says so in
  * the file it writes (`source: 'seeded:retention-curve'`).
  *
  * NO NAMES. This game shows the player a rank and a population — "#1,130 of
@@ -41,66 +41,70 @@ export const SEED_FILE = resolve(
 const TOTAL = 15_876
 
 /**
- * The two players at the very top, placed by hand: the best reached wave 292,
- * the runner-up wave 245. Real tops of a board are outliers — far past where
- * any smooth curve would put them — so they are stated, not interpolated. The
- * curve below models the other `TOTAL - TOP.length` players, and its own best
- * must stay below the runner-up (asserted in `buildSeed`).
+ * The two players at the very top, placed by hand: the best holds 1,480
+ * trophies, the runner-up 1,210 — both well into Singularity (900+). Real tops of
+ * a board are outliers — far past where any smooth curve would put them — so
+ * they are stated, not interpolated. The curve below models the other
+ * `TOTAL - TOP.length` players, and its own best must stay below the runner-up
+ * (asserted in `buildSeed`).
  */
-const TOP = [292, 245]
-
+const TOP = [1480, 1210]
 /** When this curve was stated. Fixed, so the file is reproducible. */
-const STATED_AT = Date.UTC(2026, 8, 11)
-
+const STATED_AT = Date.UTC(2026, 8, 23)
 /**
- * The retention curve for everyone below the top two:
- * `best wave → fraction whose best is ≥ it`.
+ * The retention curve for everyone below the top two, in Merge Legions' score —
+ * BEST TROPHIES (`profile.bestTrophies`):
+ * `best trophies → fraction whose best is ≥ it`.
  *
- * The population is the one the live board holds — players who cleared at
- * least one wave (the client posts nothing before that), so it starts at 2.
+ * Trophies are +1 per round win and +5 per crown (−2 for a run that ends with
+ * fewer than 3 wins, never below the league floor). The population is the one
+ * the live board would hold — players with at least one trophy (the client posts
+ * nothing before its first win), so it starts at 1.
  *
- *     waves   2-3   ~11 %   "some few" — cleared the tutorial wave, left
- *     waves   4-6   ~24 %   the quit PEAK, at the first boss (wave 5)
- *     waves  7-12   ~26 %   most casual sessions end around the first
- *                           milestone chest; the median best is ~wave 10
- *     waves 13-25    18 %   mutations from 12, new archetypes
- *     waves 26-50    12 %
- *     waves 51-100  6.5 %   the committed idlers
- *     waves 101-175 2.2 %
- *     waves 176+    0.3 %   into the rubber-band wall past 175 — the curve's
- *                           own best lands in the high 220s, below the top two
+ *     trophies  1-4    ~46 %   left inside run 1 — rounds 1-2 are guaranteed
+ *                              wins, so almost everyone scores; the biggest
+ *                              quit point is the first loss (round 3, at 2)
+ *     trophies  5-13   ~27 %   played most of run 1; ~14 is a crowned first run
+ *     trophies 14-29   ~14 %   runs 2-3, Bronze
+ *     trophies 30-79    9 %    Silver — the committed casuals
+ *     trophies 80-149  2.9 %   Gold
+ *     trophies 150-399 1.3 %   Platinum, Diamond
+ *     trophies 400+    0.1 %   Master and up — the curve's own best lands in
+ *                              the high 800s, below the top two
  *
- * The early anchors are one wave apart on purpose: they ramp the per-wave
- * drop-off 4.5 % → 6.5 % → 9 % → 11 % into the boss, so the quit histogram
- * RISES into its peak instead of stepping up to it. Between anchors the curve
- * is a monotone cubic through log(S) — continuous in slope, so the drop-off
- * rate (and with it the histogram) has no kinks at the anchors, which is what
- * made the piecewise log-linear version read as generated once plotted. Past
- * wave ~100 the rate climbs again (2.5 % → ~16 % by 226) — the wall.
+ * The anchors past 10 trophies are derived from a per-trophy quit rate that only
+ * ever DECLINES (7 % → 0.76 %): a rate that rose between two anchors would bump
+ * the histogram there, which the seed test rejects. Between anchors the curve is
+ * a monotone cubic through log(S) — continuous in slope.
  */
 const SURVIVAL = [
-  [2, 1],
-  [3, 0.955],
-  [4, 0.893],
-  [5, 0.8125],
-  [6, 0.7231],
-  [7, 0.6508],
-  [8, 0.5922],
-  [10, 0.494],
-  [13, 0.39],
-  [18, 0.29],
-  [26, 0.21],
-  [36, 0.14],
-  [51, 0.09],
-  [71, 0.052],
-  [101, 0.025],
-  [131, 0.0115],
-  [156, 0.0055],
-  [176, 0.003],
-  [196, 0.0012],
-  [211, 0.0004],
-  [226, 0.00006],
-  [240, 0.000003]
+  [1, 1.0],
+  [2, 0.86],
+  [3, 0.7],
+  [4, 0.61],
+  [5, 0.54],
+  [6, 0.49],
+  [8, 0.42],
+  [10, 0.36],
+  [12, 0.313],
+  [14, 0.275],
+  [18, 0.216],
+  [24, 0.165],
+  [30, 0.134],
+  [45, 0.0879],
+  [60, 0.0632],
+  [80, 0.0432],
+  [110, 0.0259],
+  [150, 0.014],
+  [200, 0.00747],
+  [250, 0.00431],
+  [320, 0.00222],
+  [400, 0.00108],
+  [500, 0.000495],
+  [600, 0.000227],
+  [750, 7.14e-05],
+  [900, 2.28e-05],
+  [1000, 1.07e-05]
 ]
 
 // ─── Monotone cubic interpolation of log(S) (Fritsch–Carlson) ───────────────
@@ -132,7 +136,7 @@ const tangents = (() => {
   return m
 })()
 
-/** Fraction of the curve's players whose best wave is at least `wave`. */
+/** Fraction of the curve's players whose best trophy count is at least `wave`. */
 export const survival = (wave) => {
   if (wave <= xs[0]) return 1
   if (wave >= xs[N - 1]) return 0
@@ -194,17 +198,16 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import
   const band = (lo, hi) => seed.dist.filter(([s]) => s >= lo && s <= hi).reduce((a, [, n]) => a + n, 0)
   const above = (x) => seed.dist.filter(([s]) => s > x).reduce((a, [, n]) => a + n, 0)
   const pct = (n) => `${((100 * n) / seed.total).toFixed(1)}%`.padStart(6)
-  const row = (label, n) => console.log(`[seed]   ${label.padEnd(12)} ${String(n).padStart(6)} ${pct(n)}`)
-  console.log(`[seed] ${seed.total} players, top waves ${seed.dist.slice(0, 5).map(([w]) => w).join(', ')}`)
-  row('wave 2-3', band(2, 3))
-  row('wave 4-6', band(4, 6))
-  row('wave 7-12', band(7, 12))
-  row('wave 13-25', band(13, 25))
-  row('wave 26-50', band(26, 50))
-  row('wave 51-100', band(51, 100))
-  row('wave 101-175', band(101, 175))
-  row('past 175', above(175))
-  for (const w of [5, 10, 25, 50, 100, 150, 200]) {
+  const row = (label, n) => console.log(`[seed]   ${label.padEnd(16)} ${String(n).padStart(6)} ${pct(n)}`)
+  console.log(`[seed] ${seed.total} players, top trophies ${seed.dist.slice(0, 5).map(([w]) => w).join(', ')}`)
+  row('trophies 1-4', band(1, 4))
+  row('trophies 5-13', band(5, 13))
+  row('trophies 14-29', band(14, 29))
+  row('trophies 30-79', band(30, 79))
+  row('trophies 80-149', band(80, 149))
+  row('trophies 150-399', band(150, 399))
+  row('400+', above(399))
+  for (const w of [5, 14, 30, 80, 150, 250, 400, 900]) {
     console.log(`[seed]   a best of ${String(w).padStart(3)} ranks #${above(w) + 1} of ${seed.total}`)
   }
   console.log(`[seed] wrote ${SEED_FILE}`)

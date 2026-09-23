@@ -4,10 +4,10 @@ import { resolve } from 'node:path'
 
 // The new-tier reveal SFX (`scripts/sfx/render-new-tier-reveal.mjs`).
 //
-// It is the one one-shot the quiet-first-session rule lets through: the
-// tutorial's own merge (T1+T1 → T2) and field merge (→ T3) are the player's
-// first two discoveries, and a silent reveal there would teach the opposite of
-// what the moment is for.
+// Merge Idle War muted every one-shot except this one while its coach-marks
+// ran ("quiet first session"). Merge Legions has no coach-marks — its first
+// merge happens seconds into the first run and must SOUND like a merge — so the
+// old tutorial state must no longer gate any SFX. Pinned both ways below.
 
 beforeEach(() => {
   vi.resetModules()
@@ -42,12 +42,12 @@ describe('the new-tier reveal SFX', () => {
     expect(SFX_FALLBACKS['new-tier-reveal']).toBeUndefined()
   })
 
-  it('is heard during the tutorial, where the first two discoveries happen', async () => {
+  it('is not silenced by the dormant MIW tutorial state (a fresh Legions profile)', async () => {
     const { playSound } = await sounds({ inTutorial: true })
     expect(playSound('new-tier-reveal', 0.07)).not.toBeNull()
-    // …while the quiet-first-session rule still holds for everything else.
-    expect(playSound('merge-pop', 0.05)).toBeNull()
-    expect(playSound('field-merge', 0.05)).toBeNull()
+    // The first merge of a first run is juice, not noise: no quiet first session.
+    expect(playSound('merge-pop', 0.05)).not.toBeNull()
+    expect(playSound('field-merge', 0.05)).not.toBeNull()
   })
 
   it('plays normally once the tutorial is done', async () => {

@@ -1,12 +1,42 @@
 // ─── Game-progress field catalogue ──────────────────────────────────────────
 //
-// Field names INSIDE the single `merge-idle-war_state` blob (see `useEpicState.ts`).
+// Field names INSIDE the single `merge-legions_state` blob (see `useEpicState.ts`).
 // These are not separate localStorage keys — they're properties of the one
 // persisted object — but they're still a contract with the player base:
 // renaming any of them strands existing players' progress on the old field.
 // Treat them as load-bearing constants.
 
-// ─── Merge Legion (the live game: merge grid + auto-battler) ────────────────
+// ─── Merge Legions (the live game: async-PvP auto-battler roguelite) ────────
+// Every field below lives INSIDE the one `merge-legions_state` blob.
+// The run in progress (RunState, `src/game/legion/types.ts`) — survives reloads,
+// so a closed tab reopens on "6 wins, 3 lives" exactly where it stopped.
+export const LEGION_RUN_KEY = 'legion_run'
+// Cross-run profile (LegionProfile): runs, crowns, trophies, unlocks, codex.
+export const LEGION_PROFILE_KEY = 'legion_profile'
+// Wordless lessons already learned: LessonId[].
+export const LEGION_LESSONS_KEY = 'legion_lessons'
+// Progressive UI reveal: { revealed: FeatureId[], seen: FeatureId[] } — revealed
+// features render; `seen` ones have been touched once and stop glowing.
+export const LEGION_REVEALS_KEY = 'legion_reveals'
+// The Garrison — the player's best line of the day defending while they're away:
+// { line, relics, trophies, power, round, day, setAt, lastSeenAt, lastReportAt, pending }.
+export const LEGION_GARRISON_KEY = 'legion_garrison'
+// Lifetime stats for achievements / battle pass: { battles, wins, losses,
+// merges, bought, sold, rerolls, crowns, bossWins, discoveries, … }.
+export const LEGION_STATS_KEY = 'legion_stats'
+// Battle speed preference (1 | 2), remembered once the toggle is revealed.
+export const LEGION_SPEED_KEY = 'legion_speed'
+// The ghost service's last posted round per run (so a reload never double-posts).
+export const LEGION_GHOST_POSTED_KEY = 'legion_ghost_posted'
+// Meta-layer bookkeeping (meta workstream; `legion_stats` is core's): counters
+// core does not keep (bosses beaten, 4-trait wins, garrison wins, family use…)
+// plus the current run's ledger (trophies at start, unlocks, reward claim).
+export const LEGION_META_KEY = 'legion_meta'
+
+// ─── Merge Idle War legacy (merge grid + wave battler) ──────────────────────
+// The fields below belong to the predecessor game's systems. They are still
+// read by shared modules (wallet, settings, leaderboard identity) and by the
+// dormant wave battler; new Merge Legions code must not add to them.
 // Gold wallet (shared `useEpicConfig` wallet — kept as `epic_coins` so the
 // reused CoinBadge / coin-explosion VFX bind to it without a migration).
 export const GOLD_KEY = 'epic_coins'
@@ -82,7 +112,7 @@ export const BATTLE_MUTATION_CEILING_KEY = 'battle_mutation_ceiling'
 export const BATTLE_LAST_SEEN_KEY = 'battle_last_seen'
 // ─── Global leaderboard (the Cloudflare board, see `useLeaderboard.ts`) ──────
 // The player's stable leaderboard id. Also mirrored to a standalone
-// localStorage key OUTSIDE the state blob (`merge-idle-war_uid`) — see
+// localStorage key OUTSIDE the state blob (`merge-legions_uid`) — see
 // `usePlayerIdentity`: a cloud hydrate carrying an older blob must never be able
 // to erase it, because a lost id is a duplicate row that cannot be repaired.
 export const PLAYER_ID_KEY = 'lb_player_id'

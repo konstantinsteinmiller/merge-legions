@@ -78,7 +78,9 @@ describe('the lattice is the contract', () => {
   it('hands the slicer one walk per transparent drawable, scenery for the backdrops', () => {
     const index = buildIndex()
     expect(index.walks).toHaveLength(ART_DRAWABLES.filter((d) => d.bg === 'magenta').length)
-    expect(index.scenery.map((s) => s.id).sort()).toEqual(['arena-bg', 'arena-scene-bg'])
+    // The two restyled MIW backdrops, plus every backdrop painted from words (legion-*).
+    expect(index.scenery.map((s) => s.id).sort())
+      .toEqual(['arena-bg', 'arena-scene-bg', ...ART_DRAWABLES.filter((d) => d.backdrop).map((d) => d.id)].sort())
     for (const w of index.walks) {
       expect(w.width).toBe(w.panel.w * w.cols)
       expect(w.height).toBe(w.panel.h * w.rows)

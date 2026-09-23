@@ -1,12 +1,15 @@
 {
-  "name": "merge-idle-war-leaderboard",
+  "name": "merge-legions-leaderboard",
   "private": true,
   "version": "1.0.0",
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "db:init": "wrangler d1 execute merge-idle-war-leaderboard --remote --file=./schema.sql",
-    "db:init:local": "wrangler d1 execute merge-idle-war-leaderboard --local --file=./schema.sql"
+    "db:init": "wrangler d1 execute merge-legions-leaderboard --remote --file=./schema.sql",
+    "db:init:local": "wrangler d1 execute merge-legions-leaderboard --local --file=./schema.sql",
+    "db:migrate": "wrangler d1 migrations apply merge-legions-leaderboard --remote",
+    "db:migrate:local": "wrangler d1 migrations apply merge-legions-leaderboard --local",
+    "check": "wrangler deploy --dry-run --outdir .wrangler/dry-run"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20241106.0",

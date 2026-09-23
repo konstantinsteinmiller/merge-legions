@@ -53,7 +53,7 @@ const bootstrap = async () => {
   // `setVConsoleMounter` so vConsole stays out of the main chunk
   // and off the hot path.
   //
-  // Why this matters: merge-idle-war's main bundle ballooned by ~250KB
+  // Why this matters: merge-legions's main bundle ballooned by ~250KB
   // gzipped when vConsole was statically imported. CrazyGames flagged
   // the regression. Putting the dynamic-import here fixes it without
   // breaking the trigger paths.
@@ -73,7 +73,7 @@ const bootstrap = async () => {
     import.meta.env.VITE_APP_NATIVE === 'true'
     || import.meta.env.VITE_APP_INCLUDE_VCONSOLE === 'true'
   ) {
-    // vConsole removed from this project (was a merge-idle-war native-build
+    // vConsole removed from this project (was a merge-legions native-build
     // dependency). To restore on-device debugging, reintroduce the
     // `vconsole` package and wire it back to `setVConsoleMounter`.
     bootstrapVConsoleFromUrl()
@@ -293,11 +293,11 @@ const bootstrap = async () => {
       get strategyName() { return saveManager.strategyName },
       /** In-memory game state, read through the SaveManager proxy. */
       snapshot: () => {
-        try { return JSON.parse(window.localStorage.getItem('merge-idle-war_state') ?? 'null') }
+        try { return JSON.parse(window.localStorage.getItem('merge-legions_state') ?? 'null') }
         catch { return null }
       },
       /** The durable cloud row, read straight from the bridge. Async. */
-      cloudRaw: async (key = 'merge-idle-war_state') => {
+      cloudRaw: async (key = 'merge-legions_state') => {
         const storage = (window as any).bridge?.storage
         if (!storage?.get) return null
         // `tryParseJson=false` — the bridge parses by default (see
@@ -605,6 +605,24 @@ const bootstrap = async () => {
   // placements stay hidden via `isAdsReady` until the provider signals
   // ready.
   void initAds().catch((e) => console.warn('[ads] init failed', e))
+
+  // Ghost service (async PvP, `useGhosts`): registers the ghost opponent
+  // provider and the line posting. After mount, off the boot path — nothing
+  // needs it before the first round-6 FIGHT. Env-literal gate like the platform
+  // plugins above: the zero-request builds (Poki, Yandex, Playgama / YouTube
+  // Playables) empty VITE_GHOST_URL in their env file, the condition folds to
+  // false and Rollup drops the branch. `installGhostService` re-checks all of
+  // it, so an env file that forgot to empty the URL still makes no request.
+  if (
+    import.meta.env.VITE_GHOST_URL &&
+    import.meta.env.VITE_APP_POKI !== 'true' &&
+    import.meta.env.VITE_APP_YANDEX !== 'true' &&
+    import.meta.env.VITE_APP_PLAYGAMA !== 'true'
+  ) {
+    void import('@/use/useGhosts')
+      .then(({ installGhostService }) => installGhostService())
+      .catch(() => { /* no ghosts this session — every opponent is a seeded bot */ })
+  }
 
   // Signal to Wavedash that the game is fully loaded and ready
   if (isWaveDash) {

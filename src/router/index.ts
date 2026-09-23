@@ -53,7 +53,9 @@ import {
 /** Exported so the regression spec can drive the REAL table through a
  *  host-shaped location without pulling the view components into its graph. */
 export const routes: RouteRecordRaw[] = [
-  { path: '/', name: 'main', component: () => import('@/views/GameScene.vue') },
+  // Merge Legions. The predecessor's wave-battler scene (`GameScene.vue`) stays
+  // in the tree as a dormant reference only — nothing routes to it.
+  { path: '/', name: 'main', component: () => import('@/views/LegionScene.vue') },
 
   // ─── Catch-all → main menu ───────────────────────────────────────────────
   //
@@ -105,7 +107,11 @@ const history: RouterHistory = isPortalBuild
 const devRoutes: RouteRecordRaw[] = import.meta.env.DEV
   ? [
       { path: '/art-sheets', name: 'art-sheets', component: () => import('@/views/ArtSheets.vue') },
-      { path: '/playground', name: 'playground', component: () => import('@/views/Playground.vue') }
+      { path: '/playground', name: 'playground', component: () => import('@/views/Playground.vue') },
+      // Legion arena bench: two hand-built lines, the real renderer, 0.25×–2×, step (arena workstream).
+      { path: '/legion-arena-lab', name: 'legion-arena-lab', component: () => import('@/views/dev/LegionArenaLab.vue') },
+      // Wordless lessons + reveal pops on a stand-in scene, forced or live (lessons workstream).
+      { path: '/legion-lessons-lab', name: 'legion-lessons-lab', component: () => import('@/views/dev/LessonLab.vue') }
     ]
   : []
 

@@ -1,8 +1,281 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="d2a8e197-4a00-4067-ba62-29b9a46a04c8" name="Changes" comment="base miw">
+      <change afterPath="$PROJECT_DIR$/public/enemies/carfuncle_256x256.webp" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/public/enemies/cyclops_256x256.webp" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/public/enemies/imp_256x256.webp" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/public/enemies/trent_256x256.webp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.claude/settings.local.json" beforeDir="false" afterPath="$PROJECT_DIR$/.claude/settings.local.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.env" beforeDir="false" afterPath="$PROJECT_DIR$/.env" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.env.development" beforeDir="false" afterPath="$PROJECT_DIR$/.env.development" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.env.playgama" beforeDir="false" afterPath="$PROJECT_DIR$/.env.playgama" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.env.yandex.local" beforeDir="false" afterPath="$PROJECT_DIR$/.env.yandex.local" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/vcs.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/vcs.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/data/leaderboard-seed.json" beforeDir="false" afterPath="$PROJECT_DIR$/data/leaderboard-seed.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/data/leaderboard-snapshot.json" beforeDir="false" afterPath="$PROJECT_DIR$/data/leaderboard-snapshot.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/description.md" beforeDir="false" afterPath="$PROJECT_DIR$/description.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/index.html" beforeDir="false" afterPath="$PROJECT_DIR$/index.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/package.json" beforeDir="false" afterPath="$PROJECT_DIR$/package.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/public/favicon.ico" beforeDir="false" afterPath="$PROJECT_DIR$/public/favicon.ico" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/public/images/arena/scene-bg.webp" beforeDir="false" afterPath="$PROJECT_DIR$/public/images/arena/scene-bg.webp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/public/images/logo/logo_192x192.png" beforeDir="false" afterPath="$PROJECT_DIR$/public/images/logo/logo_192x192.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/public/images/logo/logo_256x256.webp" beforeDir="false" afterPath="$PROJECT_DIR$/public/images/logo/logo_256x256.webp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/public/images/logo/logo_512x512.png" beforeDir="false" afterPath="$PROJECT_DIR$/public/images/logo/logo_512x512.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/public/images/units/fighter-36.webp" beforeDir="false" afterPath="$PROJECT_DIR$/public/images/units/fighter-36.webp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/public/manifest.json" beforeDir="false" afterPath="$PROJECT_DIR$/public/manifest.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/scripts/art/art-desk/config.mjs" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/art/art-desk/config.mjs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/scripts/art/art-desk/server.mjs" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/art/art-desk/server.mjs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/scripts/art/art-prompts.mjs" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/art/art-prompts.mjs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/scripts/art/measure-art.py" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/art/measure-art.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/scripts/art/slice-sheets.mjs" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/art/slice-sheets.mjs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/scripts/leaderboard-seed.mjs" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/leaderboard-seed.mjs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/scripts/leaderboard-snapshot.mjs" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/leaderboard-snapshot.mjs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/App.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/App.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/assets/art/logo/favicon.ico" beforeDir="false" afterPath="$PROJECT_DIR$/src/assets/art/logo/favicon.ico" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/assets/art/logo/logo.png" beforeDir="false" afterPath="$PROJECT_DIR$/src/assets/art/logo/logo.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/assets/art/logo/logo_1024x1024.png" beforeDir="false" afterPath="$PROJECT_DIR$/src/assets/art/logo/logo_1024x1024.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/assets/art/logo/logo_192x192.png" beforeDir="false" afterPath="$PROJECT_DIR$/src/assets/art/logo/logo_192x192.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/assets/art/logo/logo_256x256.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/src/assets/art/logo/logo_256x256.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/assets/art/logo/logo_256x256.webp" beforeDir="false" afterPath="$PROJECT_DIR$/src/assets/art/logo/logo_256x256.webp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/assets/art/logo/logo_512x512.png" beforeDir="false" afterPath="$PROJECT_DIR$/src/assets/art/logo/logo_512x512.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/assets/css/index.sass" beforeDir="false" afterPath="$PROJECT_DIR$/src/assets/css/index.sass" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/assets/promotion/cover_1024x1024.png" beforeDir="false" afterPath="$PROJECT_DIR$/src/assets/promotion/cover_1024x1024.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/assets/promotion/cover_1080x1920.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/assets/promotion/cover_1080x1920.webp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/assets/promotion/cover_1920x1080.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/assets/promotion/cover_1920x1080.webp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/assets/promotion/cover_800x1200.webp" beforeDir="false" afterPath="$PROJECT_DIR$/src/assets/promotion/cover_800x1200.webp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/assets/promotion/cover_800x800.webp" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/assets/promotion/merge-idle-war-preview_400x225.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/src/assets/promotion/merge-legions-preview_400x225.jpg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/assets/promotion/merge-idle-war-promotion_800x450.webp" beforeDir="false" afterPath="$PROJECT_DIR$/src/assets/promotion/merge-legions-promotion_800x450.webp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/assets/promotion/video/merge-idle-war-landscape-hd.mkv" beforeDir="false" afterPath="$PROJECT_DIR$/src/assets/promotion/video/merge-legions-landscape-hd.mkv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/assets/promotion/video/merge-idle-war-landscape-hd.mp4" beforeDir="false" afterPath="$PROJECT_DIR$/src/assets/promotion/video/merge-legions-landscape-hd.mp4" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/assets/promotion/video/merge-idle-war-portrait-hd.mp4" beforeDir="false" afterPath="$PROJECT_DIR$/src/assets/promotion/video/merge-legions-portrait-hd.mp4" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/assets/promotion/video/merge-idle-war-portrait-uncut-hd.mkv" beforeDir="false" afterPath="$PROJECT_DIR$/src/assets/promotion/video/merge-legions-portrait-uncut-hd.mkv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/components/atoms/AdsBlockedModal.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/atoms/AdsBlockedModal.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/components/atoms/FLogoProgress.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/atoms/FLogoProgress.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/components/organisms/AchievementsButton.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/organisms/AchievementsButton.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/components/organisms/AchievementsModal.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/organisms/AchievementsModal.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/components/organisms/BattlePass.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/organisms/BattlePass.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/components/organisms/DailyRewards.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/organisms/DailyRewards.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/components/organisms/MergeGrid.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/organisms/MergeGrid.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/components/organisms/ParticleCanvas.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/organisms/ParticleCanvas.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/components/organisms/TierRevealFx.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/organisms/TierRevealFx.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/components/organisms/TreasureChest.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/organisms/TreasureChest.vue" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/game/artCatalogue.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/game/artCatalogue.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/game/artSheet.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/game/artSheet.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/game/ingredients.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/game/ingredients.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/i18n/index.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/i18n/index.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/i18n/locales/ar.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/i18n/locales/ar.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/i18n/locales/de.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/i18n/locales/de.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/i18n/locales/en.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/i18n/locales/en.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/i18n/locales/es.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/i18n/locales/es.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/i18n/locales/fr.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/i18n/locales/fr.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/i18n/locales/hi.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/i18n/locales/hi.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/i18n/locales/id.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/i18n/locales/id.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/i18n/locales/it.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/i18n/locales/it.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/i18n/locales/ja.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/i18n/locales/ja.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/i18n/locales/kk.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/i18n/locales/kk.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/i18n/locales/ko.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/i18n/locales/ko.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/i18n/locales/nl.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/i18n/locales/nl.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/i18n/locales/pl.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/i18n/locales/pl.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/i18n/locales/pt.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/i18n/locales/pt.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/i18n/locales/ru.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/i18n/locales/ru.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/i18n/locales/th.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/i18n/locales/th.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/i18n/locales/tr.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/i18n/locales/tr.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/i18n/locales/uk.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/i18n/locales/uk.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/i18n/locales/uz.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/i18n/locales/uz.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/i18n/locales/vi.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/i18n/locales/vi.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/i18n/locales/zh.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/i18n/locales/zh.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/keys.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/keys.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/main.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/platforms/csp.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/platforms/csp.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/platforms/leaderboard.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/platforms/leaderboard.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/router/index.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/router/index.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/use/useAchievements.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/use/useAchievements.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/use/useAds.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/use/useAds.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/use/useAssets.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/use/useAssets.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/use/useBattle.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/use/useBattle.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/use/useBattlePass.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/use/useBattlePass.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/use/useCheats.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/use/useCheats.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/use/useEpicArt.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/use/useEpicArt.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/use/useEpicGame.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/use/useEpicGame.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/use/useEpicProgress.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/use/useEpicProgress.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/use/useEpicSkins.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/use/useEpicSkins.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/use/useEpicState.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/use/useEpicState.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/use/useLeaderboard.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/use/useLeaderboard.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/use/useMissions.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/use/useMissions.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/use/usePlayerIdentity.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/use/usePlayerIdentity.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/use/usePrismGame.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/use/usePrismGame.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/use/usePrismParticles.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/use/usePrismParticles.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/use/useSound.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/use/useSound.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/use/useTierReveal.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/use/useTierReveal.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/use/useTutorial.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/use/useTutorial.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/use/useUser.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/use/useUser.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/use/useVConsole.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/use/useVConsole.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/utils/save/PokiStrategy.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/utils/save/PokiStrategy.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/utils/save/SaveMergePolicy.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/utils/save/SaveMergePolicy.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/achievementsOrder.test.ts" beforeDir="false" afterPath="$PROJECT_DIR$/tests/achievementsOrder.test.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/art/artSheet.test.ts" beforeDir="false" afterPath="$PROJECT_DIR$/tests/art/artSheet.test.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/battlePassUnitReward.test.ts" beforeDir="false" afterPath="$PROJECT_DIR$/tests/battlePassUnitReward.test.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/firstSessionAssists.test.ts" beforeDir="false" afterPath="$PROJECT_DIR$/tests/firstSessionAssists.test.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/leaderboard/leaderboardOffline.test.ts" beforeDir="false" afterPath="$PROJECT_DIR$/tests/leaderboard/leaderboardOffline.test.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/leaderboard/leaderboardSeed.test.ts" beforeDir="false" afterPath="$PROJECT_DIR$/tests/leaderboard/leaderboardSeed.test.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/newTierRevealSound.test.ts" beforeDir="false" afterPath="$PROJECT_DIR$/tests/newTierRevealSound.test.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/platforms/portalLocale.test.ts" beforeDir="false" afterPath="$PROJECT_DIR$/tests/platforms/portalLocale.test.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/platforms/useRewardedThrottle.test.ts" beforeDir="false" afterPath="$PROJECT_DIR$/tests/platforms/useRewardedThrottle.test.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/platforms/useTutorialPauseGate.test.ts" beforeDir="false" afterPath="$PROJECT_DIR$/tests/platforms/useTutorialPauseGate.test.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/save/EpicStateCloudHydrate.test.ts" beforeDir="false" afterPath="$PROJECT_DIR$/tests/save/EpicStateCloudHydrate.test.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/save/FlushSaveNow.test.ts" beforeDir="false" afterPath="$PROJECT_DIR$/tests/save/FlushSaveNow.test.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/save/GamePixStrategy.test.ts" beforeDir="false" afterPath="$PROJECT_DIR$/tests/save/GamePixStrategy.test.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/save/GlitchStrategy.test.ts" beforeDir="false" afterPath="$PROJECT_DIR$/tests/save/GlitchStrategy.test.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/save/PlaygamaStrategy.test.ts" beforeDir="false" afterPath="$PROJECT_DIR$/tests/save/PlaygamaStrategy.test.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/save/SaveMergePolicy.test.ts" beforeDir="false" afterPath="$PROJECT_DIR$/tests/save/SaveMergePolicy.test.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/useBattlePass.test.ts" beforeDir="false" afterPath="$PROJECT_DIR$/tests/useBattlePass.test.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/useEpicProgress.test.ts" beforeDir="false" afterPath="$PROJECT_DIR$/tests/useEpicProgress.test.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tools/preview-video/CONTRACT.md" beforeDir="false" afterPath="$PROJECT_DIR$/tools/preview-video/CONTRACT.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tools/preview-video/preview.config.mjs" beforeDir="false" afterPath="$PROJECT_DIR$/tools/preview-video/preview.config.mjs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tools/preview-video/scenarios/_drive.mjs" beforeDir="false" afterPath="$PROJECT_DIR$/tools/preview-video/scenarios/_drive.mjs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/vite.config.ts" beforeDir="false" afterPath="$PROJECT_DIR$/vite.config.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/worker/SETUP.md" beforeDir="false" afterPath="$PROJECT_DIR$/worker/SETUP.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/worker/package.json" beforeDir="false" afterPath="$PROJECT_DIR$/worker/package.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/worker/schema.sql" beforeDir="false" afterPath="$PROJECT_DIR$/worker/schema.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/worker/src/index.ts" beforeDir="false" afterPath="$PROJECT_DIR$/worker/src/index.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/worker/wrangler.toml" beforeDir="false" afterPath="$PROJECT_DIR$/worker/wrangler.toml" afterDir="false" />
+    </list>
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+  </component>
+  <component name="GitHubPullRequestSearchHistory">{
+  &quot;lastFilter&quot;: {
+    &quot;state&quot;: &quot;OPEN&quot;,
+    &quot;assignee&quot;: &quot;konstantinsteinmiller&quot;
+  }
+}</component>
+  <component name="GithubPullRequestsUISettings">{
+  &quot;selectedUrlAndAccountId&quot;: {
+    &quot;url&quot;: &quot;https://github.com/konstantinsteinmiller/merge-idle-war.git&quot;,
+    &quot;accountId&quot;: &quot;5a39b842-cbd1-44a3-833a-a2b769bec25c&quot;
+  }
+}</component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 1
+}</component>
+  <component name="ProjectId" id="3JjZDf6MrH6RggU8yFHIVTMExy5" />
   <component name="ProjectViewState">
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent">{}</component>
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
+    &quot;last_opened_file_path&quot;: &quot;C:/Users/konst/Documents/__p/mega-adventure&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;pnpm&quot;,
+    &quot;npm.art:measure.executor&quot;: &quot;Run&quot;,
+    &quot;npm.art:slice.executor&quot;: &quot;Run&quot;,
+    &quot;npm.art:status.executor&quot;: &quot;Run&quot;,
+    &quot;npm.dev.executor&quot;: &quot;Run&quot;,
+    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
+  }
+}</component>
+  <component name="RecentsManager">
+    <key name="CopyFile.RECENT_KEYS">
+      <recent name="C:\Users\konst\Documents\__p\merge-legions\public\enemies" />
+    </key>
+  </component>
+  <component name="RunManager" selected="npm.dev">
+    <configuration name="art:measure" type="js.build_tools.npm" temporary="true" nameIsGenerated="true">
+      <package-json value="$PROJECT_DIR$/package.json" />
+      <command value="run" />
+      <scripts>
+        <script value="art:measure" />
+      </scripts>
+      <node-interpreter value="project" />
+      <envs />
+      <method v="2" />
+    </configuration>
+    <configuration name="art:slice" type="js.build_tools.npm" temporary="true" nameIsGenerated="true">
+      <package-json value="$PROJECT_DIR$/package.json" />
+      <command value="run" />
+      <scripts>
+        <script value="art:slice" />
+      </scripts>
+      <node-interpreter value="project" />
+      <envs />
+      <method v="2" />
+    </configuration>
+    <configuration name="art:status" type="js.build_tools.npm" temporary="true" nameIsGenerated="true">
+      <package-json value="$PROJECT_DIR$/package.json" />
+      <command value="run" />
+      <scripts>
+        <script value="art:status" />
+      </scripts>
+      <node-interpreter value="project" />
+      <envs />
+      <method v="2" />
+    </configuration>
+    <configuration name="dev" type="js.build_tools.npm" temporary="true" nameIsGenerated="true">
+      <package-json value="$PROJECT_DIR$/package.json" />
+      <command value="run" />
+      <scripts>
+        <script value="dev" />
+      </scripts>
+      <node-interpreter value="project" />
+      <envs />
+      <method v="2" />
+    </configuration>
+    <recent_temporary>
+      <list>
+        <item itemvalue="npm.dev" />
+        <item itemvalue="npm.art:measure" />
+        <item itemvalue="npm.art:slice" />
+        <item itemvalue="npm.art:status" />
+      </list>
+    </recent_temporary>
+  </component>
+  <component name="SpellCheckerSettings" RuntimeDictionaries="0" Folders="0" CustomDictionaries="0" DefaultDictionary="application-level" UseSingleDictionary="true" transferred="true" />
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="d2a8e197-4a00-4067-ba62-29b9a46a04c8" name="Changes" comment="" />
+      <created>1790176321662</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1790176321662</updated>
+      <workItem from="1790176323600" duration="17690000" />
+    </task>
+    <task id="LOCAL-00001" summary="base miw">
+      <option name="closed" value="true" />
+      <created>1790177604171</created>
+      <option name="number" value="00001" />
+      <option name="presentableId" value="LOCAL-00001" />
+      <option name="project" value="LOCAL" />
+      <updated>1790177604171</updated>
+    </task>
+    <option name="localTasksCounter" value="2" />
+    <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
+  </component>
+  <component name="VcsManagerConfiguration">
+    <MESSAGE value="base miw" />
+    <option name="LAST_COMMIT_MESSAGE" value="base miw" />
+  </component>
 </project>

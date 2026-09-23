@@ -1,0 +1,272 @@
+<script setup lang="ts">
+/**
+ * FIGHT — the big thumb-zone button that starts every battle (GDD pillar 5:
+ * nothing looks like a timer; the player's tap starts the fight).
+ *
+ *   shop, line empty   disabled LOOK (never hidden): greyed, flat; a press
+ *                      shakes it and denies (the lesson layer points at the line)
+ *   shop, ready        a chunky green 3D button; on a boss round it turns
+ *                      crimson and carries a skull
+ *   battle / recap     a quiet state pill: two small blades clashing slowly —
+ *                      no numbers, no countdown
+ */
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import useLegionRun from '@/use/useLegionRun'
+import useSounds from '@/use/useSound'
+import { haptic } from '@/use/useHaptics'
+import { denyShake } from '@/use/useLegionFx'
+import { isBossRound } from '@/game/legion/constants'
+
+const { t } = useI18n()
+const legion = useLegionRun()
+const { playSound } = useSounds()
+
+const btnEl = ref<HTMLElement | null>(null)
+const pressing = ref(false)
+
+const phase = computed(() => legion.phase.value)
+// `canFight` drops while `fight()` awaits its opponent — keep the pressed look.
+const ready = computed(() => legion.canFight.value || pressing.value)
+const boss = computed(() => isBossRound(legion.round.value))
+const quiet = computed(() => phase.value !== 'shop')
+
+const onPress = async (): Promise<void> => {
+  if (quiet.value || pressing.value) return
+  if (!ready.value) {
+    denyShake(btnEl.value)
+    playSound('grid-full', 0.015)
+    haptic('blocked')
+    return
+  }
+  pressing.value = true
+  haptic('heavy')
+  playSound(boss.value ? 'boss-incoming' : 'wave-start', 0.035)
+  try {
+    const ok = await legion.fight()
+    if (!ok) {
+      denyShake(btnEl.value)
+      haptic('blocked')
+    }
+  } finally {
+    pressing.value = false
+  }
+}
+</script>
+
+<template lang="pug">
+  button.fight-btn(
+    ref="btnEl"
+    type="button"
+    data-lesson="fight-btn"
+    :aria-label="quiet ? t('legion.aria.fighting') : t('legion.fight')"
+    :aria-disabled="!ready || quiet"
+    :class="{ 'is-ready': ready && !quiet, 'is-off': !ready && !quiet, 'is-boss': boss && !quiet, 'is-quiet': quiet, 'is-pressing': pressing }"
+    @click="onPress"
+  )
+    //- Ready / disabled: the 3D button.
+    template(v-if="!quiet")
+      span.fight-btn__base
+      span.fight-btn__face
+        span.fight-btn__shine
+        svg.fight-btn__icon(v-if="!boss" viewBox="0 0 32 32" aria-hidden="true")
+          g(stroke="#0f1a30" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round")
+            path(d="M5 5 L18 18 L20.5 15.5 L8 3 L4 3 Z" fill="#f4f7ff")
+            path(d="M27 5 L14 18 L11.5 15.5 L24 3 L28 3 Z" fill="#f4f7ff")
+            path(d="M16 22 L22 16 M10 16 L16 22" fill="none")
+            path(d="M18.5 22.5 L22.5 26.5 L25.5 23.5 L21.5 19.5 Z" fill="#ffcf2e")
+            path(d="M13.5 22.5 L9.5 26.5 L6.5 23.5 L10.5 19.5 Z" fill="#ffcf2e")
+        svg.fight-btn__icon(v-else viewBox="0 0 32 32" aria-hidden="true")
+          path(d="M16 3 C8 3 4 8.5 4 14 C4 18 6 20.5 8.5 21.5 L8.5 26 L23.5 26 L23.5 21.5 C26 20.5 28 18 28 14 C28 8.5 24 3 16 3 Z" fill="#f4f7ff" stroke="#1a0610" stroke-width="2.4" stroke-linejoin="round")
+          ellipse(cx="11" cy="14.5" rx="3.6" ry="4" fill="#1a0610")
+          ellipse(cx="21" cy="14.5" rx="3.6" ry="4" fill="#1a0610")
+          circle(cx="11.4" cy="15" r="1.4" fill="#ff3a4a")
+          circle(cx="20.6" cy="15" r="1.4" fill="#ff3a4a")
+          path(d="M13 26 V22.5 M16 26 V22.5 M19 26 V22.5" stroke="#1a0610" stroke-width="2")
+        span.fight-btn__label.game-text {{ t('legion.fight') }}
+    //- Battle: a quiet indicator.
+    span.fight-btn__quiet(v-else aria-hidden="true")
+      svg.quiet-blade.quiet-blade--l(viewBox="0 0 24 24")
+        path(d="M3 3 L15 15 L17 13 L6 2 L3 2 Z" fill="#cfd8ff" stroke="#0b1022" stroke-width="1.6" stroke-linejoin="round")
+        path(d="M14 17 L17 20 L20 17 L17 14 Z" fill="#ffcf2e" stroke="#0b1022" stroke-width="1.4")
+      svg.quiet-blade.quiet-blade--r(viewBox="0 0 24 24")
+        path(d="M21 3 L9 15 L7 13 L18 2 L21 2 Z" fill="#cfd8ff" stroke="#0b1022" stroke-width="1.6" stroke-linejoin="round")
+        path(d="M10 17 L7 20 L4 17 L7 14 Z" fill="#ffcf2e" stroke="#0b1022" stroke-width="1.4")
+      span.quiet-spark
+</template>
+
+<style scoped lang="sass">
+.fight-btn
+  position: relative
+  display: block
+  width: 100%
+  height: 100%
+  padding: 0
+  border: 0
+  background: none
+  cursor: pointer
+  -webkit-tap-highlight-color: transparent
+  touch-action: manipulation
+
+.fight-btn__base
+  position: absolute
+  inset: 5px 0 -1px 0
+  border-radius: 18px
+  background: #145a24
+.fight-btn__face
+  position: absolute
+  inset: 0 0 5px 0
+  display: flex
+  align-items: center
+  justify-content: center
+  gap: 0.5rem
+  border-radius: 18px
+  border: 2.5px solid #0f1a30
+  overflow: hidden
+  background: linear-gradient(180deg, #7cf08c 0%, #3cc55a 45%, #22a043 100%)
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), inset 0 -4px 0 rgba(0, 0, 0, 0.18)
+  transition: transform 0.08s ease, filter 0.2s ease
+// Swept by a TRANSFORM (composited, see TraitChips' shimmer): ∓84 % of 2.5 W
+// is the old background-position ±140 % of a 250 % image.
+.fight-btn__shine
+  position: absolute
+  inset: 0 auto 0 0
+  width: 250%
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.45) 45%, transparent 58%)
+  animation: fight-shine 2.8s ease-in-out infinite
+@keyframes fight-shine
+  0%, 60%
+    transform: translateX(-84%)
+  100%
+    transform: translateX(84%)
+.fight-btn__icon
+  position: relative
+  height: 62%
+  aspect-ratio: 1 / 1
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.3))
+.fight-btn__label
+  position: relative
+  color: #fff
+  font-weight: 900
+  letter-spacing: 0.06em
+  text-transform: uppercase
+  font-size: clamp(18px, 4.2vh, 30px)
+  line-height: 1
+
+// The ready pulse: a pre-drawn glow behind the button whose OPACITY pulses (a
+// compositor animation). It was an animated drop-shadow filter — re-blurred on
+// the main thread every frame, which also kept an idle shop out of idle
+// (PERF-LEDGER "idle-shop"). Same colour and peak glow as before (a
+// drop-shadow blur of B px paints like a box-shadow blur of 2B px). The button
+// itself keeps `animation: none` so it wears exactly what it wore before (the
+// ready pulse used to occupy its `animation`, which also kept a lesson's
+// `data-lesson-beckon` breath off it).
+.is-ready
+  animation: none
+.is-ready::before
+  content: ''
+  position: absolute
+  inset: 0 0 -1px 0
+  border-radius: 18px
+  box-shadow: 0 0 20px rgba(120, 255, 140, 0.55)
+  opacity: 0
+  pointer-events: none
+  animation: fight-ready 2.2s ease-in-out infinite
+@keyframes fight-ready
+  0%, 100%
+    opacity: 0
+  50%
+    opacity: 1
+.is-ready:active .fight-btn__face, .is-pressing .fight-btn__face
+  transform: translateY(4px)
+
+.is-boss .fight-btn__base
+  background: #5a0a1c
+.is-boss .fight-btn__face
+  background: linear-gradient(180deg, #ff7a8a 0%, #e0304a 45%, #9a1030 100%)
+// Boss: the pulse swells from a faint tight rim (kept still on ::after) to a
+// wide crimson glow.
+.is-boss.is-ready::before
+  box-shadow: 0 0 28px rgba(255, 60, 90, 0.75)
+.is-boss.is-ready::after
+  content: ''
+  position: absolute
+  inset: 0 0 -1px 0
+  border-radius: 18px
+  box-shadow: 0 0 4px rgba(255, 60, 90, 0.2)
+  pointer-events: none
+
+// Disabled LOOK — still a button, still answers (with a shake).
+.is-off
+  cursor: default
+.is-off .fight-btn__base
+  background: #1a2238
+.is-off .fight-btn__face
+  background: linear-gradient(180deg, #56607a 0%, #3a4460 100%)
+  filter: saturate(0.2)
+.is-off .fight-btn__shine
+  display: none
+.is-off .fight-btn__label, .is-off .fight-btn__icon
+  opacity: 0.55
+
+// ── Battle: the quiet pill ──
+.is-quiet
+  cursor: default
+.fight-btn__quiet
+  position: absolute
+  left: 50%
+  top: 50%
+  translate: -50% -50%
+  width: min(46%, 150px)
+  height: min(70%, 38px)
+  border-radius: 999px
+  background: rgba(8, 12, 26, 0.72)
+  box-shadow: inset 0 0 0 1.5px rgba(160, 180, 255, 0.28)
+  display: flex
+  align-items: center
+  justify-content: center
+.quiet-blade
+  width: auto
+  height: 70%
+  aspect-ratio: 1 / 1
+.quiet-blade--l
+  animation: blade-l 1.8s ease-in-out infinite
+.quiet-blade--r
+  animation: blade-r 1.8s ease-in-out infinite
+@keyframes blade-l
+  0%, 100%
+    transform: translateX(-3px) rotate(-10deg)
+  45%
+    transform: translateX(3px) rotate(6deg)
+@keyframes blade-r
+  0%, 100%
+    transform: translateX(3px) rotate(10deg)
+  45%
+    transform: translateX(-3px) rotate(-6deg)
+.quiet-spark
+  position: absolute
+  left: 50%
+  top: 38%
+  width: 8px
+  height: 8px
+  translate: -50% -50%
+  border-radius: 50%
+  background: radial-gradient(circle, #fff7c0, rgba(255, 200, 60, 0))
+  animation: quiet-spark 1.8s ease-out infinite
+@keyframes quiet-spark
+  0%, 40%
+    opacity: 0
+    scale: 0.4
+  48%
+    opacity: 1
+    scale: 1.6
+  70%, 100%
+    opacity: 0
+    scale: 2.2
+
+@media (prefers-reduced-motion: reduce)
+  .fight-btn__shine, .is-ready::before, .quiet-blade--l, .quiet-blade--r, .quiet-spark
+    animation: none
+  .is-boss.is-ready::after
+    box-shadow: none
+</style>

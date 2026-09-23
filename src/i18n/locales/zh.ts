@@ -43,7 +43,7 @@ export default {
       'items250': { 'name': '囤积者', 'desc': '累计获取 250 个道具箱。' }
     }
   },
-  'gameName': 'Merge Legion',
+  'gameName': 'Merge Legions',
   'cancel': '取消',
   'close': '关闭',
   'ok': '确定',
@@ -183,7 +183,7 @@ export default {
     },
     'codex': {
       'title': '单位图鉴',
-      'names': { 't1': '岩浆火花', 't2': '寒冰旋风', 't3': '巨岩莽夫', 't4': '冰川守卫', 't5': '潮汐水滴', 't6': '磐岩巨像', 't7': '星云之眼', 't8': '虚空幽魂', 't9': '黄金利爪', 't10': '不死鸟君主', 't11': '黑曜战领主', 't12': "炼狱泰坦", 't13': "暗影收割者", 't14': "熔岩利维坦", 't15': "宇宙飞升者", 't16': "风暴君主", 't17': "深渊守卫", 't18': "熔融贝希摩斯", 't19': "星界吞噬者", 't20': "永恒神格", 't21': "钢铁哨兵", 't22': "水银诡灵", 't23': "磁石暴君", 't24': "琥珀守卫", 't25': "沙丘灯神", 't26': "腐蚀药瓶", 't27': "荆棘之心", 't28': "珊瑚君王", 't29': "光菇贤者", 't30': "雷云狂怒", 't31': "翡翠神谕", 't32': "符文巨石", 't33': "时空引擎", 't34': "折纸精灵", 't35': "泡泡小妖", 't36': "故障魔方", 't37': "回响之钟", 't38': "灵魂提灯", 't39': "镜中幽魂", 't40': "红宝石之心", 't41': "霜焰鬼火", 't42': "完美钻石", 't43': "等离子核心", 't44': "彗星使者", 't45': "极光炽天使", 't46': "太阳帝王", 't47': "许愿之星", 't48': "脉冲星灯塔", 't49': "暗物质", 't50': "至高奇点" },
+      'names': { 't1': '岩浆火花', 't2': '寒冰旋风', 't3': '巨岩莽夫', 't4': '冰川守卫', 't5': '潮汐水滴', 't6': '磐岩巨像', 't7': '星云之眼', 't8': '虚空幽魂', 't9': '黄金利爪', 't10': '不死鸟君主', 't11': '黑曜战领主', 't12': "粉红鸣鸟", 't13': "蓝色仙子", 't14': "星辰猫头鹰", 't15': "墨水滴", 't16': "光环小鸡", 't17': "水晶魔像", 't18': "飞蛾精灵", 't19': "宇宙水晶", 't20': "长老猫头鹰", 't21': "钢铁哨兵", 't22': "水银诡灵", 't23': "磁石暴君", 't24': "琥珀守卫", 't25': "沙丘灯神", 't26': "腐蚀药瓶", 't27': "荆棘之心", 't28': "珊瑚君王", 't29': "光菇贤者", 't30': "雷云狂怒", 't31': "翡翠神谕", 't32': "符文巨石", 't33': "时空引擎", 't34': "折纸精灵", 't35': "泡泡小妖", 't36': "故障魔方", 't37': "回响之钟", 't38': "灵魂提灯", 't39': "镜中幽魂", 't40': "红宝石之心", 't41': "霜焰鬼火", 't42': "完美钻石", 't43': "等离子核心", 't44': "彗星使者", 't45': "极光炽天使", 't46': "太阳帝王", 't47': "许愿之星", 't48': "脉冲星灯塔", 't49': "暗物质", 't50': "至高奇点" },
       'locked': '合成两个{n}级单位即可解锁！',
       'effects': { 'none': "迅捷连击——快速而无情。", 'burn': "攻击留下持续生效的伤害。", 'knockback': "重击将敌人击退。", 'heal': "每次攻击都会治疗你最弱的盟友。", 'splash': "每次攻击都会波及附近所有敌人。", 'poison': "攻击会随时间叠加伤害。", 'chain': "攻击会弹射至另外三名敌人。", 'frost': "命中时减速；脉冲会眩晕附近的敌群。", 'midas': "高暴击率，每次攻击额外获得金币。", 'eruption': "命中时爆炸，灼烧附近所有敌人。" },
       'abilities': {
@@ -321,5 +321,303 @@ export default {
   'tierReveal': {
     'title': '新单位！',
     'tier': '{n}级'
+  },
+  // ═══ Merge Legions ════════════════════════════════════════════════════════
+  // One namespace per workstream (game-implementation-plan.md §6). Add keys
+  // only inside your own namespace; every key must later reach all 21 locales.
+  // Scene UI — shop, bench, line, HUD, recap card. Owner: scene-ui.
+  'legion': {
+    // The one word on the thumb-zone button.
+    'fight': '战斗',
+    'recap': {
+      'win': '胜利！',
+      'bossWin': '击败BOSS！',
+      'loss': '失败',
+      'draw': '平局'
+    },
+    // Screen-reader labels for the wordless controls. {name} = unit / relic
+    // name, {cost}/{n}/{max} = numbers.
+    'aria': {
+      'offer': '{name}，售价{cost}金币',
+      'sold': '{name}，已售出',
+      'freeze': '冻结此商品，保留到下一回合',
+      'unfreeze': '解除此商品的冻结',
+      'reroll': '花费{cost}金币刷新商品',
+      'fighting': '战斗进行中',
+      'hearts': '{max}颗红心，剩余{n}颗',
+      'wins': '已胜{n}场，共{max}场',
+      'gold': '{n}金币',
+      'traits': '已激活的羁绊',
+      'trait': '{name}：阵线中有{n}个',
+      'relics': '遗物',
+      'relicEmpty': '空遗物槽',
+      'mvp': '最有价值单位：{n}伤害',
+      'resumed': '继续本局：{hearts}颗红心，{wins}胜'
+    }
+  },
+  // Battle theatre inside the arena — banners, speed toggle, meteor. Owner: arena.
+  'legionArena': {
+    // "vs" card of the battle intro; the boss tag replaces the trophy count on boss rounds.
+    'vs': 'VS',
+    'boss': 'BOSS',
+    // Screen-reader label of the trophy count on the "vs" card. {n} = trophies.
+    'trophies': '{n}个奖杯',
+    // One-word flash when the intro ends and the fight begins.
+    'fight': '开战！',
+    // From 30 s every hit is amplified until one side falls.
+    'suddenDeath': '突然死亡',
+    // Result banner — one short word under the crown / cracked shield / crossed blades.
+    'victory': '胜利',
+    'defeat': '失败',
+    'draw': '平局',
+    // Speed toggle: visible label and its screen-reader label. {n} = 1 or 2.
+    'speedValue': '{n}×',
+    'speed': '战斗速度{n}×',
+    // Meteor relic button (screen reader).
+    'meteor': '释放陨石',
+    // Screen-reader labels of the two army health bars at the top of the arena.
+    'yourArmy': '我方军队',
+    'enemyArmy': '敌方军队',
+    // Screen-reader labels of the five line slots. {n} = slot number (1 = front).
+    'emptySlot': '阵线第{n}格：空',
+    'slotUnit': '阵线第{n}格：{name}，{rank}阶'
+  },
+  // Families, traits, relics, bosses: display names + one-line effects. Owner: battle.
+  // Numbers in the copy mirror src/game/legion/{traits,relics}.ts — keep them in step.
+  'legionData': {
+    // The eight elemental families (trait chip / codex headers).
+    'families': {
+      'ember': '烈焰',
+      'frost': '冰霜',
+      'stone': '岩石',
+      'sky': '天空',
+      'void': '虚空',
+      'curio': '奇物',
+      'tide': '潮汐',
+      'wild': '荒野'
+    },
+    // Combat role of a family (codex / unit info).
+    'roles': {
+      'bruiser': '斗士',
+      'tank': '坦克',
+      'skirmisher': '游击',
+      'controller': '控制',
+      'striker': '突击',
+      'healer': '治疗',
+      'caster': '法师',
+      'artillery': '炮手'
+    },
+    // What a line trait does with 2 / 4 units of the family in the line. One short line each.
+    'traits': {
+      'ember': { 'l2': '所有攻击附带灼烧', 'l4': '灼烧中的敌人阵亡时爆炸' },
+      'frost': { 'l2': '敌人开战时即被减速', 'l4': '第3秒冰霜新星冲击敌方阵线' },
+      'stone': { 'l2': '最前方单位开局获得大护盾', 'l4': '所有单位开局带护盾；近战攻击可击退' },
+      'sky': { 'l2': '全阵线暴击率+10%', 'l4': '暴击造成三倍伤害' },
+      'void': { 'l2': '开局黑洞将敌人聚拢', 'l4': '每5秒生成一个新黑洞' },
+      'curio': { 'l2': '每2次攻击触发一次连锁闪电', 'l4': '连锁跳得更远，多命中一个敌人并眩晕' },
+      'tide': { 'l2': '后排攻击治疗最弱的单位', 'l4': '每次攻击都施加中毒' },
+      'wild': { 'l2': '全阵线缓慢恢复生命', 'l4': '首个阵亡的荒野单位会重新萌发' }
+    },
+    // Relic names + one-line effects (shop card, relic strip, recap).
+    'relics': {
+      'meteor': { 'name': '陨石', 'desc': '向敌人降下5颗陨石。点击即可在最佳时机投下；6秒时会自动落下。' },
+      'heal': { 'name': '治疗', 'desc': '首次有友军生命低于一半时，全阵线恢复20%生命。' },
+      'reviveGuard': { 'name': '复活守护', 'desc': '你第一个阵亡的单位会以20%生命复活。' },
+      'shieldCrest': { 'name': '盾徽', 'desc': '最前方单位吸引所有敌方攻击，并在开局获得额外护盾。' },
+      'warcry': { 'name': '战吼', 'desc': '阵线首次出手后，3秒内伤害提高20%。' },
+      'legionCall': { 'name': '军团召唤', 'desc': '第5秒，3名阵线主力派系的幽灵战士加入战斗。' },
+      'executionersMark': { 'name': '刽子手印记', 'desc': '敌方最强单位受到的伤害提高10%，生命低于12%时被处决。' },
+      'soulPact': { 'name': '灵魂契约', 'desc': '拖到一个单位上：你其余单位中最弱的一个会变成它的复制品。' }
+    },
+    // Boss names, one per MIW boss sprite (the "vs" card, the boss bar, the recap).
+    'bosses': {
+      'slime-tower': '吞噬者格洛普',
+      'orc': '格朗布洛·至尊',
+      'fire-dragon': '灼烧者派拉克西斯',
+      'troll': '老苔背',
+      'worm': '血盆兽',
+      'silver-dragon': '白银霜牙'
+    },
+    // PvE walker names (FTUE bots, boss escorts).
+    'walkers': {
+      'slime': '史莱姆',
+      'caterpillar': '毛毛虫',
+      'goblin': '疾行哥布林',
+      'ogre': '食人魔蛮兵',
+      'centaur': '喷吐半人马',
+      'dryad': '树精'
+    }
+  },
+  // Run end, garrison, leagues, codex, rewarded offers. Owner: meta.
+  'legionMeta': {
+    'achievementsSubtitle': '达成终身里程碑，赢取战争宝箱金币。',
+    'achievements': {
+      'firstMerge': { 'name': '双生之魂', 'desc': '合成两个相同的单位。' },
+      'firstWin': { 'name': '第一滴血', 'desc': '赢得一个回合。' },
+      'firstCrown': { 'name': '加冕', 'desc': '在一局中赢得10个回合。' },
+      'wins25': { 'name': '老兵', 'desc': '赢得25个回合。' },
+      'wins100': { 'name': '战争之主', 'desc': '赢得100个回合。' },
+      'wins500': { 'name': '阵线传奇', 'desc': '赢得500个回合。' },
+      'crowns5': { 'name': '五冠王', 'desc': '获得5次王冠。' },
+      'crowns25': { 'name': '王冠收藏家', 'desc': '获得25次王冠。' },
+      'merges100': { 'name': '锻造大师', 'desc': '合成100次。' },
+      'merges500': { 'name': '合成大师', 'desc': '合成500次。' },
+      'discover10': { 'name': '好奇之心', 'desc': '发现10种形态。' },
+      'discover25': { 'name': '博物学家', 'desc': '发现25种形态。' },
+      'discover50': { 'name': '图鉴大全', 'desc': '发现全部50种形态。' },
+      'bossSlimeTower': { 'name': '推倒高塔', 'desc': '击败史莱姆塔。' },
+      'bossOrc': { 'name': '兽人克星', 'desc': '击败兽人。' },
+      'bossFireDragon': { 'name': '龙焰熄灭', 'desc': '击败火龙。' },
+      'bossTroll': { 'name': '巨魔过路费', 'desc': '击败巨魔。' },
+      'bossWorm': { 'name': '屠虫者', 'desc': '击败巨虫。' },
+      'bossSilverDragon': { 'name': '屠银龙者', 'desc': '击败银龙。' },
+      'trait4': { 'name': '完美羁绊', 'desc': '以4级羁绊赢得一个回合。' },
+      'trait4x10': { 'name': '和谐', 'desc': '以4级羁绊赢得10个回合。' },
+      'soulPact': { 'name': '灵魂相连', 'desc': '缔结一次灵魂契约。' },
+      'streak3': { 'name': '手感火热', 'desc': '连胜3个回合。' },
+      'streak6': { 'name': '势不可挡', 'desc': '连胜6个回合。' },
+      'streak10': { 'name': '完美加冕', 'desc': '连胜10个回合。' },
+      'leagueSilver': { 'name': '白银标准', 'desc': '达到白银段位。' },
+      'leagueGold': { 'name': '淘金热', 'desc': '达到黄金段位。' },
+      'leaguePlatinum': { 'name': '铂金风范', 'desc': '达到铂金段位。' },
+      'leagueDiamond': { 'name': '钻石意志', 'desc': '达到钻石段位。' },
+      'leagueMaster': { 'name': '战术大师', 'desc': '达到大师段位。' },
+      'leagueGrandmaster': { 'name': '宗师', 'desc': '达到宗师段位。' },
+      'leagueSingularity': { 'name': '事件视界', 'desc': '达到奇点段位。' },
+      'runs10': { 'name': '百战老兵', 'desc': '完成10局。' },
+      'garrison25': { 'name': '钢铁守备军', 'desc': '守备军防守胜利25次。' }
+    },
+    // War Campaign XP sources ({n} = tier number in `tierUp`).
+    'battlePass': {
+      'perWin': '每胜',
+      'perMerge': '每合成',
+      'perDiscover': '每新形态',
+      'perCrown': '每王冠',
+      'tierUp': '战役第{n}级！'
+    },
+    'leagues': {
+      'bronze': '青铜',
+      'silver': '白银',
+      'gold': '黄金',
+      'platinum': '铂金',
+      'diamond': '钻石',
+      'master': '大师',
+      'grandmaster': '宗师',
+      'singularity': '奇点'
+    },
+    // HUD league badge tooltip. {league} = league name, {n} = trophies.
+    'leagueBadge': {
+      'aria': '{league}段位，{n}个奖杯',
+      'trophies': '{n}个奖杯',
+      'toNext': '距{league}还差{n}',
+      'top': '已达最高段位'
+    },
+    'codex': {
+      'found': '{n} / {total}种形态',
+      'unlockRunsOrTrophies': '完成{runs}局或达到{n}奖杯时加入',
+      'unlockTrophies': '达到{n}奖杯时加入',
+      'rank': '形态{n}',
+      'mergeHint': '合成两个{name}即可发现',
+      'buyHint': '可在商店获得',
+      'tapHint': '点击形态查看名称',
+      'unknown': '未发现的形态'
+    },
+    // Fallback display names (the battle namespace `legionData` wins when present).
+    'families': {
+      'ember': '烈焰',
+      'frost': '冰霜',
+      'stone': '岩石',
+      'sky': '天空',
+      'void': '虚空',
+      'curio': '奇物',
+      'tide': '潮汐',
+      'wild': '荒野'
+    },
+    'relics': {
+      'meteor': '陨石',
+      'heal': '治疗',
+      'reviveGuard': '复活守护',
+      'shieldCrest': '盾徽',
+      'warcry': '战吼',
+      'legionCall': '军团召唤',
+      'executionersMark': '刽子手印记',
+      'soulPact': '灵魂契约'
+    },
+    // Progressive-reveal features, named on the run-end unlock cards.
+    'features': {
+      'codex': '图鉴',
+      'league': '段位',
+      'relics': '遗物',
+      'reroll': '刷新',
+      'sell': '出售',
+      'freeze': '冻结',
+      'speed': '2倍速',
+      'garrison': '守备军',
+      'battlePass': '战争战役',
+      'leaderboard': '排行榜',
+      'achievements': '成就',
+      'dailyRewards': '每日奖励'
+    },
+    'leaderboard': {
+      'title': '排行榜',
+      'trophies': '{n}个奖杯',
+      'unranked': '赢得回合获取奖杯，即可登上排行榜。',
+      'you': '你',
+      'loading': '正在加载排行榜…'
+    },
+    'secondChance': {
+      'cta': '+1红心'
+    },
+    'adReroll': {
+      'cta': '免费',
+      'aria': '观看广告免费刷新'
+    },
+    // Run-end screen. {wins} / {rounds} / {n} / {total} are integers; {name} a family or relic.
+    'runEnd': {
+      'crowned': '加冕！',
+      'defeat': '军团陷落',
+      'winsAria': '已胜{n}场，共{total}场',
+      'summary': '{wins}胜 · {rounds}回合',
+      'promoted': '晋级！',
+      'warChest': '战争宝箱',
+      'double': '双倍金币',
+      'newFamily': '新派系',
+      'newRelic': '新遗物',
+      'newFeature': '已解锁',
+      'unlocked': '{name}已解锁！',
+      'unlockNow': '立即解锁{name}',
+      'next': '下一局'
+    },
+    // Garrison report. {time} = a formatted absence ("3 h 20 min"); {defended} / {won} integers.
+    'garrison': {
+      'title': '守备军',
+      'lead': '你离开的{time}里…',
+      'result': '你的军团防守了{defended}次，获胜{won}次',
+      'awayHours': '{h}小时{m}分钟',
+      'awayMinutes': '{m}分钟',
+      'double': '双倍金币'
+    }
+  },
+  // Lessons are WORDLESS on screen; these are the screen-reader live-region
+  // sentences that mirror each one. Owner: lessons.
+  'legionLessons': {
+    'buy': '点击商店里的卡牌，把该单位招募到备战席。',
+    'merge': '两个相同的单位正在发光。把一个拖到另一个上，合成更强的形态。',
+    'deploy': '把备战席上的单位拖到阵线中发光的格子里。',
+    'fight': '阵线已就绪。点击“战斗”开始对战。',
+    'arrange': '一个远程单位站在近战单位前面。交换它们的位置，让近战单位承受攻击。',
+    'trait': '阵线中有两个同派系的单位时，会激活该派系的羁绊。',
+    'speed': '点击速度按钮，以两倍速观看战斗。',
+    'meteor': '陨石已充能。点击它，在你选择的时机发动打击。',
+    'relic': '遗物会在战斗中强化你的整条阵线。点击一个遗物，把它加入遗物栏。',
+    'soulPact': '把灵魂契约拖到你最强的单位上。你其余单位中最弱的一个会变成它的复制品。',
+    'reroll': '点击刷新，把商店里的商品换成新的。',
+    'sell': '备战席已满。把单位拖到商店即可出售换取金币。',
+    'freeze': '点击卡牌上的雪花，把它保留到下一回合。',
+    'hearts': '你输掉了这场战斗，失去一颗红心。红心全部失去时，本局结束。',
+    'heartsForgiven': '第一次失败不作数。这一次，破裂的红心会复原。',
+    'crownPath': '每次胜利都会点亮王冠之路上的一格。赢下{n}场即可获得王冠。',
+    'boss': '传送门后有BOSS在等待。击败它可免费获得一件遗物。输给BOSS不会失去红心。',
+    'benchFull': '已经没有空位了。合成两个相同的单位，或出售一个来腾出空间。'
   }
 }

@@ -3,63 +3,83 @@ import { getState, setState, prismState } from '@/use/useEpicState'
 import { saveDataVersion, flushSaveNow } from '@/use/useSaveStatus'
 import { ACHIEVEMENTS_KEY } from '@/keys'
 import useEpicConfig from '@/use/useEpicConfig'
-import { stats, bestWave } from '@/use/useBattle'
-import { maxTier } from '@/use/usePrismGame'
+import { legionStats, legionProfileBlob } from '@/use/useLegionStats'
+import { revealFeature } from '@/use/useFeatureReveal'
+import { leagueFor } from '@/game/legion/leagues'
+import type { BossId } from '@/game/legion/types'
 
-// ─── Battler achievements (retention-roadmap #10) ───────────────────────────
+// ─── Merge Legions achievements ─────────────────────────────────────────────
 //
-// ~20 lifetime milestones keyed off the counters the battler ALREADY tracks
-// (`prism_stats` via useBattle.stats, plus the best-wave and max-tier
-// watermarks) — no extra instrumentation. Each grants a one-time gold payout
-// on claim in the AchievementsModal; completing one mid-battle fires a toast
-// (`achievementToast`, rendered by the scene). Claim state lives in the
-// single `merge-idle-war_state` blob under `ACHIEVEMENTS_KEY`: { claimed: string[] }.
+// Lifetime milestones keyed off core's counters (`legion_stats`), the meta
+// layer's own tallies (`legion_meta`, written by `useLegionMeta` / `useGarrison`
+// from the event bus) and the cross-run profile (`legion_profile`, core's) —
+// all read through the leaf `useLegionStats`. Each grants a one-time war-chest gold
+// payout on claim in the AchievementsModal. The FIRST completion ever reveals
+// the achievements button (progressive reveal, GDD §9) — until then a new
+// player never sees it. Claim state lives in the `merge-legions_state` blob
+// under `ACHIEVEMENTS_KEY`: { claimed: string[] }.
 
 export type AchievementMetric =
-  | 'kills' | 'waves' | 'bossKills' | 'merges' | 'fieldMerges' | 'bestCombo'
-  | 'maxTier' | 'bestWave'
+  | 'merges' | 'wins' | 'crowns' | 'discovered' | 'league' | 'bestStreak'
+  | 'trait4Wins' | 'runsFinished' | 'bossWins' | 'soulPacts' | 'garrisonWins'
+  | `boss:${BossId}`
 
 export interface AchievementDef {
   id: string
   metric: AchievementMetric
   /** Goal value for `metric`. */
   target: number
-  /** Gold granted on claim — scaled to difficulty. */
+  /** War-chest gold granted on claim — scaled to difficulty. */
   reward: number
 }
 
-// Ordered roughly easy → hard within each family. Rewards are modest and
-// back-loaded (the gold curve pays ~6·1.09^wave per kill, so late capstones
-// can afford fat payouts without becoming a faucet).
+// Ordered easy → hard within each family. Payouts are sized against the run
+// economy (~12 gold per round win, +100 for a crown — see `useLegionMeta`).
 export const ACHIEVEMENTS: ReadonlyArray<AchievementDef> = [
-  // Lifetime kills.
-  { id: 'kills100', metric: 'kills', target: 100, reward: 150 },
-  { id: 'kills1k', metric: 'kills', target: 1000, reward: 600 },
-  { id: 'kills10k', metric: 'kills', target: 10000, reward: 3000 },
-  // Best wave reached.
-  { id: 'wave10', metric: 'bestWave', target: 10, reward: 200 },
-  { id: 'wave25', metric: 'bestWave', target: 25, reward: 1000 },
-  { id: 'wave50', metric: 'bestWave', target: 50, reward: 5000 },
-  // Boss kills.
-  { id: 'boss1', metric: 'bossKills', target: 1, reward: 150 },
-  { id: 'boss10', metric: 'bossKills', target: 10, reward: 800 },
-  { id: 'boss50', metric: 'bossKills', target: 50, reward: 4000 },
-  // Grid merges.
-  { id: 'merges50', metric: 'merges', target: 50, reward: 150 },
-  { id: 'merges500', metric: 'merges', target: 500, reward: 1000 },
-  // Discovery ladder (highest tier ever created).
-  { id: 'tier5', metric: 'maxTier', target: 5, reward: 250 },
-  { id: 'tier8', metric: 'maxTier', target: 8, reward: 1500 },
-  { id: 'tier10', metric: 'maxTier', target: 10, reward: 6000 },
-  // Field merges (in-arena).
-  { id: 'fieldMerge1', metric: 'fieldMerges', target: 1, reward: 100 },
-  { id: 'fieldMerges25', metric: 'fieldMerges', target: 25, reward: 600 },
-  // Kill-combo watermark.
-  { id: 'combo10', metric: 'bestCombo', target: 10, reward: 200 },
-  { id: 'combo25', metric: 'bestCombo', target: 25, reward: 1200 },
-  // Lifetime waves cleared.
-  { id: 'waves100', metric: 'waves', target: 100, reward: 800 },
-  { id: 'waves500', metric: 'waves', target: 500, reward: 4000 }
+  // Firsts — the opening minutes.
+  { id: 'firstMerge', metric: 'merges', target: 1, reward: 15 },
+  { id: 'firstWin', metric: 'wins', target: 1, reward: 20 },
+  { id: 'firstCrown', metric: 'crowns', target: 1, reward: 120 },
+  // Round wins.
+  { id: 'wins25', metric: 'wins', target: 25, reward: 60 },
+  { id: 'wins100', metric: 'wins', target: 100, reward: 200 },
+  { id: 'wins500', metric: 'wins', target: 500, reward: 800 },
+  // Crowns.
+  { id: 'crowns5', metric: 'crowns', target: 5, reward: 250 },
+  { id: 'crowns25', metric: 'crowns', target: 25, reward: 900 },
+  // Merges.
+  { id: 'merges100', metric: 'merges', target: 100, reward: 80 },
+  { id: 'merges500', metric: 'merges', target: 500, reward: 300 },
+  // The codex — 50 forms.
+  { id: 'discover10', metric: 'discovered', target: 10, reward: 60 },
+  { id: 'discover25', metric: 'discovered', target: 25, reward: 200 },
+  { id: 'discover50', metric: 'discovered', target: 50, reward: 1000 },
+  // Every boss.
+  { id: 'bossSlimeTower', metric: 'boss:slime-tower', target: 1, reward: 40 },
+  { id: 'bossOrc', metric: 'boss:orc', target: 1, reward: 60 },
+  { id: 'bossFireDragon', metric: 'boss:fire-dragon', target: 1, reward: 90 },
+  { id: 'bossTroll', metric: 'boss:troll', target: 1, reward: 120 },
+  { id: 'bossWorm', metric: 'boss:worm', target: 1, reward: 150 },
+  { id: 'bossSilverDragon', metric: 'boss:silver-dragon', target: 1, reward: 200 },
+  // Synergy.
+  { id: 'trait4', metric: 'trait4Wins', target: 1, reward: 80 },
+  { id: 'trait4x10', metric: 'trait4Wins', target: 10, reward: 250 },
+  { id: 'soulPact', metric: 'soulPacts', target: 1, reward: 40 },
+  // Win streaks inside a run.
+  { id: 'streak3', metric: 'bestStreak', target: 3, reward: 30 },
+  { id: 'streak6', metric: 'bestStreak', target: 6, reward: 90 },
+  { id: 'streak10', metric: 'bestStreak', target: 10, reward: 300 },
+  // Leagues (index into LEAGUES: 1 = Silver … 7 = Singularity).
+  { id: 'leagueSilver', metric: 'league', target: 1, reward: 50 },
+  { id: 'leagueGold', metric: 'league', target: 2, reward: 100 },
+  { id: 'leaguePlatinum', metric: 'league', target: 3, reward: 180 },
+  { id: 'leagueDiamond', metric: 'league', target: 4, reward: 300 },
+  { id: 'leagueMaster', metric: 'league', target: 5, reward: 500 },
+  { id: 'leagueGrandmaster', metric: 'league', target: 6, reward: 800 },
+  { id: 'leagueSingularity', metric: 'league', target: 7, reward: 1500 },
+  // Persistence.
+  { id: 'runs10', metric: 'runsFinished', target: 10, reward: 120 },
+  { id: 'garrison25', metric: 'garrisonWins', target: 25, reward: 150 }
 ] as const
 
 interface AchievementState { claimed: string[] }
@@ -84,29 +104,46 @@ const persist = (): void => {
   void flushSaveNow()
 }
 
-/** Live lifetime value backing a given metric. */
-const metricValue = (metric: AchievementMetric): number => {
-  if (metric === 'maxTier') return maxTier.value
-  if (metric === 'bestWave') return bestWave.value
-  return stats.value[metric] ?? 0
+/** Live lifetime value backing a given metric. Pure over the two blobs. */
+export const metricValue = (metric: AchievementMetric): number => {
+  const s = legionStats.value
+  const p = legionProfileBlob.value
+  if (metric.startsWith('boss:')) return s.bossesBeaten.includes(metric.slice(5) as BossId) ? 1 : 0
+  switch (metric) {
+    case 'crowns': return p.crowns
+    case 'runsFinished': return p.runsFinished
+    case 'discovered': return new Set(p.discovered).size
+    case 'league': return leagueFor(p.bestTrophies).index
+    case 'merges': return s.merges
+    case 'wins': return s.wins
+    case 'bestStreak': return s.bestWinStreak
+    case 'trait4Wins': return s.trait4Wins
+    case 'bossWins': return s.bossWins
+    case 'soulPacts': return s.soulPacts
+    case 'garrisonWins': return s.garrisonWins
+    default: return 0
+  }
 }
 
-// ─── Completion toast ────────────────────────────────────────────────────────
+// ─── Completion toast + first-unlock reveal ─────────────────────────────────
 // Fires once per achievement per session the moment its metric crosses the
-// target (already-complete ones are seeded silently at boot so reloading
-// never replays old toasts). The scene renders it; nonce keys re-triggers.
+// target (already-complete ones are seeded silently at boot so reloading never
+// replays old toasts). MetaButtons renders it; the nonce re-triggers.
 export const achievementToast = ref<{ id: string; nonce: number } | null>(null)
 let toastNonce = 0
-const announced = new Set<string>(
-  ACHIEVEMENTS.filter((a) => metricValue(a.metric) >= a.target).map((a) => a.id)
-)
-watch([stats, bestWave, maxTier], () => {
-  for (const a of ACHIEVEMENTS) {
-    if (announced.has(a.id)) continue
-    if (metricValue(a.metric) >= a.target) {
-      announced.add(a.id)
-      achievementToast.value = { id: a.id, nonce: ++toastNonce }
-    }
+const completedIds = computed(() =>
+  ACHIEVEMENTS.filter((a) => metricValue(a.metric) >= a.target).map((a) => a.id))
+const announced = new Set<string>(completedIds.value)
+// A returning player whose first achievement completed before the reveal
+// existed (or in an older cloud snapshot) still gets the button.
+if (announced.size > 0) revealFeature('achievements')
+watch(completedIds, (ids) => {
+  for (const id of ids) {
+    if (announced.has(id)) continue
+    announced.add(id)
+    // The first achievement ever is what reveals the button (GDD §9).
+    revealFeature('achievements')
+    achievementToast.value = { id, nonce: ++toastNonce }
   }
 })
 

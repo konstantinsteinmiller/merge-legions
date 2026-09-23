@@ -127,7 +127,22 @@ export const ART_PATHS = {
   'impact-shadow': 'images/attacks/animations/shadow-splitter-vfx-9-frames_384x384',
   // Flying chest reward (retention-roadmap #1B); falls back to the shipped
   // static chest icon inside FlyingChest.vue when this override is absent.
-  'flying-chest': 'images/props/flying-chest_347x347'
+  'flying-chest': 'images/props/flying-chest_347x347',
+  // ── Merge Legions backgrounds (painted by hand from art-sheets/PROMPTS-LEGIONS-BACKGROUNDS.md).
+  // Until a file lands, every consumer draws its CSS gradient fallback.
+  // Full-screen scene backdrop behind shop + bench, one per orientation.
+  'legion-bg-portrait': 'images/legion/bg-portrait',
+  'legion-bg-landscape': 'images/legion/bg-landscape',
+  // Battle-ground backdrops inside the arena frame — one per league pair, plus the boss rounds'.
+  'legion-arena-ember': 'images/legion/arena-ember',
+  'legion-arena-frost': 'images/legion/arena-frost',
+  'legion-arena-stone': 'images/legion/arena-stone',
+  'legion-arena-void': 'images/legion/arena-void',
+  'legion-arena-boss': 'images/legion/arena-boss',
+  // Loading splash, run-end (crown / defeat) and Garrison report backdrops.
+  'legion-splash-bg': 'images/legion/splash-bg',
+  'legion-crown-bg': 'images/legion/crown-bg',
+  'legion-garrison-bg': 'images/legion/garrison-bg'
 } as const
 
 export type ArtKey = keyof typeof ART_PATHS
@@ -149,7 +164,8 @@ export const ART_CATALOGUE: Record<string, readonly ArtKey[]> = {
     'meteor-button', 'spell-heal', 'spell-revive', 'spell-defender', 'revive-wings',
     'spell-warcry', 'spell-legion', 'spell-execute', 'spell-pact'
   ],
-  world: ['arena-bg', 'scene-bg', 'gate', 'arena-portal', 'slot-frame', 'flying-chest']
+  world: ['arena-bg', 'scene-bg', 'gate', 'arena-portal', 'slot-frame', 'flying-chest'],
+  legion: ART_KEYS.filter((k) => k.startsWith('legion-'))
 }
 
 /** The path under `public/`, extensionless, that the probe tries for `key`. */

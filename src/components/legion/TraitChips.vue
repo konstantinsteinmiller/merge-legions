@@ -1,0 +1,232 @@
+<script setup lang="ts">
+/**
+ * Trait chips (GDD §4) — one per family standing in the LINE: the family's
+ * glyph on a disc of its colour, and pips counting toward the next level
+ * (2 → level 2, 4 → level 4). Wordless: dim = not yet, lit + shimmer = active,
+ * blazing ring = level 4. When a level switches on (`traitActive` on the bus)
+ * the chip IGNITES — a family-colour flare, sparks and a soft chime.
+ * Tap a chip for the trait's effect (info tip).
+ */
+import { computed, onBeforeUnmount, ref } from 'vue'
+import useLegionRun from '@/use/useLegionRun'
+import useLegionText from '@/use/useLegionText'
+import useSounds from '@/use/useSound'
+import { onLegionEvent } from '@/game/legion/events'
+import { FAMILIES, FAMILY_ORDER } from '@/game/legion/families'
+import { emitSparkle } from '@/use/usePrismParticles'
+import { showTip, elRect, centerOf, reducedMotion } from '@/use/useLegionFx'
+import FamilyGlyph from '@/components/legion/FamilyGlyph.vue'
+import type { FamilyId } from '@/game/legion/types'
+
+const legion = useLegionRun()
+const { t, familyName, traitDesc } = useLegionText()
+const { playSound } = useSounds()
+
+interface ChipView { family: FamilyId; count: number; level: 0 | 2 | 4; slots: number; color: string; deep: string }
+
+const chips = computed<ChipView[]>(() => {
+  const list = legion.lineTraits.value.filter((x) => x.count > 0)
+  return list
+    .map((x) => ({
+      family: x.family as FamilyId,
+      count: x.count,
+      level: x.level as 0 | 2 | 4,
+      slots: x.count >= 2 ? 4 : 2,
+      color: FAMILIES[x.family as FamilyId].color,
+      deep: FAMILIES[x.family as FamilyId].colorDeep
+    }))
+    .sort((a, b) => b.level - a.level || b.count - a.count || FAMILY_ORDER.indexOf(a.family) - FAMILY_ORDER.indexOf(b.family))
+})
+
+/** family → ignition nonce (restarts the flare when it changes). */
+const ignite = ref<Record<string, number>>({})
+let nonce = 0
+const chipEls = new Map<string, HTMLElement>()
+const setChipEl = (family: string, el: unknown): void => {
+  if (el instanceof HTMLElement) chipEls.set(family, el)
+  else chipEls.delete(family)
+}
+
+const off = onLegionEvent((e) => {
+  if (e.type !== 'traitActive') return
+  ignite.value = { ...ignite.value, [e.family]: ++nonce }
+  const n = nonce
+  window.setTimeout(() => {
+    if (ignite.value[e.family] !== n) return
+    const next = { ...ignite.value }
+    delete next[e.family]
+    ignite.value = next
+  }, 1500)
+  playSound('ult-ready', 0.03, e.level === 4 ? 1.2 : 1)
+  // Sparks once the chip has rendered (it may be brand new this frame).
+  requestAnimationFrame(() => {
+    const el = chipEls.get(e.family)
+    const r = elRect(el)
+    if (!r) return
+    const c = centerOf(r)
+    const fam = FAMILIES[e.family as FamilyId]
+    emitSparkle(c.x, c.y, fam?.color ?? '#fff7b0', reducedMotion() ? 4 : (e.level === 4 ? 18 : 10))
+    if (!reducedMotion()) emitSparkle(c.x, c.y, '#fff7b0', 6)
+  })
+})
+onBeforeUnmount(off)
+
+const onTap = (c: ChipView, ev: Event): void => {
+  const lines = [traitDesc(c.family, 2), traitDesc(c.family, 4)].filter(Boolean)
+  const body = lines.map((l, i) => `${i === 0 ? '②' : '④'} ${l}`).join('\n')
+  showTip(ev.currentTarget as HTMLElement, familyName(c.family), body, c.color)
+}
+</script>
+
+<template lang="pug">
+  div.trait-chips(data-lesson="trait-chips" :aria-label="t('legion.aria.traits')")
+    TransitionGroup(name="chip")
+      button.trait-chip(
+        v-for="c in chips"
+        :key="c.family"
+        :ref="(el) => setChipEl(c.family, el)"
+        type="button"
+        :aria-label="t('legion.aria.trait', { name: familyName(c.family) || c.family, n: c.count })"
+        :class="['lv-' + c.level, { 'is-igniting': ignite[c.family] }]"
+        :style="{ '--fc': c.color, '--fd': c.deep }"
+        @click="onTap(c, $event)"
+      )
+        span.trait-chip__disc
+          span.trait-chip__ring(v-if="c.level === 4")
+          span.trait-chip__flare(v-if="ignite[c.family]" :key="ignite[c.family]")
+          FamilyGlyph.trait-chip__glyph(:family="c.family")
+        span.trait-chip__pips
+          span.trait-pip(v-for="i in c.slots" :key="i" :class="{ 'is-on': i <= c.count }")
+</template>
+
+<style scoped lang="sass">
+.trait-chips
+  display: flex
+  align-items: flex-start
+  gap: clamp(3px, 1vw, 6px)
+  pointer-events: none
+
+.trait-chip
+  pointer-events: auto
+  position: relative
+  display: flex
+  flex-direction: column
+  align-items: center
+  gap: 2px
+  padding: 0
+  border: 0
+  background: none
+  cursor: pointer
+  -webkit-tap-highlight-color: transparent
+  width: var(--chip, 28px)
+
+.trait-chip__disc
+  position: relative
+  width: var(--chip, 28px)
+  aspect-ratio: 1 / 1
+  border-radius: 50%
+  display: grid
+  place-items: center
+  background: radial-gradient(circle at 40% 30%, #5a6178, #1a1f30 75%)
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.25), 0 2px 4px rgba(0, 0, 0, 0.5)
+  filter: saturate(0.4) brightness(0.8)
+  transition: filter 0.3s ease, box-shadow 0.3s ease
+.trait-chip__glyph
+  width: 62%
+  height: 62%
+  color: #fff
+
+// Active levels: the family colour, a travelling shimmer.
+.lv-2 .trait-chip__disc, .lv-4 .trait-chip__disc
+  filter: none
+  background: radial-gradient(circle at 40% 30%, #ffffff 0%, var(--fc) 38%, var(--fd) 100%)
+  box-shadow: 0 0 0 1.5px #fff, 0 0 10px 1px var(--fc), 0 2px 4px rgba(0, 0, 0, 0.5)
+  overflow: hidden
+// The shimmer: a 2.6×-wide gradient swept across the disc by a TRANSFORM, so
+// it runs on the compositor. (A background-position sweep repainted the chip
+// on the main thread every frame — in battle too — and kept main frames coming
+// in an idle shop; PERF-LEDGER "shimmer".) translateX ∓86.15 % of 2.6 W is the
+// old background-position ±140 % of a 260 % image.
+.lv-2 .trait-chip__disc::after, .lv-4 .trait-chip__disc::after
+  content: ''
+  position: absolute
+  inset: 0 auto 0 0
+  width: 260%
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.75) 48%, transparent 64%)
+  animation: chip-shimmer 2.4s ease-in-out infinite
+@keyframes chip-shimmer
+  0%, 45%
+    transform: translateX(-86.1538%)
+  100%
+    transform: translateX(86.1538%)
+.lv-4 .trait-chip__disc
+  box-shadow: 0 0 0 2px #fff, 0 0 16px 4px var(--fc), 0 2px 4px rgba(0, 0, 0, 0.5)
+.trait-chip__ring
+  position: absolute
+  inset: -3px
+  border-radius: 50%
+  background: conic-gradient(from 0deg, transparent 0 20%, rgba(255, 255, 255, 0.9) 30%, transparent 40% 70%, var(--fc) 80%, transparent 90%)
+  -webkit-mask: radial-gradient(circle, transparent 60%, #000 62%)
+  mask: radial-gradient(circle, transparent 60%, #000 62%)
+  animation: chip-ring 1.6s linear infinite
+@keyframes chip-ring
+  to
+    rotate: 360deg
+
+// Ignition flare.
+.is-igniting .trait-chip__disc
+  animation: chip-ignite 0.9s cubic-bezier(0.3, 1.5, 0.5, 1)
+@keyframes chip-ignite
+  0%
+    transform: scale(0.6)
+  35%
+    transform: scale(1.45)
+  60%
+    transform: scale(0.92)
+  100%
+    transform: scale(1)
+.trait-chip__flare
+  position: absolute
+  inset: -60%
+  border-radius: 50%
+  pointer-events: none
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, var(--fc) 30%, transparent 65%)
+  animation: chip-flare 1.1s ease-out forwards
+@keyframes chip-flare
+  0%
+    opacity: 0
+    transform: scale(0.3)
+  20%
+    opacity: 1
+  100%
+    opacity: 0
+    transform: scale(1.4)
+
+.trait-chip__pips
+  display: flex
+  gap: 2px
+.trait-pip
+  width: 5px
+  height: 5px
+  border-radius: 50%
+  background: rgba(10, 14, 28, 0.85)
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25)
+  &.is-on
+    background: var(--fc)
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 4px var(--fc)
+
+.chip-enter-active
+  transition: transform 0.3s cubic-bezier(0.3, 1.5, 0.5, 1), opacity 0.2s ease
+.chip-leave-active
+  transition: transform 0.18s ease, opacity 0.18s ease
+  position: absolute
+.chip-enter-from, .chip-leave-to
+  opacity: 0
+  transform: scale(0.3)
+.chip-move
+  transition: transform 0.25s ease
+
+@media (prefers-reduced-motion: reduce)
+  .trait-chip__disc::after, .trait-chip__ring, .is-igniting .trait-chip__disc, .trait-chip__flare
+    animation: none !important
+</style>

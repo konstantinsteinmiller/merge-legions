@@ -1,6 +1,6 @@
 {
-  "name": "merge-idle-war",
-  "short_name": "merge-idle-war",
+  "name": "Merge Legions",
+  "short_name": "Merge Legions",
   "display": "standalone",
   "display_override": ["fullscreen", "standalone"],
   "orientation": "portrait",

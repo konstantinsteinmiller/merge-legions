@@ -23,7 +23,7 @@ import IngredientUnit from '@/components/organisms/IngredientUnit.vue'
 import useSounds from '@/use/useSound'
 import { emitConfetti, emitSparkle } from '@/use/usePrismParticles'
 import { hitZone, dragActive, dragTier, dragOverDrop } from '@/use/useDropZones'
-import { activeReveal, claimRevealSound, revealAnimationDelay } from '@/use/useTierReveal'
+import { activeReveal, claimRevealSound, revealAnimationDelay, setRevealGridProbe } from '@/use/useTierReveal'
 
 const emit = defineEmits<{
   (e: 'deploy', payload: { idx: number; tier: number; x: number; y: number }): void
@@ -32,6 +32,10 @@ const emit = defineEmits<{
 
 const game = usePrismGame()
 const { grid } = game
+// Let the reveal overlay check a `grid` reveal is still in its slot without
+// importing this game module itself (see `setRevealGridProbe`).
+setRevealGridProbe((idx) => grid.value[idx] ?? 0)
+onUnmounted(() => setRevealGridProbe(null))
 const { playSound } = useSounds()
 
 const rootRef = ref<HTMLElement | null>(null)

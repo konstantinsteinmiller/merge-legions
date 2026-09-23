@@ -30,15 +30,12 @@
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
-  activeReveal, endReveal, REVEAL_BLOOM_MS, REVEAL_MS, type TierReveal
+  activeReveal, endReveal, REVEAL_BLOOM_MS, REVEAL_MS, type TierReveal, revealGridTier
 } from '@/use/useTierReveal'
 import { getIngredient } from '@/game/ingredients'
 import { emitConfetti, emitSparkle } from '@/use/usePrismParticles'
-import { tutorialActive } from '@/use/useTutorial'
-import usePrismGame from '@/use/usePrismGame'
 
 const { t, te } = useI18n()
-const game = usePrismGame()
 
 const reveal = computed<TierReveal | null>(() => activeReveal.value)
 
@@ -70,12 +67,20 @@ const targetEl = (r: TierReveal): HTMLElement | null => {
     return document.querySelector<HTMLElement>(`.drag-ghost[data-drag-src="${idx}"]`)
       ?? document.querySelector<HTMLElement>(`[data-slot="${idx}"] .unit-holder`)
   }
+  if (r.target.kind === 'el') {
+    // Merge Legions: the unit holder (`data-reveal-key`), or its drag ghost
+    // while the finger carries it. The holder only exists while the unit does,
+    // so a merged-away / sold unit ends the moment through `misses`.
+    const key = r.target.key
+    return document.querySelector<HTMLElement>(`[data-drag-ghost="${key}"]`)
+      ?? document.querySelector<HTMLElement>(`[data-reveal-key="${key}"]`)
+  }
   return document.querySelector<HTMLElement>(`[data-fighter-id="${r.target.fighterId}"] .unit-body`)
 }
 
 /** The revealed grid unit is still in its slot (or being carried from it). */
 const gridUnitAlive = (r: TierReveal): boolean =>
-  r.target.kind !== 'grid' || game.grid.value[r.target.idx] === r.tier
+  r.target.kind !== 'grid' || (revealGridTier(r.target.idx) ?? r.tier) === r.tier
 
 let raf = 0
 let misses = 0
@@ -176,14 +181,15 @@ const start = (r: TierReveal): void => {
   const elapsed = Math.max(0, Date.now() - r.startedAt)
   t0.value = `${-elapsed}ms`
 
-  // Label side. During the tutorial the coach-mark bubble sits ABOVE a target in
-  // the lower half of the screen (TutorialOverlay's own rule), so ours goes on
-  // the other side; otherwise above, unless the unit is too near the top.
+  // Label side. Merge Legions discovers on the bench (lower half) and in the
+  // line (inside the arena, upper half): a bench unit's label goes BELOW it, so
+  // it never covers the arena the unit is about to be dragged into; a line
+  // unit's goes above, unless it stands too near the top to fit.
   const el = targetEl(r)
   const b = el?.getBoundingClientRect()
   if (b) {
     const cy = b.top + b.height / 2
-    labelBelow.value = tutorialActive.value ? cy > window.innerHeight * 0.55 : b.top < 96
+    labelBelow.value = cy > window.innerHeight * 0.55 || b.top < 96
   } else {
     labelBelow.value = false
   }
@@ -205,9 +211,10 @@ watch(() => reveal.value?.id, (id) => {
 
 onUnmounted(stopTimers)
 
-/** Above the tutorial's dim while it runs, so its first discovery is not
- *  muddied by the coach-mark lightbox; otherwise under modals (z-50). */
-const zIndex = computed(() => (tutorialActive.value ? 71 : 46))
+/** Above the Merge Legions HUD (z-55) and the lesson layer. (It used to drop
+ *  under modals once MIW's coach-marks finished; Legions has no coach-marks, and
+ *  a discovery only ever happens in the shop, with no modal open.) */
+const zIndex = 71
 </script>
 
 <template lang="pug">
@@ -255,7 +262,9 @@ const zIndex = computed(() => (tutorialActive.value ? 71 : 46))
           div.trf-label__pop
             div.trf-label__title.game-text {{ t('tierReveal.title') }}
             div.trf-label__name.game-text(v-if="unitName") {{ unitName }}
-            div.trf-label__tier {{ t('tierReveal.tier', { n: reveal.tier }) }}
+            //- Legions units read their rank from the token's own pips; a MIW
+            //- portrait-tier number there would contradict it.
+            div.trf-label__tier(v-if="reveal.target.kind !== 'el'") {{ t('tierReveal.tier', { n: reveal.tier }) }}
 </template>
 
 <style scoped lang="sass">

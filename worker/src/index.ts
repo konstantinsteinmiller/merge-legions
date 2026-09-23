@@ -1,11 +1,15 @@
 /**
- * ─── Merge Idle War leaderboard ─────────────────────────────────────────────
+ * ─── Merge Legions leaderboard (+ ghost service) ────────────────────────────
  *
- * A Cloudflare Worker over one D1 table. Two routes:
+ * A Cloudflare Worker over one D1 database. Leaderboard routes:
  *
  *   GET  /top    → the materialised top-100 PLUS the score histogram for the
  *                  whole population, edge-cached for `EDGE_TTL`
  *   POST /score  → upsert one player's best, and return their rank + the board
+ *
+ * The async-PvP ghost routes (`/ghosts`, `/ghosts/sample`, `/ghosts/result`,
+ * `/garrison`) live in `ghosts.ts` and share this deploy, this database and
+ * the helpers in `shared.ts` — see SETUP.md "Ghost service".
  *
  * The histogram is what lets the client rank a player EXACTLY without asking:
  * the published rows stop at 100, so on a board of thousands almost everyone is
@@ -28,10 +32,20 @@
  *      client already did it, and an implausible score is refused outright.
  */
 
-export interface Env {
-  DB: D1Database
-  ALLOWED_ORIGINS?: string
-  SCORE_SECRET?: string
+import {
+  cleanName, corsHeaders, hmac, json, safeEqual, validId, withCors, type Env
+} from './shared'
+import { handleGhostRoute, type GhostDeps } from './ghosts'
+
+export type { Env } from './shared'
+
+/**
+ * The battle sim, loaded on first use. Only `POST /ghosts/result` needs it, so
+ * no other route pays for evaluating the battle module; esbuild inlines the
+ * dynamic import into the one Worker bundle.
+ */
+const ghostDeps: GhostDeps = {
+  simulate: async (init, inputs) => (await import('./ghostSim')).resimulate(init, inputs)
 }
 
 interface BoardEntry { rank: number; name: string; score: number; flair: number }
@@ -91,79 +105,8 @@ const plausible = (score: number, flair: number): boolean =>
   score >= 0 && score <= MAX_SCORE &&
   flair >= 0 && flair <= MAX_FLAIR
 
-/** `[a-zA-Z0-9_-]`, 8–64 — the same shape the client mints. */
-const validId = (id: unknown): id is string =>
-  typeof id === 'string' && /^[a-zA-Z0-9_-]{8,64}$/.test(id)
-
-/**
- * Strip the characters that let a name break a table or impersonate a rank:
- * C0/C1 controls, zero-width joiners and spaces, bidi overrides, and the BOM.
- * No profanity filter — that is a moderation policy, not a parser.
- */
-const cleanName = (raw: unknown): string => {
-  if (typeof raw !== 'string') return 'Anon'
-  const out = raw
-    // eslint-disable-next-line no-control-regex
-    .replace(/[\u0000-\u001F\u007F\u200B-\u200F\u202A-\u202E\uFEFF]/g, '')
-    .trim()
-    .slice(0, 16)
-  return out.length > 0 ? out : 'Anon'
-}
-
-const corsHeaders = (env: Env, origin: string | null): Record<string, string> => {
-  const allowed = (env.ALLOWED_ORIGINS ?? '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean)
-  // An empty allowlist means "any": every portal build has its own origin and a
-  // sandboxed iframe sends `null`, so locking this down is opt-in per deploy.
-  const ok = allowed.length === 0 || (origin !== null && allowed.includes(origin))
-  return {
-    'access-control-allow-origin': ok ? (origin ?? '*') : 'null',
-    'access-control-allow-methods': 'GET,POST,OPTIONS',
-    'access-control-allow-headers': 'content-type',
-    'access-control-max-age': '86400'
-  }
-}
-
-const json = (body: unknown, status = 200, extra: Record<string, string> = {}): Response =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json; charset=utf-8', ...extra }
-  })
-
-/**
- * Re-clothe a cached response with this request's CORS headers.
- *
- * The cached copy carries whatever origin was allowed when it was stored, and
- * every portal build serves the game from a different one — so the headers have
- * to be rewritten per request or the second portal to ask gets a body it is not
- * allowed to read.
- */
-const withCors = (
-  res: Response, cors: Record<string, string>, extra: Record<string, string> = {}
-): Response => {
-  const out = new Response(res.body, res)
-  for (const [k, v] of Object.entries({ ...cors, ...extra })) out.headers.set(k, v)
-  return out
-}
-
-const hmac = async (secret: string, message: string): Promise<string> => {
-  const key = await crypto.subtle.importKey(
-    'raw', new TextEncoder().encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
-  )
-  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(message))
-  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('')
-}
-
-/** Constant-time compare, so a signature cannot be probed a byte at a time. */
-const safeEqual = (a: string, b: string): boolean => {
-  if (a.length !== b.length) return false
-  let diff = 0
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i)
-  return diff === 0
-}
+// `validId`, `cleanName`, `corsHeaders`, `json`, `withCors`, `hmac` and
+// `safeEqual` live in `shared.ts`, shared with the ghost routes.
 
 const readBoard = async (env: Env): Promise<Board> => {
   const row = await env.DB
@@ -479,6 +422,9 @@ export default {
      }
     }
 
+    // ── Ghost service (async PvP) — `ghosts.ts` ──
+    const ghost = await handleGhostRoute(request, env, url, cors, ghostDeps)
+    if (ghost) return ghost
 
     return json({ error: 'not found' }, 404, cors)
   }

@@ -35,6 +35,7 @@ import { spawn } from 'node:child_process'
 import { loadConfig } from './config.mjs'
 import { IMAGE_EXT, imageSize, scanJobs } from './jobs.mjs'
 import { processReturn, sliceAndCompress } from './pipeline.mjs'
+import { countGeneration, usedToday } from './usage.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 // scripts/art/art-desk → the project root is THREE folders up (the template
@@ -175,16 +176,7 @@ const latestDownload = () => {
 
 // ─── By queue: Gemini, throttled ────────────────────────────────────────────
 
-const USAGE = join(homedir(), '.art-desk', 'usage.json')
-const today = () => new Date().toISOString().slice(0, 10)
-const usage = () => { try { return JSON.parse(readFileSync(USAGE, 'utf-8')) } catch { return {} } }
-const usedToday = () => usage()[today()] ?? 0
-const countGeneration = () => {
-  const u = usage()
-  u[today()] = (u[today()] ?? 0) + 1
-  mkdirSync(dirname(USAGE), { recursive: true })
-  writeFileSync(USAGE, JSON.stringify(u, null, 2))
-}
+// The ledger is shared with `pnpm art:promotion` — see usage.mjs.
 
 const auto = {
   running: false,

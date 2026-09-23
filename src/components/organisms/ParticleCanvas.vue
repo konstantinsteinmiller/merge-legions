@@ -8,7 +8,7 @@
  * when the lab is calm.
  */
 import { onMounted, onUnmounted, ref } from 'vue'
-import { updateParticles, drawParticles, hasLiveParticles, clearParticles } from '@/use/usePrismParticles'
+import { updateParticles, drawParticles, hasLiveParticles, clearParticles, setParticleWake } from '@/use/usePrismParticles'
 import { isGamePaused } from '@/use/useGamePause'
 
 const canvasRef = ref<HTMLCanvasElement | null>(null)
@@ -32,33 +32,54 @@ const resize = (): void => {
   ctx?.setTransform(dpr, 0, 0, dpr, 0, 0)
 }
 
-const loop = (t: number): void => {
+// The loop runs only while particles are alive: with nothing to draw it clears
+// the canvas once and STOPS, and the next burst wakes it (`setParticleWake`).
+// An always-on loop forced a main-thread frame at every vsync — and with it a
+// style pass over every running CSS animation in the scene, composited or not —
+// even in an idle shop (PERF-LEDGER "idle-shop").
+let drawn = false
+const wake = (): void => {
+  if (raf) return
+  lastT = 0
   raf = requestAnimationFrame(loop)
+}
+
+const loop = (t: number): void => {
+  raf = 0
   const dt = lastT ? Math.min(t - lastT, 48) : 16
   lastT = t
   // Was `document.hidden` — a Page Visibility read, which the Playgama build
   // (= the YouTube Playables submission) may not make. `isGamePaused` covers
   // strictly more: tab hidden, portal pause, an ad on screen, or an open
-  // modal. Particles have no business animating in any of those.
-  if (isGamePaused.value) return
+  // modal. Particles have no business animating in any of those — the loop
+  // keeps polling (as before) until the game resumes.
+  if (isGamePaused.value) {
+    raf = requestAnimationFrame(loop)
+    return
+  }
   if (!ctx) return
   if (!hasLiveParticles()) {
     // Nothing to draw — clear once so the last frame doesn't linger, then idle.
-    ctx.clearRect(0, 0, cssW, cssH)
+    if (drawn) { ctx.clearRect(0, 0, cssW, cssH); drawn = false }
     return
   }
   updateParticles(dt)
   ctx.clearRect(0, 0, cssW, cssH)
   drawParticles(ctx)
+  drawn = true
+  raf = requestAnimationFrame(loop)
 }
 
 onMounted(() => {
   resize()
   window.addEventListener('resize', resize)
+  setParticleWake(wake)
   raf = requestAnimationFrame(loop)
 })
 onUnmounted(() => {
+  setParticleWake(null)
   cancelAnimationFrame(raf)
+  raf = 0
   window.removeEventListener('resize', resize)
   clearParticles()
 })

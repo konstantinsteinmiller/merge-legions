@@ -1,0 +1,310 @@
+<script setup lang="ts">
+/**
+ * One shop offer (GDD §2 / §11). A unit card shows the unit token (family ring
+ * + rank pips); a relic card its skill icon on a gold socket; Soul Pact wears
+ * violet and is DRAGGED onto a unit. The cost chip is a coin + a number — no
+ * words. Sold cards stay where they were and dim (positions never jump);
+ * frozen ones carry an ice overlay; unaffordable ones desaturate, never hide.
+ *
+ * Tap / drag are read by the scene's pointer pipeline through
+ * `data-drag-src="shop-i"`; only the freeze toggle is a real button here.
+ */
+import { computed } from 'vue'
+import useLegionText from '@/use/useLegionText'
+import UnitToken from '@/components/legion/UnitToken.vue'
+import RelicIcon from '@/components/legion/RelicIcon.vue'
+import IconCoin from '@/components/icons/IconCoin.vue'
+import { FAMILIES } from '@/game/legion/families'
+import { featureVisible, featureFresh } from '@/use/useFeatureReveal'
+import type { ShopOffer } from '@/game/legion/types'
+
+const props = defineProps<{
+  offer: ShopOffer
+  index: number
+  affordable: boolean
+  selected?: boolean
+  carried?: boolean
+  /** First relic card in the row gets a little breathing room. */
+  firstRelic?: boolean
+}>()
+
+const emit = defineEmits<{ (e: 'freeze', index: number): void }>()
+
+const { t, unitName, relicName } = useLegionText()
+
+const isUnit = computed(() => props.offer.kind === 'unit' && !!props.offer.unit)
+const isPact = computed(() => props.offer.kind === 'relic' && props.offer.relic === 'soulPact')
+const lessonAnchor = computed(() => (isUnit.value ? `shop-card-${props.index}` : 'shop-relic'))
+const famStyle = computed(() => {
+  const u = props.offer.unit
+  if (!u) return {}
+  const f = FAMILIES[u.family]
+  return { '--fc': f.color, '--fd': f.colorDeep }
+})
+
+const ariaLabel = computed(() => {
+  const o = props.offer
+  const name = o.unit ? unitName(o.unit) : o.relic ? relicName(o.relic) : ''
+  return o.sold ? t('legion.aria.sold', { name }) : t('legion.aria.offer', { name, cost: o.cost })
+})
+
+const canFreeze = computed(() => featureVisible('freeze') && !props.offer.sold)
+</script>
+
+<template lang="pug">
+  div.offer-card(
+    role="button"
+    :aria-label="ariaLabel"
+    :data-drag-src="'shop-' + index"
+    :data-lesson="lessonAnchor"
+    :style="famStyle"
+    :class="{\
+      'is-unit': isUnit,\
+      'is-relic': !isUnit && !isPact,\
+      'is-pact': isPact,\
+      'is-sold': offer.sold,\
+      'is-frozen': offer.frozen && !offer.sold,\
+      'is-poor': !affordable && !offer.sold,\
+      'is-selected': selected,\
+      'is-carried': carried,\
+      'is-first-relic': firstRelic\
+    }"
+  )
+    div.card-base
+    div.card-face
+      div.card-shine
+      //- The portrait area — `data-ghost-size` inside the token / icon sizes
+      //- the drag ghost from it.
+      div.card-portrait
+        template(v-if="!offer.sold")
+          UnitToken(v-if="isUnit && offer.unit" :family="offer.unit.family" :rank="offer.unit.rank" :still="true")
+          div.relic-socket(v-else-if="offer.relic")
+            RelicIcon(:relic="offer.relic")
+        div.sold-socket(v-else)
+      //- Ice: frost gradient + crystal shards in two corners.
+      div.ice(v-if="offer.frozen && !offer.sold" aria-hidden="true")
+        span.ice-shard.ice-shard--a
+        span.ice-shard.ice-shard--b
+    //- The price tag hangs off the card's bottom edge.
+    div.cost-chip(v-if="!offer.sold")
+      IconCoin.cost-coin
+      span.cost-num.game-text {{ offer.cost }}
+    button.freeze-btn(
+      v-if="canFreeze"
+      type="button"
+      :data-lesson="'freeze-' + index"
+      :aria-label="offer.frozen ? t('legion.aria.unfreeze') : t('legion.aria.freeze')"
+      :aria-pressed="offer.frozen"
+      :class="{ 'is-on': offer.frozen, 'reveal-pop reveal-fresh': featureFresh('freeze') }"
+      @click.stop="emit('freeze', index)"
+    )
+      svg(viewBox="0 0 24 24" aria-hidden="true")
+        g(stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none")
+          path(d="M12 3 V21 M4.2 7.5 L19.8 16.5 M4.2 16.5 L19.8 7.5")
+          path(d="M9.5 4.6 L12 6.8 L14.5 4.6 M9.5 19.4 L12 17.2 L14.5 19.4")
+</template>
+
+<style scoped lang="sass">
+.offer-card
+  position: relative
+  width: var(--card-w, 64px)
+  height: var(--card-h, 80px)
+  flex: 0 0 auto
+  touch-action: none
+  cursor: pointer
+  transition: filter 0.2s ease, opacity 0.2s ease, transform 0.18s cubic-bezier(0.3, 1.4, 0.5, 1)
+  animation: card-in 0.42s cubic-bezier(0.3, 1.3, 0.5, 1) backwards
+  animation-delay: var(--card-delay, 0ms)
+  &.is-first-relic
+    margin-left: var(--relic-gap, 6px)
+
+@keyframes card-in
+  0%
+    opacity: 0
+    transform: perspective(300px) rotateY(80deg) translateY(10%) scale(0.85)
+  60%
+    opacity: 1
+    transform: perspective(300px) rotateY(-8deg) translateY(-2%) scale(1.03)
+  100%
+    opacity: 1
+    transform: none
+
+// The 3D plate: a darker base the face sits on.
+.card-base
+  position: absolute
+  inset: 3px 0 -3px 0
+  border-radius: 16%/13%
+  background: #070b18
+.card-face
+  position: absolute
+  inset: 0
+  border-radius: 16%/13%
+  overflow: hidden
+  background: radial-gradient(120% 70% at 50% 0%, rgba(120, 150, 220, 0.3) 0%, rgba(20, 28, 54, 0.95) 60%), linear-gradient(180deg, #1c2748 0%, #0f1630 100%)
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.12), inset 0 -8px 14px rgba(0, 0, 0, 0.35)
+.is-unit .card-face
+  background: radial-gradient(120% 70% at 50% 0%, var(--fd) 0%, rgba(20, 28, 54, 0.96) 62%), linear-gradient(180deg, #1c2748 0%, #0f1630 100%)
+  box-shadow: inset 0 0 0 2px var(--fc), inset 0 0 0 3.5px rgba(0, 0, 0, 0.45), inset 0 -8px 14px rgba(0, 0, 0, 0.35)
+.is-relic .card-face
+  background: radial-gradient(110% 70% at 50% 10%, #6a4a10 0%, #22170a 65%), #140e06
+  box-shadow: inset 0 0 0 2px #ffd23a, inset 0 0 0 3.5px rgba(0, 0, 0, 0.5), inset 0 -8px 14px rgba(0, 0, 0, 0.35)
+.is-pact .card-face
+  background: radial-gradient(110% 70% at 50% 10%, #5a2a9a 0%, #1a0c30 65%), #12081f
+  box-shadow: inset 0 0 0 2px #c38bff, inset 0 0 0 3.5px rgba(0, 0, 0, 0.5), inset 0 -8px 14px rgba(0, 0, 0, 0.35)
+
+// A slow diagonal glint across relic cards — they are the special offer.
+.card-shine
+  position: absolute
+  inset: 0
+  pointer-events: none
+  opacity: 0
+// Swept by a TRANSFORM (composited) — see TraitChips' shimmer; ∓80 % of 2.6 W
+// is the old background-position ±130 % of a 260 % image.
+.is-relic .card-shine, .is-pact .card-shine
+  inset: 0 auto 0 0
+  width: 260%
+  opacity: 1
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.35) 48%, transparent 60%)
+  animation: card-glint 3.2s ease-in-out infinite
+@keyframes card-glint
+  0%, 55%
+    transform: translateX(-80%)
+  100%
+    transform: translateX(80%)
+
+.card-portrait
+  position: absolute
+  left: 5%
+  right: 5%
+  top: 4%
+  bottom: 17%
+  display: flex
+  align-items: center
+  justify-content: center
+.relic-socket
+  width: 86%
+  aspect-ratio: 1 / 1
+  border-radius: 50%
+  padding: 8%
+  background: radial-gradient(circle, rgba(255, 220, 120, 0.35), rgba(0, 0, 0, 0) 70%)
+.is-pact .relic-socket
+  background: radial-gradient(circle, rgba(200, 140, 255, 0.4), rgba(0, 0, 0, 0) 70%)
+.sold-socket
+  width: 58%
+  aspect-ratio: 1 / 1
+  border-radius: 50%
+  border: 2px dashed rgba(255, 255, 255, 0.18)
+
+.cost-chip
+  position: absolute
+  left: 50%
+  bottom: -9%
+  translate: -50% 0
+  z-index: 2
+  display: flex
+  align-items: center
+  gap: 2px
+  padding: 1px 6px 1px 2px
+  border-radius: 999px
+  background: rgba(4, 6, 14, 0.82)
+  box-shadow: 0 0 0 1px rgba(255, 210, 80, 0.45)
+  line-height: 1
+.cost-coin
+  width: clamp(12px, calc(var(--card-w, 64px) * 0.24), 20px)
+  height: clamp(12px, calc(var(--card-w, 64px) * 0.24), 20px)
+.cost-num
+  color: #fff
+  font-weight: 900
+  font-size: clamp(11px, calc(var(--card-w, 64px) * 0.2), 17px)
+.is-poor .cost-num
+  color: #ff8a8a
+
+// ── States ──
+.is-poor
+  filter: saturate(0.45) brightness(0.82)
+.is-sold
+  animation: none
+  opacity: 0.4
+  filter: saturate(0.2)
+  cursor: default
+  .card-face
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.08)
+.is-selected
+  transform: translateY(-8%) scale(1.06)
+  z-index: 2
+  .card-face
+    box-shadow: inset 0 0 0 2.5px #fff, 0 0 18px 4px rgba(200, 140, 255, 0.8)
+.is-carried .card-portrait
+  opacity: 0.25
+
+// ── Ice ──
+.ice
+  position: absolute
+  inset: 0
+  pointer-events: none
+  border-radius: inherit
+  background: linear-gradient(160deg, rgba(210, 240, 255, 0.5) 0%, rgba(140, 200, 255, 0.18) 40%, rgba(170, 220, 255, 0.35) 100%)
+  box-shadow: inset 0 0 0 2px #bfe8ff, inset 0 0 14px rgba(190, 235, 255, 0.8)
+  animation: ice-in 0.35s ease-out both
+.ice-shard
+  position: absolute
+  width: 34%
+  height: 34%
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(170, 225, 255, 0.4))
+  clip-path: polygon(0 0, 100% 0, 60% 22%, 45% 55%, 22% 45%, 0 100%)
+.ice-shard--a
+  left: 0
+  top: 0
+.ice-shard--b
+  right: 0
+  bottom: 0
+  rotate: 180deg
+  opacity: 0.8
+@keyframes ice-in
+  from
+    opacity: 0
+    transform: scale(1.12)
+  to
+    opacity: 1
+    transform: scale(1)
+
+// ── Freeze toggle: a small snowflake badge on the corner (44px hit area) ──
+.freeze-btn
+  position: absolute
+  top: -7px
+  right: -7px
+  width: clamp(20px, calc(var(--card-w, 64px) * 0.36), 26px)
+  height: clamp(20px, calc(var(--card-w, 64px) * 0.36), 26px)
+  opacity: 0.82
+  border-radius: 50%
+  display: grid
+  place-items: center
+  color: #bfe8ff
+  background: rgba(8, 20, 40, 0.92)
+  box-shadow: 0 0 0 1.5px rgba(160, 215, 255, 0.55), 0 2px 4px rgba(0, 0, 0, 0.5)
+  cursor: pointer
+  z-index: 3
+  transition: transform 0.15s ease, background 0.15s ease
+  svg
+    width: 64%
+    height: 64%
+  &::before
+    content: ''
+    position: absolute
+    inset: -10px
+  &:active
+    transform: scale(0.88)
+  &.is-on
+    opacity: 1
+    color: #0b2a44
+    background: radial-gradient(circle at 40% 35%, #ffffff, #9fdcff 70%)
+    box-shadow: 0 0 0 1.5px #fff, 0 0 10px rgba(160, 220, 255, 0.9)
+
+@media (prefers-reduced-motion: reduce)
+  .offer-card
+    animation: none
+  .card-shine
+    animation: none !important
+  .ice
+    animation: none
+</style>
