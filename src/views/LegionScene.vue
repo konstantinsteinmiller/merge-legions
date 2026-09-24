@@ -15,9 +15,11 @@
  *   └ [⟳] [   F I G H T   ] [▶⟳] — the thumb zone
  *
  * Landscape / desktop: arena left, a controls console right (bench · shop ·
- * FIGHT). Sizes come from the measured stage, not fixed px: the arena takes what
- * the controls leave (within a band), the bench is the largest 2×4 that fits
- * its box. Safe-area insets all round; the Android nav-bar strip is reserved at
+ * FIGHT). A short landscape (a phone on its side) gets the compact console
+ * instead: bench 2 × 4 beside a 2 × 3 shop, the FIGHT row under the arena.
+ * Sizes come from the measured stage, not fixed px: the arena takes what the
+ * controls leave (within a band), the bench is the largest 2×4 that fits its
+ * box. Safe-area insets all round; the Android nav-bar strip is reserved at
  * the bottom (`androidNavBarPx`, a floor over the reported inset).
  *
  * All pointer input for units / cards goes through ONE pipeline
@@ -112,8 +114,9 @@ const measure = (): void => {
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v))
 
 // ─── Portrait shop geometry ─────────────────────────────────────────────────
-// The scene sizes the shop cards itself in portrait and budgets the shop's
-// height from them; ShopBar's `.is-sized` rules draw exactly this box.
+// The scene sizes the shop cards itself in portrait and in the compact
+// landscape console, and budgets the shop's height from them; ShopBar's
+// `.is-sized` rules draw exactly this box.
 /** The freeze badge overhangs a card's top edge by this much (OfferCard). */
 const SHOP_BADGE_TOP = 7
 /** Card height per px of card width (cards are 4:5). */
@@ -159,11 +162,56 @@ const dims = computed(() => {
     const benchGap = clamp(H * 0.012, 4, 10)
     const shopH = clamp(H * 0.19, 56, roomy ? cardMax * 1.3 : 104)
     const fightH = clamp(H * 0.13, 42, roomy ? clamp(windowHeight.value * 0.075, 66, 92) : 66)
+    if (shopH * 0.84 * 0.8 < 64) {
+      // ── Compact console: a phone on its side (stage under ~500 px tall) ──
+      // The classic console below would give its one shop row cards under
+      // 64 px (84 % of the row, 4:5). Here the bench stands as 2 × 4 beside a
+      // 2 × 3 shop, both the full stage height, and the ⟳ · FIGHT · ▶⟳ row
+      // moves under the arena. Both are sized by the height; the arena keeps
+      // ≥ 52 % of the width — past that, the bigger of cell / card gives first
+      // until they match, then both. The console never changes inside a run
+      // (3 cards sit as 2 + 1 in the same 2 × 3 column).
+      const pad = 6
+      const inner = H - pad * 2
+      const cardGap = clamp(H * 0.03, 10, 14)
+      // The row stands alone under the arena here: tall enough for the stacked
+      // ad-reroll button (≈ 49 px), which would otherwise spill off the screen.
+      const rowH = Math.max(fightH, 50)
+      const perCardW = shopHeight(1, 3) - shopHeight(0, 3)
+      let cell = Math.min(cellMax, (inner - benchGap * 3) / 4)
+      let cardW = Math.min(cardMax, (inner - shopHeight(0, 3)) / perCardW)
+      const benchColW = (): number => cell * 2 + benchGap
+      // (+1 px: the CSS gets these rounded to 0.1 px, and a row a hair too
+      // narrow for its two cards would wrap them into one column.)
+      const shopColW = (): number => cardW * 2 + cardGap + SHOP_PAD_X * 2 + 1
+      const consoleW = (): number => pad * 2 + benchColW() + benchGap + shopColW()
+      let over = consoleW() - (W * 0.48 - gap)
+      if (over > 0) {
+        const first = Math.min(Math.abs(cell - cardW), over / 2)
+        if (cell > cardW) cell -= first
+        else cardW -= first
+        over -= first * 2
+        if (over > 0) {
+          cell -= over / 4
+          cardW -= over / 4
+        }
+      }
+      const cw = consoleW()
+      // The row under the arena shrinks to 72 % in battle (as in portrait) and
+      // the arena takes that back; in the recap it is full height again, so
+      // closing the recap moves nothing.
+      const arenaShop = H - rowH - gap
+      return {
+        sbs: true, compact: true, gap, benchGap, shopH: shopHeight(cardW, 3), fightH: rowH, cellMax, cardMax, cw,
+        arenaH: inBattle.value ? H - rowH * 0.72 - gap : arenaShop, arenaW: W - cw - gap, arenaShop,
+        rows: 3, cols: 2, cardW, cardGap, benchCols: 2, benchColW: benchColW(), shopColW: shopColW()
+      }
+    }
     const benchBox = H - shopH - fightH - gap * 2
     const cell = Math.min(cellMax, (benchBox - benchGap) / 2)
     // The console is as wide as its 2×4 needs (+ breathing room), within a band.
     const cw = clamp(Math.max(cell * 4 + benchGap * 3 + 24, W * 0.36), 280, Math.min(W * 0.46, 780))
-    return { sbs: true, gap, benchGap, shopH, fightH, cellMax, cardMax, cw, arenaH: H, arenaW: W - cw - gap, arenaShop: H, rows: 1, cols: 0, cardW: 0, cardGap: 0 }
+    return { sbs: true, compact: false, gap, benchGap, shopH, fightH, cellMax, cardMax, cw, arenaH: H, arenaW: W - cw - gap, arenaShop: H, rows: 1, cols: 0, cardW: 0, cardGap: 0, benchCols: 4, benchColW: 0, shopColW: 0 }
   }
   // Portrait: the stage is shared out between arena · bench · shop · FIGHT.
   // The shop cards get a real size first (≈ the bench cell), the arena takes
@@ -221,7 +269,7 @@ const dims = computed(() => {
   const arenaShop = clamp(arena, arenaMin, arenaMax)
   const shopH = shopHeight(cardW, rows)
   const arenaBattle = H * 0.6
-  return { sbs: false, gap, benchGap, shopH, fightH, cellMax, cardMax, cw: W, arenaH: inBattle.value ? arenaBattle : arenaShop, arenaW: W, arenaShop, rows, cols, cardW, cardGap }
+  return { sbs: false, compact: false, gap, benchGap, shopH, fightH, cellMax, cardMax, cw: W, arenaH: inBattle.value ? arenaBattle : arenaShop, arenaW: W, arenaShop, rows, cols, cardW, cardGap, benchCols: 4, benchColW: 0, shopColW: 0 }
 })
 
 /** Meta buttons the arena's right edge has room for in one column (below the
@@ -246,7 +294,9 @@ const stageStyle = computed<Record<string, string>>(() => {
     '--cw': `${d.cw.toFixed(1)}px`,
     '--arena-h': `${d.arenaH.toFixed(1)}px`,
     '--arena-shop-h': `${d.arenaShop.toFixed(1)}px`,
-    ...(d.sbs ? {} : { '--shop-card-w': `${d.cardW.toFixed(1)}px`, '--shop-gap': `${d.cardGap.toFixed(1)}px` })
+    '--arena-w': `${d.arenaW.toFixed(1)}px`,
+    ...(d.sbs && !d.compact ? {} : { '--shop-card-w': `${d.cardW.toFixed(1)}px`, '--shop-gap': `${d.cardGap.toFixed(1)}px` }),
+    ...(d.compact ? { '--bench-col-w': `${d.benchColW.toFixed(1)}px`, '--shop-col-w': `${d.shopColW.toFixed(1)}px` } : {})
   }
 })
 
@@ -288,7 +338,7 @@ onBeforeUnmount(() => {
   div.legion-scene.relative.w-screen.overflow-hidden(
     ref="rootEl"
     class="h-screen h-dvh"
-    :class="['phase-' + phase, sideBySide ? 'is-sbs' : 'is-stacked', { 'has-art': !!bgStyle.backgroundImage }]"
+    :class="['phase-' + phase, sideBySide ? 'is-sbs' : 'is-stacked', { 'is-sbs-compact': dims.compact, 'has-art': !!bgStyle.backgroundImage }]"
     :style="[shakeStyle, bgStyle]"
     @contextmenu.prevent
   )
@@ -315,10 +365,10 @@ onBeforeUnmount(() => {
         div.controls
           div.bench-box
             div.bench-fit
-              BenchGrid
+              BenchGrid(:cols="dims.benchCols")
           div.shop-box(:class="{ 'is-folded': inBattle }")
             div.shop-inner
-              ShopBar(:rows="dims.rows" :cols="dims.cols" :sized="!dims.sbs")
+              ShopBar(:rows="dims.rows" :cols="dims.cols" :sized="!dims.sbs || dims.compact")
           div.bottom-row
             div.bottom-side.bottom-side--l
               RerollButton
@@ -484,6 +534,40 @@ onBeforeUnmount(() => {
   --cell: min(calc((100cqw - 3 * var(--bench-gap)) / 4), calc((100cqh - var(--bench-gap)) / 2), var(--cell-max))
   width: calc(var(--cell) * 4 + var(--bench-gap) * 3)
   height: calc(var(--cell) * 2 + var(--bench-gap))
+
+// ── Compact console (a phone on its side, see `dims`) ──
+// Arena over the ⟳ · FIGHT · ▶⟳ row on the left; the console holds the bench
+// (2 wide × 4 tall) beside the shop (2 × 3), each the full stage height.
+.is-sbs-compact .arena-wrap
+  align-self: flex-start
+  height: var(--arena-h)
+.is-sbs-compact .controls
+  // Static, so the bottom row below is placed on the stage, under the arena.
+  position: static
+  flex-direction: row
+  align-items: center
+  gap: var(--bench-gap)
+  padding: 6px
+.is-sbs-compact .bench-box
+  flex: 0 0 var(--bench-col-w)
+  height: 100%
+  max-height: none
+.is-sbs-compact .bench-fit
+  --cell: min(calc((100cqw - var(--bench-gap)) / 2), calc((100cqh - 3 * var(--bench-gap)) / 4), var(--cell-max))
+  width: calc(var(--cell) * 2 + var(--bench-gap))
+  height: calc(var(--cell) * 4 + var(--bench-gap) * 3)
+// The shop column keeps its place in battle (it only fades), so the bench
+// never shifts sideways.
+.is-sbs-compact .shop-box
+  flex: 0 0 var(--shop-col-w)
+  height: var(--shop-h-full)
+.is-sbs-compact .bottom-row
+  position: absolute
+  left: 0
+  bottom: 0
+  width: var(--arena-w)
+.is-sbs-compact.phase-recap .bottom-row
+  height: var(--fight-h)
 
 .shop-box
   position: relative

@@ -440,6 +440,24 @@ export default function useLegionDrag(rootRef: Ref<HTMLElement | null>, opts: Le
   }
 
   // ── Pointer events ──
+  /** Drop the next click on `el` (within ~0.8 s): the browser moved a tap
+   *  there that the pipeline has already handled as something else. */
+  const swallowClickOn = (el: Element): void => {
+    const off = (): void => {
+      window.removeEventListener('click', onClick, true)
+      window.clearTimeout(timer)
+    }
+    const onClick = (ev: MouseEvent): void => {
+      off()
+      if (ev.target instanceof Node && el.contains(ev.target)) {
+        ev.stopImmediatePropagation()
+        ev.preventDefault()
+      }
+    }
+    const timer = window.setTimeout(off, 800)
+    window.addEventListener('click', onClick, true)
+  }
+
   const onDown = (e: PointerEvent): void => {
     note()
     if (g) return // one finger at a time
@@ -447,9 +465,26 @@ export default function useLegionDrag(rootRef: Ref<HTMLElement | null>, opts: Le
       clearSelection()
       return
     }
-    const target = e.target as Element | null
+    let target = e.target as Element | null
     const root = rootRef.value
     if (!target || !root || !root.contains(target)) return
+    // Touch retargeting: Chrome hands a touch that lands on a card body to the
+    // freeze badge beside it (a real button) — and moves the click onto the
+    // badge too, so a tap meant to BUY froze the card. Pointer events keep the
+    // finger's true position: when what is really under it is not the control
+    // nested in the card, the press belongs to what is (the card body, a
+    // neighbour card…) and the moved click is dropped. Only controls INSIDE a
+    // drag source — elsewhere the browser's fat-finger help stays as it is.
+    if (e.pointerType !== 'mouse') {
+      const nested = target.closest('button, a, input, select, [data-no-drag]')
+      if (nested && nested.closest('[data-drag-src]')) {
+        const real = document.elementFromPoint(e.clientX, e.clientY)
+        if (real && root.contains(real) && !nested.contains(real)) {
+          swallowClickOn(nested)
+          target = real
+        }
+      }
+    }
     // Real controls inside a card (the freeze toggle) keep their own click.
     const control = target.closest('button, a, input, select, [data-no-drag]')
     const srcEl = target.closest<HTMLElement>('[data-drag-src]')

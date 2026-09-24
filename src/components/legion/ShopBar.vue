@@ -3,17 +3,18 @@
  * The shop row (GDD §11): this round's unit cards, then the relic card(s).
  *
  * Two ways to size the cards:
- *   - `sized` (portrait): the scene has already budgeted the shop's height
- *     from a card width and hands it down as `--shop-card-w` / `--shop-gap`;
- *     `rows = 2` wraps the cards into two centred rows (3 + 2, 3 + 3). The box
- *     is exactly: 7 px badge overhang · rows of cards with the chip's +
- *     the badge's overhang + 1 px between them · the chip's overhang + 2 px
- *     (LegionScene `shopHeight`).
- *   - otherwise (landscape console): by the row's own box (container units),
- *     one row, never wider than an even share of the width.
+ *   - `sized` (portrait, compact landscape): the scene has already budgeted the
+ *     shop's height from a card width and hands it down as `--shop-card-w` /
+ *     `--shop-gap`; `rows > 1` wraps the cards into centred rows of up to
+ *     `cols` (portrait 3 + 2, 3 + 3; landscape 2 + 2 + 2). The box is exactly:
+ *     7 px badge overhang · rows of cards with the chip's + the badge's
+ *     overhang + 1 px between them · the chip's overhang + 2 px (LegionScene
+ *     `shopHeight`).
+ *   - otherwise (the classic landscape console): by the row's own box
+ *     (container units), one row, never wider than an even share of the width.
  *
  * Card positions never change inside a shop phase (sold cards stay), so the
- * row break sits after a fixed index.
+ * row breaks sit after fixed indices.
  *
  * While the player carries (or tap-selects) an OWNED unit and `sell` has been
  * revealed, the whole shop area morphs into a sell zone — `data-drop="sell"`, a
@@ -36,9 +37,10 @@ import { ghost, selectedKey } from '@/use/useLegionDrag'
 import { sellValue } from '@/game/legion/constants'
 
 const props = withDefaults(defineProps<{
-  /** Card rows (the scene picks: 2 on a phone once the shop outgrows 3 cards). */
+  /** Card rows the box is sized for (2 on a portrait phone from round 3, 3 in
+   *  the compact landscape console). */
   rows?: number
-  /** Columns of the widest row when `rows > 1`. */
+  /** Cards in the widest row when `rows > 1`. */
   cols?: number
   /** The scene sizes the cards (`--shop-card-w`, `--shop-gap`) — see header. */
   sized?: boolean
@@ -48,12 +50,16 @@ const legion = useLegionRun()
 const { playSound } = useSounds()
 
 const offers = computed(() => legion.offers.value)
-/** Index of the last card of the first row, or -1 for a single row. A short
- *  shop that fits one row stays one row; 4 → 2 + 2, 5 → 3 + 2, 6 → 3 + 3. */
-const breakAfter = computed(() => {
+/** Indices after which a row ends. As few rows as `cols` allows, filled as
+ *  evenly as possible, the short row last: with 3 columns 4 → 2 + 2,
+ *  5 → 3 + 2, 6 → 3 + 3; with 2 columns 3 → 2 + 1, 5 → 2 + 2 + 1. */
+const breaks = computed(() => {
   const n = offers.value.length
-  if (props.rows < 2 || n <= props.cols) return -1
-  return Math.min(props.cols, Math.ceil(n / 2)) - 1
+  const out = new Set<number>()
+  if (props.rows < 2 || n <= props.cols) return out
+  const perRow = Math.ceil(n / Math.ceil(n / props.cols))
+  for (let i = perRow - 1; i < n - 1; i += perRow) out.add(i)
+  return out
 })
 const gold = computed(() => legion.gold.value)
 const firstRelicIdx = computed(() => {
@@ -88,7 +94,7 @@ const onFreeze = (i: number): void => {
 <template lang="pug">
   div.shop-bar(data-lesson="shop-area" :class="{ 'is-selling': sellMode }")
     div.shop-row(
-      :class="{ 'is-sized': sized, 'is-two-row': sized && rows > 1 }"
+      :class="{ 'is-sized': sized, 'is-wrapped': sized && rows > 1 }"
       :style="{ '--n': Math.max(3, offers.length), '--has-relic': firstRelicIdx > 0 ? 1 : 0 }"
     )
       template(v-for="(o, i) in offers" :key="o.id")
@@ -102,7 +108,7 @@ const onFreeze = (i: number): void => {
           :style="{ '--card-delay': i * 55 + 'ms' }"
           @freeze="onFreeze"
         )
-        div.shop-break(v-if="i === breakAfter" aria-hidden="true")
+        div.shop-break(v-if="breaks.has(i)" aria-hidden="true")
     //- The sell zone: only while an owned unit is in the hand.
     Transition(name="sell-morph")
       div.sell-zone(
@@ -153,11 +159,11 @@ const onFreeze = (i: number): void => {
   --card-h: calc(var(--shop-card-w, 64px) * 1.25)
   padding: 7px 8px calc(var(--shop-card-w, 64px) * 0.1125 + 2px)
   row-gap: 0
-// Two rows: the break is a full-width line as tall as the chip's overhang +
-// the badge's 7 px + 1 (a 3 + 2 puts the lower badges right under the upper
-// chips; a flex row-gap would count twice around it). The relic takes no
-// extra gap here so the columns of a 3 + 3 line up.
-.shop-row.is-two-row
+// Rows: each break is a full-width line as tall as the chip's overhang + the
+// badge's 7 px + 1 (a 3 + 2 puts the lower badges right under the upper chips;
+// a flex row-gap would count twice around it). The relic takes no extra gap
+// here so the columns line up.
+.shop-row.is-wrapped
   --relic-gap: 0px
   flex-wrap: wrap
   align-content: center

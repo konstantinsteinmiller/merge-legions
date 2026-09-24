@@ -210,6 +210,26 @@ const leftEl = ref<HTMLElement | null>(null)
 const rightEl = ref<HTMLElement | null>(null)
 const rankTucked = ref(false)
 const leagueCx = ref(0)
+// Tucked, the chip hangs over the arena's top strip, between the trait chips
+// (left, one per family on the line) and the relic strip (right). Centred on
+// the league badge it reached the 4th trait chip on a 320-px phone (measured:
+// 8 px), so it slides sideways into the free gap between the two — read
+// through their lesson anchors — and, with no gap wide enough, centres in what
+// there is. Never needed where the chip sits in the row.
+const rankShift = ref(0)
+const OVERLAY_AIR = 4
+const clearOfOverlays = (right: HTMLElement, chip: number): number => {
+  const natural = right.getBoundingClientRect().left + leagueCx.value - chip / 2
+  let lo = OVERLAY_AIR
+  let hi = window.innerWidth - OVERLAY_AIR
+  const traits = document.querySelector('[data-lesson="trait-chips"]')
+  const traitsBox = traits && traits.childElementCount ? traits.getBoundingClientRect() : null
+  if (traitsBox && traitsBox.width > 0) lo = Math.max(lo, traitsBox.right + OVERLAY_AIR)
+  const relicsBox = document.querySelector('[data-lesson="relic-strip"]')?.getBoundingClientRect()
+  if (relicsBox && relicsBox.width > 0) hi = Math.min(hi, relicsBox.left - OVERLAY_AIR)
+  const left = hi - lo >= chip ? Math.min(Math.max(natural, lo), hi - chip) : (lo + hi - chip) / 2
+  return Math.round(left - natural)
+}
 const fitRank = (): void => {
   const hud = hudEl.value
   const left = leftEl.value
@@ -225,6 +245,7 @@ const fitRank = (): void => {
   rankTucked.value = left.scrollWidth + hudGap + rightBase + gap + chip > hud.clientWidth
   const anchor = right.querySelector<HTMLElement>('.league-badge-wrap') ?? right.querySelector<HTMLElement>('.hud-gold')
   leagueCx.value = anchor ? anchor.offsetLeft + anchor.offsetWidth / 2 : chip / 2
+  rankShift.value = rankTucked.value ? clearOfOverlays(right, chip) : 0
 }
 let rankRo: ResizeObserver | null = null
 watch(rankEl, (el) => {
@@ -234,6 +255,13 @@ watch(rankEl, (el) => {
   rankRo = new ResizeObserver(fitRank)
   for (const target of [hudEl.value, leftEl.value, rightEl.value, el]) if (target) rankRo.observe(target)
 }, { flush: 'post' })
+// The overlays it steers clear of change with the line (a trait chip per
+// family) and the relic reveal — re-fit once they have re-rendered.
+watch(
+  () => [legion.lineTraits.value.filter((x) => x.count > 0).length, featureVisible('relics'), legion.relics.value.length],
+  () => requestAnimationFrame(fitRank),
+  { flush: 'post' }
+)
 
 // ─── Bus: hearts ────────────────────────────────────────────────────────────
 const off = onLegionEvent((e) => {
@@ -329,7 +357,7 @@ defineExpose({ goldEl })
         v-if="showRank"
         ref="rankEl"
         :class="{ 'reveal-pop reveal-fresh': rankFresh, 'is-tucked': rankTucked }"
-        :style="{ '--league-cx': leagueCx + 'px' }"
+        :style="{ '--league-cx': leagueCx + 'px', '--rank-shift': rankShift + 'px' }"
       )
         RankBadge(variant="chip" :tucked="rankTucked" :score="rankedTrophies")
       LeagueBadge.hud-league
@@ -653,15 +681,18 @@ img.heart__half, .heart__img
   &:empty
     display: none
 // No room in the row: hang from BEHIND the league badge (its top edge tucked
-// under the badge's lower rim), centred on it, over the top strip of the arena.
+// under the badge's lower rim), centred on it — slid by `--rank-shift` clear
+// of the trait chips / relic strip below — over the top strip of the arena.
 // `transform`, not `translate`: the reveal pop animates the individual
-// properties and must compose with this rather than replace it.
+// properties and must compose with this rather than replace it. It is a
+// label, not a control: taps fall through to whatever it hangs over.
 .hud-rank.is-tucked
   position: absolute
   top: calc(100% - 8px)
   left: var(--league-cx)
-  transform: translateX(-50%)
+  transform: translateX(calc(-50% + var(--rank-shift, 0px)))
   z-index: -1
+  pointer-events: none
 .hud-gold
   position: relative
   display: flex

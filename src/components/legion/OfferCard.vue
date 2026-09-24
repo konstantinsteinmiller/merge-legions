@@ -8,6 +8,15 @@
  *
  * Tap / drag are read by the scene's pointer pipeline through
  * `data-drag-src="shop-i"`; only the freeze toggle is a real button here.
+ *
+ * Touch targeting: Chrome snaps a touch that lands on nothing "tappable" to
+ * the nearest thing that is. A plain div is not, the freeze <button> is, so a
+ * finger on the card body used to become a FREEZE (measured: every card-centre
+ * touch on a 44 px card, the upper third of a 90 px one). The card therefore
+ * declares a (no-op) click listener — that alone makes it a tap target of its
+ * own — the badge's widened hit area only grows outward, off the card, and
+ * the pointer pipeline hands back any touch the browser still moves onto the
+ * badge from outside it (`useLegionDrag` onDown).
  */
 import { computed } from 'vue'
 import useLegionText from '@/use/useLegionText'
@@ -49,6 +58,10 @@ const ariaLabel = computed(() => {
 })
 
 const canFreeze = computed(() => featureVisible('freeze') && !props.offer.sold)
+
+/** The pointer pipeline does the work; the listener only marks the card as a
+ *  tap target for the browser's touch adjustment (see the header). */
+const markTappable = (): void => {}
 </script>
 
 <template lang="pug">
@@ -69,6 +82,7 @@ const canFreeze = computed(() => featureVisible('freeze') && !props.offer.sold)
       'is-carried': carried,\
       'is-first-relic': firstRelic\
     }"
+    @click="markTappable"
   )
     div.card-base
     div.card-face
@@ -112,6 +126,7 @@ const canFreeze = computed(() => featureVisible('freeze') && !props.offer.sold)
   flex: 0 0 auto
   touch-action: none
   cursor: pointer
+  -webkit-tap-highlight-color: transparent
   transition: filter 0.2s ease, opacity 0.2s ease, transform 0.18s cubic-bezier(0.3, 1.4, 0.5, 1)
   animation: card-in 0.42s cubic-bezier(0.3, 1.3, 0.5, 1) backwards
   animation-delay: var(--card-delay, 0ms)
@@ -288,10 +303,14 @@ const canFreeze = computed(() => featureVisible('freeze') && !props.offer.sold)
   svg
     width: 64%
     height: 64%
+  // A bigger target for a finger aimed at the badge — outward only (up into
+  // the gap above the card, a little to the right), never over the card body
+  // it sits on nor into the neighbour card. The pointer pipeline treats this
+  // box as the badge's whole claim: a touch outside it is the card's.
   &::before
     content: ''
     position: absolute
-    inset: -10px
+    inset: -8px -3px 0 0
   &:active
     transform: scale(0.88)
   &.is-on

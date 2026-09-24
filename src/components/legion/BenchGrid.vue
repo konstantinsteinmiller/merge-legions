@@ -15,6 +15,9 @@
  * selected unit lifts and glows; a carried unit leaves a faint echo; units
  * pop in when they land (`landedKeys`) and hide while still in flight
  * (`incomingKeys`); a freshly discovered form plays MIW's reveal float.
+ *
+ * `cols` only re-flows the same 8 slots (the compact landscape console stands
+ * the bench as 2 wide × 4 tall); slot keys and order never change.
  */
 import { computed } from 'vue'
 import useLegionRun from '@/use/useLegionRun'
@@ -25,6 +28,11 @@ import { dragActive, dragFrom, hoverDrop, hoverIntent } from '@/use/useLegionDra
 import { dragTargets, ghost, selectedKey } from '@/use/useLegionDrag'
 import { incomingKeys, landedKeys, twinPulseDelay } from '@/use/useLegionFx'
 import { activeReveal, revealAnimationDelay } from '@/use/useTierReveal'
+
+const props = withDefaults(defineProps<{
+  /** Grid columns (default the bench's 4; 2 in the compact landscape console). */
+  cols?: number
+}>(), { cols: BENCH_COLS })
 
 const legion = useLegionRun()
 
@@ -93,7 +101,7 @@ const isSource = (key: string): boolean => dragFrom.value === key
 <template lang="pug">
   div.bench-grid(
     :class="{ 'is-battle': !inShop }"
-    :style="{ '--cols': BENCH_COLS }"
+    :style="{ '--cols': props.cols }"
   )
     div.bench-slot(
       v-for="(s, i) in slots"
