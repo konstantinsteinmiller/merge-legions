@@ -8,13 +8,20 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import FModal from '@/components/molecules/FModal.vue'
 import IconCoin from '@/components/icons/IconCoin.vue'
+import IconWarChest from '@/components/icons/IconWarChest.vue'
 import CoinBadge from '@/components/organisms/CoinBadge.vue'
 import useAchievements, { claimableFirst, type AchievementView } from '@/use/useAchievements'
 import { spawnCoinExplosion } from '@/use/useCoinExplosion'
 import { LEAGUES } from '@/game/legion/leagues'
 import useSounds from '@/use/useSound'
 
-const props = defineProps<{ modelValue: boolean }>()
+const props = withDefaults(defineProps<{
+  modelValue: boolean
+  /** Merge Legions: this wallet is the WAR CHEST — the chest badge, violet
+   *  gems flying into it, the chest on every reward (never the round-gold
+   *  coin; art-style §4). The dormant MIW screens keep the coin. */
+  warChest?: boolean
+}>(), { warChest: false })
 const emit = defineEmits<{
   (e: 'update:modelValue', v: boolean): void
   (e: 'coins-awarded', sourceEl: HTMLElement): void
@@ -52,7 +59,7 @@ const onClaim = (id: string, event: MouseEvent): void => {
     emit('coins-awarded', el)
     playSound('reward-continue', 0.045)
     const target = walletRef.value?.rootEl
-    if (target) spawnCoinExplosion({ sourceEl: el, targetEl: target, count: Math.min(24, 8 + Math.round(reward / 25)) })
+    if (target) spawnCoinExplosion({ sourceEl: el, targetEl: target, count: Math.min(24, 8 + Math.round(reward / 25)), variant: props.warChest ? 'warChest' : 'coin' })
   } else {
     playSound('ui-deny', 0.025)
   }
@@ -64,7 +71,7 @@ const onClaim = (id: string, event: MouseEvent): void => {
     div.flex.flex-col.gap-2.p-2
       div.flex.items-center.justify-between.gap-2
         p.text-left.text-white.game-text.opacity-80(class="text-xs sm:text-sm") {{ t('legionMeta.achievementsSubtitle') }}
-        CoinBadge(ref="walletRef")
+        CoinBadge(ref="walletRef" :variant="warChest ? 'chest' : 'coin'")
       TransitionGroup(name="ach" tag="div" class="flex flex-col gap-2")
         div.ach-row.flex.items-center.gap-3.rounded-xl.border-2.p-2.text-left(
           v-for="a in ordered"
@@ -97,10 +104,12 @@ const onClaim = (id: string, event: MouseEvent): void => {
               class="py-1.5 min-h-[44px] active:scale-95 hover:scale-[103%] bg-gradient-to-b from-[#ffcd00] to-[#f7a000] border-[#0f1a30]"
               @click="onClaim(a.id, $event)"
             )
-              IconCoin(class="w-4 h-4 text-yellow-100")
+              IconWarChest(v-if="warChest" class="w-5 h-5")
+              IconCoin(v-else class="w-4 h-4 text-yellow-100")
               span.font-black.game-text.text-white(class="text-xs") +{{ a.reward }}
             div.flex.items-center.gap-1.opacity-70(v-else)
-              IconCoin(class="w-4 h-4 text-yellow-300")
+              IconWarChest(v-if="warChest" class="w-5 h-5")
+              IconCoin(v-else class="w-4 h-4 text-yellow-300")
               span.font-black.game-text.text-yellow-100(class="text-xs") +{{ a.reward }}
 </template>
 

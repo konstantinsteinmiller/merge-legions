@@ -271,7 +271,7 @@ export default {
     'audio': 'Âm thanh',
     'language': 'Ngôn ngữ',
     'difficulty': 'Độ khó',
-    'soundEffects': 'Hiệu ứng âm thanh',
+    'soundEffects': 'Hiệu ứng âm thanh', 'mute': 'Tắt âm thanh', 'unmute': 'Bật âm thanh',
     'music': 'Nhạc',
     'musicTrack': 'Bản nhạc nền',
     'musicTracks': {
@@ -558,17 +558,11 @@ export default {
       'freeze': 'Đóng băng',
       'speed': 'Tốc độ 2×',
       'garrison': 'Đồn Trú',
+      'armory': 'Kho vũ khí',
       'battlePass': 'Chiến dịch',
       'leaderboard': 'Bảng xếp hạng',
       'achievements': 'Thành tựu',
       'dailyRewards': 'Phần thưởng hằng ngày'
-    },
-    'leaderboard': {
-      'title': 'Bảng xếp hạng',
-      'trophies': '{n} cúp',
-      'unranked': 'Thắng các vòng để nhận cúp và lên bảng xếp hạng.',
-      'you': 'Bạn',
-      'loading': 'Đang tải bảng xếp hạng…'
     },
     'secondChance': {
       'cta': '+1 Tim'
@@ -593,6 +587,18 @@ export default {
       'unlockNow': 'Mở khóa {name} ngay',
       'next': 'Lượt tiếp theo'
     },
+    'armory': {
+      'title': 'Kho vũ khí',
+      'lead': 'Tiêu vàng từ rương chiến tranh để mở khóa sớm các hệ và di vật — hoặc nhận miễn phí.',
+      'families': 'Các hệ',
+      'freeTrophies': 'hoặc miễn phí khi đạt {n} cúp',
+      'freeRunsOrTrophies': 'hoặc miễn phí khi đạt {n} cúp hay sau lượt chơi thứ {runs}',
+      'missing': 'còn thiếu {n}',
+      'buyAria': 'Mở khóa {name} với {n} vàng rương chiến tranh',
+      'allUnlocked': 'Mọi hệ và di vật đều đã mở khóa!',
+      'balanceAria': 'Rương chiến tranh: {n} vàng',
+      'freeSoon': 'Miễn phí khi lượt chơi này kết thúc'
+    },
     // Garrison report. {time} = a formatted absence ("3 h 20 min"); {defended} / {won} integers.
     'garrison': {
       'title': 'Đồn Trú',
@@ -611,7 +617,14 @@ export default {
     'deploy': 'Kéo một đơn vị từ hàng chờ vào ô đang phát sáng trong đội hình chiến đấu.',
     'fight': 'Đội hình đã sẵn sàng. Chạm Chiến đấu để bắt đầu trận đánh.',
     'arrange': 'Một đơn vị đánh xa đang đứng trước một đơn vị cận chiến. Hãy đổi chỗ để đơn vị cận chiến chịu đòn.',
-    'trait': 'Hai đơn vị cùng hệ trong đội hình sẽ kích hoạt đặc tính của hệ đó.',
+    'traitHint': 'Cửa hàng có thêm một đơn vị cùng hệ với một đơn vị trong đội hình. Đặt nó vào đội hình cạnh đơn vị đầu tiên để bật đặc tính của hệ.',
+    'traitHint4': 'Cửa hàng có đơn vị thứ tư của một hệ trong đội hình. Bốn đơn vị cùng hệ trong đội hình sẽ cường hóa đặc tính.',
+    'traitOn': 'Đặc tính {name} đã bật: {effect}.',
+    'traitFx': 'Đặc tính {name} đang phát huy: {effect}.',
+    'rank': 'Hợp nhất hai đơn vị giống nhau thêm một viên kim cương. Càng nhiều kim cương, hình dạng càng mạnh.',
+    'rankOffer': 'Lá bài này đã có nhiều kim cương hơn: đây là hình dạng mạnh hơn của hệ.',
+    'rankBattle': 'Đơn vị có nhiều kim cương nhất là đơn vị mạnh nhất của bạn.',
+    'armory': 'Bạn có vàng trong rương chiến tranh. Hãy tiêu nó ở Kho vũ khí để mở khóa sớm các hệ và di vật.',
     'speed': 'Chạm nút tốc độ để xem trận đấu với tốc độ gấp đôi.',
     'meteor': 'Thiên thạch đã nạp đầy. Chạm vào để tấn công đúng lúc bạn muốn.',
     'relic': 'Di vật cường hóa cả đội hình trong trận. Chạm vào một di vật để thêm nó vào dải di vật.',

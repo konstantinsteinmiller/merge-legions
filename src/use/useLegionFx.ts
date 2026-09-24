@@ -268,7 +268,18 @@ export const twinPulseDelay = (): string => `-${Date.now() % TWIN_PULSE_MS}ms`
 
 // ─── Info tip (long-press a relic / tap a trait chip) ────────────────────────
 
-export interface TipState { id: number; x: number; y: number; below: boolean; title: string; body: string; color?: string }
+export interface TipState {
+  id: number
+  /** The anchor's viewport rect — the FX layer places the bubble against it
+   *  once it has measured the bubble (`placeTipElement`: clamped 8 px inside
+   *  the safe viewport, flipped when a side lacks room, arrow on the anchor). */
+  anchor: RectLike
+  /** Preferred side (the other one is used when this one has no room). */
+  prefer: 'above' | 'below'
+  title: string
+  body: string
+  color?: string
+}
 export const tip = ref<TipState | null>(null)
 let tipSeq = 0
 let tipTimer = 0
@@ -276,9 +287,10 @@ let tipTimer = 0
 export const showTip = (el: Element | null | undefined, title: string, body: string, color?: string): void => {
   const r = rectOf(el)
   if (!r || (!title && !body)) return
-  const c = centerOf(r)
-  const below = r.top < 140
-  tip.value = { id: ++tipSeq, x: c.x, y: below ? r.top + r.height + 8 : r.top - 8, below, title, body, color }
+  // Things near the top of the screen (the trait chips, the relic strip) open
+  // their tip below; everything else above, out from under the finger.
+  const prefer = r.top < 140 ? 'below' : 'above'
+  tip.value = { id: ++tipSeq, anchor: r, prefer, title, body, color }
   window.clearTimeout(tipTimer)
   tipTimer = window.setTimeout(hideTip, 3200)
 }

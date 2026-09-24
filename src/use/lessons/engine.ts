@@ -166,7 +166,8 @@ export const createLessonEngine = (deps: LessonEngineDeps, defs: readonly Lesson
     battleClock,
     idleFor: idleFor(now),
     pending: pend,
-    has: deps.has
+    has: deps.has,
+    showing: active.value?.id === def.id
   })
 
   const candidate = (w: LessonWorld, now: number): { def: LessonDef; plan: LessonPlan; ctx: LessonCtx } | null => {

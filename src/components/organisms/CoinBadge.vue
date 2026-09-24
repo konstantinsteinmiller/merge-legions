@@ -1,6 +1,17 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+/**
+ * The wallet badge (`epic_coins`). Two looks for the one wallet:
+ *   variant 'coin'  (default) — the predecessor game's gold badge, kept as-is
+ *                   for the dormant MIW screens;
+ *   variant 'chest' — Merge Legions' WAR CHEST: the painted chest on a royal
+ *                   violet plate (art-style §4 "war chest"), so it can never be
+ *                   mistaken for the round gold coin of the shop. It swells and
+ *                   rings when gold arrives (the fly-in lands on it).
+ */
+import { ref, computed, watch, onBeforeUnmount } from 'vue'
+import { useI18n } from 'vue-i18n'
 import IconCoin from '@/components/icons/IconCoin.vue'
+import IconWarChest from '@/components/icons/IconWarChest.vue'
 import useEpicConfig from '@/use/useEpicConfig'
 import { isCompactHud } from '@/use/useUser'
 import { formatBig } from '@/utils/bigNumber'
@@ -9,7 +20,32 @@ import {
   AD_CHORD_TAP_THRESHOLD, AD_CHORD_HINT_AT
 } from '@/use/useAdDebugChord'
 
+const props = withDefaults(defineProps<{ variant?: 'coin' | 'chest' }>(), { variant: 'coin' })
+const isChest = computed(() => props.variant === 'chest')
+const { t } = useI18n()
+
 const { coins } = useEpicConfig()
+
+// War chest: a swell + ring each time gold lands in it — timed to when the
+// fly-in's first gems arrive (useCoinExplosion: 600 ms burst + ~500 ms flight),
+// not to the instant the balance changed.
+const GEMS_LAND_MS = 1050
+const gain = ref(0)
+let gainTimer: ReturnType<typeof setTimeout> | null = null
+let landTimer: ReturnType<typeof setTimeout> | null = null
+watch(coins, (now, before) => {
+  if (!isChest.value || !(now > before)) return
+  if (landTimer) clearTimeout(landTimer)
+  landTimer = setTimeout(() => {
+    gain.value++
+    if (gainTimer) clearTimeout(gainTimer)
+    gainTimer = setTimeout(() => { gain.value = 0 }, 900)
+  }, GEMS_LAND_MS)
+})
+onBeforeUnmount(() => {
+  if (gainTimer) clearTimeout(gainTimer)
+  if (landTimer) clearTimeout(landTimer)
+})
 
 // Abbreviate big wallets: 1435 → "1.4k", 4.5m, 1.2b, 1.3t, 2.5qa … One
 // decimal, FLOORED so the badge never shows more than the player actually has;
@@ -48,18 +84,24 @@ const showChordCount = computed(() => adChordTapCount.value >= AD_CHORD_HINT_AT)
       @touchstart="registerAdChordTap"
       @click="registerAdChordTap"
       style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;"
-      :class="isCompactHud\
+      :role="isChest ? 'img' : undefined"
+      :aria-label="isChest ? t('legionMeta.armory.balanceAria', { n: coins }) : undefined"
+      :data-war-chest="isChest ? '' : undefined"
+      :class="[isCompactHud\
         ? 'gap-1 pl-0.5 pr-1.5 py-0 text-[11px] coin-badge--compact'\
-        : 'gap-2 pl-1 pr-3 py-1 text-sm sm:text-base'"
+        : 'gap-2 pl-1 pr-3 py-1 text-sm sm:text-base', { 'coin-badge--chest': isChest, 'is-gain': gain > 0 }]"
     )
       div.coin-badge__icon.flex.items-center.justify-center.rounded-full(
         :class="isCompactHud ? 'w-5 h-5' : 'w-7 h-7 sm:w-8 sm:h-8'"
       )
+        IconWarChest.coin-badge__chest(v-if="isChest")
         IconCoin(
+          v-else
           class="text-yellow-100 drop-shadow"
           :class="isCompactHud ? 'w-3.5 h-3.5' : 'w-5 h-5 sm:w-6 sm:h-6'"
         )
       span.game-text.coin-badge__value {{ display }}
+      span.coin-badge__ring(v-if="gain" :key="gain" aria-hidden="true")
 
     //- Debug readout — exempt from i18n (a debug overlay, not player copy).
     div.coin-badge__chord.absolute.pointer-events-none(
@@ -102,6 +144,50 @@ const showChordCount = computed(() => adChordTapCount.value >= AD_CHORD_HINT_AT)
     text-shadow: 0 1px 0 #000, 0 0 6px rgba(252, 211, 77, 0.7)
     letter-spacing: 0.5px
     position: relative
+
+// ── War chest (Merge Legions): royal violet plate, the painted chest ──
+.coin-badge--chest
+  background: linear-gradient(135deg, #8a4fe0 0%, #5b2aa8 50%, #2a0f52 100%)
+  border-color: #e0bdff
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 4px 10px rgba(0, 0, 0, 0.5), 0 0 10px rgba(199, 125, 255, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 -2px 4px rgba(0, 0, 0, 0.4)
+  .coin-badge__icon
+    background: radial-gradient(circle at 35% 30%, #f1dcff 0%, #c77dff 45%, #4a1d8c 100%)
+    border-color: #1e0a3a
+    box-shadow: 0 0 8px rgba(199, 125, 255, 0.75), inset 0 -2px 3px rgba(0, 0, 0, 0.35), inset 0 1px 2px rgba(255, 255, 255, 0.6)
+  .coin-badge__value
+    color: #f6ecff
+    text-shadow: 0 1px 0 #000, 0 0 6px rgba(199, 125, 255, 0.85)
+  &.is-gain
+    animation: chest-gain 0.7s cubic-bezier(0.3, 1.5, 0.5, 1)
+.coin-badge__chest
+  width: 112%
+  height: 112%
+  max-width: none
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6))
+.coin-badge__ring
+  position: absolute
+  inset: 0
+  border-radius: 999px
+  pointer-events: none
+  box-shadow: inset 0 0 0 2px #fff, inset 0 0 12px 4px #c77dff
+  animation: chest-ring 0.8s ease-out forwards
+@keyframes chest-gain
+  0%
+    scale: 1
+  35%
+    scale: 1.14
+  65%
+    scale: 0.97
+  100%
+    scale: 1
+@keyframes chest-ring
+  0%
+    opacity: 1
+  100%
+    opacity: 0
+@media (prefers-reduced-motion: reduce)
+  .coin-badge--chest.is-gain, .coin-badge__ring
+    animation: none
 
 // Hidden-chord progress readout. Sits UNDER the badge (outside its
 // `overflow: hidden`), right-aligned so it can't push the top bar wider.

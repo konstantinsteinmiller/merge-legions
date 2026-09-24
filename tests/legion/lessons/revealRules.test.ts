@@ -227,6 +227,42 @@ describe('battle pass, leaderboard, garrison — the first run ends', () => {
   })
 })
 
+describe('armory — the war chest can first afford an unlock, or the first run ends', () => {
+  const starter = { runsStarted: 1, runsFinished: 0, trophies: 3, discovered: [], unlockedFamilies: ['ember', 'frost', 'stone', 'sky'] as const, unlockedRelics: ['meteor', 'heal', 'shieldCrest', 'warcry'] as const }
+  const profile = { ...starter, unlockedFamilies: [...starter.unlockedFamilies], unlockedRelics: [...starter.unlockedRelics] }
+
+  it('stays hidden while the war chest cannot buy anything (the cheapest unlock is 150)', () => {
+    const r = rig({ world: world({ round: 2, warChest: 149, profile }) })
+    r.advance(4000)
+    expect(r.visible.has('armory')).toBe(false)
+  })
+  it('pops the moment the war chest can afford the cheapest unlock — before any run has ended', () => {
+    const r = rig({ world: world({ round: 2, warChest: 149, profile }) })
+    r.advance(1000)
+    r.set(world({ round: 2, warChest: 150, profile }))
+    r.advance(1500)
+    expect(r.visible.has('armory')).toBe(true)
+  })
+  it('the first run end reveals it too (after the run-end screen, paced with the others)', () => {
+    const r = rig({ world: world({ phase: 'ended', warChest: 20, profile }) })
+    r.state.busy = true
+    r.emit({ type: 'runEnd', crowned: false, wins: 4, rounds: 9 })
+    r.advance(2000)
+    expect(r.visible.has('armory')).toBe(false)
+    r.state.busy = false
+    r.advance(8000)
+    expect(r.visible.has('armory')).toBe(true)
+    const order = r.order.map((o) => o.f)
+    expect(order.indexOf('armory')).toBeGreaterThan(order.indexOf('garrison'))
+  })
+  it('a profile with everything unlocked only gets it from a finished run', () => {
+    const all = { ...profile, unlockedFamilies: ['ember', 'frost', 'stone', 'sky', 'void', 'curio', 'tide', 'wild'], unlockedRelics: ['meteor', 'heal', 'shieldCrest', 'warcry', 'reviveGuard', 'legionCall', 'executionersMark', 'soulPact'] } as typeof profile
+    const r = rig({ world: world({ round: 2, warChest: 9999, profile: all }) })
+    r.advance(4000)
+    expect(r.visible.has('armory')).toBe(false)
+  })
+})
+
 describe('dailyRewards — the second calendar day played', () => {
   it('records the first day played, and reveals on a later day', () => {
     const r = rig({ today: '2026-09-23' })

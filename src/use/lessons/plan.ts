@@ -13,7 +13,7 @@
  *              slots' positions (`layout.ts`).
  */
 import type { ArtKey } from '@/game/artCatalogue'
-import type { BossId } from '@/game/legion/types'
+import type { BossId, FamilyId } from '@/game/legion/types'
 
 /** How the target element itself moves (individual CSS `scale` / `translate` / `rotate`). */
 export type BeckonMode =
@@ -29,6 +29,8 @@ export interface BeckonSpec {
   mode?: BeckonMode
   /** Draw the light ring around it (default true). */
   halo?: boolean
+  /** A second, wider bloom ring — "this one is bigger" (the 4-trait anticipation). */
+  strong?: boolean
 }
 
 export type EchoSpec =
@@ -64,6 +66,12 @@ export type MomentSpec =
   | { kind: 'heart'; variant: 'lost' | 'forgiven'; anchor: string; color: string }
   | { kind: 'crown'; from: string; to: string; color: string }
   | { kind: 'boss'; boss: BossId }
+  /** A trait switched on: its effect glyph rises big out of the chip, holds, and settles back in. */
+  | { kind: 'traitGlyph'; family: FamilyId; level: 2 | 4; chip: string }
+  /** A trait fired in battle: its glyph over the unit it hit, a thread back to the chip. */
+  | { kind: 'traitFx'; family: FamilyId; target: string; chip: string }
+  /** A merge added a diamond: two rows of the old rank slide together and fuse, the new diamond stamps in. */
+  | { kind: 'rankUp'; anchor: string; rank: number; color: string; deep: string }
 
 export interface LessonPlan {
   beckon?: BeckonSpec[]
@@ -80,7 +88,7 @@ export interface LessonPlan {
 
 /** Stable identity of a plan's targets — the layer restarts its timeline when it changes. */
 export const planKey = (p: LessonPlan): string => JSON.stringify([
-  p.beckon?.map((b) => [b.anchor, b.mode]),
+  p.beckon?.map((b) => [b.anchor, b.mode, b.strong ? 1 : 0]),
   p.arcs?.map((a) => [a.from, a.to]),
   p.ripples?.map((r) => r.anchor),
   p.glints?.map((g) => g.anchor),
@@ -89,9 +97,10 @@ export const planKey = (p: LessonPlan): string => JSON.stringify([
   p.moment
 ])
 
-/** The real anchor behind an extended name (`hearts#2` → `hearts`; `@arena` → null). */
+/** The real anchor behind an extended name (`hearts#2` → `hearts`; `bench-3~pips`
+ *  → `bench-3`; `@arena` → null). */
 export const baseAnchor = (name: string): string | null => {
   if (name.startsWith('@')) return null
-  const hash = name.indexOf('#')
-  return hash < 0 ? name : name.slice(0, hash)
+  const cut = name.search(/[#~]/)
+  return cut < 0 ? name : name.slice(0, cut)
 }

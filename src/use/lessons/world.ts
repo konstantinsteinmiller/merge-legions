@@ -19,6 +19,9 @@ export interface LessonProfile {
   runsFinished: number
   trophies: number
   discovered: number[]
+  /** The unlocked pools (the Armory reveal asks "can the war chest buy one?"). */
+  unlockedFamilies?: FamilyId[]
+  unlockedRelics?: RelicId[]
 }
 
 export interface LessonWorld {
@@ -36,6 +39,8 @@ export interface LessonWorld {
   /** The remembered battle speed (arena owns the toggle). */
   speed: 1 | 2
   profile: LessonProfile | null
+  /** War-chest gold — the PERSISTENT wallet (`epic_coins`), not the round gold. */
+  warChest?: number
 }
 
 export interface Owned { loc: UnitLoc; unit: UnitRef }
@@ -56,7 +61,8 @@ const unitOf = (u: UnitRef | null | undefined): UnitRef | null =>
 export const worldFromRun = (
   run: RunState | null | undefined,
   profile: LegionProfile | null | undefined,
-  speed: number = 1
+  speed: number = 1,
+  warChest: number = 0
 ): LessonWorld | null => {
   if (!run || typeof run !== 'object') return null
   return {
@@ -76,9 +82,12 @@ export const worldFromRun = (
           runsStarted: Number(profile.runsStarted) || 0,
           runsFinished: Number(profile.runsFinished) || 0,
           trophies: Number(profile.trophies) || 0,
-          discovered: Array.isArray(profile.discovered) ? profile.discovered : []
+          discovered: Array.isArray(profile.discovered) ? profile.discovered : [],
+          unlockedFamilies: Array.isArray(profile.unlockedFamilies) ? profile.unlockedFamilies : undefined,
+          unlockedRelics: Array.isArray(profile.unlockedRelics) ? profile.unlockedRelics : undefined
         }
-      : null
+      : null,
+    warChest: Math.max(0, Number(warChest) || 0)
   }
 }
 
@@ -182,6 +191,18 @@ export const rangedBeforeMelee = (w: LessonWorld): { ranged: number; melee: numb
   return null
 }
 
+/** Line slots per family (front → back). */
+export const familySlots = (line: readonly (UnitRef | null)[]): Map<FamilyId, number[]> => {
+  const by = new Map<FamilyId, number[]>()
+  line.forEach((u, i) => {
+    if (!u) return
+    const list = by.get(u.family) ?? []
+    list.push(i)
+    by.set(u.family, list)
+  })
+  return by
+}
+
 /** Families with ≥ 2 units in the LINE (a trait is live), strongest first. */
 export const lineTraitFamilies = (w: LessonWorld): { family: FamilyId; slots: number[] }[] => {
   const by = new Map<FamilyId, number[]>()
@@ -208,6 +229,8 @@ export const familyColor = (f: FamilyId | null | undefined, fallback = GOLD): st
   (f && FAMILIES[f]?.color) || fallback
 
 export const GOLD = '#ffd166'
+/** War-chest royal violet (art-style §4 "war chest") — the persistent wallet's accent. */
+export const WAR_CHEST = '#c77dff'
 export const GOLD_DEEP = '#ff9f1c'
 export const ICE = '#bfe9ff'
 export const PACT = '#b784ff'

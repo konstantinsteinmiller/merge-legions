@@ -272,6 +272,8 @@ export default {
     'language': '言語',
     'difficulty': '難易度',
     'soundEffects': '効果音',
+    'mute': "サウンドをオフ",
+    'unmute': "サウンドをオン",
     'music': '音楽',
     'musicTrack': '音楽トラック',
     'musicTracks': {
@@ -554,17 +556,11 @@ export default {
       'freeze': '凍結',
       'speed': '2倍速',
       'garrison': '守備隊',
+      'armory': '武器庫',
       'battlePass': '戦争キャンペーン',
       'leaderboard': 'ランキング',
       'achievements': '実績',
       'dailyRewards': 'デイリーボーナス'
-    },
-    'leaderboard': {
-      'title': 'ランキング',
-      'trophies': 'トロフィー{n}個',
-      'unranked': 'ラウンドに勝ってトロフィーを集め、ランキングに参加しよう。',
-      'you': 'あなた',
-      'loading': 'ランキングを読み込み中…'
     },
     'secondChance': {
       'cta': '+1ハート'
@@ -589,6 +585,18 @@ export default {
       'unlockNow': '今すぐ{name}を解放',
       'next': '次のラン'
     },
+    'armory': {
+      'title': '武器庫',
+      'lead': '軍資金を使って属性やレリックを早めに解放しよう。無料で手に入れることもできます。',
+      'families': '属性',
+      'freeTrophies': 'またはトロフィー{n}個で無料',
+      'freeRunsOrTrophies': 'またはトロフィー{n}個か{runs}回目のラン後に無料',
+      'missing': 'あと{n}',
+      'buyAria': '{name}を軍資金{n}ゴールドで解放',
+      'allUnlocked': 'すべての属性とレリックを解放済み！',
+      'balanceAria': '軍資金：{n}ゴールド',
+      'freeSoon': 'このラン終了時に無料'
+    },
     // Garrison report. {time} = a formatted absence ("3 h 20 min"); {defended} / {won} integers.
     'garrison': {
       'title': '守備隊',
@@ -607,7 +615,14 @@ export default {
     'deploy': 'ベンチのユニットを、戦列の光っているスロットにドラッグしましょう。',
     'fight': '戦列の準備が整いました。「戦う」をタップしてバトルを始めましょう。',
     'arrange': '遠距離ユニットが近接ユニットの前にいます。入れ替えて、近接ユニットに攻撃を受け止めさせましょう。',
-    'trait': '戦列に同じ属性のユニットが2体いると、その属性の特性が発動します。',
+    'traitHint': 'ショップに、戦列にいる属性のユニットがもう1体あります。1体目の隣の戦列に置くと、その属性の特性が発動します。',
+    'traitHint4': 'ショップに、戦列にいる属性の4体目のユニットがあります。戦列に同じ属性が4体いると特性が強化されます。',
+    'traitOn': '{name}の特性が発動：{effect}。',
+    'traitFx': '{name}の特性が作動中：{effect}。',
+    'rank': '同じユニット2体をマージするとダイヤが1つ増えます。ダイヤが多いほど強い形態です。',
+    'rankOffer': 'このカードはすでにダイヤが多い、その属性の強い形態です。',
+    'rankBattle': 'ダイヤが最も多いユニットが最強です。',
+    'armory': '軍資金があります。武器庫で使って、属性やレリックを早めに解放しよう。',
     'speed': '速度ボタンをタップすると、バトルを2倍速で見られます。',
     'meteor': 'メテオのチャージが完了しました。タップして、好きなタイミングで攻撃しましょう。',
     'relic': 'レリックはバトル中、戦列全体を強化します。タップしてレリック欄に加えましょう。',

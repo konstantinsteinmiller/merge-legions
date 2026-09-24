@@ -272,6 +272,8 @@ export default {
     'language': 'Idioma',
     'difficulty': 'Dificuldade',
     'soundEffects': 'Efeitos Sonoros',
+    'mute': "Desativar som",
+    'unmute': "Ativar som",
     'music': 'Música',
     'musicTrack': 'Faixa de música',
     'musicTracks': {
@@ -552,17 +554,11 @@ export default {
       'freeze': 'Congelar',
       'speed': 'Velocidade 2×',
       'garrison': 'A Guarnição',
+      'armory': 'Arsenal',
       'battlePass': 'Campanha de Guerra',
       'leaderboard': 'Classificação',
       'achievements': 'Conquistas',
       'dailyRewards': 'Recompensas Diárias'
-    },
-    'leaderboard': {
-      'title': 'Classificação',
-      'trophies': '{n} troféus',
-      'unranked': 'Vença rodadas para ganhar troféus e entrar na classificação.',
-      'you': 'Você',
-      'loading': 'Carregando a classificação…'
     },
     'secondChance': {
       'cta': '+1 Coração'
@@ -587,6 +583,18 @@ export default {
       'unlockNow': 'Desbloquear {name} agora',
       'next': 'Próxima partida'
     },
+    'armory': {
+      'title': 'Arsenal',
+      'lead': 'Gaste ouro do baú de guerra para desbloquear famílias e relíquias mais cedo, ou ganhe-as de graça.',
+      'families': 'Famílias',
+      'freeTrophies': 'ou grátis com {n} troféus',
+      'freeRunsOrTrophies': 'ou grátis com {n} troféus ou após a partida {runs}',
+      'missing': 'faltam {n}',
+      'buyAria': 'Desbloquear {name} por {n} de ouro do baú de guerra',
+      'allUnlocked': 'Todas as famílias e relíquias estão desbloqueadas!',
+      'balanceAria': 'Baú de guerra: {n} de ouro',
+      'freeSoon': 'Grátis quando esta partida terminar'
+    },
     // Garrison report. {time} = a formatted absence ("3 h 20 min"); {defended} / {won} integers.
     'garrison': {
       'title': 'A Guarnição',
@@ -605,7 +613,14 @@ export default {
     'deploy': 'Arraste uma unidade do seu banco para o espaço brilhante da sua linha de batalha.',
     'fight': 'Sua linha está pronta. Toque em Lutar para começar a batalha.',
     'arrange': 'Uma unidade de longo alcance está na frente de uma unidade corpo a corpo. Troque-as para que a unidade corpo a corpo receba os golpes.',
-    'trait': 'Duas unidades da mesma família na sua linha ativam o traço da família.',
+    'traitHint': 'A loja oferece outra unidade de uma família da sua linha. Coloque-a na linha ao lado da primeira para ativar o traço da família.',
+    'traitHint4': 'A loja oferece uma quarta unidade de uma família da sua linha. Quatro da mesma família na linha fortalecem o traço.',
+    'traitOn': 'O traço {name} está ativo: {effect}.',
+    'traitFx': 'O traço {name} em ação: {effect}.',
+    'rank': 'Fundir duas unidades idênticas adiciona um diamante. Mais diamantes significam uma forma mais forte.',
+    'rankOffer': 'Esta carta já tem mais diamantes: é uma forma mais forte da família.',
+    'rankBattle': 'A unidade com mais diamantes é a mais forte.',
+    'armory': 'Você tem ouro no baú de guerra. Gaste-o no Arsenal para desbloquear famílias e relíquias mais cedo.',
     'speed': 'Toque no botão de velocidade para ver a batalha em velocidade dupla.',
     'meteor': 'Seu meteoro está carregado. Toque nele para atacar no momento que você escolher.',
     'relic': 'Relíquias fortalecem toda a sua linha na batalha. Toque em uma para adicioná-la à sua barra de relíquias.',

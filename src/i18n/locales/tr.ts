@@ -272,6 +272,8 @@ export default {
     'language': 'Dil',
     'difficulty': 'Zorluk',
     'soundEffects': 'Ses Efektleri',
+    'mute': "Sesi kapat",
+    'unmute': "Sesi aç",
     'music': 'Müzik',
     'musicTrack': 'Müzik Parçası',
     'musicTracks': {
@@ -532,17 +534,11 @@ export default {
       'freeze': 'Dondurma',
       'speed': '2× Hız',
       'garrison': 'Garnizon',
+      'armory': 'Cephanelik',
       'battlePass': 'Savaş Seferi',
       'leaderboard': 'Sıralama',
       'achievements': 'Başarımlar',
       'dailyRewards': 'Günlük Ödüller'
-    },
-    'leaderboard': {
-      'title': 'Sıralama',
-      'trophies': '{n} kupa',
-      'unranked': 'Kupa kazanıp sıralamaya girmek için tur kazan.',
-      'you': 'Sen',
-      'loading': 'Sıralama yükleniyor…'
     },
     'secondChance': {
       'cta': '+1 Kalp'
@@ -566,6 +562,18 @@ export default {
       'unlockNow': 'Şimdi aç: {name}',
       'next': 'Yeni koşu'
     },
+    'armory': {
+      'title': 'Cephanelik',
+      'lead': 'Aileleri ve kalıntıları erken açmak için savaş sandığı altınını harca ya da onları bedavaya kazan.',
+      'families': 'Aileler',
+      'freeTrophies': 'ya da {n} kupada bedava',
+      'freeRunsOrTrophies': 'ya da {n} kupada veya {runs}. koşudan sonra bedava',
+      'missing': '{n} eksik',
+      'buyAria': '{name} kilidini {n} savaş sandığı altınına aç',
+      'allUnlocked': 'Tüm aileler ve kalıntılar açık!',
+      'balanceAria': 'Savaş sandığı: {n} altın',
+      'freeSoon': 'Bu koşu bitince bedava'
+    },
     'garrison': {
       'title': 'Garnizon',
       'lead': 'Sen {time} boyunca yokken…',
@@ -583,7 +591,14 @@ export default {
     'deploy': 'Yedek sırandaki bir birimi savaş hattındaki parlayan yuvaya sürükle.',
     'fight': 'Hattın hazır. Savaşı başlatmak için Savaş düğmesine dokun.',
     'arrange': 'Menzilli bir birim, yakın dövüş biriminin önünde duruyor. Darbeleri yakın dövüş birimi alsın diye yerlerini değiştir.',
-    'trait': 'Hattındaki aynı aileden iki birim, ailelerinin özelliğini etkinleştirir.',
+    'traitHint': 'Mağaza, hattındaki bir aileden bir birim daha sunuyor. Aile özelliğini açmak için onu hatta ilkinin yanına koy.',
+    'traitHint4': 'Mağaza, hattındaki bir aileden dördüncü bir birim sunuyor. Hatta aynı aileden dört birim özelliklerini güçlendirir.',
+    'traitOn': '{name} özelliği açık: {effect}.',
+    'traitFx': '{name} özelliği iş başında: {effect}.',
+    'rank': 'İki aynı birimi birleştirmek bir elmas ekler. Daha çok elmas, daha güçlü bir biçim demektir.',
+    'rankOffer': 'Bu kartta zaten daha çok elmas var: ailesinin daha güçlü bir biçimi.',
+    'rankBattle': 'En çok elması olan birim en güçlü birimindir.',
+    'armory': 'Savaş sandığında altının var. Aileleri ve kalıntıları erken açmak için onu Cephanelik’te harca.',
     'speed': 'Savaşı iki kat hızda izlemek için hız düğmesine dokun.',
     'meteor': 'Meteorun dolu. Seçtiğin anda vurmak için ona dokun.',
     'relic': 'Kalıntılar savaşta tüm hattını güçlendirir. Kalıntı şeridine eklemek için birine dokun.',

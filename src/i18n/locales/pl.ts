@@ -272,6 +272,8 @@ export default {
     'language': 'Język',
     'difficulty': 'Trudność',
     'soundEffects': 'Efekty dźwiękowe',
+    'mute': "Wycisz dźwięk",
+    'unmute': "Włącz dźwięk",
     'music': 'Muzyka',
     'musicTrack': 'Ścieżka muzyczna',
     'musicTracks': {
@@ -532,17 +534,11 @@ export default {
       'freeze': 'Zamrażanie',
       'speed': 'Prędkość 2×',
       'garrison': 'Garnizon',
+      'armory': 'Zbrojownia',
       'battlePass': 'Kampania wojenna',
       'leaderboard': 'Ranking',
       'achievements': 'Osiągnięcia',
       'dailyRewards': 'Nagrody Dzienne'
-    },
-    'leaderboard': {
-      'title': 'Ranking',
-      'trophies': 'Trofea: {n}',
-      'unranked': 'Wygrywaj rundy, by zdobywać trofea i trafić do rankingu.',
-      'you': 'Ty',
-      'loading': 'Wczytywanie rankingu…'
     },
     'secondChance': {
       'cta': '+1 serce'
@@ -566,6 +562,18 @@ export default {
       'unlockNow': 'Odblokuj teraz: {name}',
       'next': 'Nowa wyprawa'
     },
+    'armory': {
+      'title': 'Zbrojownia',
+      'lead': 'Wydaj złoto ze skrzyni wojennej, by wcześniej odblokować rodziny i relikwie, albo zdobądź je za darmo.',
+      'families': 'Rodziny',
+      'freeTrophies': 'albo za darmo przy trofeach: {n}',
+      'freeRunsOrTrophies': 'albo za darmo przy trofeach: {n} lub po wyprawie nr {runs}',
+      'missing': 'brakuje: {n}',
+      'buyAria': 'Odblokuj: {name} za złoto ze skrzyni wojennej ({n})',
+      'allUnlocked': 'Wszystkie rodziny i relikwie są odblokowane!',
+      'balanceAria': 'Skrzynia wojenna: złoto {n}',
+      'freeSoon': 'Za darmo po tej wyprawie'
+    },
     'garrison': {
       'title': 'Garnizon',
       'lead': 'Nie było cię przez {time}…',
@@ -583,7 +591,14 @@ export default {
     'deploy': 'Przeciągnij jednostkę z ławki na świecące miejsce w linii bojowej.',
     'fight': 'Twoja linia jest gotowa. Dotknij „Walcz”, aby rozpocząć bitwę.',
     'arrange': 'Jednostka dystansowa stoi przed jednostką walczącą wręcz. Zamień je, aby ciosy przyjmowała jednostka walcząca wręcz.',
-    'trait': 'Dwie jednostki z tej samej rodziny w twojej linii aktywują cechę rodziny.',
+    'traitHint': 'Sklep oferuje kolejną jednostkę z rodziny, która stoi w twojej linii. Postaw ją w linii obok pierwszej, by włączyć cechę ich rodziny.',
+    'traitHint4': 'Sklep oferuje czwartą jednostkę z rodziny z twojej linii. Cztery z jednej rodziny w linii wzmacniają jej cechę.',
+    'traitOn': 'Cecha {name} jest aktywna: {effect}.',
+    'traitFx': 'Cecha {name} działa: {effect}.',
+    'rank': 'Połączenie dwóch identycznych jednostek dodaje diament. Więcej diamentów to silniejsza forma.',
+    'rankOffer': 'Ta karta ma już więcej diamentów: to silniejsza forma jej rodziny.',
+    'rankBattle': 'Jednostka z największą liczbą diamentów jest twoją najsilniejszą.',
+    'armory': 'Masz złoto w skrzyni wojennej. Wydaj je w Zbrojowni, by wcześniej odblokować rodziny i relikwie.',
     'speed': 'Dotknij przycisku prędkości, aby oglądać bitwę w podwójnym tempie.',
     'meteor': 'Twój meteor jest naładowany. Dotknij go, aby uderzyć w wybranym momencie.',
     'relic': 'Relikwie wzmacniają całą twoją linię w bitwie. Dotknij jednej, aby dodać ją do paska relikwii.',

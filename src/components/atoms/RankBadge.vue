@@ -1,25 +1,30 @@
 <script setup lang="ts">
 /**
- * ─── "#1,130 of 2,345" — the global rank, hanging in the arena corner ───────
+ * ─── "#1,130 of 2,345" — the global rank ─────────────────────────────────────
  *
- * The whole leaderboard, reduced to one small tag hung from the arena's top
- * edge (top-right, every layout). There is no list and no modal: the placing
- * and the population are the part players read, and "of 2,345" is what makes
- * the placing mean something.
+ * The whole leaderboard, reduced to one small badge. There is no list and no
+ * modal: the placing and the population are the part players read, and "of
+ * 2,345" is what makes the placing mean something.
+ *
+ * Two shapes (`variant`):
+ *   • `tag`  — hung from an edge: flush top, rounded bottom, the two numbers
+ *              stacked under the trophy (the run-end card re-rims it into a pill);
+ *   • `chip` — the HUD pill beside the league badge (`LegionHud`): trophy on
+ *              the left, the rank over a small "of 2,345" on the right.
  *
  * THREE STATES, and only one of them is a number:
  *
  *   • a rank         → `#1,130`, plus `of 2,345` once the population is known
  *   • still waiting  → `…`, only while a request can still bring an answer
- *   • nothing to say → the tag does not render AT ALL — no board on this build,
- *                      no wave cleared yet, or the fetch failed with no cached
- *                      or baked board to fall back on
+ *   • nothing to say → the badge does not render AT ALL — no board on this
+ *                      build, nothing ranked yet, or the fetch failed with no
+ *                      cached or baked board to fall back on
  *
  * There is no "#100+" state and adding one is a regression: `rankFor` returns
  * an exact rank from the histogram, an estimate, or 0 — never a sentinel.
  *
- * `score` is a PROP (the same number `reportRun` gets — `rankedBest` from
- * `useWaveLeaderboard`), so this component knows nothing about waves.
+ * `score` is a PROP (the same number `reportRun` gets — `rankedTrophies` from
+ * `useLegionMeta`), so this component knows nothing about trophies.
  */
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -27,10 +32,15 @@ import {
   leaderboardEnabled, leaderboardFailed, playerTotal, rankFor
 } from '@/use/useLeaderboard'
 
-const props = defineProps<{
-  /** The player's best wave once one has been cleared, else 0 (= not ranked). */
+const props = withDefaults(defineProps<{
+  /** The ranked lifetime best, else 0 (= not ranked). */
   score: number
-}>()
+  variant?: 'tag' | 'chip'
+  /** Chip only: hanging from behind the badge above it (LegionHud, when the
+   *  HUD row has no room) — flat top, rounded bottom. Same width as the pill,
+   *  so the HUD's fit measurement reads one number in both placements. */
+  tucked?: boolean
+}>(), { variant: 'tag', tucked: false })
 
 const { t, locale } = useI18n()
 
@@ -58,7 +68,7 @@ const showTotal = computed<boolean>(() => rank.value > 0 && population.value > 0
 
 /** Grouped digits (`2,345` / `2.345`), but always LATIN digits: every other
  *  number in this HUD is `String(n)`, and an Arabic-Indic rank beside a Latin
- *  wave counter would read as two different fonts. */
+ *  trophy counter would read as two different fonts. */
 const numberFormat = computed<Intl.NumberFormat | null>(() => {
   try {
     return new Intl.NumberFormat(locale.value, { numberingSystem: 'latn' })
@@ -76,47 +86,64 @@ const ariaLabel = computed(() => showTotal.value
   ? t('leaderboard.aria', { rank: num(rank.value), n: num(population.value) })
   : t('leaderboard.ariaRank', { rank: num(rank.value) }))
 
-// ── A glint when the placing improves ──
-// A new best wave usually moves the rank; making that visible is the point of
-// having a rank on screen during play rather than on a result screen.
+// ── A glow when the placing improves ──
+// A new best usually moves the rank; making that visible is the point of
+// having a rank on screen during play rather than on a result screen. The glow
+// is pre-drawn and only its OPACITY animates, plus a transform bump — both on
+// the compositor (PERF-LEDGER "idle-shop": an animated box-shadow re-blurs on
+// the main thread every frame).
+const GLINT_MS = 1100
 const glint = ref(false)
 let glintTimer = 0
+let glintRaf = 0
 watch(rank, (next, prev) => {
   if (!(prev > 0 && next > 0 && next < prev)) return
   glint.value = false
   window.clearTimeout(glintTimer)
+  cancelAnimationFrame(glintRaf)
   // Next frame, so a second improvement mid-animation restarts it.
-  requestAnimationFrame(() => {
+  glintRaf = requestAnimationFrame(() => {
     glint.value = true
-    glintTimer = window.setTimeout(() => { glint.value = false }, 900)
+    glintTimer = window.setTimeout(() => { glint.value = false }, GLINT_MS)
   })
 })
-onUnmounted(() => window.clearTimeout(glintTimer))
+onUnmounted(() => {
+  window.clearTimeout(glintTimer)
+  cancelAnimationFrame(glintRaf)
+})
 </script>
 
 <template lang="pug">
-  Transition(name="rank-hang" appear)
+  Transition(:name="variant === 'chip' ? 'rank-pop' : 'rank-hang'" appear)
     div.rank-badge(
       v-if="rank > 0 || waiting"
-      :class="{ 'rank-badge--glint': glint }"
+      :class="[`rank-badge--${variant}`, { 'rank-badge--tucked': tucked && variant === 'chip', 'rank-badge--glint': glint }]"
       role="img"
       :aria-label="rank > 0 ? ariaLabel : undefined"
       :aria-hidden="rank > 0 ? undefined : 'true'"
     )
+      span.rank-badge__glow(aria-hidden="true")
       div.rank-badge__row
         //- Inline so it inherits nothing it should not and costs no request.
         svg.rank-badge__icon(viewBox="0 0 24 24" fill="currentColor" aria-hidden="true")
           path(d="M6 3h12v2h3v3a5 5 0 0 1-4.6 5A6 6 0 0 1 13 16.9V19h3.5v2h-9v-2H11v-2.1a6 6 0 0 1-3.4-3.9A5 5 0 0 1 3 8V5h3V3Zm0 4H5v1a3 3 0 0 0 1.6 2.7A8 8 0 0 1 6 8V7Zm12 0v1a8 8 0 0 1-.6 2.7A3 3 0 0 0 19 8V7h-1Z")
-        span.rank-badge__rank.game-text {{ rank > 0 ? rankText : '…' }}
-      span.rank-badge__of.game-text(v-if="showTotal") {{ ofText }}
+        span.rank-badge__rank.game-text(v-if="variant === 'tag'") {{ rank > 0 ? rankText : '…' }}
+        span.rank-badge__text(v-else)
+          span.rank-badge__rank.game-text {{ rank > 0 ? rankText : '…' }}
+          span.rank-badge__of.game-text(v-if="showTotal") {{ ofText }}
+      span.rank-badge__of.game-text(v-if="variant === 'tag' && showTotal") {{ ofText }}
+      //- Ranked up: a small chevron drifts off the badge.
+      svg.rank-badge__up(v-if="glint" viewBox="0 0 12 8" aria-hidden="true")
+        path(d="M1 7 L6 2 L11 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round")
 </template>
 
 <style scoped lang="sass">
-// A tag hung from the arena's top edge: flush top, rounded bottom, a gold rim
-// on the three sides that show. Sized off the ARENA (it is a `container-type:
-// size` box, so `cqmin` is its shorter side), clamped so it never drops below
+// A tag hung from an edge: flush top, rounded bottom, a gold rim on the three
+// sides that show. Sized off its container when that is a `container-type:
+// size` box (`cqmin` is its shorter side), clamped so it never drops below
 // readable on a phone or grows past a HUD chip on a desktop.
 .rank-badge
+  position: relative
   display: flex
   flex-direction: column
   align-items: center
@@ -157,26 +184,131 @@ onUnmounted(() => window.clearTimeout(glintTimer))
   font-variant-numeric: tabular-nums
   text-transform: uppercase
 
-// Placing improved: a quick gold flash + nudge, then back to rest.
-.rank-badge--glint
-  animation: rank-badge-glint 0.9s ease-out
-@keyframes rank-badge-glint
-  0%
-    transform: scale(1)
-    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35), 0 0 10px rgba(255, 210, 58, 0.14)
-  25%
-    transform: scale(1.14)
-    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35), 0 0 18px rgba(255, 210, 58, 0.85)
-  100%
-    transform: scale(1)
-    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35), 0 0 10px rgba(255, 210, 58, 0.14)
+// ── HUD chip: a pill the height of the league badge it sits beside ──
+.rank-badge--chip
+  flex-direction: row
+  gap: 0
+  min-height: 44px
+  padding: 0.15em 0.65em 0.15em 0.45em
+  border: 2px solid #ffb13b
+  border-radius: 999px
+  background: linear-gradient(180deg, rgba(10, 16, 34, 0.92), rgba(24, 34, 62, 0.88))
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.4), 0 0 10px rgba(255, 177, 59, 0.3)
+  font-size: clamp(12px, 3.6vw, 17px)
+  transform-origin: 50% 50%
 
-// First appearance: drops down from behind the arena's top edge.
+  .rank-badge__row
+    gap: 0.3em
+
+  .rank-badge__icon
+    width: 1.35em
+    height: 1.35em
+
+  .rank-badge__text
+    display: flex
+    flex-direction: column
+    align-items: flex-start
+    gap: 0.14em
+
+  .rank-badge__of
+    font-size: max(8px, 0.6em)
+
+// Tucked: the top ~8 px sit behind the badge above, so the pill loses its top
+// rim and its top rounding and pads that part out. Horizontal metrics are
+// untouched — the width must match the pill's (see the `tucked` prop).
+.rank-badge--tucked
+  min-height: 0
+  padding-top: calc(8px + 0.2em)
+  padding-bottom: 0.3em
+  border-top: 0
+  border-radius: 0 0 0.9em 0.9em
+
+// ── Placing improved: a gold bloom + a small bump, then back to rest ──
+// The bloom is pre-drawn on its own layer; only its opacity moves.
+.rank-badge__glow
+  position: absolute
+  inset: 0
+  border-radius: inherit
+  box-shadow: 0 0 16px 3px rgba(255, 210, 58, 0.9), inset 0 0 8px rgba(255, 226, 122, 0.55)
+  opacity: 0
+  pointer-events: none
+
+.rank-badge--glint
+  animation: rank-badge-bump 1.1s cubic-bezier(0.34, 1.56, 0.64, 1)
+
+  .rank-badge__glow
+    animation: rank-badge-glow 1.1s ease-out
+
+  .rank-badge__rank
+    animation: rank-badge-flash 1.1s ease-out
+
+@keyframes rank-badge-bump
+  0%, 100%
+    transform: scale(1)
+  22%
+    transform: scale(1.1)
+
+@keyframes rank-badge-glow
+  0%, 100%
+    opacity: 0
+  20%, 45%
+    opacity: 1
+
+@keyframes rank-badge-flash
+  0%, 100%
+    color: #fff
+  20%, 45%
+    color: #ffe27a
+
+// The chevron always RISES. Off the top of a chip; beside a hung tag or a
+// tucked chip, whose top edge is flush against, or behind, what they hang from.
+.rank-badge__up
+  position: absolute
+  left: 50%
+  top: -0.2em
+  width: 0.8em
+  height: 0.55em
+  margin-left: -0.4em
+  color: #7dffb0
+  filter: drop-shadow(0 1px 0 #000)
+  opacity: 0
+  animation: rank-badge-up 1.1s ease-out
+
+.rank-badge--tag .rank-badge__up, .rank-badge--tucked .rank-badge__up
+  top: auto
+  bottom: 0.35em
+  left: 100%
+  margin-left: 0.2em
+
+@keyframes rank-badge-up
+  0%
+    opacity: 0
+    transform: translateY(0)
+  25%
+    opacity: 1
+  100%
+    opacity: 0
+    transform: translateY(-160%)
+
+@media (prefers-reduced-motion: reduce)
+  .rank-badge--glint, .rank-badge--glint .rank-badge__rank, .rank-badge--glint .rank-badge__glow, .rank-badge__up
+    animation: none
+
+// First appearance — tag: drops down from behind the edge it hangs from;
+// chip: pops in beside the league badge.
 .rank-hang-enter-active
   transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease
 .rank-hang-leave-active
   transition: transform 0.25s ease-in, opacity 0.25s ease-in
 .rank-hang-enter-from, .rank-hang-leave-to
   transform: translateY(-110%)
+  opacity: 0
+
+.rank-pop-enter-active
+  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease
+.rank-pop-leave-active
+  transition: transform 0.2s ease-in, opacity 0.2s ease-in
+.rank-pop-enter-from, .rank-pop-leave-to
+  transform: scale(0.4)
   opacity: 0
 </style>

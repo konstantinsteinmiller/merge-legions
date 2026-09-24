@@ -31,7 +31,7 @@ import { emitLegionEvent } from '@/game/legion/events'
 import { noteInteraction } from '@/use/useLegionDragState'
 import { forceLesson, resetLessons, learnedLessons, activeLessonId, tickLessons } from '@/use/useLessons'
 import { LESSON_IDS, RELIC_ART } from '@/use/lessons/definitions'
-import { lineTraitFamilies, type LessonWorld } from '@/use/lessons/world'
+import { familySlots, type LessonWorld } from '@/use/lessons/world'
 import { artSrc } from '@/use/useArtOverrides'
 import LessonLayer from '@/components/legion/LessonLayer.vue'
 import IngredientUnit from '@/components/organisms/IngredientUnit.vue'
@@ -61,7 +61,7 @@ const visible = (f: FeatureId): boolean => revealed.has(f)
 const fresh = (f: FeatureId): boolean => revealed.has(f) && !seen.has(f)
 const touchFeature = (f: FeatureId): void => { seen.add(f) }
 
-interface Scenario { world: () => LessonWorld; features?: FeatureId[]; pending?: { variant?: string; lives?: number } }
+interface Scenario { world: () => LessonWorld; features?: FeatureId[]; pending?: { variant?: string; lives?: number; level?: 2 | 4 } }
 const fullBoard = (twins: boolean): Pick<LessonWorld, 'bench' | 'line'> => ({
   bench: put(BENCH_SIZE, {
     0: U('ember', 2), 1: U('frost', 2), 2: U('stone', 2), 3: U('sky', 2),
@@ -69,13 +69,17 @@ const fullBoard = (twins: boolean): Pick<LessonWorld, 'bench' | 'line'> => ({
   }),
   line: put(LINE_SIZE, { 0: U('stone', 4), 1: U('ember', 4), 2: U('frost', 3), 3: U('sky', 4), 4: U('void', 3) })
 })
-const SCENARIOS: Record<LessonId, Scenario> = {
+// Battle-only / per-family lessons the mock scene cannot stage (their anchors
+// live in the real battle view) have no scenario: verify those on the scene.
+const SCENARIOS: Partial<Record<LessonId, Scenario>> = {
   buy: { world: firstShop },
   merge: { world: () => baseWorld({ gold: 4, bench: put(BENCH_SIZE, { 0: U('ember'), 1: U('ember') }), offers: [uo(1, 'ember', 1, { sold: true }), uo(2, 'ember', 1, { sold: true }), uo(3, 'ember')] }) },
   deploy: { world: () => baseWorld({ gold: 1, bench: put(BENCH_SIZE, { 0: U('ember', 2) }), offers: [uo(1, 'ember', 1, { sold: true }), uo(2, 'ember', 1, { sold: true }), uo(3, 'ember', 1, { sold: true })] }) },
   fight: { world: () => baseWorld({ gold: 1, line: put(LINE_SIZE, { 0: U('ember', 2) }), bench: put(BENCH_SIZE, { 0: U('ember') }), offers: [uo(1, 'ember', 1, { sold: true }), uo(2, 'ember', 1, { sold: true }), uo(3, 'ember', 1, { sold: true })] }) },
   arrange: { world: () => baseWorld({ round: 2, gold: 0, line: put(LINE_SIZE, { 0: U('frost'), 1: U('ember', 2), 2: U('stone') }), offers: [uo(1, 'frost', 1, { sold: true }), uo(2, 'stone', 1, { sold: true }), uo(3, 'sky', 1, { sold: true })] }), features: ['league', 'codex'] },
-  trait: { world: () => baseWorld({ round: 2, gold: 1, line: put(LINE_SIZE, { 0: U('ember', 2), 1: U('frost'), 2: U('frost') }), offers: [uo(1, 'frost', 1, { sold: true }), uo(2, 'frost', 1, { sold: true }), uo(3, 'sky')] }), features: ['league', 'codex'] },
+  'traitOn-frost': { world: () => baseWorld({ round: 2, gold: 1, line: put(LINE_SIZE, { 0: U('ember', 2), 1: U('frost'), 2: U('frost') }), offers: [uo(1, 'frost', 1, { sold: true }), uo(2, 'frost', 1, { sold: true }), uo(3, 'sky')] }), features: ['league', 'codex'], pending: { level: 2 } },
+  traitHint: { world: () => baseWorld({ round: 2, gold: 10, line: put(LINE_SIZE, { 0: U('ember', 2) }), offers: [uo(1, 'frost'), uo(2, 'frost'), uo(3, 'ember')] }), features: ['league', 'codex'] },
+  traitHint4: { world: () => baseWorld({ round: 6, gold: 10, line: put(LINE_SIZE, { 0: U('ember', 2), 1: U('ember'), 2: U('ember', 2) }), offers: [uo(1, 'frost'), uo(2, 'ember', 2), uo(3, 'sky')] }), features: ['league', 'codex'] },
   speed: { world: () => baseWorld({ phase: 'battle', round: 2, wins: 1, line: put(LINE_SIZE, { 0: U('ember', 2), 1: U('frost'), 2: U('frost') }) }), features: ['speed', 'league', 'codex'] },
   meteor: { world: () => baseWorld({ phase: 'battle', round: 4, wins: 2, relics: ['meteor'], line: put(LINE_SIZE, { 0: U('stone', 2), 1: U('ember', 2), 2: U('frost', 2) }) }), features: ['speed', 'relics', 'league', 'codex'] },
   relic: { world: () => baseWorld({ round: 3, wins: 1, lives: 5, line: put(LINE_SIZE, { 0: U('ember', 2), 1: U('frost'), 2: U('frost') }), offers: [uo(1, 'stone'), uo(2, 'sky'), uo(3, 'frost', 2), uo(4, 'ember'), ro(5, 'warcry')] }), features: ['speed', 'relics', 'league', 'codex'] },
@@ -104,6 +108,7 @@ const showLesson = (id: LessonId, variant?: string): void => {
   live.value = false
   quiet.value = false
   const sc = SCENARIOS[id]
+  if (!sc) { current.value = `${id} (scene only)`; forceLesson(null); return }
   w.value = sc.world()
   if (id === 'hearts' && variant === 'forgiven') w.value = { ...w.value, lives: 5 }
   setFeatures(sc.features)
@@ -124,7 +129,7 @@ const popReveal = (f: FeatureId): void => {
   revealed.delete(f)
   if (f === 'speed' || f === 'relics') {
     // Controls that live in the battle HUD / shop need a board that shows them.
-    w.value = f === 'speed' ? SCENARIOS.speed.world() : SCENARIOS.relic.world()
+    w.value = (f === 'speed' ? SCENARIOS.speed : SCENARIOS.relic)!.world()
   }
   requestAnimationFrame(() => {
     revealed.add(f)
@@ -284,7 +289,7 @@ const tapFreeze = (i: number): void => {
 // ── View helpers ────────────────────────────────────────────────────────────
 const tierOf = (u: UnitRef): number => portraitTier(u.family, u.rank)
 const famColor = (u: UnitRef | null | undefined): string => (u ? FAMILIES[u.family].color : 'transparent')
-const traits = computed(() => lineTraitFamilies(w.value))
+const traits = computed(() => [...familySlots(w.value.line).entries()].map(([family, slots]) => ({ family, slots })))
 const relicIcon = (r: RelicId): string | null => artSrc(RELIC_ART[r])
 const inBattle = computed(() => w.value.phase === 'battle')
 const relicOfferIndex = computed(() => w.value.offers.findIndex((o) => o.kind === 'relic'))
@@ -366,7 +371,7 @@ const labWorld = (): LessonWorld | null => (quiet.value ? null : w.value)
         div.arena-ground
         div.portal
         div.trait-chips(data-lesson="trait-chips")
-          span.chip(v-for="t in traits" :key="t.family" :style="{ '--fc': FAMILIES[t.family].color }")
+          span.chip(v-for="t in traits" :key="t.family" :data-lesson="'trait-chip-' + t.family" :style="{ '--fc': FAMILIES[t.family].color }")
             span.chip-dot
             span.chip-n {{ t.slots.length }}
           span.chip.chip-empty(v-if="!traits.length")

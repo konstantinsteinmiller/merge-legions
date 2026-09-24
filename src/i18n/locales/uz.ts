@@ -271,7 +271,7 @@ export default {
     'audio': 'Audio',
     'language': 'Til',
     'difficulty': 'Qiyinlik',
-    'soundEffects': 'Ovoz effektlari',
+    'soundEffects': 'Ovoz effektlari', 'mute': 'Ovozni oʻchirish', 'unmute': 'Ovozni yoqish',
     'music': 'Musiqa',
     'musicTrack': 'Musiqa treki',
     'musicTracks': {
@@ -529,17 +529,11 @@ export default {
       'freeze': 'Muzlatish',
       'speed': '2× tezlik',
       'garrison': 'Garnizon',
+      'armory': 'Qurolxona',
       'battlePass': 'Urush yurishi',
       'leaderboard': 'Reyting',
       'achievements': 'Yutuqlar',
       'dailyRewards': 'Kunlik mukofotlar'
-    },
-    'leaderboard': {
-      'title': 'Reyting',
-      'trophies': '{n} kubok',
-      'unranked': 'Kubok yigʻib reytingga kirish uchun raundlarda gʻalaba qozoning.',
-      'you': 'Siz',
-      'loading': 'Reyting yuklanmoqda…'
     },
     'secondChance': {
       'cta': '+1 yurak'
@@ -563,6 +557,18 @@ export default {
       'unlockNow': '{name}ni hozir ochish',
       'next': 'Keyingi oʻyin'
     },
+    'armory': {
+      'title': 'Qurolxona',
+      'lead': 'Oilalar va artefaktlarni erta ochish uchun urush sandigʻi oltinini sarflang — yoki ularni bepul qoʻlga kiriting.',
+      'families': 'Oilalar',
+      'freeTrophies': 'yoki {n} kubokda bepul',
+      'freeRunsOrTrophies': 'yoki {n} kubokda yoki {runs}-oʻyindan soʻng bepul',
+      'missing': 'yana {n}',
+      'buyAria': '{name}ni urush sandigʻidagi {n} oltinga ochish',
+      'allUnlocked': 'Barcha oilalar va artefaktlar ochilgan!',
+      'balanceAria': 'Urush sandigʻi: {n} oltin',
+      'freeSoon': 'Bu oʻyin tugagach bepul'
+    },
     'garrison': {
       'title': 'Garnizon',
       'lead': 'Siz {time} yoʻq boʻlganingizda…',
@@ -579,7 +585,14 @@ export default {
     'deploy': 'Zaxiradan birlikni jang safingizning porlayotgan uyasiga torting.',
     'fight': 'Safingiz tayyor. Jangni boshlash uchun «Jang» tugmasini bosing.',
     'arrange': 'Uzoqdan uruvchi birlik yaqin jang birligi oldida turibdi. Zarbalarni yaqin jang birligi qabul qilishi uchun ularning oʻrnini almashtiring.',
-    'trait': 'Safingizdagi bir oiladan ikkita birlik oʻz oilasining xususiyatini yoqadi.',
+    'traitHint': 'Doʻkonda safingizdagi oilaning yana bir birligi bor. Oila xususiyatini yoqish uchun uni safga birinchisining yoniga qoʻying.',
+    'traitHint4': 'Doʻkonda safingizdagi oilaning toʻrtinchi birligi bor. Safdagi bitta oiladan toʻrttasi xususiyatini kuchaytiradi.',
+    'traitOn': '{name} xususiyati yoqildi: {effect}.',
+    'traitFx': '{name} xususiyati ishlamoqda: {effect}.',
+    'rank': 'Ikki bir xil birlikni birlashtirish bitta olmos qoʻshadi. Olmos qancha koʻp boʻlsa, shakl shuncha kuchli.',
+    'rankOffer': 'Bu kartada allaqachon koʻproq olmos bor: bu oilaning kuchliroq shakli.',
+    'rankBattle': 'Eng koʻp olmosli birlik — eng kuchlingiz.',
+    'armory': 'Urush sandigʻingizda oltin bor. Oilalar va artefaktlarni erta ochish uchun uni Qurolxonada sarflang.',
     'speed': 'Jangni ikki barobar tezlikda koʻrish uchun tezlik tugmasini bosing.',
     'meteor': 'Meteoringiz tayyor. Oʻzingiz tanlagan paytda zarba berish uchun uni bosing.',
     'relic': 'Artefaktlar jangda butun safingizni kuchaytiradi. Artefaktlar qatoriga qoʻshish uchun ulardan birini bosing.',

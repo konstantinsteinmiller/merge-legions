@@ -24,8 +24,16 @@ export const BECKON_ATTR = 'data-lesson-beckon'
 const FALLBACKS: Array<[RegExp, (m: RegExpMatchArray) => string[]]> = [
   [/^shop-card-(\d+)$/, (m) => [`[data-drag-src="shop-${m[1]}"]`]],
   [/^(bench|line)-(\d+)$/, (m) => [`[data-drop="${m[1]}-${m[2]}"]`, `[data-reveal-key="${m[1]}-${m[2]}"]`]],
-  [/^shop-area$/, () => ['[data-drop="sell"]']]
+  [/^shop-area$/, () => ['[data-drop="sell"]']],
+  // A battle entity by its sim id (the battle view renders `data-entity-id`),
+  // and a player fighter by its line slot. Their wrappers are zero-size feet
+  // anchors: the unit's own box (`.au`) inside is what is on screen.
+  [/^entity-(\d+)$/, (m) => [`[data-entity-id="${m[1]}"] .au`, `[data-entity-id="${m[1]}"]`]],
+  [/^fighter-(\d+)$/, (m) => [`[data-lesson="fighter-${m[1]}"] .au`]]
 ]
+
+/** `name~pips` → the rank-pip row (`[data-rank-pips]`) inside anchor `name`. */
+const PART_SELECTORS: Record<string, string> = { pips: '[data-rank-pips]' }
 
 const visibleRect = (el: Element): DOMRect | null => {
   const r = el.getBoundingClientRect()
@@ -46,6 +54,14 @@ const firstVisible = (selector: string, root: ParentNode): Element | null => {
 /** The on-screen element for an anchor name (`@…` names have none). */
 export const findAnchor = (name: string, root: ParentNode = document): Element | null => {
   if (!name || name.startsWith('@')) return null
+  const tilde = name.indexOf('~')
+  if (tilde >= 0) {
+    const base = findAnchor(name.slice(0, tilde), root)
+    const sel = PART_SELECTORS[name.slice(tilde + 1)]
+    if (!base || !sel) return null
+    const part = base.matches(sel) ? base : base.querySelector(sel)
+    return part && visibleRect(part) ? part : null
+  }
   const hash = name.indexOf('#')
   if (hash >= 0) {
     const base = findAnchor(name.slice(0, hash), root)

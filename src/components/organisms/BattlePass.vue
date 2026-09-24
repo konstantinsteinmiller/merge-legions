@@ -13,6 +13,7 @@ import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import FModal from '@/components/molecules/FModal.vue'
 import IconCoin from '@/components/icons/IconCoin.vue'
+import IconWarChest from '@/components/icons/IconWarChest.vue'
 import CoinBadge from '@/components/organisms/CoinBadge.vue'
 import useBattlePass, {
   BP_TOTAL_STAGES,
@@ -29,7 +30,11 @@ const props = withDefaults(defineProps<{
   open?: boolean
   /** Render the modal only — the caller supplies the button. */
   buttonless?: boolean
-}>(), { open: undefined, buttonless: false })
+  /** Merge Legions: this wallet is the WAR CHEST — the chest badge, violet
+   *  gems flying into it, the chest on every reward (never the round-gold
+   *  coin; art-style §4). The dormant MIW screens keep the coin. */
+  warChest?: boolean
+}>(), { open: undefined, buttonless: false, warChest: false })
 
 const emit = defineEmits<{
   (e: 'coins-awarded', sourceEl: HTMLElement): void
@@ -95,7 +100,7 @@ const onClaim = (stage: number, sourceEl: HTMLElement) => {
   emit('coins-awarded', sourceEl)
   playSound('reward-continue', 0.045)
   const target = walletRef.value?.rootEl
-  if (target) spawnCoinExplosion({ sourceEl, targetEl: target, count: Math.min(26, 8 + Math.round(res.coins / 15)) })
+  if (target) spawnCoinExplosion({ sourceEl, targetEl: target, count: Math.min(26, 8 + Math.round(res.coins / 15)), variant: props.warChest ? 'warChest' : 'coin' })
 }
 </script>
 
@@ -132,7 +137,7 @@ const onClaim = (stage: number, sourceEl: HTMLElement) => {
           span {{ t('battlePass.progress', { current: unlockedStages, total: BP_TOTAL_STAGES }) }}
           span.opacity-70(v-if="daysUntilReset !== null") {{ ' · ' + t('battlePass.daysLeft', { n: daysUntilReset }) }}
         div.text-left.text-yellow-300.game-text.font-black(v-else class="text-sm sm:text-base") {{ t('battlePass.maxed') }}
-        CoinBadge(ref="walletRef")
+        CoinBadge(ref="walletRef" :variant="warChest ? 'chest' : 'coin'")
 
       //- Progress bar with the inline xp count.
       div(v-if="!isMaxed" class="flex flex-col gap-1")
@@ -165,12 +170,16 @@ const onClaim = (stage: number, sourceEl: HTMLElement) => {
           @click="card.unlocked && !card.claimed ? onClaim(card.stage, $event.currentTarget) : null"
         )
           span.font-black.game-text.text-white(class="text-[9px] sm:text-[10px]") {{ card.stage }}
-          //- Reward glyph: a war chest on every 5th tier, else a coin.
-          svg.bp-chest(v-if="card.reward.chest" viewBox="0 0 32 28" class="w-6 h-5 sm:w-7 sm:h-6 my-0.5" aria-hidden="true")
+          //- Reward glyph: a war chest on every 5th tier, else a coin. Merge
+          //- Legions (`warChest`): every tier pays the war chest — a small chest,
+          //- and a big glowing one on every 5th tier.
+          IconWarChest.bp-chest-big(v-if="warChest && card.reward.chest" class="w-8 h-7 sm:w-9 sm:h-8 my-0.5")
+          svg.bp-chest(v-else-if="card.reward.chest" viewBox="0 0 32 28" class="w-6 h-5 sm:w-7 sm:h-6 my-0.5" aria-hidden="true")
             path(d="M3 12 h26 v12 a2 2 0 0 1 -2 2 h-22 a2 2 0 0 1 -2 -2 Z" fill="#8a4b1c" stroke="#2b1405" stroke-width="1.6")
             path(d="M3 12 C3 5 8 3 16 3 C24 3 29 5 29 12 Z" fill="#b8652a" stroke="#2b1405" stroke-width="1.6")
             rect(x="3" y="11" width="26" height="3.4" fill="#ffcf2e" stroke="#2b1405" stroke-width="1.2")
             rect(x="13.5" y="10" width="5" height="7" rx="1" fill="#ffe27a" stroke="#2b1405" stroke-width="1.2")
+          IconWarChest(v-else-if="warChest" class="w-5 h-5 sm:w-6 sm:h-6 my-0.5")
           IconCoin(v-else class="w-4 h-4 sm:w-5 sm:h-5 text-yellow-300 my-0.5")
           span.font-black.game-text.text-yellow-100(class="text-[9px] sm:text-[10px]") +{{ formatBig(card.reward.coins) }}
 </template>
@@ -184,6 +193,9 @@ const onClaim = (stage: number, sourceEl: HTMLElement) => {
     filter: drop-shadow(0 0 0 rgba(255, 200, 0, 0))
   50%
     filter: drop-shadow(0 0 8px rgba(255, 200, 0, 0.7))
+
+.bp-chest-big
+  filter: drop-shadow(0 0 5px rgba(199, 125, 255, 0.9))
 
 .bp-stage-grid
   grid-template-columns: repeat(5, minmax(0, 1fr))

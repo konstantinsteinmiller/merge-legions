@@ -21,7 +21,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import FModal from '@/components/molecules/FModal.vue'
 import CoinBadge from '@/components/organisms/CoinBadge.vue'
-import IconCoin from '@/components/icons/IconCoin.vue'
+import IconWarChest from '@/components/icons/IconWarChest.vue'
 import IngredientUnit from '@/components/organisms/IngredientUnit.vue'
 import RewardButton from '@/components/legion/meta/RewardButton.vue'
 import useLegionRun from '@/use/useLegionRun'
@@ -140,7 +140,7 @@ const pay = (doubled: boolean): void => {
   claimedGold.value = gold
   const src = goldRef.value
   const dst = walletRef.value?.rootEl
-  if (src && dst) spawnCoinExplosion({ sourceEl: src, targetEl: dst, count: Math.min(32, 8 + Math.round(gold / 4)) })
+  if (src && dst) spawnCoinExplosion({ sourceEl: src, targetEl: dst, count: Math.min(32, 8 + Math.round(gold / 4)), variant: 'warChest' })
   else playSound('coin-pickup', 0.04)
   if (doubled) playSound('celebration-1', 0.05)
   setTimeout(() => { isOpen.value = false }, 1500)
@@ -213,9 +213,9 @@ onUnmounted(() => {
       div.garrison__right
         div.garrison__gold
           div.garrison__amount(ref="goldRef" :class="{ 'is-claimed': claimedGold > 0 }")
-            IconCoin.garrison__coin
+            IconWarChest.garrison__coin
             span.game-text +{{ claimedGold || shown.gold }}
-          CoinBadge(ref="walletRef")
+          CoinBadge(ref="walletRef" variant="chest")
         div.garrison__actions(v-if="!claimedGold")
           RewardButton(
             :label="t('legionMeta.garrison.double')"
@@ -391,15 +391,17 @@ onUnmounted(() => {
   gap: 0.35rem
   font-size: clamp(1.5rem, 7vw, 2rem)
   font-weight: 900
-  color: #fff7d6
+  // War-chest gold (art-style §4): the chest and its violet-white, not yellow.
+  color: #f6ecff
+  text-shadow: 0 2px 0 #000, 0 0 8px rgba(199, 125, 255, 0.7)
   transition: opacity 0.3s ease
 
   &.is-claimed
     opacity: 0.55
 
 .garrison__coin
-  width: 1.1em
-  height: 1.1em
+  width: 1.25em
+  height: 1.25em
 
 .garrison__actions
   display: flex

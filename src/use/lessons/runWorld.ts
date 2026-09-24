@@ -12,7 +12,7 @@
  */
 import type { Ref } from 'vue'
 import { getState } from '@/use/useEpicState'
-import { LEGION_RUN_KEY, LEGION_PROFILE_KEY, LEGION_SPEED_KEY } from '@/keys'
+import { LEGION_RUN_KEY, LEGION_PROFILE_KEY, LEGION_SPEED_KEY, GOLD_KEY } from '@/keys'
 import type { RunState, LegionProfile } from '@/game/legion/types'
 import { worldFromRun, type LessonWorld } from '@/use/lessons/world'
 
@@ -37,12 +37,20 @@ const speedOf = (): number => {
   return typeof raw === 'number' ? raw : Number(raw) || 1
 }
 
+/** War-chest gold (`epic_coins`, the persistent wallet — not the round gold). */
+const warChestOf = (): number => {
+  const raw = getState<unknown>(GOLD_KEY, 0)
+  const n = typeof raw === 'number' ? raw : Number.parseInt(String(raw), 10)
+  return Number.isFinite(n) ? Math.max(0, n) : 0
+}
+
 export const liveLessonWorld = (): LessonWorld | null => {
   ensureApi()
-  if (api) return worldFromRun(api.run.value, api.profile.value, speedOf())
+  if (api) return worldFromRun(api.run.value, api.profile.value, speedOf(), warChestOf())
   return worldFromRun(
     getState<RunState | null>(LEGION_RUN_KEY, null),
     getState<LegionProfile | null>(LEGION_PROFILE_KEY, null),
-    speedOf()
+    speedOf(),
+    warChestOf()
   )
 }

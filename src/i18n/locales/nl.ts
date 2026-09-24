@@ -272,6 +272,8 @@ export default {
     'language': 'Taal',
     'difficulty': 'Moeilijkheid',
     'soundEffects': 'Geluidseffecten',
+    'mute': "Geluid uit",
+    'unmute': "Geluid aan",
     'music': 'Muziek',
     'musicTrack': 'Muziektrack',
     'musicTracks': {
@@ -532,17 +534,11 @@ export default {
       'freeze': 'Bevriezen',
       'speed': '2× snelheid',
       'garrison': 'Het Garnizoen',
+      'armory': 'Wapenkamer',
       'battlePass': 'Oorlogscampagne',
       'leaderboard': 'Ranglijst',
       'achievements': 'Prestaties',
       'dailyRewards': 'Dagelijkse Beloningen'
-    },
-    'leaderboard': {
-      'title': 'Ranglijst',
-      'trophies': '{n} trofeeën',
-      'unranked': 'Win rondes om trofeeën te verdienen en op de ranglijst te komen.',
-      'you': 'Jij',
-      'loading': 'Ranglijst laden…'
     },
     'secondChance': {
       'cta': '+1 hart'
@@ -566,6 +562,18 @@ export default {
       'unlockNow': 'Ontgrendel {name} nu',
       'next': 'Nieuwe run'
     },
+    'armory': {
+      'title': 'Wapenkamer',
+      'lead': 'Besteed goud uit je oorlogskist om families en relikwieën eerder vrij te spelen, of verdien ze gratis.',
+      'families': 'Families',
+      'freeTrophies': 'of gratis bij {n} trofeeën',
+      'freeRunsOrTrophies': 'of gratis bij {n} trofeeën of na run {runs}',
+      'missing': 'nog {n}',
+      'buyAria': 'Speel {name} vrij voor {n} goud uit de oorlogskist',
+      'allUnlocked': 'Alle families en relikwieën zijn vrijgespeeld!',
+      'balanceAria': 'Oorlogskist: {n} goud',
+      'freeSoon': 'Gratis zodra deze run eindigt'
+    },
     'garrison': {
       'title': 'Het Garnizoen',
       'lead': 'Terwijl je {time} weg was…',
@@ -583,7 +591,14 @@ export default {
     'deploy': 'Sleep een eenheid van je bank naar het gloeiende vak van je gevechtslinie.',
     'fight': 'Je linie is klaar. Tik op Vecht om het gevecht te starten.',
     'arrange': 'Een afstandseenheid staat vóór een melee-eenheid. Wissel ze om, zodat de melee-eenheid de klappen opvangt.',
-    'trait': 'Twee eenheden van dezelfde familie in je linie activeren hun familie-eigenschap.',
+    'traitHint': 'De winkel biedt nog een eenheid van een familie uit je linie. Zet hem in de linie naast de eerste om hun familie-eigenschap aan te zetten.',
+    'traitHint4': 'De winkel biedt een vierde eenheid van een familie uit je linie. Vier van één familie in de linie versterken hun eigenschap.',
+    'traitOn': 'De eigenschap {name} is actief: {effect}.',
+    'traitFx': 'De eigenschap {name} aan het werk: {effect}.',
+    'rank': 'Twee identieke eenheden samenvoegen voegt een diamant toe. Meer diamanten betekenen een sterkere vorm.',
+    'rankOffer': 'Deze kaart heeft al meer diamanten: het is een sterkere vorm van zijn familie.',
+    'rankBattle': 'De eenheid met de meeste diamanten is je sterkste.',
+    'armory': 'Je hebt goud in je oorlogskist. Besteed het in de Wapenkamer om families en relikwieën eerder vrij te spelen.',
     'speed': 'Tik op de snelheidsknop om het gevecht op dubbele snelheid te bekijken.',
     'meteor': 'Je meteoor is opgeladen. Tik erop om toe te slaan op het moment dat jij kiest.',
     'relic': 'Relikwieën versterken je hele linie in het gevecht. Tik op een relikwie om die aan je relikwiebalk toe te voegen.',

@@ -144,7 +144,9 @@ const pick = (tier: number): void => {
           )
             span.codex__portrait(:class="{ 'is-silhouette': !f.found }")
               IngredientUnit(:tier="f.tier" :still="true" :bare="true")
-            span.codex__rank.game-text {{ f.rank }}
+            //- The rank as the same diamonds every unit wears (up to four a row).
+            span.codex__pips(aria-hidden="true" :class="{ 'is-dim': !f.found }")
+              i(v-for="n in f.rank" :key="n")
 </template>
 
 <style scoped lang="sass">
@@ -338,13 +340,34 @@ const pick = (tier: number): void => {
 .is-silhouette
   filter: brightness(0) opacity(0.55)
 
-.codex__rank
+.codex__pips
   position: absolute
-  right: 2px
-  bottom: 1px
-  font-size: 0.55rem
-  font-weight: 900
-  opacity: 0.75
+  left: 50%
+  bottom: -3px
+  translate: -50% 0
+  display: flex
+  flex-wrap: wrap
+  justify-content: center
+  gap: 1.5px 2px
+  // Four diamonds a row: rank 5–8 read as a 4 + n block. (max-content, or the
+  // absolute box shrinks to the half-cell `left: 50%` leaves it and wraps 1/row.)
+  width: max-content
+  max-width: calc(4 * 5px + 3 * 2px + 6px)
+  padding: 1.5px 3px
+  border-radius: 999px
+  background: rgba(6, 9, 20, 0.92)
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--fc) 70%, transparent)
+  i
+    width: 5px
+    height: 5px
+    rotate: 45deg
+    border-radius: 1px
+    background: linear-gradient(135deg, #fff 0%, var(--fc) 40%, var(--fcd) 100%)
+    box-shadow: 0 0 0 0.75px rgba(0, 0, 0, 0.8)
+  &.is-dim
+    opacity: 0.55
+    i
+      background: rgba(255, 255, 255, 0.45)
 
 .codex-detail-enter-active, .codex-detail-leave-active
   transition: opacity 0.15s ease, transform 0.15s ease

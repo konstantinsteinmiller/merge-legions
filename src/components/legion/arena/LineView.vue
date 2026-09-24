@@ -182,6 +182,8 @@ onUnmounted(() => {
   position: absolute
   width: calc(var(--u, 56px) * 1.2)
   height: calc(var(--u, 56px) * 1.32)
+  // Transparent hit box; the radius shapes the lesson halos around a unit.
+  border-radius: 40%
   transform: translate(-50%, -85%)
   pointer-events: auto
   touch-action: none

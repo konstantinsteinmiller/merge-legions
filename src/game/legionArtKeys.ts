@@ -54,10 +54,13 @@ export const FEATURE_SHIPPED: Readonly<Partial<Record<FeatureId, string>>> = {
   sell: 'images/props/coin_128x128.webp'
 }
 
-/** Shipped UI bitmaps the Legions HUD now wears instead of its own SVG. */
+/** Shipped UI bitmaps the Legions HUD now wears instead of its own SVG.
+ *  `coin` is ROUND gold (the shop's 10 per round); `chest` is the WAR CHEST
+ *  (the persistent wallet) — never swap them (art-style §4 "war chest"). */
 export const SHIPPED_ICON = {
   trophy: 'images/icons/trophy_128x128.webp',
   settings: 'images/icons/settings-icon_128x128.webp',
   sound: 'images/icons/sound-icon_128x128.webp',
-  coin: 'images/props/coin_128x128.webp'
+  coin: 'images/props/coin_128x128.webp',
+  chest: 'images/icons/chest_128x128.webp'
 } as const

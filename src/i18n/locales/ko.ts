@@ -272,6 +272,8 @@ export default {
     'language': '언어',
     'difficulty': '난이도',
     'soundEffects': '음향 효과',
+    'mute': "소리 끄기",
+    'unmute': "소리 켜기",
     'music': '음악',
     'musicTrack': '음악 트랙',
     'musicTracks': {
@@ -554,17 +556,11 @@ export default {
       'freeze': '빙결',
       'speed': '2배속',
       'garrison': '수비대',
+      'armory': '무기고',
       'battlePass': '전쟁 캠페인',
       'leaderboard': '순위표',
       'achievements': '업적',
       'dailyRewards': '일일 보상'
-    },
-    'leaderboard': {
-      'title': '순위표',
-      'trophies': '트로피 {n}개',
-      'unranked': '라운드에서 승리해 트로피를 얻고 순위표에 오르세요.',
-      'you': '나',
-      'loading': '순위표 불러오는 중…'
     },
     'secondChance': {
       'cta': '+1 하트'
@@ -589,6 +585,18 @@ export default {
       'unlockNow': '지금 {name} 해금',
       'next': '다음 판'
     },
+    'armory': {
+      'title': '무기고',
+      'lead': '군자금 골드로 가문과 유물을 먼저 해금하거나, 무료로 얻을 수도 있어요.',
+      'families': '가문',
+      'freeTrophies': '또는 트로피 {n}개에 무료',
+      'freeRunsOrTrophies': '또는 트로피 {n}개나 {runs}번째 판 이후 무료',
+      'missing': '{n} 부족',
+      'buyAria': '군자금 골드 {n}로 {name} 해금',
+      'allUnlocked': '모든 가문과 유물을 해금했어요!',
+      'balanceAria': '군자금: 골드 {n}',
+      'freeSoon': '이번 판이 끝나면 무료'
+    },
     // Garrison report. {time} = a formatted absence ("3 h 20 min"); {defended} / {won} integers.
     'garrison': {
       'title': '수비대',
@@ -607,7 +615,14 @@ export default {
     'deploy': '대기석의 유닛을 전열의 빛나는 칸으로 끌어다 놓으세요.',
     'fight': '전열이 준비되었습니다. 전투를 탭해 싸움을 시작하세요.',
     'arrange': '원거리 유닛이 근접 유닛 앞에 서 있습니다. 자리를 바꿔 근접 유닛이 공격을 받게 하세요.',
-    'trait': '전열에 같은 속성의 유닛이 두 개 있으면 그 속성의 특성이 켜집니다.',
+    'traitHint': '상점에 전열에 있는 가문의 유닛이 하나 더 있어요. 첫 유닛 옆 전열에 두면 가문 특성이 켜져요.',
+    'traitHint4': '상점에 전열에 있는 가문의 네 번째 유닛이 있어요. 전열에 한 가문이 넷이면 특성이 강해져요.',
+    'traitOn': '{name} 특성 발동: {effect}.',
+    'traitFx': '{name} 특성 작동 중: {effect}.',
+    'rank': '같은 유닛 둘을 합치면 다이아몬드가 하나 늘어요. 다이아몬드가 많을수록 강한 형태예요.',
+    'rankOffer': '이 카드는 이미 다이아몬드가 더 많아요: 가문의 더 강한 형태예요.',
+    'rankBattle': '다이아몬드가 가장 많은 유닛이 가장 강해요.',
+    'armory': '군자금 골드가 있어요. 무기고에서 써서 가문과 유물을 먼저 해금하세요.',
     'speed': '속도 버튼을 탭하면 전투를 2배속으로 볼 수 있습니다.',
     'meteor': '유성이 충전되었습니다. 원하는 순간에 탭해 공격하세요.',
     'relic': '유물은 전투에서 전열 전체를 강화합니다. 하나를 탭해 유물 칸에 추가하세요.',

@@ -272,6 +272,8 @@ export default {
     'language': '语言',
     'difficulty': '难度',
     'soundEffects': '音效',
+    'mute': "关闭声音",
+    'unmute': "打开声音",
     'music': '音乐',
     'musicTrack': '背景音乐',
     'musicTracks': {
@@ -554,17 +556,11 @@ export default {
       'freeze': '冻结',
       'speed': '2倍速',
       'garrison': '守备军',
+      'armory': '军械库',
       'battlePass': '战争战役',
       'leaderboard': '排行榜',
       'achievements': '成就',
       'dailyRewards': '每日奖励'
-    },
-    'leaderboard': {
-      'title': '排行榜',
-      'trophies': '{n}个奖杯',
-      'unranked': '赢得回合获取奖杯，即可登上排行榜。',
-      'you': '你',
-      'loading': '正在加载排行榜…'
     },
     'secondChance': {
       'cta': '+1红心'
@@ -589,6 +585,18 @@ export default {
       'unlockNow': '立即解锁{name}',
       'next': '下一局'
     },
+    'armory': {
+      'title': '军械库',
+      'lead': '花费战争宝箱金币，提前解锁派系和遗物——也可以免费赢得它们。',
+      'families': '派系',
+      'freeTrophies': '或达到{n}奖杯时免费',
+      'freeRunsOrTrophies': '或达到{n}奖杯或第{runs}局后免费',
+      'missing': '还差{n}',
+      'buyAria': '花费{n}战争宝箱金币解锁{name}',
+      'allUnlocked': '所有派系和遗物均已解锁！',
+      'balanceAria': '战争宝箱：{n}金币',
+      'freeSoon': '本局结束时免费'
+    },
     // Garrison report. {time} = a formatted absence ("3 h 20 min"); {defended} / {won} integers.
     'garrison': {
       'title': '守备军',
@@ -607,7 +615,14 @@ export default {
     'deploy': '把备战席上的单位拖到阵线中发光的格子里。',
     'fight': '阵线已就绪。点击“战斗”开始对战。',
     'arrange': '一个远程单位站在近战单位前面。交换它们的位置，让近战单位承受攻击。',
-    'trait': '阵线中有两个同派系的单位时，会激活该派系的羁绊。',
+    'traitHint': '商店里有你阵线中某个派系的另一个单位。把它放进阵线、挨着第一个，即可激活该派系的羁绊。',
+    'traitHint4': '商店里有你阵线中某个派系的第四个单位。阵线中同一派系有四个时，羁绊会增强。',
+    'traitOn': '{name}羁绊已激活：{effect}。',
+    'traitFx': '{name}羁绊生效：{effect}。',
+    'rank': '合成两个相同的单位会增加一颗钻石。钻石越多，形态越强。',
+    'rankOffer': '这张卡牌的钻石已经更多：它是该派系更强的形态。',
+    'rankBattle': '钻石最多的单位是你最强的单位。',
+    'armory': '你有战争宝箱金币。去军械库花掉它，提前解锁派系和遗物。',
     'speed': '点击速度按钮，以两倍速观看战斗。',
     'meteor': '陨石已充能。点击它，在你选择的时机发动打击。',
     'relic': '遗物会在战斗中强化你的整条阵线。点击一个遗物，把它加入遗物栏。',

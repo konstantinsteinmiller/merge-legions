@@ -282,3 +282,39 @@ paintings (8), heart/crown icon paintings, water & nature VFX sheets for Tide / 
   production build: CSP connect-src carries the origin, a first-round win POSTs /score → 200, 0 errors.
   Skills harvested: art-generation-pipeline, web-game-performance-optimize, new-web-game-playbook,
   leaderboard-badge, casual-game-onboarding-player-optimization.
+- 2026-09-24 — (main) leaderboard → HUD: the meta-stack leaderboard button and `LeaderboardModal` are
+  gone (plus the modal's `legionMeta.leaderboard.*` copy in all 21 locales). The rank lives in the HUD
+  as `RankBadge variant="chip"` left of the league badge, always on once `leaderboard` is revealed,
+  with a pre-drawn gold bloom + rising chevron when the placing improves (opacity/transform only).
+  Placement is MEASURED (ResizeObserver): in the row where it fits (desktop, landscape, tablets, 390 px
+  portrait), otherwise tucked — hanging from behind the league badge over the arena's top strip (a
+  portrait row is 56 px short at 430 wide with a five-digit rank). Tests: tests/legion/meta/hudRank,
+  tests/leaderboard/rankBadge (chip, tucked, glow).
+- 2026-09-24 — (ux-fix) two currencies, the Armory, viewport-safe tips, wordless traits + rank diamonds.
+  WAR CHEST (`epic_coins`) wears the painted chest on royal violet everywhere (art-style §4 "war chest",
+  `IconWarChest`, `CoinBadge variant="chest"`, `spawnCoinExplosion({ variant: 'warChest' })` violet gems,
+  RewardButton coin-mode price; `warChest` prop on AchievementsModal/BattlePass/DailyRewards — MIW keeps the
+  coin); the coin is round gold only. ARMORY: `ArmoryModal` from a MetaButtons entry (chest + balance plate,
+  dot when affordable), pure `game/legion/armory.ts` (prices moved there, re-exported by useLegionMeta):
+  every locked family/relic with price AND free route, flap-flip + gems + sparks on buy, nothing sold that
+  the free route already earned. Contract: FeatureId `armory` (reveal: chest can afford the cheapest
+  unlock OR first run end), LessonWorld `warChest` + profile unlock lists, LegionEvent `traitEffect` /
+  `metaOpen`, LessonAnchor `trait-chip-<f>` / `armory-btn` / `fighter-<slot>` / `entity-<id>`, `x~pips`
+  anchor part. TIPS: `use/tipPlacement.ts` (measure → clamp 8 px inside the safe viewport → flip → arrow
+  on anchor) for the FX-layer tip (trait chips, relics, long-press) and the LeagueBadge popover (now on
+  <body>); verified DE at 1280×800/1920×1080/390×844/320×658/844×390. LESSONS: retired `trait`; new
+  `traitHint`/`traitHint4` (anticipation, pips 1/2 · 3/4), `traitOn-<f>` (effect glyph big, thread),
+  `traitFx-<f>` (battle payoff via `lessons/battleTap.ts` ← BattleView + `lessons/traitEffects.ts`
+  scanner), `rank` (+ the same pip fusion inside the NEW UNIT label), `rankOffer`, `rankBattle`, `armory`
+  (first war-chest gold; the chest badge swells when the gems land); chip ignition now flashes the effect
+  glyph (`TraitEffectGlyph`). Rank diamonds legible (≥ 4.5 px, ink edge, dark rimmed plate; arena pips on a
+  plate; codex shows diamonds). Coin-mode free reroll is `stacked` (fits the 56 px slot at 320). i18n: 19
+  keys in all 21 locales. Tests: lessons/traitRankLessons, lessons/traitEffects, scene/tipPlacement,
+  meta/armory, revealRules armory. OPEN: an Armory purchase mid-run joins the pool from the next shop
+  roll (core reads the profile per roll) — families/relics are power-balanced, but say if unlocks should
+  wait for the next run.
+- 2026-09-24 — (main) evolution lines designed: 8 families × 5 stages drawn in code
+  (`src/game/legion/evolution/**`, bible `docs/evolution-bible.md`, DEV panel `/#/units`); NOT wired to
+  gameplay yet — the switch (5 ranks/family, new art keys, codex, i18n names, balance) waits for the user's
+  approval + the paint pass (bible §7). Mute button got an accessible name (`options.mute/unmute`, 21 locales)
+  after the painted horn replaced its emoji text.

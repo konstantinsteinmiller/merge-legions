@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { BENCH_SIZE, LINE_SIZE } from '@/game/legion/constants'
 import type { LessonId } from '@/game/legion/types'
 import { LESSON_DEFS, LESSON_IDS } from '@/use/lessons/definitions'
+import { FAMILY_ORDER } from '@/game/legion/families'
 import { createLessonEngine } from '@/use/lessons/engine'
 import { firstShop, harness, relicOffer, slots, u, unitOffer, world } from './helpers'
 
@@ -15,8 +16,11 @@ import { firstShop, harness, relicOffer, slots, u, unitOffer, world } from './he
  */
 
 const allLessons: LessonId[] = [
-  'buy', 'merge', 'deploy', 'fight', 'arrange', 'trait', 'speed', 'meteor', 'relic',
-  'soulPact', 'reroll', 'sell', 'freeze', 'hearts', 'crownPath', 'boss', 'benchFull'
+  'buy', 'merge', 'deploy', 'fight', 'arrange', 'speed', 'meteor', 'relic',
+  'soulPact', 'reroll', 'sell', 'freeze', 'hearts', 'crownPath', 'boss', 'benchFull',
+  'traitHint', 'traitHint4', 'rank', 'rankOffer', 'rankBattle', 'armory',
+  ...FAMILY_ORDER.map((f): LessonId => `traitOn-${f}`),
+  ...FAMILY_ORDER.map((f): LessonId => `traitFx-${f}`)
 ]
 
 describe('coverage', () => {
@@ -320,19 +324,6 @@ describe('arrange', () => {
   })
 })
 
-describe('trait', () => {
-  it('ignites the chip and threads the family units, then retires by itself after 4 s on screen', () => {
-    const h = harness({ learned: ['buy', 'merge', 'deploy', 'fight'], world: world({ gold: 0, line: slots(LINE_SIZE, { 1: u('frost'), 3: u('frost') }) }) })
-    h.advance(1000)
-    const a = h.engine.active.value
-    expect(a?.id).toBe('trait')
-    expect(a?.plan.thread?.anchors).toEqual(['line-1', 'line-3', 'trait-chips'])
-    expect(a?.plan.thread?.color).toBe('#8fd3ff')
-    h.advance(4250)
-    expect(h.engine.isLearned('trait')).toBe(true)
-  })
-})
-
 describe('battle lessons', () => {
   const inBattle = world({ phase: 'battle', round: 2, relics: [] })
 
@@ -428,7 +419,8 @@ describe('earned-feature lessons', () => {
       world: world({ round: 6, gold: 4, line: slots(LINE_SIZE, { 0: u('stone') }), offers: [unitOffer(1, 'stone')] })
     })
     h.advance(3000)
-    expect(h.activeId()).toBeNull()
+    // (The trait anticipation may point at that card instead — never the reroll.)
+    expect(h.activeId()).not.toBe('reroll')
   })
 
   it('sell: a full bench turns the shop into a coin zone and arcs the weakest unit into it', () => {
@@ -447,7 +439,7 @@ describe('earned-feature lessons', () => {
 
   it('freeze: an ice glint on the best card once the gold is spent', () => {
     const h = harness({
-      learned: [...basics, 'arrange', 'reroll'],
+      learned: [...basics, 'arrange', 'reroll', 'rankOffer'],
       features: ['freeze'],
       world: world({ runIndex: 3, gold: 1, line: slots(LINE_SIZE, { 0: u('stone', 2) }), offers: [unitOffer(1, 'sky', 1), unitOffer(2, 'stone', 2), unitOffer(3, 'ember', 1)] })
     })

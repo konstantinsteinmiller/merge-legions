@@ -7,12 +7,13 @@
  * Phase 6 rule 4: never a dead "watch" button).
  *
  * Ad mode: the movie glyph + label. Coin mode (`buffsCostCoins`): the label +
- * the war-chest price pill, disabled when unaffordable. The PARENT runs the redemption
+ * the WAR-CHEST price pill (the painted chest on violet — never the coin, which
+ * is round gold), disabled when unaffordable. The PARENT runs the redemption
  * (`redeem(cost)`), so each placement keeps its own grant logic.
  */
 import { computed } from 'vue'
 import IconMovie from '@/components/icons/IconMovie.vue'
-import IconCoin from '@/components/icons/IconCoin.vue'
+import IconWarChest from '@/components/icons/IconWarChest.vue'
 import useReward, { formatCost } from '@/use/useReward'
 
 const props = withDefaults(defineProps<{
@@ -24,7 +25,11 @@ const props = withDefaults(defineProps<{
   size?: 'sm' | 'md' | 'lg'
   /** Accessible name (defaults to the label). */
   ariaLabel?: string
-}>(), { busy: false, size: 'md', ariaLabel: undefined })
+  /** A narrow slot (the free reroll beside FIGHT, 56 px on a 320 px phone):
+   *  two short rows instead of one long one — the movie over the label in ad
+   *  mode, the `glyph` slot over the war-chest price in coin mode. */
+  stacked?: boolean
+}>(), { busy: false, size: 'md', ariaLabel: undefined, stacked: false })
 
 const emit = defineEmits<{ (e: 'redeem', ev: MouseEvent): void }>()
 
@@ -42,7 +47,7 @@ const onClick = (ev: MouseEvent): void => {
   button.reward-btn(
     v-if="rewardAvailable"
     type="button"
-    :class="[`reward-btn--${size}`, { 'is-busy': busy, 'is-poor': !affordable }]"
+    :class="[`reward-btn--${size}`, { 'is-busy': busy, 'is-poor': !affordable, 'reward-btn--stacked': stacked }]"
     :disabled="disabled"
     :aria-label="ariaLabel || label"
     @click="onClick"
@@ -51,9 +56,11 @@ const onClick = (ev: MouseEvent): void => {
     //- Ad mode: the movie glyph, then what it grants. Coin mode: what it grants,
     //- then the price as a pill — "2× Gold (24)" rather than "24 2× Gold".
     IconMovie.reward-btn__icon(v-if="!buffsCostCoins")
-    span.reward-btn__label.game-text {{ label }}
-    span.reward-btn__price(v-if="buffsCostCoins")
-      IconCoin.reward-btn__coin
+    span.reward-btn__glyph(v-else-if="stacked && $slots.glyph" aria-hidden="true")
+      slot(name="glyph")
+    span.reward-btn__label.game-text(v-if="!buffsCostCoins || !stacked") {{ label }}
+    span.reward-btn__price(v-if="buffsCostCoins" data-war-chest)
+      IconWarChest.reward-btn__coin
       span.game-text {{ formatCost(cost) }}
     span.reward-btn__spinner(v-if="busy" aria-hidden="true")
 </template>
@@ -99,6 +106,31 @@ const onClick = (ev: MouseEvent): void => {
     font-size: 1.05rem
     padding: 0.55em 1.2em
 
+.reward-btn--stacked
+  flex-direction: column
+  gap: 0.1em
+  min-width: 0
+  max-width: 100%
+  padding: 0.25em 0.4em
+  line-height: 1
+  .reward-btn__icon
+    width: 1.35em
+    height: 1.35em
+  .reward-btn__price
+    padding: 0.05em 0.35em 0.05em 0.1em
+  .reward-btn__coin
+    width: 1.2em
+    height: 1.2em
+
+.reward-btn__glyph
+  display: inline-flex
+  width: 1.7em
+  height: 1.7em
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.5))
+  :deep(svg)
+    width: 100%
+    height: 100%
+
 .reward-btn__icon
   width: 1.5em
   height: 1.5em
@@ -111,14 +143,15 @@ const onClick = (ev: MouseEvent): void => {
   gap: 0.2em
   padding: 0.1em 0.45em 0.1em 0.15em
   border-radius: 999px
-  background: rgba(0, 0, 0, 0.28)
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35)
+  // The war chest's royal violet (art-style §4) — never round-gold yellow.
+  background: linear-gradient(180deg, #6b35c4, #3a1470)
+  box-shadow: 0 0 0 1.5px #e0bdff, inset 0 1px 2px rgba(0, 0, 0, 0.35)
   font-variant-numeric: tabular-nums
-  color: #fff7d6
+  color: #f6ecff
 
 .reward-btn__coin
-  width: 1.2em
-  height: 1.2em
+  width: 1.3em
+  height: 1.3em
 
 .reward-btn__label
   white-space: nowrap

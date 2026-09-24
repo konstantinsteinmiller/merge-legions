@@ -12,26 +12,35 @@
  * PURE (no Vue / DOM): anchors are checked through `ctx.has`, so the same table
  * drives the real scene, the dev lab and the jsdom tests.
  */
-import type { LessonId, RunPhase, FeatureId, RelicId, BossId } from '@/game/legion/types'
+import type { LessonId, RunPhase, FeatureId, RelicId, BossId, FamilyId, UnitRef } from '@/game/legion/types'
 import type { LegionEvent } from '@/game/legion/events'
 import type { ArtKey } from '@/game/artCatalogue'
+import { FAMILIES, FAMILY_ORDER } from '@/game/legion/families'
 import { isBossRound, REROLL_COST, RELIC_SLOTS, UNIT_COST } from '@/game/legion/constants'
 import type { LessonPlan, BeckonSpec, ArcSpec } from '@/use/lessons/plan'
 import {
   type LessonWorld, type Owned,
-  affordableUnitOffers, benchAndLineFull, bestBenchUnit, bestOwned, familyColor, firstEmpty,
-  lineCount, lineTraitFamilies, locAnchor, offerTwinsOwned, ownedCount, rangedBeforeMelee,
+  affordableUnitOffers, benchAndLineFull, bestBenchUnit, bestOwned, familyColor, familySlots, firstEmpty,
+  lineCount, locAnchor, offerTwinsOwned, ownedCount, ownedUnits, rangedBeforeMelee,
   tierOf, twinBuyable, twinPair, weakestOwned,
-  GOLD, ICE, PACT, HEART
+  GOLD, ICE, PACT, HEART, WAR_CHEST
 } from '@/use/lessons/world'
 
-/** A bus event armed an event-driven lesson (hearts, crown path, bench full). */
+/** A bus event armed an event-driven lesson (hearts, crown path, bench full,
+ *  a trait switching on / firing, a merge). */
 export interface PendingTrigger {
   at: number
   /** Expires (ms epoch). */
   until: number
   variant?: string
   lives?: number
+  /** Trait lessons: the level that switched on / fired. */
+  level?: 2 | 4
+  /** Trait payoff: the sim entity the effect happened to. */
+  entity?: number
+  /** Rank lesson: where the merged unit stands (`bench-3`, `line-0`) and its new rank. */
+  loc?: string
+  rank?: number
 }
 
 export interface LessonCtx {
@@ -44,6 +53,8 @@ export interface LessonCtx {
   idleFor: number
   pending: PendingTrigger | null
   has: (anchor: string) => boolean
+  /** This lesson is on screen right now (a plan may relax what it needs to keep going). */
+  showing?: boolean
 }
 
 export interface LessonDef {
@@ -121,6 +132,110 @@ const sellVisual = (c: LessonCtx): LessonPlan | null => {
   }
 }
 
+/** Seen the first battle of run 1 yet? (Round 1 of the first run belongs to buy → merge → deploy → FIGHT.) */
+const pastFirstRound = (w: LessonWorld): boolean => w.runIndex > 1 || w.round >= 2
+
+/**
+ * The trait ANTICIPATION (GDD §9): the line holds `have` (1 or 3) units of a
+ * family and the shop offers another one the player can afford — so buying it
+ * into the free slot would switch the family's trait on (2) or up (4). The
+ * card, the family's line units and its chip pulse in lockstep, the chip's
+ * next pip glows empty ("1/2", "3/4"), and an arc carries the card's echo
+ * into the front-most free line slot.
+ */
+const traitHintVisual = (c: LessonCtx, have: 1 | 3): LessonPlan | null => {
+  if (!pastFirstRound(c.w)) return null
+  const slot = firstEmpty(c.w.line)
+  if (slot < 0) return null
+  const to = `line-${slot}`
+  if (!c.has(to)) return null
+  const bySlots = familySlots(c.w.line)
+  // A card that would NOT merge on arrival reads cleanest ("one more of these").
+  const offers = affordableUnitOffers(c.w)
+    .filter((i) => (bySlots.get(c.w.offers[i]!.unit!.family)?.length ?? 0) === have)
+    .sort((a, b) => Number(offerTwinsOwned(c.w, a)) - Number(offerTwinsOwned(c.w, b)) || a - b)
+  for (const i of offers) {
+    const unit = c.w.offers[i]!.unit!
+    const card = `shop-card-${i}`
+    const chip = `trait-chip-${unit.family}`
+    const units = (bySlots.get(unit.family) ?? []).map((k) => `line-${k}`)
+    if (!c.has(card) || !c.has(chip) || !units.every((a) => c.has(a))) continue
+    const color = familyColor(unit.family)
+    const strong = have === 3
+    return {
+      beckon: [
+        { anchor: card, color, mode: 'twin' },
+        ...units.map((a): BeckonSpec => ({ anchor: a, color, mode: 'twin' })),
+        { anchor: chip, color, mode: 'twin', strong },
+        { anchor: to, color, mode: 'slot' }
+      ],
+      arcs: [{ from: card, to, color, color2: '#fff4d6', echo: { kind: 'unit', tier: tierOf(unit) } }],
+      ...(strong ? { glints: [{ anchor: chip, tone: 'gold' as const }], sparks: [{ anchor: chip, tone: 'ember' as const }] } : {}),
+      requires: [card, chip, to, ...units]
+    }
+  }
+  return null
+}
+
+/** Activation: the family's trait just switched on in the line. */
+const traitOnDef = (family: FamilyId): LessonDef => ({
+  id: `traitOn-${family}`,
+  phases: ['shop'],
+  idleMs: 350,
+  autoMs: 3600,
+  preLearn: false,
+  armedBy: (e) => (e.type === 'traitActive' && e.family === family ? { level: e.level } : null),
+  armMs: 12000,
+  plan: (c) => {
+    if (!c.pending) return null
+    const slots = familySlots(c.w.line).get(family) ?? []
+    const chip = `trait-chip-${family}`
+    if (slots.length < 2 || !c.has(chip)) return null
+    const units = slots.map((k) => `line-${k}`)
+    const color = familyColor(family)
+    const level = c.pending.level === 4 || slots.length >= 4 ? 4 : 2
+    return {
+      beckon: [
+        { anchor: chip, color, mode: 'twin', strong: level === 4 },
+        ...units.map((a): BeckonSpec => ({ anchor: a, color, mode: 'twin' }))
+      ],
+      thread: { anchors: [...units, chip], color },
+      moment: { kind: 'traitGlyph', family, level, chip },
+      requires: [chip, ...units]
+    }
+  }
+})
+
+/** Payoff: the family's trait just fired in battle (the battle tap's `traitEffect`). */
+const traitFxDef = (family: FamilyId): LessonDef => ({
+  id: `traitFx-${family}`,
+  phases: ['battle'],
+  idleMs: 0,
+  autoMs: 2600,
+  preLearn: false,
+  armedBy: (e) => (e.type === 'traitEffect' && e.family === family ? { entity: e.entity, level: e.level } : null),
+  armMs: 6000,
+  plan: (c) => {
+    if (!c.pending || c.pending.entity === undefined) return null
+    const target = `entity-${c.pending.entity}`
+    const chip = `trait-chip-${family}`
+    // The unit must be there to START; once showing, a unit that falls mid-way
+    // does not cut the beat short (the glyph holds where it stood).
+    if (!c.has(chip) || (!c.showing && !c.has(target))) return null
+    return {
+      beckon: [{ anchor: chip, color: familyColor(family), mode: 'twin' }],
+      moment: { kind: 'traitFx', family, target, chip },
+      requires: [chip]
+    }
+  }
+})
+
+const unitAt = (w: LessonWorld, loc: string): UnitRef | null => {
+  const m = /^(bench|line)-(\d+)$/.exec(loc)
+  if (!m) return null
+  return (m[1] === 'line' ? w.line : w.bench)[Number(m[2])] ?? null
+}
+
 export const LESSON_DEFS: readonly LessonDef[] = [
   // ── Moments: short windows, highest priority ────────────────────────────
   {
@@ -175,7 +290,61 @@ export const LESSON_DEFS: readonly LessonDef[] = [
       : null)
   },
 
+  // ── Traits switching on (one per family: each shows its own effect glyph) ─
+  ...FAMILY_ORDER.map(traitOnDef),
+
+  // ── A merge adds a diamond (non-discovery merges; a discovery's reveal label
+  //    plays the same fusion inside the NEW UNIT moment) ────────────────────
+  {
+    id: 'rank',
+    phases: ['shop'],
+    idleMs: 200,
+    autoMs: 3400,
+    preLearn: false,
+    armedBy: (e) => (e.type === 'merge' && !e.discovered ? { loc: locAnchor(e.at), rank: e.result.rank } : null),
+    armMs: 2600,
+    plan: (c) => {
+      const loc = c.pending?.loc
+      if (!loc) return null
+      const u = unitAt(c.w, loc)
+      if (!u || u.rank !== c.pending?.rank || u.rank < 2) return null
+      const pips = `${loc}~pips`
+      if (!c.has(loc) || !c.has(pips)) return null
+      const fam = FAMILIES[u.family]
+      return {
+        beckon: [{ anchor: loc, color: fam.color, mode: 'still', halo: false }],
+        moment: { kind: 'rankUp', anchor: loc, rank: u.rank, color: fam.color, deep: fam.colorDeep },
+        requires: [loc, pips]
+      }
+    }
+  },
+
   // ── Battle ───────────────────────────────────────────────────────────────
+  // A trait at work: its glyph over the unit, a thread back to the chip.
+  ...FAMILY_ORDER.map(traitFxDef),
+  {
+    // The first fight with mixed ranks: the strongest unit's diamonds glow as
+    // the fight starts (quiet — no halo, no arc; the diamonds themselves light).
+    id: 'rankBattle',
+    phases: ['battle'],
+    idleMs: 0,
+    autoMs: 2200,
+    preLearn: false,
+    plan: (c) => {
+      if (c.battleClock < 1.9 || c.battleClock > 5.4) return null
+      let top = -1
+      const ranks = new Set<number>()
+      c.w.line.forEach((u, i) => {
+        if (!u) return
+        ranks.add(u.rank)
+        if (top < 0 || u.rank > c.w.line[top]!.rank) top = i
+      })
+      if (top < 0 || ranks.size < 2) return null
+      const pips = `fighter-${top}~pips`
+      if (!c.has(pips)) return null
+      return { beckon: [{ anchor: pips, color: familyColor(c.w.line[top]!.family), mode: 'twin', halo: false }], requires: [pips] }
+    }
+  },
   {
     id: 'meteor',
     phases: ['battle'],
@@ -288,26 +457,24 @@ export const LESSON_DEFS: readonly LessonDef[] = [
   },
 
   // ── Earned mechanics ─────────────────────────────────────────────────────
+  // The trait anticipation: "a second one of these goes with this one".
   {
-    id: 'trait',
+    id: 'traitHint',
     phases: ['shop'],
-    autoMs: 4000,
-    preLearn: false,
-    plan: (c) => {
-      const t = lineTraitFamilies(c.w)[0]
-      if (!t || !c.has('trait-chips')) return null
-      const color = familyColor(t.family)
-      const units = t.slots.map((i) => `line-${i}`)
-      return {
-        beckon: [
-          { anchor: 'trait-chips', color, mode: 'breathe' },
-          ...units.map((a): BeckonSpec => ({ anchor: a, color, mode: 'twin' }))
-        ],
-        glints: [{ anchor: 'trait-chips', tone: 'gold' }],
-        thread: { anchors: [...units, 'trait-chips'], color },
-        requires: ['trait-chips', ...units]
-      }
-    }
+    idleMs: 1100,
+    maxExposures: 4,
+    showCapMs: 9000,
+    doneOn: (e) => e.type === 'traitActive',
+    plan: (c) => traitHintVisual(c, 1)
+  },
+  {
+    id: 'traitHint4',
+    phases: ['shop'],
+    idleMs: 1100,
+    maxExposures: 4,
+    showCapMs: 9000,
+    doneOn: (e) => e.type === 'traitActive' && e.level === 4,
+    plan: (c) => traitHintVisual(c, 3)
   },
   {
     id: 'soulPact',
@@ -354,6 +521,37 @@ export const LESSON_DEFS: readonly LessonDef[] = [
     }
   },
   {
+    // The first card that is already a step up (rank >= 2): its diamonds pulse
+    // in lockstep with an owned unit of its family (a lower rank shows the
+    // step; a twin shows the pair), and the card glints.
+    id: 'rankOffer',
+    phases: ['shop'],
+    idleMs: 1200,
+    autoMs: 4200,
+    maxExposures: 3,
+    showCapMs: 7000,
+    doneOn: (e) => e.type === 'buy' && e.unit.rank >= 2,
+    plan: (c) => {
+      const i = c.w.offers.findIndex((o, k) => o.kind === 'unit' && !o.sold && !!o.unit && o.unit.rank >= 2 && c.has(`shop-card-${k}~pips`))
+      if (i < 0) return null
+      const unit = c.w.offers[i]!.unit!
+      const color = familyColor(unit.family)
+      const card = `shop-card-${i}`
+      const kin = ownedUnits(c.w)
+        .filter((o) => o.unit.family === unit.family && o.unit.rank <= unit.rank && c.has(`${locAnchor(o.loc)}~pips`))
+        .sort((a, b) => Number(a.unit.rank === unit.rank) - Number(b.unit.rank === unit.rank) || b.unit.rank - a.unit.rank)[0]
+      const beckon: BeckonSpec[] = [
+        { anchor: `${card}~pips`, color, mode: 'twin', halo: false },
+        { anchor: card, color, mode: 'still' }
+      ]
+      if (kin) {
+        const a = locAnchor(kin.loc)
+        beckon.push({ anchor: `${a}~pips`, color, mode: 'twin', halo: false }, { anchor: a, color, mode: 'still' })
+      }
+      return { beckon, glints: [{ anchor: card, tone: 'gold' }], requires: [`${card}~pips`] }
+    }
+  },
+  {
     id: 'sell',
     phases: ['shop'],
     maxExposures: 4,
@@ -380,6 +578,24 @@ export const LESSON_DEFS: readonly LessonDef[] = [
         beckon: [{ anchor: 'fight-btn', color: GOLD }],
         ripples: [{ anchor: 'fight-btn', color: GOLD }],
         requires: ['fight-btn']
+      }
+    }
+  },
+  {
+    // The first war-chest gold: the Armory — where it is spent — beckons once.
+    id: 'armory',
+    phases: ['shop'],
+    idleMs: 1200,
+    maxExposures: 1,
+    showCapMs: 6000,
+    doneOn: (e) => e.type === 'metaOpen' && e.panel === 'armory',
+    plan: (c) => {
+      if (!c.visible('armory') || !((c.w.warChest ?? 0) > 0) || !c.has('armory-btn')) return null
+      return {
+        beckon: [{ anchor: 'armory-btn', color: WAR_CHEST }],
+        ripples: [{ anchor: 'armory-btn', color: WAR_CHEST }],
+        sparks: [{ anchor: 'armory-btn', tone: 'coin' }],
+        requires: ['armory-btn']
       }
     }
   },

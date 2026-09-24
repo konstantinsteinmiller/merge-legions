@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { mobileCheck } from '@/utils/function'
 import { isMobilePortrait, isMobileLandscape } from '@/use/useUser'
 import { isMuted, toggleMute } from '@/use/useCrazyMuteSync'
@@ -13,6 +14,8 @@ import { shippedSrc } from '@/use/useArtOverrides'
  */
 const props = withDefaults(defineProps<{ painted?: boolean }>(), { painted: false })
 const soundArt = props.painted ? shippedSrc('images/icons/sound-icon_128x128.webp') : null
+// The painted horn has no text, so the button carries its own accessible name.
+const { t } = useI18n()
 </script>
 
 <template lang="pug">
@@ -24,6 +27,8 @@ const soundArt = props.painted ? shippedSrc('images/icons/sound-icon_128x128.web
     button.rounded-full.backdrop-blur-sm.transition-all.cursor-pointer.flex.items-center.justify-center(
       v-if="!mobileCheck()"
       class="w-9 h-9 sm:w-11 sm:h-11 bg-black/20 hover:bg-black/40 active:scale-95 pointer-events-auto"
+      :aria-label="isMuted ? t('options.unmute') : t('options.mute')"
+      :aria-pressed="isMuted"
       @click="toggleMute"
     )
       span.f-mute__art(v-if="soundArt" :class="{ 'is-muted': isMuted }")
@@ -35,6 +40,8 @@ const soundArt = props.painted ? shippedSrc('images/icons/sound-icon_128x128.web
     button.rounded-full.backdrop-blur-sm.transition-all.cursor-pointer.flex.items-center.justify-center(
       v-else-if="isMobilePortrait || isMobileLandscape"
       class="w-9 h-9 sm:w-11 sm:h-11 bg-black/20 hover:bg-black/40 active:scale-95 pointer-events-auto"
+      :aria-label="isMobileAudioMuted ? t('options.unmute') : t('options.mute')"
+      :aria-pressed="isMobileAudioMuted"
       @click="toggleMobileAudioMute"
     )
       span.f-mute__art(v-if="soundArt" :class="{ 'is-muted': isMobileAudioMuted }")

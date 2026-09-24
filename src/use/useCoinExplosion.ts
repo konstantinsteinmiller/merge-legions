@@ -3,6 +3,13 @@
  *
  * Coins burst outward from a source element, then fly toward a target
  * element (typically the CoinBadge in the HUD).
+ *
+ * Merge Legions has TWO currencies, and each has its own particle:
+ *   variant 'coin'     (default) — the coin: ROUND gold (a sale flies into the
+ *                      HUD gold pill) and the dormant MIW screens;
+ *   variant 'warChest' — violet treasure gems flying into the WAR CHEST badge
+ *                      (achievements, battle pass, daily rewards, run end,
+ *                      Garrison, Armory) — never the coin (art-style §4).
  */
 
 import { prependBaseUrl } from '@/utils/function'
@@ -18,6 +25,17 @@ const COIN_HTML =
   `<img src="${prependBaseUrl('images/props/coin_128x128.webp')}" alt="" draggable="false" ` +
   'style="width:20px;height:20px;display:block;user-select:none;" />'
 
+/** A faceted royal-violet gem with a gold glint — the war chest's loot (same
+ *  20×20 footprint as the coin, so the burst / fly-in geometry is shared). */
+const GEM_HTML =
+  '<svg width="20" height="20" viewBox="0 0 20 20" style="display:block;overflow:visible;filter:drop-shadow(0 0 3px rgba(199,125,255,.9))">' +
+  '<polygon points="10,1.2 18.4,7 10,19 1.6,7" fill="#8a4fe0" stroke="#1e0a3a" stroke-width="1.4" stroke-linejoin="round"/>' +
+  '<polygon points="10,1.2 18.4,7 1.6,7" fill="#e7cbff"/>' +
+  '<polygon points="5.6,7 14.4,7 10,19" fill="#b784ff"/>' +
+  '<polygon points="10,1.2 14.4,7 5.6,7" fill="#ffe9a8"/>' +
+  '<polygon points="7.4,3.4 9.6,2.4 8.2,5.6" fill="#fff" opacity=".9"/>' +
+  '</svg>'
+
 export interface CoinExplosionOptions {
   /** Element the coins burst out of. */
   sourceEl: HTMLElement
@@ -31,10 +49,13 @@ export interface CoinExplosionOptions {
   sound?: string | null
   /** Its call-site gain (default 0.035 — the shower is mastered as a stinger). */
   volume?: number
+  /** Which currency flies: 'coin' (round gold / MIW) or 'warChest' (violet gems). */
+  variant?: 'coin' | 'warChest'
 }
 
 export function spawnCoinExplosion(opts: CoinExplosionOptions) {
-  const { sourceEl, targetEl, count = 20, burstRadius = 120, sound = 'happy', volume = 0.035 } = opts
+  const { sourceEl, targetEl, count = 20, burstRadius = 120, sound = 'happy', volume = 0.035, variant = 'coin' } = opts
+  const html = variant === 'warChest' ? GEM_HTML : COIN_HTML
 
   if (sound) playSound(sound, volume)
 
@@ -51,7 +72,7 @@ export function spawnCoinExplosion(opts: CoinExplosionOptions) {
 
   for (let i = 0; i < count; i++) {
     const el = document.createElement('div')
-    el.innerHTML = COIN_HTML
+    el.innerHTML = html
     el.style.cssText =
       'position:absolute;left:0;top:0;pointer-events:none;z-index:100;will-change:transform,opacity;'
     el.style.transform = `translate(${cx - 10}px,${cy - 10}px)`

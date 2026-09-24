@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { computed, nextTick } from 'vue'
 import { createI18n } from 'vue-i18n'
@@ -92,5 +92,82 @@ describe('the rank tag', () => {
     const w = render(0)
     await nextTick()
     expect(w.find('.rank-badge').exists()).toBe(false)
+  })
+})
+
+/**
+ * ─── The HUD chip, and the glow on ranking up ───────────────────────────────
+ *
+ * The chip is the whole leaderboard in the HUD — no modal behind it — so a
+ * better placing has to be SEEN: a glow and a small rising chevron when the
+ * rank number drops, and nothing when it slips or merely arrives.
+ */
+describe('the HUD chip', () => {
+  const chip = (score: number) =>
+    mount(RankBadge, { props: { score, variant: 'chip' }, global: { plugins: [i18n] } })
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => setTimeout(() => cb(0), 0) as unknown as number)
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => clearTimeout(id))
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  it('is one pill: the rank over its population', async () => {
+    lb.rank.value = 1130
+    lb.total.value = 2345
+    const w = chip(40)
+    await nextTick()
+    expect(w.find('.rank-badge--chip').exists()).toBe(true)
+    expect(w.find('.rank-badge__text .rank-badge__rank').text()).toBe('#1,130')
+    expect(w.find('.rank-badge__text .rank-badge__of').text()).toBe('of 2,345')
+    expect(w.find('.rank-badge').attributes('aria-label')).toBe('Leaderboard rank 1,130 of 2,345')
+  })
+
+  it('takes the tucked (hanging) shape only as a chip', async () => {
+    lb.rank.value = 12
+    lb.total.value = 90
+    const tucked = mount(RankBadge, { props: { score: 5, variant: 'chip', tucked: true }, global: { plugins: [i18n] } })
+    const tag = mount(RankBadge, { props: { score: 5, variant: 'tag', tucked: true }, global: { plugins: [i18n] } })
+    await nextTick()
+    expect(tucked.find('.rank-badge').classes()).toContain('rank-badge--tucked')
+    expect(tag.find('.rank-badge').classes()).not.toContain('rank-badge--tucked')
+  })
+
+  it('glows when the placing improves, then settles', async () => {
+    lb.rank.value = 200
+    lb.total.value = 900
+    const w = chip(30)
+    await nextTick()
+    expect(w.find('.rank-badge--glint').exists()).toBe(false)
+
+    lb.rank.value = 150
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(w.find('.rank-badge--glint').exists()).toBe(true)
+    expect(w.find('.rank-badge__up').exists()).toBe(true)
+
+    await vi.advanceTimersByTimeAsync(1200)
+    expect(w.find('.rank-badge--glint').exists()).toBe(false)
+    expect(w.find('.rank-badge__up').exists()).toBe(false)
+  })
+
+  it('does not glow when the placing slips, or when the first rank arrives', async () => {
+    const w = chip(30)
+    await nextTick()
+    // "…" → first answer: an arrival, not an improvement.
+    lb.rank.value = 400
+    lb.total.value = 900
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(w.find('.rank-badge--glint').exists()).toBe(false)
+    // Others overtook the player.
+    lb.rank.value = 420
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(w.find('.rank-badge--glint').exists()).toBe(false)
   })
 })

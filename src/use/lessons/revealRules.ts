@@ -15,6 +15,7 @@
  *   battlePass     the first run ends
  *   leaderboard    the first run ends
  *   garrison       the first run ends (a Garrison is set)
+ *   armory         the war chest can first afford an unlock, or the first run ends
  *   dailyRewards   the second calendar day played
  *
  * Every rule is a STATE predicate over the run/profile plus a few sticky facts
@@ -34,6 +35,7 @@
 import type { FeatureId } from '@/game/legion/types'
 import type { LegionEvent } from '@/game/legion/events'
 import { familyOfTier } from '@/game/legion/families'
+import { armoryAffordable } from '@/game/legion/armory'
 import type { LessonWorld } from '@/use/lessons/world'
 
 export interface RevealRuleDeps {
@@ -52,6 +54,8 @@ export interface RevealRuleDeps {
   shopSettleMs?: number
   /** Seconds into the 2nd battle when the speed toggle pops in. */
   speedAtS?: number
+  /** War-chest gold right now (default: the world's `warChest`). */
+  warChest?: () => number
 }
 
 export interface RevealRules {
@@ -75,7 +79,7 @@ const URGENT: ReadonlySet<FeatureId> = new Set<FeatureId>(['relics'])
 
 export const REVEAL_ORDER: readonly FeatureId[] = [
   'speed', 'relics', 'codex', 'league', 'reroll', 'sell', 'freeze',
-  'achievements', 'battlePass', 'leaderboard', 'garrison', 'dailyRewards'
+  'achievements', 'battlePass', 'leaderboard', 'garrison', 'armory', 'dailyRewards'
 ]
 
 export const localDay = (d: Date = new Date()): string => {
@@ -133,6 +137,10 @@ export const createRevealRules = (deps: RevealRuleDeps): RevealRules => {
     if (laterRun || facts.blockedFull) out.push('sell')
     if (facts.achievement) out.push('achievements')
     if (finishedRun) out.push('battlePass', 'leaderboard', 'garrison')
+    // armory — the war chest can first afford an unlock, or the first run ends.
+    const chest = deps.warChest ? deps.warChest() : (w?.warChest ?? 0)
+    const pools = p?.unlockedFamilies && p.unlockedRelics ? { unlockedFamilies: p.unlockedFamilies, unlockedRelics: p.unlockedRelics } : null
+    if (finishedRun || (pools && armoryAffordable(pools, chest))) out.push('armory')
     const first = deps.firstDay()
     if (first && deps.today() > first) out.push('dailyRewards')
     return REVEAL_ORDER.filter((f) => out.includes(f))

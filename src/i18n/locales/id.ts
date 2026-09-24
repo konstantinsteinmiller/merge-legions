@@ -201,7 +201,7 @@ export default {
     }
   },
   'options': {
-    'title': 'Opsi', 'general': 'Umum', 'audio': 'Audio', 'language': 'Bahasa', 'difficulty': 'Kesulitan', 'soundEffects': 'Efek Suara', 'music': 'Musik', 'musicTrack': 'Trek Musik', 'musicTracks': { 'legions': 'Tema Legiun', 'cozy': 'Harmoni Nyaman', 'battle': 'Tema Pertempuran' }, 'close': 'Simpan & Tutup',
+    'title': 'Opsi', 'general': 'Umum', 'audio': 'Audio', 'language': 'Bahasa', 'difficulty': 'Kesulitan', 'soundEffects': 'Efek Suara', 'mute': 'Matikan suara', 'unmute': 'Nyalakan suara', 'music': 'Musik', 'musicTrack': 'Trek Musik', 'musicTracks': { 'legions': 'Tema Legiun', 'cozy': 'Harmoni Nyaman', 'battle': 'Tema Pertempuran' }, 'close': 'Simpan & Tutup',
     'difficulties': { 'easy': 'Mudah', 'medium': 'Sedang', 'hard': 'Sulit' },
     'difficultyHints': { 'easy': 'Kecepatan gerak lebih lambat — lebih banyak waktu untuk bereaksi.', 'medium': 'Kecepatan standar yang seimbang.', 'hard': 'Kecepatan gerak lebih cepat — waktu yang lebih ketat dan presisi.' }
   },
@@ -447,17 +447,11 @@ export default {
       'freeze': 'Bekukan',
       'speed': 'Kecepatan 2×',
       'garrison': 'Garnisun',
+      'armory': 'Gudang Senjata',
       'battlePass': 'Kampanye Perang',
       'leaderboard': 'Papan Peringkat',
       'achievements': 'Pencapaian',
       'dailyRewards': 'Hadiah Harian'
-    },
-    'leaderboard': {
-      'title': 'Papan Peringkat',
-      'trophies': '{n} trofi',
-      'unranked': 'Menangkan ronde untuk mendapat trofi dan masuk papan.',
-      'you': 'Kamu',
-      'loading': 'Memuat papan…'
     },
     'secondChance': {
       'cta': '+1 Hati'
@@ -481,6 +475,18 @@ export default {
       'unlockNow': 'Buka {name} sekarang',
       'next': 'Main lagi'
     },
+    'armory': {
+      'title': 'Gudang Senjata',
+      'lead': 'Belanjakan emas peti perang untuk membuka keluarga dan relik lebih awal — atau dapatkan gratis.',
+      'families': 'Keluarga',
+      'freeTrophies': 'atau gratis di {n} trofi',
+      'freeRunsOrTrophies': 'atau gratis di {n} trofi atau setelah permainan ke-{runs}',
+      'missing': 'kurang {n}',
+      'buyAria': 'Buka {name} seharga {n} emas peti perang',
+      'allUnlocked': 'Semua keluarga dan relik sudah terbuka!',
+      'balanceAria': 'Peti perang: {n} emas',
+      'freeSoon': 'Gratis saat permainan ini berakhir'
+    },
     'garrison': {
       'title': 'Garnisun',
       'lead': 'Selama kamu pergi {time}…',
@@ -497,7 +503,14 @@ export default {
     'deploy': 'Seret unit dari bangku cadanganmu ke slot yang bersinar di barisan tempurmu.',
     'fight': 'Barisanmu siap. Ketuk Tempur untuk memulai pertempuran.',
     'arrange': 'Unit jarak jauh berdiri di depan unit jarak dekat. Tukar posisi mereka agar unit jarak dekat yang menerima serangan.',
-    'trait': 'Dua unit dari keluarga yang sama di barisanmu mengaktifkan sifat keluarga mereka.',
+    'traitHint': 'Toko menawarkan unit lain dari keluarga yang ada di barisanmu. Tempatkan di barisan di samping yang pertama untuk menyalakan sifat keluarga mereka.',
+    'traitHint4': 'Toko menawarkan unit keempat dari keluarga di barisanmu. Empat dari satu keluarga di barisan memperkuat sifatnya.',
+    'traitOn': 'Sifat {name} aktif: {effect}.',
+    'traitFx': 'Sifat {name} sedang bekerja: {effect}.',
+    'rank': 'Menggabungkan dua unit yang sama menambah satu berlian. Lebih banyak berlian berarti wujud yang lebih kuat.',
+    'rankOffer': 'Kartu ini sudah punya lebih banyak berlian: ini wujud yang lebih kuat dari keluarganya.',
+    'rankBattle': 'Unit dengan berlian terbanyak adalah yang terkuat.',
+    'armory': 'Kamu punya emas di peti perang. Belanjakan di Gudang Senjata untuk membuka keluarga dan relik lebih awal.',
     'speed': 'Ketuk tombol kecepatan untuk menonton pertempuran dengan kecepatan ganda.',
     'meteor': 'Meteormu sudah terisi. Ketuk untuk menyerang pada saat yang kamu pilih.',
     'relic': 'Relik memperkuat seluruh barisanmu dalam pertempuran. Ketuk salah satu untuk menambahkannya ke deretan relikmu.',

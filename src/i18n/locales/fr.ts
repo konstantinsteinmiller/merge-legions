@@ -272,6 +272,8 @@ export default {
     'language': 'Langue',
     'difficulty': 'Difficulté',
     'soundEffects': 'Effets Sonores',
+    'mute': "Couper le son",
+    'unmute': "Activer le son",
     'music': 'Musique',
     'musicTrack': 'Piste musicale',
     'musicTracks': {
@@ -552,17 +554,11 @@ export default {
       'freeze': 'Gel',
       'speed': 'Vitesse 2×',
       'garrison': 'La Garnison',
+      'armory': 'Armurerie',
       'battlePass': 'Campagne de guerre',
       'leaderboard': 'Classement',
       'achievements': 'Succès',
       'dailyRewards': 'Récompenses quotidiennes'
-    },
-    'leaderboard': {
-      'title': 'Classement',
-      'trophies': '{n} trophées',
-      'unranked': 'Gagnez des manches pour obtenir des trophées et entrer au classement.',
-      'you': 'Vous',
-      'loading': 'Chargement du classement…'
     },
     'secondChance': {
       'cta': '+1 Cœur'
@@ -587,6 +583,18 @@ export default {
       'unlockNow': 'Débloquer {name} maintenant',
       'next': 'Partie suivante'
     },
+    'armory': {
+      'title': 'Armurerie',
+      'lead': "Dépense l'or du coffre de guerre pour débloquer plus tôt familles et reliques, ou gagne-les gratuitement.",
+      'families': 'Familles',
+      'freeTrophies': 'ou gratuit à {n} trophées',
+      'freeRunsOrTrophies': 'ou gratuit à {n} trophées ou après la partie {runs}',
+      'missing': 'encore {n}',
+      'buyAria': "Débloquer {name} pour {n} d'or du coffre de guerre",
+      'allUnlocked': 'Toutes les familles et reliques sont débloquées !',
+      'balanceAria': 'Coffre de guerre : {n} or',
+      'freeSoon': 'Gratuit à la fin de cette partie'
+    },
     // Garrison report. {time} = a formatted absence ("3 h 20 min"); {defended} / {won} integers.
     'garrison': {
       'title': 'La Garnison',
@@ -605,7 +613,14 @@ export default {
     'deploy': "Faites glisser une unité de votre banc vers l'emplacement lumineux de votre ligne de bataille.",
     'fight': 'Votre ligne est prête. Touchez Combattre pour lancer la bataille.',
     'arrange': "Une unité à distance se tient devant une unité de mêlée. Échangez-les pour que l'unité de mêlée encaisse les coups.",
-    'trait': 'Deux unités de la même famille dans votre ligne activent le trait de leur famille.',
+    'traitHint': "La boutique propose une autre unité d'une famille de ta ligne. Place-la dans la ligne à côté de la première pour activer le trait de leur famille.",
+    'traitHint4': "La boutique propose une quatrième unité d'une famille de ta ligne. Quatre d'une même famille dans la ligne renforcent leur trait.",
+    'traitOn': 'Le trait {name} est actif : {effect}.',
+    'traitFx': 'Le trait {name} en action : {effect}.',
+    'rank': 'Fusionner deux unités identiques ajoute un diamant. Plus de diamants, c’est une forme plus forte.',
+    'rankOffer': 'Cette carte a déjà plus de diamants : c’est une forme plus forte de sa famille.',
+    'rankBattle': "L'unité qui a le plus de diamants est ta plus forte.",
+    'armory': "Tu as de l'or dans le coffre de guerre. Dépense-le à l'Armurerie pour débloquer plus tôt familles et reliques.",
     'speed': 'Touchez le bouton de vitesse pour regarder la bataille en vitesse double.',
     'meteor': 'Votre météore est chargé. Touchez-le pour frapper au moment de votre choix.',
     'relic': "Les reliques renforcent toute votre ligne au combat. Touchez-en une pour l'ajouter à votre barre de reliques.",

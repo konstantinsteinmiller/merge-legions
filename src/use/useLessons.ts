@@ -38,6 +38,8 @@ import { featureVisible } from '@/use/useFeatureReveal'
 import { createLessonEngine, type ActiveLesson, type LessonEngine } from '@/use/lessons/engine'
 import { hasAnchor } from '@/use/lessons/anchors'
 import type { LessonWorld } from '@/use/lessons/world'
+import { onBattleEvents } from '@/use/lessons/battleTap'
+import { createTraitEffectScanner } from '@/use/lessons/traitEffects'
 
 export type { ActiveLesson } from '@/use/lessons/engine'
 
@@ -127,11 +129,17 @@ export const installLessons = (opts?: {
   installed.value = true
   installedAt = Date.now()
   const offBus = onLegionEvent((e) => engine.onEvent(e))
+  // The trait payoff: the live battle's events → "the Ember trait just burned
+  // that enemy" on the bus (once per family per battle), which arms `traitFx-*`.
+  const scanner = createTraitEffectScanner()
+  const offTap = onBattleEvents((events, entities) => {
+    for (const hit of scanner.scan(events, entities)) emitLegionEvent({ type: 'traitEffect', ...hit })
+  })
   const timer = setInterval(() => engine.tick(), TICK_MS)
   // A touch hides the lesson at once; the idle timer brings it back.
   const stopTouch = watch(lastInteractionAt, () => engine.interrupt(), { flush: 'sync' })
   const stopBlock = watch([dragActive, activeReveal, isAnyModalOpen, isAdShowing, isGamePaused], () => engine.tick(), { flush: 'sync' })
-  stopFns = [offBus, () => clearInterval(timer), stopTouch, stopBlock]
+  stopFns = [offBus, offTap, () => clearInterval(timer), stopTouch, stopBlock]
   engine.tick()
   return uninstallLessons
 }
@@ -156,3 +164,16 @@ export const resetLessons = (ids: LessonId[] = []): void => {
 
 /** Test-only handle on the singleton engine. */
 export const __lessonEngine = engine
+
+// DEV / QA (dead-code-eliminated from production builds): drive the lessons on
+// the real scene — `__lessons.force('traitHint')`, `__lessons.active()`.
+if (import.meta.env.DEV && typeof window !== 'undefined') {
+  ;(window as unknown as Record<string, unknown>).__lessons = {
+    force: forceLesson,
+    reset: resetLessons,
+    tick: tickLessons,
+    active: () => activeLessonId.value,
+    learned: () => [...engine.learned.value],
+    pending: (id: LessonId) => engine.pendingOf(id)
+  }
+}

@@ -51,7 +51,7 @@ const style = computed(() => ({
       div.ut-ring__gloss
     div.ut-portrait
       IngredientUnit(:tier="tier" :still="still" :bare="true")
-    div.ut-pips(v-if="!noPips" aria-hidden="true")
+    div.ut-pips(v-if="!noPips" data-rank-pips :class="{ 'ut-pips--many': pipCount >= 6 }" aria-hidden="true")
       span.ut-pip(v-for="i in pipCount" :key="i")
     img.ut-crown.ut-crown--art(v-if="capstone && !noPips && crownArt" :src="crownArt" alt="" draggable="false")
     svg.ut-crown(v-else-if="capstone && !noPips" viewBox="0 0 24 16" aria-hidden="true")
@@ -100,26 +100,37 @@ const style = computed(() => ({
   filter: saturate(0.35) brightness(0.72) drop-shadow(0 0 3px #a64dff) drop-shadow(0 3px 2px rgba(0, 0, 0, 0.5))
 
 // ── Rank pips: a dark pill of family-coloured gems ──
+// The rank is the one thing that tells two forms of a family apart at a glance,
+// so the diamonds must read at phone size: ≥ 4.5 px, an ink edge on each gem
+// and a near-opaque plate with a family-colour rim (legible on any backdrop).
 .ut-pips
   position: absolute
   left: 50%
-  bottom: -3%
+  bottom: -4%
   translate: -50% 0
   display: flex
-  gap: 2.2cqw
-  padding: 1.6cqw 3cqw
+  align-items: center
+  gap: 3.4cqw
+  padding: max(2px, 2.4cqw) max(3px, 4cqw)
   border-radius: 999px
-  background: rgba(6, 9, 20, 0.88)
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--fc) 55%, transparent), 0 2px 3px rgba(0, 0, 0, 0.5)
+  background: rgba(6, 9, 20, 0.94)
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--fc) 80%, #fff 20%), 0 2px 4px rgba(0, 0, 0, 0.6)
 .ut-pip
-  width: 7cqw
-  height: 7cqw
-  min-width: 3px
-  min-height: 3px
+  width: 9cqw
+  height: 9cqw
+  min-width: 4.5px
+  min-height: 4.5px
   rotate: 45deg
   border-radius: 1.5px
-  background: linear-gradient(135deg, #fff 0%, var(--fc) 45%, var(--fd) 100%)
-  box-shadow: 0 0 3px color-mix(in srgb, var(--fc) 80%, transparent)
+  background: linear-gradient(135deg, #fff 0%, var(--fc) 40%, var(--fd) 100%)
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.8), 0 0 4px color-mix(in srgb, var(--fc) 85%, transparent)
+// Six to eight diamonds (the long families' capstones) stay inside the token.
+.ut-pips--many
+  gap: 2.4cqw
+  padding: max(2px, 2cqw) max(3px, 3cqw)
+  .ut-pip
+    width: 7.4cqw
+    height: 7.4cqw
 
 .ut-crown
   position: absolute

@@ -14,6 +14,8 @@ const props = defineProps<{
   box: Box
   color: string
   mode?: BeckonMode
+  /** A second, wider bloom (the 4-trait anticipation: "this one is bigger"). */
+  strong?: boolean
   reduced?: boolean
 }>()
 
@@ -37,7 +39,8 @@ const style = computed(() => {
 </script>
 
 <template lang="pug">
-  div.lsn-halo(:style="style" :class="[`lsn-halo--${mode ?? 'breathe'}`, { 'lsn-halo--reduced': reduced }]")
+  div.lsn-halo(:style="style" :class="[`lsn-halo--${mode ?? 'breathe'}`, { 'lsn-halo--reduced': reduced, 'lsn-halo--strong': strong }]")
+    div.lsn-halo-outer(v-if="strong")
     div.lsn-halo-bloom
     div.lsn-halo-rim
     div.lsn-halo-comet
@@ -71,6 +74,23 @@ const style = computed(() => {
   box-shadow: 0 0 18px 5px color-mix(in srgb, var(--c) 55%, transparent), 0 0 42px 12px color-mix(in srgb, var(--c) 22%, transparent)
   animation: lsn-halo-glow 1.6s ease-in-out infinite
 
+// Strong: a second, wider ring of light breathing out of phase — "bigger".
+.lsn-halo-outer
+  position: absolute
+  inset: -7px
+  border-radius: calc(var(--r) + 7px)
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--c) 70%, #fff 30%), 0 0 26px 10px color-mix(in srgb, var(--c) 45%, transparent)
+  animation: lsn-halo-outer 1.6s ease-in-out infinite
+.lsn-halo--strong .lsn-halo-bloom
+  box-shadow: 0 0 22px 8px color-mix(in srgb, var(--c) 70%, transparent), 0 0 56px 18px color-mix(in srgb, var(--c) 30%, transparent)
+@keyframes lsn-halo-outer
+  0%, 100%
+    opacity: 0.35
+    scale: 1
+  50%
+    opacity: 1
+    scale: 1.12
+
 // A crisp rim, and a whisper of light just inside the edge.
 .lsn-halo-rim
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--c) 80%, #fff 20%), inset 0 0 10px 1px color-mix(in srgb, var(--c) 35%, transparent)
@@ -102,7 +122,7 @@ const style = computed(() => {
 
 .lsn-halo--reduced
   animation: none
-  .lsn-halo-bloom, .lsn-halo-pad
+  .lsn-halo-bloom, .lsn-halo-pad, .lsn-halo-outer
     animation: none
   .lsn-halo-comet
     display: none

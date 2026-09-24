@@ -12,7 +12,7 @@
 import { computed } from 'vue'
 import type { FeatureId } from '@/game/legion/types'
 import { artSrc, shippedSrc } from '@/use/useArtOverrides'
-import { FEATURE_ART, FEATURE_SHIPPED, LEAGUE_ART } from '@/game/legionArtKeys'
+import { FEATURE_ART, FEATURE_SHIPPED, LEAGUE_ART, SHIPPED_ICON } from '@/game/legionArtKeys'
 
 const props = defineProps<{ feature: FeatureId | string }>()
 
@@ -21,6 +21,8 @@ const art = computed<string | null>(() => {
   const painted = FEATURE_ART[f]
   if (painted) return artSrc(painted.key)
   if (f === 'league') return artSrc(LEAGUE_ART.bronze)
+  // The Armory IS the war chest (art-style §4) — never the coin.
+  if (f === 'armory') return shippedSrc(SHIPPED_ICON.chest)
   const shipped = FEATURE_SHIPPED[f]
   return shipped ? shippedSrc(shipped) : null
 })

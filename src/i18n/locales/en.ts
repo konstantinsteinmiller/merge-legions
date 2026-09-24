@@ -288,6 +288,8 @@ export default {
     'language': 'Language',
     'difficulty': 'Difficulty',
     'soundEffects': 'Sound Effects',
+    'mute': "Mute sound",
+    'unmute': "Turn sound on",
     'music': 'Music',
     'musicTrack': 'Music Track',
     'musicTracks': {
@@ -329,8 +331,9 @@ export default {
   'license': {
     'denied': 'Access Denied: Please purchase a license.'
   },
-  // Global rank tag hung in the arena corner (RankBadge.vue). {n} / {rank} are
-  // pre-formatted integers; `of` renders on its own line under the rank.
+  // Global rank badge (RankBadge.vue — the HUD chip beside the league badge, and
+  // the run-end card). {n} / {rank} are pre-formatted integers; `of` renders on
+  // its own line under the rank.
   'leaderboard': {
     'rank': '#{n}',
     'of': 'of {n}',
@@ -574,17 +577,11 @@ export default {
       'freeze': 'Freeze',
       'speed': '2× Speed',
       'garrison': 'The Garrison',
+      'armory': 'Armory',
       'battlePass': 'War Campaign',
       'leaderboard': 'Leaderboard',
       'achievements': 'Achievements',
       'dailyRewards': 'Daily Rewards'
-    },
-    'leaderboard': {
-      'title': 'Leaderboard',
-      'trophies': '{n} trophies',
-      'unranked': 'Win rounds to earn trophies and join the board.',
-      'you': 'You',
-      'loading': 'Loading the board…'
     },
     'secondChance': {
       'cta': '+1 Heart'
@@ -609,6 +606,20 @@ export default {
       'unlockNow': 'Unlock {name} now',
       'next': 'Next run'
     },
+    // The Armory — where war-chest gold is spent (ArmoryModal). {n} = an
+    // amount (trophies, gold), {runs} = a run number, {name} = a family / relic.
+    'armory': {
+      'title': 'Armory',
+      'lead': 'Spend war-chest gold to unlock families and relics early — or earn them for free.',
+      'families': 'Families',
+      'freeTrophies': 'or free at {n} trophies',
+      'freeRunsOrTrophies': 'or free at {n} trophies or after run {runs}',
+      'missing': '{n} more',
+      'buyAria': 'Unlock {name} for {n} war-chest gold',
+      'allUnlocked': 'Every family and relic is unlocked!',
+      'balanceAria': 'War chest: {n} gold',
+      'freeSoon': 'Free when this run ends'
+    },
     // Garrison report. {time} = a formatted absence ("3 h 20 min"); {defended} / {won} integers.
     'garrison': {
       'title': 'The Garrison',
@@ -627,7 +638,14 @@ export default {
     'deploy': 'Drag a unit from your bench into the glowing slot of your battle line.',
     'fight': 'Your line is ready. Tap Fight to start the battle.',
     'arrange': 'A ranged unit stands in front of a melee unit. Swap them so the melee unit takes the hits.',
-    'trait': 'Two units of the same family in your line switch on their family trait.',
+    'traitHint': 'The shop offers another unit of a family in your line. Place it in the line beside the first one to switch on their family trait.',
+    'traitHint4': 'The shop offers a fourth unit of a family in your line. Four of one family in the line power up their trait.',
+    'traitOn': 'The {name} trait is on: {effect}.',
+    'traitFx': 'The {name} trait at work: {effect}.',
+    'rank': 'Merging two identical units adds a diamond. More diamonds mean a stronger form.',
+    'rankOffer': 'This card already has more diamonds: it is a stronger form of its family.',
+    'rankBattle': 'The unit with the most diamonds is your strongest.',
+    'armory': 'You have war-chest gold. Spend it in the Armory to unlock families and relics early.',
     'speed': 'Tap the speed button to watch the battle at double speed.',
     'meteor': 'Your meteor is charged. Tap it to strike at the moment you choose.',
     'relic': 'Relics power up your whole line in battle. Tap one to add it to your relic strip.',

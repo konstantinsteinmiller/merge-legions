@@ -34,6 +34,7 @@ import {
 } from '@/use/useTierReveal'
 import { getIngredient } from '@/game/ingredients'
 import { emitConfetti, emitSparkle } from '@/use/usePrismParticles'
+import { FAMILIES, familyOfTier } from '@/game/legion/families'
 
 const { t, te } = useI18n()
 
@@ -50,6 +51,21 @@ const unitName = computed(() => {
   if (!r) return ''
   const key = `battle.codex.names.t${r.tier}`
   return te(key) ? t(key) : ''
+})
+
+/**
+ * Merge Legions: the rank the merge reached, drawn as the unit's own diamonds.
+ * Two ghost rows of the old rank slide in from the sides and fuse; the new
+ * diamond stamps into the row (≈1.1–1.6 s into the moment) — the same
+ * "a merge adds a diamond" beat the `rank` lesson plays on non-discovery merges.
+ */
+const rankRow = computed(() => {
+  const r = reveal.value
+  if (!r || r.target.kind !== 'el') return null
+  const fr = familyOfTier(r.tier)
+  if (!fr || fr.rank < 2) return null
+  const fam = FAMILIES[fr.family]
+  return { rank: Math.min(8, fr.rank), color: fam.color, deep: fam.colorDeep }
 })
 
 // ─── Following the unit ─────────────────────────────────────────────────────
@@ -262,6 +278,14 @@ const zIndex = 71
           div.trf-label__pop
             div.trf-label__title.game-text {{ t('tierReveal.title') }}
             div.trf-label__name.game-text(v-if="unitName") {{ unitName }}
+            div.trf-pips(v-if="rankRow" :style="{ '--pc': rankRow.color, '--pd': rankRow.deep, '--n': rankRow.rank - 1 }")
+              span.trf-pips__row
+                span.trf-pip(v-for="i in rankRow.rank" :key="i" :class="{ 'is-new': i === rankRow.rank }")
+              span.trf-pips__ghost.trf-pips__ghost--l
+                span.trf-pip(v-for="i in rankRow.rank - 1" :key="'l' + i")
+              span.trf-pips__ghost.trf-pips__ghost--r
+                span.trf-pip(v-for="i in rankRow.rank - 1" :key="'r' + i")
+              span.trf-pips__flash
             //- Legions units read their rank from the token's own pips; a MIW
             //- portrait-tier number there would contradict it.
             div.trf-label__tier(v-if="reveal.target.kind !== 'el'") {{ t('tierReveal.tier', { n: reveal.tier }) }}
@@ -710,6 +734,117 @@ const zIndex = 71
   text-transform: uppercase
   letter-spacing: 0.06em
 
+// ── The rank row: old-rank ghosts fuse, the new diamond stamps in ──
+.trf-pips
+  position: relative
+  margin-top: 3px
+  display: flex
+  justify-content: center
+  --pip: clamp(7px, calc(var(--r) * 0.2), 11px)
+.trf-pips__row, .trf-pips__ghost
+  display: flex
+  align-items: center
+  gap: calc(var(--pip) * 0.5)
+  padding: calc(var(--pip) * 0.34) calc(var(--pip) * 0.6)
+  border-radius: 999px
+.trf-pips__row
+  background: rgba(6, 9, 20, 0.92)
+  box-shadow: 0 0 0 1.5px var(--pc), 0 2px 4px rgba(0, 0, 0, 0.6)
+  animation: trf-pips-row 5s ease-out both
+  animation-delay: var(--t0, 0ms)
+.trf-pip
+  width: var(--pip)
+  height: var(--pip)
+  rotate: 45deg
+  border-radius: 2px
+  background: linear-gradient(135deg, #fff 0%, var(--pc) 40%, var(--pd) 100%)
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.8), 0 0 5px color-mix(in srgb, var(--pc) 85%, transparent)
+.trf-pip.is-new
+  animation: trf-pip-new 5s cubic-bezier(0.3, 1.5, 0.5, 1) both
+  animation-delay: var(--t0, 0ms)
+.trf-pips__ghost
+  position: absolute
+  top: 0
+  left: 50%
+  translate: -50% 0
+  opacity: 0
+  .trf-pip
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.8), 0 0 8px var(--pc)
+.trf-pips__ghost--l
+  animation: trf-ghost-l 5s cubic-bezier(0.55, 0, 0.9, 0.5) both
+  animation-delay: var(--t0, 0ms)
+.trf-pips__ghost--r
+  animation: trf-ghost-r 5s cubic-bezier(0.55, 0, 0.9, 0.5) both
+  animation-delay: var(--t0, 0ms)
+.trf-pips__flash
+  position: absolute
+  left: 50%
+  top: 50%
+  width: calc(var(--pip) * 5)
+  aspect-ratio: 1
+  translate: -50% -50%
+  border-radius: 50%
+  background: radial-gradient(circle, #fff 0%, color-mix(in srgb, var(--pc) 60%, #fff) 30%, transparent 68%)
+  opacity: 0
+  animation: trf-pips-flash 5s ease-out both
+  animation-delay: var(--t0, 0ms)
+// 0.35 s the label pops; 0.7 s the ghosts appear a row's width out; they meet
+// at 1.3 s; the new diamond stamps in; the row flashes.
+@keyframes trf-pips-row
+  0%, 26%
+    box-shadow: 0 0 0 1.5px var(--pc), 0 2px 4px rgba(0, 0, 0, 0.6)
+  29%
+    box-shadow: 0 0 0 2px #fff, 0 0 14px 4px var(--pc)
+  40%, 100%
+    box-shadow: 0 0 0 1.5px var(--pc), 0 2px 4px rgba(0, 0, 0, 0.6)
+@keyframes trf-pip-new
+  0%, 26%
+    opacity: 0
+    scale: 2.8
+  27%
+    opacity: 1
+    scale: 2.8
+  33%
+    scale: 1
+  100%
+    opacity: 1
+    scale: 1
+@keyframes trf-ghost-l
+  0%, 13%
+    opacity: 0
+    translate: calc(-50% - var(--pip) * (var(--n) * 1.5 + 3)) 0
+  16%
+    opacity: 1
+    translate: calc(-50% - var(--pip) * (var(--n) * 1.5 + 3)) 0
+  26%
+    opacity: 1
+    translate: -50% 0
+  28%, 100%
+    opacity: 0
+    translate: -50% 0
+@keyframes trf-ghost-r
+  0%, 13%
+    opacity: 0
+    translate: calc(-50% + var(--pip) * (var(--n) * 1.5 + 3)) 0
+  16%
+    opacity: 1
+    translate: calc(-50% + var(--pip) * (var(--n) * 1.5 + 3)) 0
+  26%
+    opacity: 1
+    translate: -50% 0
+  28%, 100%
+    opacity: 0
+    translate: -50% 0
+@keyframes trf-pips-flash
+  0%, 25%
+    opacity: 0
+    scale: 0.3
+  28%
+    opacity: 1
+  36%, 100%
+    opacity: 0
+    scale: 1.4
+
 // An early end (the unit was merged away, fed to a fighter, or died) bows out
 // quickly; the natural end at 5 s has already faded every layer to nothing.
 .trf-out-leave-active
@@ -726,5 +861,9 @@ const zIndex = 71
     animation: trf-beam 5s ease-in-out both
     animation-delay: var(--t0, 0ms)
   .trf-halo__breath, .trf-label__title
+    animation: none
+  .trf-pips__ghost, .trf-pips__flash
+    display: none
+  .trf-pip.is-new
     animation: none
 </style>

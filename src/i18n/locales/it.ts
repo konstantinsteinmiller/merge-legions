@@ -272,6 +272,8 @@ export default {
     'language': 'Lingua',
     'difficulty': 'Difficoltà',
     'soundEffects': 'Effetti Sonori',
+    'mute': "Disattiva audio",
+    'unmute': "Attiva audio",
     'music': 'Musica',
     'musicTrack': 'Traccia musicale',
     'musicTracks': {
@@ -552,17 +554,11 @@ export default {
       'freeze': 'Congela',
       'speed': 'Velocità 2×',
       'garrison': 'La Guarnigione',
+      'armory': 'Armeria',
       'battlePass': 'Campagna di Guerra',
       'leaderboard': 'Classifica',
       'achievements': 'Obiettivi',
       'dailyRewards': 'Ricompense Giornaliere'
-    },
-    'leaderboard': {
-      'title': 'Classifica',
-      'trophies': '{n} trofei',
-      'unranked': 'Vinci round per ottenere trofei ed entrare in classifica.',
-      'you': 'Tu',
-      'loading': 'Caricamento classifica…'
     },
     'secondChance': {
       'cta': '+1 Cuore'
@@ -587,6 +583,18 @@ export default {
       'unlockNow': 'Sblocca {name} ora',
       'next': 'Prossima partita'
     },
+    'armory': {
+      'title': 'Armeria',
+      'lead': 'Spendi l’oro del forziere di guerra per sbloccare prima famiglie e reliquie, oppure ottienile gratis.',
+      'families': 'Famiglie',
+      'freeTrophies': 'o gratis a {n} trofei',
+      'freeRunsOrTrophies': 'o gratis a {n} trofei o dopo la partita {runs}',
+      'missing': 'ne mancano {n}',
+      'buyAria': 'Sblocca {name} per {n} oro del forziere di guerra',
+      'allUnlocked': 'Tutte le famiglie e le reliquie sono sbloccate!',
+      'balanceAria': 'Forziere di guerra: {n} oro',
+      'freeSoon': 'Gratis alla fine di questa partita'
+    },
     // Garrison report. {time} = a formatted absence ("3 h 20 min"); {defended} / {won} integers.
     'garrison': {
       'title': 'La Guarnigione',
@@ -605,7 +613,14 @@ export default {
     'deploy': "Trascina un'unità dalla tua panchina nel posto luminoso della tua linea di battaglia.",
     'fight': 'La tua linea è pronta. Tocca Combatti per iniziare la battaglia.',
     'arrange': "Un'unità a distanza è davanti a un'unità da mischia. Scambiale così l'unità da mischia incassa i colpi.",
-    'trait': 'Due unità della stessa famiglia nella tua linea attivano il tratto della loro famiglia.',
+    'traitHint': 'Il negozio offre un’altra unità di una famiglia della tua linea. Mettila in linea accanto alla prima per attivare il tratto della loro famiglia.',
+    'traitHint4': 'Il negozio offre una quarta unità di una famiglia della tua linea. Quattro della stessa famiglia in linea potenziano il loro tratto.',
+    'traitOn': 'Il tratto {name} è attivo: {effect}.',
+    'traitFx': 'Il tratto {name} in azione: {effect}.',
+    'rank': 'Fondere due unità identiche aggiunge un diamante. Più diamanti significano una forma più forte.',
+    'rankOffer': 'Questa carta ha già più diamanti: è una forma più forte della sua famiglia.',
+    'rankBattle': 'L’unità con più diamanti è la tua più forte.',
+    'armory': 'Hai oro nel forziere di guerra. Spendilo nell’Armeria per sbloccare prima famiglie e reliquie.',
     'speed': 'Tocca il pulsante della velocità per guardare la battaglia a velocità doppia.',
     'meteor': 'La tua meteora è carica. Toccala per colpire nel momento che preferisci.',
     'relic': 'Le reliquie potenziano tutta la tua linea in battaglia. Toccane una per aggiungerla alla barra delle reliquie.',

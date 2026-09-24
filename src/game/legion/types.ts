@@ -294,6 +294,7 @@ export type FeatureId =
   | 'dailyRewards'
   | 'leaderboard'
   | 'garrison'
+  | 'armory'       // the war-chest shop: unlock families / relics early
 
 /** Wordless lessons — each teaches ONE mechanic the first time it matters. */
 export type LessonId =
@@ -302,7 +303,14 @@ export type LessonId =
   | 'deploy'      // bench unit → empty line slot in the arena
   | 'fight'       // line holds a unit → FIGHT breathes
   | 'arrange'     // a ranged unit stands in front of a melee one → swap hint
-  | 'trait'       // two of a family in the line → trait chip + family shimmer
+  | 'traitHint'   // line holds 1 of a family + the shop offers another → pips 1/2, arc card → empty slot
+  | 'traitHint4'  // line holds 3 of a family + the shop offers a 4th → pips 3/4, stronger glow
+  | `traitOn-${FamilyId}`  // a family's trait switches on: thread units → chip, the chip shows its effect glyph big
+  | `traitFx-${FamilyId}`  // that trait's effect fires in battle: its glyph over the unit + a thread back to the chip
+  | 'rank'        // a merge adds a diamond: the rank pips fuse and stamp in
+  | 'rankOffer'   // the first rank ≥ 2 card: its diamonds glint (in step with an owned twin)
+  | 'rankBattle'  // the first fight with mixed ranks: the strongest unit's diamonds glow at the start
+  | 'armory'      // the first war-chest gold: the Armory button beckons
   | 'speed'       // second battle → 2× toggle pops in
   | 'meteor'      // meteor relic charged mid-fight → tap it
   | 'relic'       // first relic offer
@@ -319,4 +327,5 @@ export type LessonId =
 export type LessonAnchor =
   | `shop-card-${number}` | 'shop-relic' | 'shop-area' | `bench-${number}` | `line-${number}`
   | 'fight-btn' | 'reroll-btn' | `freeze-${number}` | 'speed-btn' | 'meteor-btn'
-  | 'hearts' | 'wins' | 'gold' | 'trait-chips' | 'relic-strip' | 'codex-btn' | 'league-badge'
+  | 'hearts' | 'wins' | 'gold' | 'trait-chips' | `trait-chip-${FamilyId}` | 'relic-strip' | 'codex-btn' | 'league-badge'
+  | 'armory-btn' | `fighter-${number}` | `entity-${number}`

@@ -5,13 +5,14 @@
  * progress to the next league. Glints when trophies rise, bursts on a
  * promotion. Hidden until revealed — a first-time player never sees it.
  */
-import { computed, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import LeagueEmblem from '@/components/legion/meta/LeagueEmblem.vue'
 import useLegionRun from '@/use/useLegionRun'
 import { featureVisible, featureFresh, markFeatureSeen } from '@/use/useFeatureReveal'
 import { leagueFor, LEAGUES } from '@/game/legion/leagues'
 import useSounds from '@/use/useSound'
+import { placeTipElement } from '@/use/tipPlacement'
 
 const { t } = useI18n()
 const { playSound } = useSounds()
@@ -31,21 +32,42 @@ let closeTimer: ReturnType<typeof setTimeout> | null = null
 let glintTimer: ReturnType<typeof setTimeout> | null = null
 
 const onDocPointer = (ev: PointerEvent): void => {
-  const el = rootEl.value
-  if (el && ev.target instanceof Node && el.contains(ev.target)) return
+  const t = ev.target
+  if (t instanceof Node && (rootEl.value?.contains(t) || tipEl.value?.contains(t))) return
   open.value = false
 }
+const onViewport = (): void => { open.value = false }
 watch(open, (v) => {
   if (closeTimer) { clearTimeout(closeTimer); closeTimer = null }
   if (v) {
     closeTimer = setTimeout(() => { open.value = false }, 4500)
     document.addEventListener('pointerdown', onDocPointer, true)
+    window.addEventListener('resize', onViewport)
   } else {
     document.removeEventListener('pointerdown', onDocPointer, true)
+    window.removeEventListener('resize', onViewport)
   }
 })
 
 const rootEl = ref<HTMLElement | null>(null)
+const badgeEl = ref<HTMLElement | null>(null)
+
+// The popover lives on <body> (the HUD row must not clip or shift it) and is
+// placed like every Legions tip: measured, kept 8 px inside the safe viewport,
+// flipped above when there is no room below, the arrow on the badge.
+const tipEl = ref<HTMLElement | null>(null)
+const tipSide = ref<'above' | 'below'>('below')
+const tipPlaced = ref(false)
+watch(open, async (v) => {
+  tipPlaced.value = false
+  if (!v) return
+  await nextTick()
+  const el = tipEl.value
+  const b = badgeEl.value?.getBoundingClientRect()
+  if (!el || !b) return
+  tipSide.value = placeTipElement(el, { left: b.left, top: b.top, width: b.width, height: b.height }, 'below', { maxWidth: 288 })
+  tipPlaced.value = true
+}, { flush: 'post' })
 
 const toggle = (): void => {
   markFeatureSeen('league')
@@ -71,6 +93,7 @@ onUnmounted(() => {
   if (closeTimer) clearTimeout(closeTimer)
   if (glintTimer) clearTimeout(glintTimer)
   document.removeEventListener('pointerdown', onDocPointer, true)
+  window.removeEventListener('resize', onViewport)
 })
 </script>
 
@@ -80,6 +103,7 @@ onUnmounted(() => {
     ref="rootEl"
   )
     button.league-badge(
+      ref="badgeEl"
       type="button"
       data-lesson="league-badge"
       :class="{ 'reveal-pop reveal-fresh': featureFresh('league'), 'is-glint': glint, 'is-promoted': promoted }"
@@ -92,22 +116,28 @@ onUnmounted(() => {
         LeagueEmblem(:league="standing.index")
         span.league-badge__burst(v-if="promoted" aria-hidden="true")
       span.league-badge__count.game-text {{ trophies }}
-    Transition(name="lg-tip")
-      div.league-tip(v-if="open" role="status")
-        div.league-tip__head
-          span.league-tip__emblem
-            LeagueEmblem(:league="standing.index")
-          div.league-tip__names
-            span.league-tip__name.game-text(:style="{ color: standing.league.color }") {{ leagueName }}
-            span.league-tip__trophies.game-text {{ t('legionMeta.leagueBadge.trophies', { n: trophies }) }}
-        template(v-if="nextLeague")
-          div.league-tip__bar
-            div.league-tip__fill(:style="{ width: (standing.progress * 100) + '%', background: `linear-gradient(90deg, ${standing.league.color}, ${nextLeague.color})` }")
-          div.league-tip__next.game-text
-            span {{ t('legionMeta.leagueBadge.toNext', { n: toNext, league: t(`legionMeta.leagues.${nextLeague.id}`) }) }}
-            span.league-tip__next-emblem
-              LeagueEmblem(:league="standing.index + 1" dim)
-        div.league-tip__next.game-text(v-else) {{ t('legionMeta.leagueBadge.top') }}
+    Teleport(to="body")
+      Transition(name="lg-tip")
+        div.league-tip(
+          v-if="open"
+          ref="tipEl"
+          role="status"
+          :class="[tipSide === 'below' ? 'is-below' : 'is-above', { 'is-placed': tipPlaced }]"
+        )
+          div.league-tip__head
+            span.league-tip__emblem
+              LeagueEmblem(:league="standing.index")
+            div.league-tip__names
+              span.league-tip__name.game-text(:style="{ color: standing.league.color }") {{ leagueName }}
+              span.league-tip__trophies.game-text {{ t('legionMeta.leagueBadge.trophies', { n: trophies }) }}
+          template(v-if="nextLeague")
+            div.league-tip__bar
+              div.league-tip__fill(:style="{ width: (standing.progress * 100) + '%', background: `linear-gradient(90deg, ${standing.league.color}, ${nextLeague.color})` }")
+            div.league-tip__next.game-text
+              span {{ t('legionMeta.leagueBadge.toNext', { n: toNext, league: t(`legionMeta.leagues.${nextLeague.id}`) }) }}
+              span.league-tip__next-emblem
+                LeagueEmblem(:league="standing.index + 1" dim)
+          div.league-tip__next.game-text(v-else) {{ t('legionMeta.leagueBadge.top') }}
 </template>
 
 <style scoped lang="sass">
@@ -163,14 +193,16 @@ onUnmounted(() => {
   line-height: 1
 
 .league-tip
-  position: absolute
-  top: calc(100% + 8px)
-  left: 50%
-  transform: translateX(-50%)
+  // Placed in px by `placeTipElement` (left / top / max-width / --arrow-x),
+  // hidden until then so its first frame is never off-screen.
+  position: fixed
+  left: 0
+  top: 0
   z-index: 60
   width: max-content
-  min-width: 12.5rem
-  max-width: min(78vw, 18rem)
+  min-width: min(12.5rem, calc(100vw - 16px))
+  max-width: min(18rem, calc(100vw - 16px))
+  visibility: hidden
   padding: 0.6rem 0.7rem 0.55rem
   border-radius: 0.9rem
   border: 2px solid rgba(255, 210, 58, 0.7)
@@ -179,17 +211,28 @@ onUnmounted(() => {
   color: #fff
   font-size: 0.8rem
 
+  &.is-placed
+    visibility: visible
+  &.is-below
+    transform-origin: var(--arrow-x, 50%) 0
+  &.is-above
+    transform-origin: var(--arrow-x, 50%) 100%
+
   &::before
     content: ''
     position: absolute
     top: -7px
-    left: 50%
+    left: var(--arrow-x, 50%)
     width: 12px
     height: 12px
     transform: translateX(-50%) rotate(45deg)
     background: rgba(12, 18, 38, 0.97)
     border-left: 2px solid rgba(255, 210, 58, 0.7)
     border-top: 2px solid rgba(255, 210, 58, 0.7)
+  &.is-above::before
+    top: auto
+    bottom: -7px
+    transform: translateX(-50%) rotate(225deg)
 
 .league-tip__head
   display: flex
@@ -244,7 +287,7 @@ onUnmounted(() => {
   transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1)
 .lg-tip-enter-from, .lg-tip-leave-to
   opacity: 0
-  transform: translateX(-50%) translateY(-6px) scale(0.92)
+  transform: translateY(-6px) scale(0.92)
 
 @keyframes lg-glint
   0%

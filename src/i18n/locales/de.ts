@@ -272,6 +272,8 @@ export default {
     'language': 'Sprache',
     'difficulty': 'Schwierigkeit',
     'soundEffects': 'Soundeffekte',
+    'mute': "Ton aus",
+    'unmute': "Ton an",
     'music': 'Musik',
     'musicTrack': 'Musiktitel',
     'musicTracks': {
@@ -552,17 +554,11 @@ export default {
       'freeze': 'Einfrieren',
       'speed': '2× Tempo',
       'garrison': 'Die Garnison',
+      'armory': 'Waffenkammer',
       'battlePass': 'Feldzug',
       'leaderboard': 'Bestenliste',
       'achievements': 'Erfolge',
       'dailyRewards': 'Tägliche Belohnungen'
-    },
-    'leaderboard': {
-      'title': 'Bestenliste',
-      'trophies': '{n} Trophäen',
-      'unranked': 'Gewinne Runden, um Trophäen zu verdienen und in die Bestenliste zu kommen.',
-      'you': 'Du',
-      'loading': 'Bestenliste wird geladen…'
     },
     'secondChance': {
       'cta': '+1 Herz'
@@ -587,6 +583,18 @@ export default {
       'unlockNow': '{name} jetzt freischalten',
       'next': 'Nächster Lauf'
     },
+    'armory': {
+      'title': 'Waffenkammer',
+      'lead': 'Gib Gold aus der Kriegstruhe aus, um Familien und Relikte früher freizuschalten – oder verdiene sie dir gratis.',
+      'families': 'Familien',
+      'freeTrophies': 'oder gratis ab {n} Trophäen',
+      'freeRunsOrTrophies': 'oder gratis ab {n} Trophäen oder nach Lauf {runs}',
+      'missing': 'noch {n}',
+      'buyAria': '{name} für {n} Gold aus der Kriegstruhe freischalten',
+      'allUnlocked': 'Alle Familien und Relikte sind freigeschaltet!',
+      'balanceAria': 'Kriegstruhe: {n} Gold',
+      'freeSoon': 'Gratis, sobald dieser Lauf endet'
+    },
     // Garrison report. {time} = a formatted absence ("3 h 20 min"); {defended} / {won} integers.
     'garrison': {
       'title': 'Die Garnison',
@@ -605,7 +613,14 @@ export default {
     'deploy': 'Ziehe eine Einheit von deiner Bank auf den leuchtenden Platz deiner Schlachtreihe.',
     'fight': 'Deine Reihe ist bereit. Tippe auf Kämpfen, um die Schlacht zu beginnen.',
     'arrange': 'Eine Fernkampfeinheit steht vor einer Nahkampfeinheit. Tausche sie, damit die Nahkampfeinheit die Treffer einsteckt.',
-    'trait': 'Zwei Einheiten derselben Familie in deiner Reihe aktivieren ihre Familieneigenschaft.',
+    'traitHint': 'Der Laden bietet eine weitere Einheit einer Familie aus deiner Reihe an. Stelle sie neben die erste in die Reihe, um ihre Familieneigenschaft zu aktivieren.',
+    'traitHint4': 'Der Laden bietet eine vierte Einheit einer Familie aus deiner Reihe an. Vier aus einer Familie in der Reihe verstärken ihre Eigenschaft.',
+    'traitOn': 'Die Eigenschaft {name} ist aktiv: {effect}.',
+    'traitFx': 'Die Eigenschaft {name} wirkt: {effect}.',
+    'rank': 'Das Verschmelzen zweier identischer Einheiten fügt einen Diamanten hinzu. Mehr Diamanten bedeuten eine stärkere Form.',
+    'rankOffer': 'Diese Karte hat schon mehr Diamanten: Sie ist eine stärkere Form ihrer Familie.',
+    'rankBattle': 'Die Einheit mit den meisten Diamanten ist deine stärkste.',
+    'armory': 'Du hast Gold in der Kriegstruhe. Gib es in der Waffenkammer aus, um Familien und Relikte früher freizuschalten.',
     'speed': 'Tippe auf den Tempo-Knopf, um die Schlacht in doppelter Geschwindigkeit zu sehen.',
     'meteor': 'Dein Meteor ist aufgeladen. Tippe darauf, um im Moment deiner Wahl zuzuschlagen.',
     'relic': 'Relikte stärken im Kampf deine ganze Reihe. Tippe auf eines, um es deiner Reliktleiste hinzuzufügen.',

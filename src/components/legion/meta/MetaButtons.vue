@@ -1,10 +1,13 @@
 <script setup lang="ts">
 /**
  * The meta corner stack (plan §3.5): codex · achievements · battle pass ·
- * daily rewards · leaderboard. Every button is self-gated by its progressive
- * reveal (`featureVisible`) — a first-time player sees NONE of them — enters
- * with `.reveal-pop`, glows (`.reveal-fresh`) until first tapped
+ * daily rewards. Every button is self-gated by its progressive reveal
+ * (`featureVisible`) — a first-time player sees NONE of them — enters with
+ * `.reveal-pop`, glows (`.reveal-fresh`) until first tapped
  * (`markFeatureSeen`), and carries a red dot / count for claimable rewards.
+ *
+ * The global rank is deliberately NOT a button here: it is always on screen as
+ * the HUD's rank chip (`RankBadge` in `LegionHud`), with no list behind it.
  *
  * The codex button shows the next undiscovered form of the player's most-used
  * family as a ghosting silhouette — a curiosity hook, not a label.
@@ -18,12 +21,15 @@ import AchievementsModal from '@/components/organisms/AchievementsModal.vue'
 import BattlePass from '@/components/organisms/BattlePass.vue'
 import DailyRewards from '@/components/organisms/DailyRewards.vue'
 import LegionCodexModal from '@/components/legion/meta/LegionCodexModal.vue'
-import LeaderboardModal from '@/components/legion/meta/LeaderboardModal.vue'
+import ArmoryModal from '@/components/legion/meta/ArmoryModal.vue'
+import IconWarChest from '@/components/icons/IconWarChest.vue'
+import { armoryAffordable } from '@/game/legion/armory'
+import { emitLegionEvent } from '@/game/legion/events'
+import { formatBig } from '@/utils/bigNumber'
 import useLegionMeta, { codexTeaseTier } from '@/use/useLegionMeta'
 import useAchievements, { achievementToast } from '@/use/useAchievements'
 import useBattlePass, { onBattlePassTier } from '@/use/useBattlePass'
 import { isDailyCollectable } from '@/use/useDailyRewards'
-import { leaderboardEnabled } from '@/use/useLeaderboard'
 import { featureVisible, featureFresh, markFeatureSeen } from '@/use/useFeatureReveal'
 import { FAMILIES, familyOfTier } from '@/game/legion/families'
 import type { FeatureId } from '@/game/legion/types'
@@ -44,7 +50,7 @@ const meta = useLegionMeta()
 const { pendingCount } = useAchievements()
 const { pendingClaimCount } = useBattlePass()
 
-type MetaKey = 'codex' | 'achievements' | 'battlePass' | 'dailyRewards' | 'leaderboard'
+type MetaKey = 'codex' | 'achievements' | 'battlePass' | 'dailyRewards' | 'armory'
 const open = ref<MetaKey | null>(null)
 
 /** The painted icon for a button, once one exists (the `legion-meta-icons`
@@ -61,7 +67,14 @@ const codexOpen = computed({ get: () => open.value === 'codex', set: (v: boolean
 const achOpen = computed({ get: () => open.value === 'achievements', set: (v: boolean) => { open.value = v ? 'achievements' : null } })
 const bpOpen = computed({ get: () => open.value === 'battlePass', set: (v: boolean) => { open.value = v ? 'battlePass' : null } })
 const dailyOpen = computed({ get: () => open.value === 'dailyRewards', set: (v: boolean) => { open.value = v ? 'dailyRewards' : null } })
-const lbOpen = computed({ get: () => open.value === 'leaderboard', set: (v: boolean) => { open.value = v ? 'leaderboard' : null } })
+const armoryOpen = computed({ get: () => open.value === 'armory', set: (v: boolean) => { open.value = v ? 'armory' : null } })
+
+// The Armory wears the war chest itself (the painted chest on royal violet)
+// and its balance, so the persistent wallet is visible in the shop — and can
+// never be mistaken for the round gold in the HUD. A dot when it can buy.
+const warChest = computed(() => meta.coins.value)
+const warChestLabel = computed(() => formatBig(warChest.value, { decimals: 1, floor: true, trim: true, lower: true }))
+const canBuyInArmory = computed(() => armoryAffordable(meta.legion.profile.value, warChest.value))
 
 const tease = computed(() => codexTeaseTier(meta.legion.profile.value, meta.stats.value.familyUse))
 const teaseColor = computed(() => {
@@ -73,17 +86,18 @@ interface Btn { key: MetaKey; feature: FeatureId; badge: number; dot: boolean; l
 const buttons = computed<Btn[]>(() => {
   const all: Btn[] = [
     { key: 'codex', feature: 'codex', badge: 0, dot: false, label: t('battle.codex.title') },
+    { key: 'armory', feature: 'armory', badge: 0, dot: canBuyInArmory.value, label: t('legionMeta.armory.title') },
     { key: 'achievements', feature: 'achievements', badge: pendingCount.value, dot: false, label: t('achievements.title') },
     { key: 'battlePass', feature: 'battlePass', badge: pendingClaimCount.value, dot: false, label: t('battlePass.title') },
-    { key: 'dailyRewards', feature: 'dailyRewards', badge: 0, dot: isDailyCollectable.value, label: t('dailyRewards.title') },
-    { key: 'leaderboard', feature: 'leaderboard', badge: 0, dot: false, label: t('legionMeta.leaderboard.title') }
+    { key: 'dailyRewards', feature: 'dailyRewards', badge: 0, dot: isDailyCollectable.value, label: t('dailyRewards.title') }
   ]
-  return all.filter((b) => featureVisible(b.feature) && (b.key !== 'leaderboard' || leaderboardEnabled))
+  return all.filter((b) => featureVisible(b.feature))
 })
 
 const tap = (b: Btn): void => {
   markFeatureSeen(b.feature)
   open.value = b.key
+  emitLegionEvent({ type: 'metaOpen', panel: b.key })
 }
 
 // ─── Toasts: achievement complete / battle-pass tier ────────────────────────
@@ -120,7 +134,7 @@ const isRow = computed(() => props.direction === 'row')
         :key="b.key"
         type="button"
         :class="[`meta-btn--${b.key}`, { 'reveal-pop reveal-fresh': featureFresh(b.feature), 'has-claim': b.badge > 0 || b.dot }]"
-        :data-lesson="b.key === 'codex' ? 'codex-btn' : undefined"
+        :data-lesson="b.key === 'codex' ? 'codex-btn' : b.key === 'armory' ? 'armory-btn' : undefined"
         :aria-label="b.label"
         @click="tap(b)"
       )
@@ -135,6 +149,8 @@ const isRow = computed(() => props.direction === 'row')
             img.meta-btn__corner.meta-btn__corner--art(v-if="glyphArt('codex')" :src="glyphArt('codex') ?? ''" alt="" draggable="false")
             svg.meta-btn__corner(v-else viewBox="0 0 24 24" aria-hidden="true")
               path(d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5a1.5 1.5 0 0 0 0 3H20v1H6.5A2.5 2.5 0 0 1 4 19.5Z" fill="currentColor")
+          //- Armory: the war chest itself.
+          IconWarChest.meta-btn__glyph.meta-btn__glyph--chest(v-else-if="b.key === 'armory'")
           img.meta-btn__glyph.meta-btn__glyph--art(v-else-if="glyphArt(b.key)" :src="glyphArt(b.key) ?? ''" alt="" draggable="false")
           svg.meta-btn__glyph(v-else-if="b.key === 'achievements'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true")
             path(d="M7 4 h10 v3 a5 5 0 0 1 -10 0 Z" fill="currentColor" fill-opacity="0.25")
@@ -152,13 +168,10 @@ const isRow = computed(() => props.direction === 'row')
             rect(x="6.5" y="2" width="2.2" height="5" rx="1" fill="currentColor")
             rect(x="15.3" y="2" width="2.2" height="5" rx="1" fill="currentColor")
             path(d="M9.2 15.2 l2 2 l3.8 -4.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round")
-          svg.meta-btn__glyph(v-else viewBox="0 0 24 24" aria-hidden="true")
-            rect(x="3" y="12" width="5" height="9" rx="1" fill="currentColor" fill-opacity="0.55")
-            rect(x="9.5" y="7" width="5" height="14" rx="1" fill="currentColor")
-            rect(x="16" y="15" width="5" height="6" rx="1" fill="currentColor" fill-opacity="0.35")
-            path(d="M12 1.5 l1 2 2.2.3 -1.6 1.5.4 2.2 -2-1 -2 1 .4-2.2 -1.6-1.5 2.2-.3Z" fill="#ffd23a")
         span.meta-btn__badge.game-text(v-if="b.badge > 0") {{ b.badge > 9 ? '9+' : b.badge }}
         span.meta-btn__dot(v-else-if="b.dot" aria-hidden="true")
+        //- The war chest's balance, on its own violet plate (never the coin).
+        span.meta-btn__chest.game-text(v-if="b.key === 'armory'" :key="'wc' + warChest" data-war-chest) {{ warChestLabel }}
 
     Transition(name="meta-toast")
       div.meta-toast(v-if="toast" :key="toast.nonce" :class="[`meta-toast--${toast.kind}`, `meta-toast--${toastSide}`]" role="status")
@@ -174,10 +187,10 @@ const isRow = computed(() => props.direction === 'row')
         span.game-text {{ toast.text }}
 
     LegionCodexModal(v-model="codexOpen")
-    AchievementsModal(v-model="achOpen")
-    BattlePass(buttonless v-model:open="bpOpen")
-    DailyRewards(buttonless v-model:open="dailyOpen")
-    LeaderboardModal(v-if="leaderboardEnabled" v-model="lbOpen")
+    AchievementsModal(v-model="achOpen" war-chest)
+    BattlePass(buttonless v-model:open="bpOpen" war-chest)
+    DailyRewards(buttonless v-model:open="dailyOpen" war-chest)
+    ArmoryModal(v-model="armoryOpen")
 </template>
 
 <style scoped lang="sass">
@@ -199,6 +212,8 @@ const isRow = computed(() => props.direction === 'row')
   position: relative
   width: var(--size)
   height: var(--size)
+  // Transparent; the radius makes a lesson halo (codex, armory) a ring.
+  border-radius: 50%
   padding: 0
   border: 0
   background: none
@@ -240,10 +255,45 @@ const isRow = computed(() => props.direction === 'row')
   --rim: #8fd4ff
   --hi: #2266ff
   --lo: #0d1f55
-.meta-btn--leaderboard
-  --rim: #ffb13b
-  --hi: #7a3a0a
-  --lo: #2a1204
+// The Armory = the war chest (art-style §4 "war chest": royal violet).
+.meta-btn--armory
+  --rim: #c77dff
+  --hi: #6b35c4
+  --lo: #1e0a3a
+
+.meta-btn__glyph--chest
+  width: 78%
+  height: 78%
+  margin-top: -8%
+
+// The war chest's balance on its violet plate, hanging off the disc's bottom.
+// Re-keyed on every change, so it pops when gold lands or is spent.
+.meta-btn__chest
+  position: absolute
+  left: 50%
+  bottom: -6px
+  translate: -50% 0
+  min-width: 64%
+  padding: 0 5px
+  border-radius: 999px
+  background: linear-gradient(180deg, #8a4fe0, #3a1470)
+  box-shadow: 0 0 0 1.5px #e0bdff, 0 2px 3px rgba(0, 0, 0, 0.55)
+  color: #f6ecff
+  font-size: 10px
+  font-weight: 900
+  line-height: 14px
+  text-align: center
+  white-space: nowrap
+  font-variant-numeric: tabular-nums
+  pointer-events: none
+  animation: meta-chest-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1)
+@keyframes meta-chest-pop
+  0%
+    scale: 0.6
+  60%
+    scale: 1.2
+  100%
+    scale: 1
 
 // A claim waiting: the gold glow is pre-drawn behind the disc and its OPACITY
 // pulses (compositor). An animated box-shadow re-blurred on the main thread
@@ -394,6 +444,6 @@ const isRow = computed(() => props.direction === 'row')
     transform: scale(1.25)
 
 @media (prefers-reduced-motion: reduce)
-  .meta-btn__tease, .meta-btn.has-claim::before, .meta-btn__dot
+  .meta-btn__tease, .meta-btn.has-claim::before, .meta-btn__dot, .meta-btn__chest
     animation: none
 </style>

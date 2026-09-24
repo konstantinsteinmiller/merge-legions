@@ -41,7 +41,12 @@ import LessonSparks from '@/components/legion/lessons/LessonSparks.vue'
 import LessonZone from '@/components/legion/lessons/LessonZone.vue'
 import LessonThread from '@/components/legion/lessons/LessonThread.vue'
 import LessonMoment from '@/components/legion/lessons/LessonMoment.vue'
+import LessonTraitGlyph from '@/components/legion/lessons/LessonTraitGlyph.vue'
+import LessonTraitFx from '@/components/legion/lessons/LessonTraitFx.vue'
+import LessonRankUp from '@/components/legion/lessons/LessonRankUp.vue'
 import RevealBurst from '@/components/legion/lessons/RevealBurst.vue'
+import useLegionText from '@/use/useLegionText'
+import type { FamilyId } from '@/game/legion/types'
 
 const props = withDefaults(defineProps<{
   /** Where the lessons read the game from (default: the live run). The dev lab passes a fake. */
@@ -53,6 +58,7 @@ const props = withDefaults(defineProps<{
 }>(), { rules: true })
 
 const { t } = useI18n()
+const { familyName, traitDesc } = useLegionText()
 
 // ── Install (the scene needs no wiring) ─────────────────────────────────────
 const source = props.world ?? liveLessonWorld
@@ -89,6 +95,8 @@ const anchorsOf = (p: LessonPlan): string[] => {
   if (m?.kind === 'heart') out.add(m.anchor)
   if (m?.kind === 'crown') { out.add(m.from); out.add(m.to) }
   if (m?.kind === 'boss') out.add('@portal')
+  if (m?.kind === 'traitGlyph') out.add(m.chip)
+  // traitFx / rankUp follow their own anchors (they move / need the pip row).
   return [...out]
 }
 
@@ -136,6 +144,15 @@ const announce = (): void => {
   const variant = l.plan.moment?.kind === 'heart' && l.plan.moment.variant === 'forgiven' ? 'heartsForgiven' : l.id
   if (announced.has(variant)) return
   announced.add(variant)
+  // Per-family trait lessons share one sentence each, filled with the family
+  // and what its trait does (`traitOn-ember` → legionLessons.traitOn).
+  const fam = /^trait(On|Fx)-(\w+)$/.exec(variant)
+  if (fam) {
+    const family = fam[2] as FamilyId
+    const level = l.plan.moment?.kind === 'traitGlyph' ? l.plan.moment.level : 2
+    liveText.value = t(`legionLessons.trait${fam[1]}`, { name: familyName(family), effect: traitDesc(family, level) })
+    return
+  }
   liveText.value = t(`legionLessons.${variant}`, { n: WINS_TO_CROWN })
 }
 
@@ -153,6 +170,26 @@ watch(reduced, measure)
 
 // ── Derived render lists ────────────────────────────────────────────────────
 const plan = computed(() => lesson.value?.plan ?? null)
+const moment = computed(() => plan.value?.moment ?? null)
+const classicMoment = computed(() => {
+  const m = moment.value
+  return m && (m.kind === 'heart' || m.kind === 'crown' || m.kind === 'boss') ? m : null
+})
+/** The activation glyph's chip, measured (null until it is on screen). */
+const glyphMoment = computed(() => {
+  const m = moment.value
+  if (!m || m.kind !== 'traitGlyph') return null
+  const chip = boxes.value[m.chip]
+  return chip ? { family: m.family, level: m.level, chip } : null
+})
+const fxMoment = computed(() => {
+  const m = moment.value
+  return m && m.kind === 'traitFx' ? m : null
+})
+const rankMoment = computed(() => {
+  const m = moment.value
+  return m && m.kind === 'rankUp' ? m : null
+})
 const box = (name: string): Box | undefined => boxes.value[name]
 
 const halos = computed(() => (plan.value?.beckon ?? [])
@@ -265,7 +302,7 @@ defineExpose({ measure, baseAnchor })
         div.lsn-lesson(v-if="lesson && plan" :key="exposureKey ?? ''" :data-lesson-active="lesson.id")
           LessonZone(v-for="z in zones" :key="'z' + z.anchor" :box="z.box" :reduced="reduced")
           LessonThread(v-if="thread" :points="thread.points" :color="thread.color" :view="view" :reduced="reduced")
-          LessonHalo(v-for="h in halos" :key="'h' + h.anchor" :box="h.box" :color="h.color" :mode="h.mode" :reduced="reduced")
+          LessonHalo(v-for="h in halos" :key="'h' + h.anchor" :box="h.box" :color="h.color" :mode="h.mode" :strong="h.strong" :reduced="reduced")
           LessonRipple(v-for="r in ripples" :key="'r' + r.anchor" :box="r.box" :color="r.color" :reduced="reduced")
           LessonGlint(v-for="g in glints" :key="'g' + g.anchor" :box="g.box" :tone="g.tone" :reduced="reduced")
           LessonSparks(v-for="s in sparks" :key="'s' + s.anchor" :box="s.box" :tone="s.tone" :reduced="reduced")
@@ -273,7 +310,19 @@ defineExpose({ measure, baseAnchor })
             v-for="(a, i) in arcs" :key="'a' + i + a.spec.from + a.spec.to"
             :from="a.from" :to="a.to" :spec="a.spec" :view="view" :epoch="epoch" :reduced="reduced"
           )
-          LessonMoment(v-if="plan.moment" :moment="plan.moment" :boxes="boxes" :view="view" :epoch="epoch" :reduced="reduced")
+          LessonMoment(v-if="classicMoment" :moment="classicMoment" :boxes="boxes" :view="view" :epoch="epoch" :reduced="reduced")
+          LessonTraitGlyph(
+            v-else-if="glyphMoment"
+            :family="glyphMoment.family" :level="glyphMoment.level" :chip="glyphMoment.chip" :view="view" :reduced="reduced"
+          )
+          LessonTraitFx(
+            v-else-if="fxMoment"
+            :family="fxMoment.family" :target="fxMoment.target" :chip="fxMoment.chip" :view="view" :epoch="epoch" :reduced="reduced"
+          )
+          LessonRankUp(
+            v-else-if="rankMoment"
+            :anchor="rankMoment.anchor" :rank="rankMoment.rank" :color="rankMoment.color" :deep="rankMoment.deep" :reduced="reduced"
+          )
       RevealBurst(v-for="b in bursts" :key="'b' + b.id" :box="b.box")
     //- The lesson's sentence, for screen readers only — the screen shows it.
     div.sr-only(aria-live="polite" aria-atomic="true") {{ liveText }}

@@ -52,6 +52,7 @@ import { FxClock } from '@/components/legion/arena/fxClock'
 import { ArenaParticles } from '@/components/legion/arena/arenaParticles'
 import { createArenaSfx, impactKindFor } from '@/components/legion/arena/arenaSfx'
 import { FOURTH_DOWN, FOURTH_UP } from '@/use/legionSfxPitch'
+import { publishBattleEvents } from '@/use/lessons/battleTap'
 import type { ArenaBattle, ArenaOpponent, CreateBattleFn, PortalState } from '@/components/legion/arena/arenaTypes'
 import {
   PORTAL_POS, SLOWMO_SECS, SLOWMO_RATE, WALK_BACK_SECS, RELIC_ART, RELIC_ACCENT,
@@ -1314,6 +1315,8 @@ const onEvent = (ev: BattleEvent): void => {
 const handleEvents = (events: BattleEvent[]): void => {
   // Summons first, so later events in the same batch find the new bodies' data.
   for (const ev of events) if (ev.type === 'summon') { refreshEntities(); break }
+  // The lesson layer reads the same batch (trait payoff) — a no-op without listeners.
+  publishBattleEvents(events, props.battle.entities)
   koInBatch = false
   for (const ev of events) {
     try {
@@ -1721,6 +1724,7 @@ const bossName = computed(() => (props.opponent?.boss ? props.opponent.name : ''
           :key="e.id"
           :ref="entRef(e.id)"
           :data-entity-id="e.id"
+          :data-lesson="e.side === 'player' && e.slot >= 0 && !e.summoned ? 'fighter-' + e.slot : undefined"
         )
           ArenaUnit(
             :look="e.look" :family="e.family" :rank="e.rank" :side="e.side" :facing="e.facing"

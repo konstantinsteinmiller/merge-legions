@@ -110,6 +110,8 @@ const devRoutes: RouteRecordRaw[] = import.meta.env.DEV
       { path: '/playground', name: 'playground', component: () => import('@/views/Playground.vue') },
       // Legion arena bench: two hand-built lines, the real renderer, 0.25×–2×, step (arena workstream).
       { path: '/legion-arena-lab', name: 'legion-arena-lab', component: () => import('@/views/dev/LegionArenaLab.vue') },
+      // The 8 × 5 evolution lines drawn in code (docs/evolution-bible.md): sizes, grounds, enemy looks, silhouettes, before/after.
+      { path: '/units', name: 'units', component: () => import('@/views/dev/UnitsPanel.vue') },
       // Wordless lessons + reveal pops on a stand-in scene, forced or live (lessons workstream).
       { path: '/legion-lessons-lab', name: 'legion-lessons-lab', component: () => import('@/views/dev/LessonLab.vue') }
     ]

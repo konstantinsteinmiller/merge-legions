@@ -146,8 +146,12 @@ so the battle workstream tuned every relic to ≈ +4% effective power (21–23% 
   Platinum 150 · Diamond 250 · Master 400 · Grandmaster 600 · Singularity 900. The league picks
   the arena backdrop and the ghost bracket.
 - **War-chest gold** (the persistent wallet, `epic_coins`): earned at run end (per win, crown
-  bonus) and from the Garrison. Spent on unlocking a family / relic early. Never buys power
-  inside a run (async PvP must stay fair).
+  bonus), from achievements, the battle pass, daily rewards and the Garrison. Spent in the
+  **Armory** (meta corner, revealed when the chest can first afford an unlock or at the first run
+  end): every locked family / relic with its price AND its free route ("or free at 30 trophies",
+  "… or after run 2"). Also pays for rewarded placements on coin-mode builds. Never buys power
+  inside a run (async PvP must stay fair). It wears the painted CHEST on royal violet everywhere —
+  the gold coin is round gold only (art-style §8 "Two currencies").
 - **Codex:** the 50 forms by family, silhouettes until discovered. The next undiscovered form
   of the player's most-used family ghosts on the codex button.
 - **The Garrison (D1 hook):** the best line of the day defends while you're away. On return:
@@ -196,7 +200,14 @@ mirrors a sentence into a screen-reader live region (`legionLessons.*`).
 | deploy | bench unit + empty line slot | arc bench → front-most empty slot, slot glows | `place` |
 | fight | line ≥ 1 unit and (gold < 3 or no free space) | FIGHT breathes with a ring ripple | `fight` |
 | arrange | a ranged unit stands in front of a melee one | soft swap arc between them | `move` |
-| trait | 2 of a family in the line (first time) | trait chip ignites, shimmer links units | auto (4 s) |
+| traitHint | line holds 1 of a family + the shop offers another (from run 1 round 2) | card, line unit and chip pulse in sync; the chip's next pip glows (1/2); arc card → free line slot | any `traitActive` |
+| traitHint4 | line holds 3 of a family + the shop offers a 4th | the same at 3/4 pips, a stronger double glow | `traitActive` level 4 |
+| traitOn-<family> | that family's trait switches on (once per family) | the chip's EFFECT glyph (flame, snowflake, shield, crit star, vortex, bolt, droplet+plus, leaf) rises big and settles back in; thread units → chip | auto (3.6 s) |
+| traitFx-<family> | that trait first fires in battle (battle tap, once per family) | the effect glyph over the unit it happened to + a thread from the chip to it | auto (2.6 s) |
+| rank | a non-discovery merge (a discovery's NEW UNIT label plays the same fusion) | two rows of the old rank's diamonds slide together, the new diamond stamps in, the unit swells | auto (~2 shows) |
+| rankOffer | the first rank ≥ 2 card | its diamonds pulse in sync with an owned unit of its family; the card glints | buy of a rank ≥ 2 |
+| rankBattle | the first fight with mixed ranks | the strongest unit's diamonds glow at the bell | auto (2.2 s) |
+| armory | war-chest gold > 0 and the Armory revealed | the Armory button (the chest) beckons once, ripple + sparks | Armory opened |
 | speed | 2nd battle, 3 s in | speed toggle reveal-pops, ring ripple | `battleSpeed` |
 | meteor | meteor relic owned, battle live | meteor button breathes, ember sparks | `meteorCast` |
 | relic | first relic offer | relic card glints gold, arc → relic strip | `relicBuy` |
@@ -226,6 +237,7 @@ and a soft glow until first use.
 | battlePass | the first run ends |
 | leaderboard | the first run ends |
 | garrison | the first run ends (a Garrison is set) |
+| armory | the war chest can first afford an unlock, or the first run ends |
 | dailyRewards | the second calendar day played |
 
 ## 10. Monetization (playbook Phase 6 rules apply)

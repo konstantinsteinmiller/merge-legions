@@ -10,6 +10,7 @@ import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import FModal from '@/components/molecules/FModal.vue'
 import IconCoin from '@/components/icons/IconCoin.vue'
+import IconWarChest from '@/components/icons/IconWarChest.vue'
 import CoinBadge from '@/components/organisms/CoinBadge.vue'
 import useEpicConfig from '@/use/useEpicConfig'
 import useSounds from '@/use/useSound.ts'
@@ -22,7 +23,11 @@ const props = withDefaults(defineProps<{
   open?: boolean
   /** Render the modal only — the caller supplies the button. */
   buttonless?: boolean
-}>(), { open: undefined, buttonless: false })
+  /** Merge Legions: this wallet is the WAR CHEST — the chest badge, violet
+   *  gems flying into it, the chest on every reward (never the round-gold
+   *  coin; art-style §4). The dormant MIW screens keep the coin. */
+  warChest?: boolean
+}>(), { open: undefined, buttonless: false, warChest: false })
 
 const emit = defineEmits<{
   (e: 'coins-awarded', sourceEl: HTMLElement): void
@@ -62,7 +67,7 @@ const claim = (sourceEl: HTMLElement) => {
   emit('coins-awarded', sourceEl)
   playSound('reward-continue', 0.045)
   const target = walletRef.value?.rootEl
-  if (target) spawnCoinExplosion({ sourceEl, targetEl: target, count: Math.min(24, 8 + Math.round(reward / 10)) })
+  if (target) spawnCoinExplosion({ sourceEl, targetEl: target, count: Math.min(24, 8 + Math.round(reward / 10)), variant: props.warChest ? 'warChest' : 'coin' })
   saveDailyState({
     currentDay: (state.value.currentDay + 1) % DAILY_REWARDS.length,
     lastCollected: new Date().toISOString().slice(0, 10)
@@ -118,7 +123,7 @@ const onCardClick = (event: MouseEvent, idx: number) => {
     div.flex.flex-col.gap-3.p-3
       div.flex.items-center.justify-between.gap-2
         p.text-left.text-white.game-text(class="text-sm sm:text-base") {{ t('dailyRewards.subtitle') }}
-        CoinBadge(ref="walletRef")
+        CoinBadge(ref="walletRef" :variant="warChest ? 'chest' : 'coin'")
       div.grid.grid-cols-7.gap-1(class="sm:gap-2")
         div(
           v-for="(reward, idx) in DAILY_REWARDS"
@@ -132,7 +137,8 @@ const onCardClick = (event: MouseEvent, idx: number) => {
           @click="onCardClick($event, idx)"
         )
           span.font-black.game-text.text-white(class="text-[10px] sm:text-xs") {{ t('dailyRewards.day', { n: idx + 1 }) }}
-          IconCoin(class="w-5 h-5 sm:w-6 sm:h-6 text-yellow-300 my-1")
+          IconWarChest(v-if="warChest" class="w-6 h-6 sm:w-7 sm:h-7 my-1")
+          IconCoin(v-else class="w-5 h-5 sm:w-6 sm:h-6 text-yellow-300 my-1")
           span.font-black.game-text.text-yellow-100(class="text-[10px] sm:text-xs") +{{ reward }}
 </template>
 

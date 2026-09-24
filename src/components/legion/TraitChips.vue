@@ -4,8 +4,13 @@
  * glyph on a disc of its colour, and pips counting toward the next level
  * (2 → level 2, 4 → level 4). Wordless: dim = not yet, lit + shimmer = active,
  * blazing ring = level 4. When a level switches on (`traitActive` on the bus)
- * the chip IGNITES — a family-colour flare, sparks and a soft chime.
+ * the chip IGNITES — a family-colour flare, sparks and a soft chime — and for
+ * a moment wears its EFFECT glyph (flame, snowflake, shield, …) instead of the
+ * family glyph: what the trait does, said without words.
  * Tap a chip for the trait's effect (info tip).
+ *
+ * Lesson hooks: each chip is anchor `trait-chip-<family>`; the first empty pip
+ * (`.is-next`) glows while the chip beckons (the trait anticipation: "1/2").
  */
 import { computed, onBeforeUnmount, ref } from 'vue'
 import useLegionRun from '@/use/useLegionRun'
@@ -17,6 +22,7 @@ import { FAMILIES, FAMILY_ORDER } from '@/game/legion/families'
 import { emitSparkle } from '@/use/usePrismParticles'
 import { showTip, elRect, centerOf, reducedMotion } from '@/use/useLegionFx'
 import FamilyGlyph from '@/components/legion/FamilyGlyph.vue'
+import TraitEffectGlyph from '@/components/legion/TraitEffectGlyph.vue'
 import type { FamilyId } from '@/game/legion/types'
 
 const legion = useLegionRun()
@@ -88,6 +94,7 @@ const onTap = (c: ChipView, ev: Event): void => {
         :key="c.family"
         :ref="(el) => setChipEl(c.family, el)"
         type="button"
+        :data-lesson="'trait-chip-' + c.family"
         :aria-label="t('legion.aria.trait', { name: familyName(c.family) || c.family, n: c.count })"
         :class="['lv-' + c.level, { 'is-igniting': ignite[c.family] }]"
         :style="{ '--fc': c.color, '--fd': c.deep }"
@@ -96,9 +103,10 @@ const onTap = (c: ChipView, ev: Event): void => {
         span.trait-chip__disc
           span.trait-chip__ring(v-if="c.level === 4")
           span.trait-chip__flare(v-if="ignite[c.family]" :key="ignite[c.family]")
-          FamilyGlyph.trait-chip__glyph(:family="c.family")
+          TraitEffectGlyph.trait-chip__glyph.trait-chip__effect(v-if="ignite[c.family]" :key="'fx' + ignite[c.family]" :family="c.family")
+          FamilyGlyph.trait-chip__glyph(v-else :family="c.family")
         span.trait-chip__pips
-          span.trait-pip(v-for="i in c.slots" :key="i" :class="{ 'is-on': i <= c.count }")
+          span.trait-pip(v-for="i in c.slots" :key="i" :class="{ 'is-on': i <= c.count, 'is-next': i === c.count + 1 }")
 </template>
 
 <style scoped lang="sass">
@@ -121,6 +129,8 @@ const onTap = (c: ChipView, ev: Event): void => {
   cursor: pointer
   -webkit-tap-highlight-color: transparent
   width: var(--chip, 28px)
+  // Transparent; the radius shapes a lesson halo round the chip (a pill).
+  border-radius: 999px
 
 .trait-chip__disc
   position: relative
@@ -137,6 +147,28 @@ const onTap = (c: ChipView, ev: Event): void => {
   width: 62%
   height: 62%
   color: #fff
+// The effect glyph pops in while the chip ignites, then gives way to the family glyph.
+.trait-chip__effect
+  position: relative
+  z-index: 1
+  width: 74%
+  height: 74%
+  animation: chip-effect 1.5s cubic-bezier(0.3, 1.5, 0.5, 1) both
+@keyframes chip-effect
+  0%
+    scale: 0.2
+    opacity: 0
+  25%
+    scale: 1.25
+    opacity: 1
+  45%
+    scale: 1
+  85%
+    scale: 1
+    opacity: 1
+  100%
+    scale: 0.6
+    opacity: 0
 
 // Active levels: the family colour, a travelling shimmer.
 .lv-2 .trait-chip__disc, .lv-4 .trait-chip__disc
@@ -217,6 +249,20 @@ const onTap = (c: ChipView, ev: Event): void => {
     background: var(--fc)
     box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 4px var(--fc)
 
+// The anticipation lesson beckons the chip: its first EMPTY pip wants filling —
+// a ghost of the family colour breathing in the chip's twin rhythm.
+.trait-chip[data-lesson-beckon] .trait-pip.is-next
+  animation: pip-want 1.6s ease-in-out infinite
+@keyframes pip-want
+  0%, 100%
+    background: rgba(10, 14, 28, 0.85)
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35)
+    scale: 1
+  50%
+    background: color-mix(in srgb, var(--fc) 55%, transparent)
+    box-shadow: 0 0 0 1.5px #fff, 0 0 6px var(--fc)
+    scale: 1.45
+
 .chip-enter-active
   transition: transform 0.3s cubic-bezier(0.3, 1.5, 0.5, 1), opacity 0.2s ease
 .chip-leave-active
@@ -229,6 +275,6 @@ const onTap = (c: ChipView, ev: Event): void => {
   transition: transform 0.25s ease
 
 @media (prefers-reduced-motion: reduce)
-  .trait-chip__disc::after, .trait-chip__ring, .is-igniting .trait-chip__disc, .trait-chip__flare
+  .trait-chip__disc::after, .trait-chip__ring, .is-igniting .trait-chip__disc, .trait-chip__flare, .trait-chip__effect, .trait-pip.is-next
     animation: none !important
 </style>

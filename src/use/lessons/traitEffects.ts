@@ -1,0 +1,125 @@
+/**
+ * Which battle event shows a PLAYER line trait at work — the payoff beat of the
+ * trait lessons ("chip → effect"): the first time each active trait visibly
+ * fires in a battle, the lesson puts the family's effect glyph over the unit
+ * it happened to and runs a thread back to the chip.
+ *
+ *   ember  a burn lands on an enemy            (status burn)
+ *   frost  an enemy starts slowed              (status slow)
+ *   stone  the big front shield goes up        (shield on our side — the largest of its batch)
+ *   sky    one of our hits crits               (hit.crit, the enemy it struck)
+ *   void   our black hole opens                (the enemy nearest to it)
+ *   curio  lightning chains                    (the first enemy it strikes)
+ *   tide   one of ours is healed               (heal on our side)
+ *   wild   one of ours regrows / sprouts back  (heal / revive on our side — after Tide's, if both)
+ *
+ * The active traits are read from the stream itself (the sim's `trait` events
+ * at the bell), so the scanner needs no run state; a `start` event resets it.
+ * PURE — no Vue, no DOM.
+ */
+import type { BattleEntity, BattleEvent, FamilyId, Side } from '@/game/legion/types'
+
+export interface TraitEffectHit {
+  family: FamilyId
+  level: 2 | 4
+  /** Sim entity id of the unit it happened to. */
+  entity: number
+}
+
+export interface TraitEffectScanner {
+  /** One batch of drained events (in order) → the traits that showed themselves first in it. */
+  scan: (events: readonly BattleEvent[], entities: readonly BattleEntity[]) => TraitEffectHit[]
+  reset: () => void
+  /** Families already reported this battle (tests). */
+  reported: () => ReadonlySet<FamilyId>
+}
+
+export const createTraitEffectScanner = (): TraitEffectScanner => {
+  let active = new Map<FamilyId, 2 | 4>()
+  const seen = new Set<FamilyId>()
+
+  const reset = (): void => {
+    active = new Map()
+    seen.clear()
+  }
+
+  const scan = (events: readonly BattleEvent[], entities: readonly BattleEntity[]): TraitEffectHit[] => {
+    const out: TraitEffectHit[] = []
+    let byId: Map<number, BattleEntity> | null = null
+    const ent = (id: number): BattleEntity | undefined => {
+      if (!byId) {
+        byId = new Map()
+        for (const e of entities) byId.set(e.id, e)
+      }
+      return byId.get(id)
+    }
+    const sideOf = (id: number): Side | null => ent(id)?.side ?? null
+    const nearest = (x: number, y: number, side: Side | null): BattleEntity | null => {
+      let best: BattleEntity | null = null
+      let bestD = Number.POSITIVE_INFINITY
+      for (const e of entities) {
+        if (!e.alive || (side && e.side !== side)) continue
+        const d = (e.x - x) ** 2 + (e.y - y) ** 2
+        if (d < bestD) { bestD = d; best = e }
+      }
+      return best
+    }
+    const want = (f: FamilyId): boolean => active.has(f) && !seen.has(f)
+    const report = (f: FamilyId, entity: number | null | undefined): void => {
+      if (entity === null || entity === undefined || !want(f)) return
+      seen.add(f)
+      out.push({ family: f, level: active.get(f)!, entity })
+    }
+
+    // Stone: the trait's shield is the biggest one our side raises in its batch.
+    let stoneShield: { target: number; amount: number } | null = null
+
+    for (const ev of events) {
+      switch (ev.type) {
+        case 'start':
+          reset()
+          break
+        case 'trait':
+          if (ev.side === 'player') active.set(ev.family, ev.level)
+          break
+        case 'status':
+          if (sideOf(ev.target) !== 'enemy') break
+          if (ev.status === 'burn') report('ember', ev.target)
+          else if (ev.status === 'slow') report('frost', ev.target)
+          break
+        case 'shield':
+          if (want('stone') && sideOf(ev.target) === 'player' && (!stoneShield || ev.amount > stoneShield.amount)) {
+            stoneShield = { target: ev.target, amount: ev.amount }
+          }
+          break
+        case 'hit':
+          if (ev.crit && ev.source !== null && sideOf(ev.source) === 'player' && sideOf(ev.target) === 'enemy') report('sky', ev.target)
+          break
+        case 'blackHole':
+          if (ev.side === 'player' && want('void')) report('void', nearest(ev.x, ev.y, 'enemy')?.id)
+          break
+        case 'chain': {
+          const p = ev.points[0]
+          if (!p || !want('curio')) break
+          const first = nearest(p.x, p.y, null)
+          if (first?.side === 'enemy') report('curio', first.id)
+          break
+        }
+        case 'heal':
+          if (sideOf(ev.target) !== 'player') break
+          if (want('tide')) report('tide', ev.target)
+          else report('wild', ev.target)
+          break
+        case 'revive':
+          if (sideOf(ev.target) === 'player') report('wild', ev.target)
+          break
+        default:
+          break
+      }
+    }
+    if (stoneShield) report('stone', stoneShield.target)
+    return out
+  }
+
+  return { scan, reset, reported: () => seen }
+}

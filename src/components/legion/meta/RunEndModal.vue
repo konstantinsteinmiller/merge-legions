@@ -20,7 +20,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CoinBadge from '@/components/organisms/CoinBadge.vue'
-import IconCoin from '@/components/icons/IconCoin.vue'
+import IconWarChest from '@/components/icons/IconWarChest.vue'
 import IngredientUnit from '@/components/organisms/IngredientUnit.vue'
 import RankBadge from '@/components/atoms/RankBadge.vue'
 import LeagueEmblem from '@/components/legion/meta/LeagueEmblem.vue'
@@ -174,7 +174,7 @@ const doubleCost = computed(() => COIN_MODE_COST.double(view.value?.gold ?? 0))
 const flyCoins = (amount: number): void => {
   const src = goldRef.value
   const dst = walletRef.value?.rootEl
-  if (src && dst) spawnCoinExplosion({ sourceEl: src, targetEl: dst, count: Math.min(36, 10 + Math.round(amount / 8)) })
+  if (src && dst) spawnCoinExplosion({ sourceEl: src, targetEl: dst, count: Math.min(36, 10 + Math.round(amount / 8)), variant: 'warChest' })
   else playSound('coin-pickup', 0.04)
 }
 
@@ -258,7 +258,7 @@ const onBuyUnlock = (o: { kind: 'family' | 'relic'; id: string; key: string }, e
   const dst = walletRef.value?.rootEl
   const src = ev.currentTarget as HTMLElement | null
   // Coins leave the wallet here — the unlock's own sound carries it.
-  if (src && dst) spawnCoinExplosion({ sourceEl: dst, targetEl: src, count: 12, burstRadius: 60, sound: null })
+  if (src && dst) spawnCoinExplosion({ sourceEl: dst, targetEl: src, count: 12, burstRadius: 60, sound: null, variant: 'warChest' })
 }
 
 // ─── Next run ────────────────────────────────────────────────────────────────
@@ -407,9 +407,9 @@ onUnmounted(() => {
                 div.re-gold
                   div.re-gold__head
                     span.re-gold__label.game-text {{ t('legionMeta.runEnd.warChest') }}
-                    CoinBadge(ref="walletRef")
+                    CoinBadge(ref="walletRef" variant="chest")
                   div.re-gold__amount(ref="goldRef" :class="{ 'is-claimed': !!claimed }")
-                    IconCoin.re-gold__coin
+                    IconWarChest.re-gold__coin
                     span.game-text +{{ claimed ? claimed.gold : view.gold }}
                     span.re-gold__x2.game-text(v-if="claimed && claimed.doubled") ×2
                     svg.re-gold__check(v-if="claimed" viewBox="0 0 24 24" aria-hidden="true")
@@ -453,7 +453,7 @@ onUnmounted(() => {
                         path(d="M12 2 L19 8 L12 22 L5 8 Z" fill="currentColor")
                     span.re-offer__text.game-text {{ bought.has(o.key) ? t('legionMeta.runEnd.unlocked', { name: o.name }) : t('legionMeta.runEnd.unlockNow', { name: o.name }) }}
                     button.re-btn.re-btn--buy(v-if="!bought.has(o.key)" type="button" @click="onBuyUnlock(o, $event)")
-                      IconCoin.re-btn__coin
+                      IconWarChest.re-btn__coin
                       span.game-text {{ o.price }}
 
                 div.re-rank(v-if="showRank && claimed")
@@ -775,15 +775,16 @@ img.re-league__trophy
   font-size: 0.7rem
   opacity: 0.8
 
-// War chest
+// War chest — royal violet, the persistent wallet (art-style §4), never the
+// round-gold yellow.
 .re-gold
   display: flex
   flex-direction: column
   gap: 0.45rem
   padding: 0.6rem 0.7rem
   border-radius: 0.9rem
-  background: rgba(0, 0, 0, 0.3)
-  border: 1px solid rgba(255, 210, 58, 0.3)
+  background: linear-gradient(180deg, rgba(58, 20, 112, 0.45), rgba(0, 0, 0, 0.3))
+  border: 1px solid rgba(199, 125, 255, 0.55)
 
 .re-gold__head
   display: flex
@@ -796,7 +797,7 @@ img.re-league__trophy
   font-weight: 900
   text-transform: uppercase
   letter-spacing: 0.04em
-  color: #ffe27a
+  color: #e0bdff
 
 .re-gold__amount
   display: flex
@@ -805,7 +806,7 @@ img.re-league__trophy
   gap: 0.4rem
   font-size: clamp(1.6rem, 7.5vw, 2.2rem)
   font-weight: 900
-  color: #fff7d6
+  color: #f6ecff
   transition: opacity 0.3s ease
 
   &.is-claimed
@@ -817,8 +818,8 @@ img.re-league__trophy
   animation: re-title 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both
 
 .re-gold__coin
-  width: 1.1em
-  height: 1.1em
+  width: 1.25em
+  height: 1.25em
 
 .re-gold__x2
   font-size: 0.6em
@@ -867,12 +868,14 @@ img.re-league__trophy
 .re-btn--buy
   flex: 0 0 auto
   padding: 0.3rem 0.7rem
-  background: linear-gradient(180deg, #ffcd00, #f7a000)
-  box-shadow: 0 3px 0 #7a4a04
+  // Paid from the war chest: its violet, not the round-gold yellow.
+  background: linear-gradient(180deg, #9a5cf0, #5b2aa8)
+  border-color: #1e0a3a
+  box-shadow: 0 3px 0 #2a0f52, 0 0 0 1.5px #e0bdff inset
 
 .re-btn__coin
-  width: 1.1rem
-  height: 1.1rem
+  width: 1.3rem
+  height: 1.3rem
 
 .re-btn--next
   width: 100%

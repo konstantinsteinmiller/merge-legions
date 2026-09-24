@@ -66,10 +66,11 @@ describe('learned lessons', () => {
 
   it('reads the legacy object shape { learned } too, and ignores junk ids', async () => {
     const { state, keys, lessons } = await load()
-    state.setState(keys.LEGION_LESSONS_KEY, { learned: ['trait', 42, 'nope'] })
+    state.setState(keys.LEGION_LESSONS_KEY, { learned: ['traitHint', 42, 'nope', 'trait'] })
     await nextTick()
-    expect(lessons.isLessonLearned('trait')).toBe(true)
-    expect([...lessons.learnedLessons.value]).toEqual(['trait'])
+    expect(lessons.isLessonLearned('traitHint')).toBe(true)
+    // 'trait' was retired (2026-09-24, the per-family trait sequence replaced it): dropped like junk.
+    expect([...lessons.learnedLessons.value]).toEqual(['traitHint'])
   })
 })
 

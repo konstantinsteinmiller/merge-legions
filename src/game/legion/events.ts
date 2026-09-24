@@ -10,7 +10,7 @@
  * Synchronous, in-order delivery. A throwing listener is isolated (logged, the
  * others still run) — a broken achievement must never break a merge.
  */
-import type { UnitRef, UnitLoc, RelicId, BattleOutcome, OpponentSource, FeatureId, LessonId } from '@/game/legion/types'
+import type { UnitRef, UnitLoc, RelicId, BattleOutcome, OpponentSource, FeatureId, LessonId, FamilyId } from '@/game/legion/types'
 
 export type LegionEvent =
   | { type: 'runStart'; runIndex: number; resumed: boolean }
@@ -38,6 +38,14 @@ export type LegionEvent =
   | { type: 'discover'; tier: number }
   | { type: 'featureRevealed'; feature: FeatureId }
   | { type: 'lessonDone'; lesson: LessonId }
+  /** A PLAYER-side line trait visibly did its thing in battle (the first burn of
+   *  an Ember trait, the Frost slow, the Stone shield, …) — `entity` is the sim
+   *  id of the unit it happened to (`[data-entity-id]`). Emitted by the lesson
+   *  layer's battle tap (`use/lessons/traitEffects.ts`), at most once per family
+   *  per battle. */
+  | { type: 'traitEffect'; family: FamilyId; level: 2 | 4; entity: number }
+  /** A meta panel was opened from the corner stack (MetaButtons). */
+  | { type: 'metaOpen'; panel: 'codex' | 'achievements' | 'battlePass' | 'dailyRewards' | 'armory' }
 
 type Listener = (e: LegionEvent) => void
 const listeners = new Set<Listener>()

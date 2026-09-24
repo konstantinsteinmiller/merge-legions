@@ -115,7 +115,8 @@ Master `#c77dff` · Grandmaster `#ff5a78` · Singularity `#ffb13b` on `#1a0c24`.
 | deep ink | `#0b1022`, `#1a0610` | icon strokes on light fills, eye pupils |
 | panel | `#1c2748` → `#0f1630` | card and panel gradients (top → bottom) |
 | night | `#070a14` / `#121831` | arena void, splash fallback |
-| gold | `#ffd23a` / `#ffcf2e`, deep `#6a3a00` | coins, crowns, win pips, rewards, highlights |
+| gold | `#ffd23a` / `#ffcf2e`, deep `#6a3a00` | ROUND gold (the coin), crowns, win pips, rewards, highlights |
+| war chest | frame `#c77dff` (rim `#e0bdff`) · plate `#8a4fe0` → `#5b2aa8` → `#2a0f52` · number `#f6ecff` | the PERSISTENT wallet (`epic_coins`): the painted chest (`images/icons/chest_128x128.webp`, `IconWarChest`) on a royal-violet plate; violet gems fly into it. Never the coin, never round-gold yellow |
 | gold glow | `#ffe27a` | shine, sparkle, reveal light |
 | go green | `#7cf08c` → `#3cc55a` → `#22a043` on base `#145a24` | FIGHT, confirm |
 | danger red | `#ff7a8a` → `#e0304a` → `#9a1030` on base `#5a0a1c` | boss FIGHT, defeat |
@@ -188,7 +189,8 @@ streaks), cosmic (violet/teal stars and rings), shadow (violet-black wisps).
   highlight, no text; ornaments climb with the league (studs → wings → bigger gem → crown → halo);
   Singularity dark with an amber corona.
 - **Shipped UI bitmaps** are used wherever the Legions UI would otherwise draw its own: settings gears
-  (HUD gear), sound horn (HUD mute; muted = drained + red slash), trophy, coin.
+  (HUD gear), sound horn (HUD mute; muted = drained + red slash), trophy, coin (round gold only), chest
+  (the war chest only).
 
 ## 8. UI
 
@@ -209,6 +211,18 @@ pips below it. Sold cards dim in place (positions never jump); frozen cards get 
 
 **HUD.** Hearts, a row of 10 win-pip diamonds ending in a crown, the round-gold pill (gold coin +
 number), league badge, then mute + settings — small, top-aligned, respecting safe-area insets.
+
+**Two currencies, two looks — never swapped.** Round gold (10 a round, spent in the shop, never kept)
+is the gold COIN: HUD pill, card prices, reroll, sell fly-ins. The war chest (the persistent wallet) is
+the painted CHEST on the royal-violet "war chest" plate (§4): the Armory button (with its balance), the
+wallet badge of every meta modal, reward payouts (violet gems fly in, the badge swells on landing),
+war-chest prices (Armory, early unlocks, rewarded placements on coin-mode builds).
+
+**Tooltips & popovers** are measured and placed by `src/use/tipPlacement.ts`: 8 px inside the safe
+viewport, flipped above/below when a side lacks room, the arrow kept on the anchor after the clamp.
+
+**Rank diamonds** (the tier indicator) read at phone size everywhere: ≥ 4.5 px gems with an ink edge
+on a near-opaque dark plate rimmed in the family colour (bench/shop/recap token, arena line, codex).
 
 **Motion.** Squash & stretch on merges, overshoot easing (`cubic-bezier(0.34, 1.56, 0.64, 1)`) for
 pops and reveals, 150–350 ms for UI, arcs for anything that travels (buys fly to the bench on an

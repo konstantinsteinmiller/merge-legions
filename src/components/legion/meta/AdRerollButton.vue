@@ -49,13 +49,19 @@ const onRedeem = async (): Promise<void> => {
         :cost="COIN_MODE_COST.adReroll"
         :busy="busy"
         size="sm"
+        stacked
         @redeem="onRedeem"
       )
+        //- Coin mode: the reroll arrows over the war-chest price.
+        template(#glyph)
+          svg(viewBox="0 0 24 24")
+            path(d="M20 11a8 8 0 0 0-14.3-4.9L4 4.5V10h5.5L7.6 8.1A5.5 5.5 0 0 1 17.4 11ZM4 13a8 8 0 0 0 14.3 4.9L20 19.5V14h-5.5l1.9 1.9A5.5 5.5 0 0 1 6.6 13Z" fill="#fff" stroke="#0f1a30" stroke-width="1.2" stroke-linejoin="round")
 </template>
 
 <style scoped lang="sass">
 .ad-reroll
   display: inline-flex
+  max-width: 100%
   pointer-events: auto
 
 .ad-reroll-enter-active

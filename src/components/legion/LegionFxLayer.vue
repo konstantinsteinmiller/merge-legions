@@ -35,6 +35,7 @@ import {
 } from '@/use/useLegionFx'
 import { emitConfetti, emitSparkle, emitSplash } from '@/use/usePrismParticles'
 import { announceNewTier, claimRevealSound } from '@/use/useTierReveal'
+import { placeTipElement } from '@/use/tipPlacement'
 import { spawnCoinExplosion } from '@/use/useCoinExplosion'
 import { haptic } from '@/use/useHaptics'
 import { mergePitch } from '@/use/legionSfxPitch'
@@ -276,12 +277,39 @@ const off = onLegionEvent((e) => {
   }
 })
 
-// ─── Tip: any tap elsewhere closes it ───────────────────────────────────────
+// ─── Tip: placed inside the safe viewport, any tap elsewhere closes it ──────
+// The bubble renders hidden, is measured, then placed (`placeTipElement`:
+// 8 px inside the safe viewport, flipped when its preferred side has no room,
+// the arrow kept on the anchor) — all in the post-flush before the paint, so
+// it never shows a frame hanging off the screen edge.
+const tipEl = ref<HTMLElement | null>(null)
+const tipSide = ref<'above' | 'below'>('above')
+const tipPlaced = ref(false)
+const placeTip = (): void => {
+  const t = tip.value
+  const el = tipEl.value
+  if (!t || !el) return
+  tipSide.value = placeTipElement(el, t.anchor, t.prefer, { maxWidth: 260 })
+  tipPlaced.value = true
+}
+watch(() => tip.value?.id, async (id) => {
+  tipPlaced.value = false
+  if (id === undefined) return
+  await nextTick()
+  placeTip()
+}, { flush: 'post' })
+const onViewportChange = (): void => { if (tip.value) hideTip() }
 const onAnyDown = (): void => { if (tip.value) hideTip() }
-onMounted(() => window.addEventListener('pointerdown', onAnyDown, true))
+onMounted(() => {
+  window.addEventListener('pointerdown', onAnyDown, true)
+  window.addEventListener('resize', onViewportChange)
+  window.visualViewport?.addEventListener('resize', onViewportChange)
+})
 onBeforeUnmount(() => {
   off()
   window.removeEventListener('pointerdown', onAnyDown, true)
+  window.removeEventListener('resize', onViewportChange)
+  window.visualViewport?.removeEventListener('resize', onViewportChange)
   setGhostEl(null, null)
 })
 </script>
@@ -322,9 +350,10 @@ onBeforeUnmount(() => {
         div.lg-tip(
           v-if="tip"
           :key="tip.id"
+          ref="tipEl"
           role="tooltip"
-          :class="tip.below ? 'is-below' : 'is-above'"
-          :style="{ left: tip.x + 'px', top: tip.y + 'px', '--tc': tip.color || '#ffd23a' }"
+          :class="[tipSide === 'below' ? 'is-below' : 'is-above', { 'is-placed': tipPlaced }]"
+          :style="{ '--tc': tip.color || '#ffd23a' }"
         )
           div.lg-tip__title.game-text(v-if="tip.title") {{ tip.title }}
           div.lg-tip__body(v-if="tip.body") {{ tip.body }}
@@ -405,22 +434,32 @@ onBeforeUnmount(() => {
     transform: scale(1.08)
 
 // ── Tip ──
+// Placed in px by `placeTipElement` (left / top / max-width / --arrow-x);
+// hidden until then so the first frame is never off-screen.
 .lg-tip
   position: fixed
-  max-width: min(260px, 80vw)
+  left: 0
+  top: 0
+  width: max-content
+  max-width: min(260px, calc(100vw - 16px))
   padding: 7px 11px
   border-radius: 12px
   background: rgba(8, 12, 26, 0.96)
   box-shadow: inset 0 0 0 1.5px var(--tc), 0 8px 20px rgba(0, 0, 0, 0.5)
   color: #fff
   z-index: 4
-  translate: -50% 0
+  visibility: hidden
+  overflow-wrap: anywhere
+  &.is-placed
+    visibility: visible
   &.is-above
-    translate: -50% -100%
+    transform-origin: var(--arrow-x, 50%) 100%
+  &.is-below
+    transform-origin: var(--arrow-x, 50%) 0
   &::after
     content: ''
     position: absolute
-    left: 50%
+    left: var(--arrow-x, 50%)
     width: 10px
     height: 10px
     background: rgba(8, 12, 26, 0.96)

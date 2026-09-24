@@ -272,6 +272,8 @@ export default {
     'language': 'Idioma',
     'difficulty': 'Dificultad',
     'soundEffects': 'Efectos de Sonido',
+    'mute': "Silenciar",
+    'unmute': "Activar sonido",
     'music': 'Música',
     'musicTrack': 'Pista de música',
     'musicTracks': {
@@ -552,17 +554,11 @@ export default {
       'freeze': 'Congelar',
       'speed': 'Velocidad 2×',
       'garrison': 'La Guarnición',
+      'armory': 'Armería',
       'battlePass': 'Campaña de Guerra',
       'leaderboard': 'Clasificación',
       'achievements': 'Logros',
       'dailyRewards': 'Recompensas diarias'
-    },
-    'leaderboard': {
-      'title': 'Clasificación',
-      'trophies': '{n} trofeos',
-      'unranked': 'Gana rondas para conseguir trofeos y entrar en la clasificación.',
-      'you': 'Tú',
-      'loading': 'Cargando la clasificación…'
     },
     'secondChance': {
       'cta': '+1 Corazón'
@@ -587,6 +583,18 @@ export default {
       'unlockNow': 'Desbloquear {name} ya',
       'next': 'Siguiente partida'
     },
+    'armory': {
+      'title': 'Armería',
+      'lead': 'Gasta oro del cofre de guerra para desbloquear antes familias y reliquias, o consíguelas gratis.',
+      'families': 'Familias',
+      'freeTrophies': 'o gratis con {n} trofeos',
+      'freeRunsOrTrophies': 'o gratis con {n} trofeos o tras la partida {runs}',
+      'missing': 'faltan {n}',
+      'buyAria': 'Desbloquear {name} por {n} de oro del cofre de guerra',
+      'allUnlocked': '¡Todas las familias y reliquias están desbloqueadas!',
+      'balanceAria': 'Cofre de guerra: {n} de oro',
+      'freeSoon': 'Gratis al terminar esta partida'
+    },
     // Garrison report. {time} = a formatted absence ("3 h 20 min"); {defended} / {won} integers.
     'garrison': {
       'title': 'La Guarnición',
@@ -605,7 +613,14 @@ export default {
     'deploy': 'Arrastra una unidad de tu banquillo al puesto brillante de tu línea de batalla.',
     'fight': 'Tu línea está lista. Toca Luchar para empezar la batalla.',
     'arrange': 'Una unidad a distancia está delante de una unidad cuerpo a cuerpo. Intercámbialas para que la unidad cuerpo a cuerpo reciba los golpes.',
-    'trait': 'Dos unidades de la misma familia en tu línea activan el rasgo de su familia.',
+    'traitHint': 'La tienda ofrece otra unidad de una familia de tu línea. Colócala en la línea junto a la primera para activar el rasgo de su familia.',
+    'traitHint4': 'La tienda ofrece una cuarta unidad de una familia de tu línea. Cuatro de una familia en la línea potencian su rasgo.',
+    'traitOn': 'El rasgo {name} está activo: {effect}.',
+    'traitFx': 'El rasgo {name} en acción: {effect}.',
+    'rank': 'Fusionar dos unidades idénticas añade un diamante. Más diamantes significan una forma más fuerte.',
+    'rankOffer': 'Esta carta ya tiene más diamantes: es una forma más fuerte de su familia.',
+    'rankBattle': 'La unidad con más diamantes es la más fuerte.',
+    'armory': 'Tienes oro en el cofre de guerra. Gástalo en la Armería para desbloquear antes familias y reliquias.',
     'speed': 'Toca el botón de velocidad para ver la batalla a doble velocidad.',
     'meteor': 'Tu meteoro está cargado. Tócalo para atacar en el momento que elijas.',
     'relic': 'Las reliquias potencian toda tu línea en la batalla. Toca una para añadirla a tu barra de reliquias.',

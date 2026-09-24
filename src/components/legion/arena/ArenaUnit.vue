@@ -142,7 +142,7 @@ const pipCount = computed(() => (props.pips && props.family ? Math.max(0, Math.m
             circle(cx="50" cy="50" r="33" fill="none" stroke="#ff6a78" stroke-width="2.2")
             path(d="M50 9 V23 M50 77 V91 M9 50 H23 M77 50 H91" stroke="#ff2d4a" stroke-width="4.5" stroke-linecap="round")
         img.au-crest(v-if="crestArt" :src="crestArt" alt="" draggable="false")
-    div.au-pips(v-if="pipCount > 0")
+    div.au-pips(v-if="pipCount > 0" data-rank-pips)
       span.au-pip(v-for="i in pipCount" :key="i")
     div.au-hp(v-if="battle")
       div.au-hp-shield
@@ -242,24 +242,50 @@ const pipCount = computed(() => (props.pips && props.family ? Math.max(0, Math.m
   border-color: #6fe8ff
 
 // ── Rank pips ──
+// On a dark plate with a family-colour rim, like the bench token's: the painted
+// arena ground behind them is busy and bright in places (ember, stone).
 .au-pips
   position: absolute
   left: 50%
   top: 97%
   transform: translateX(-50%)
   display: flex
-  gap: max(2px, calc(var(--u, 56px) * 0.035))
+  align-items: center
+  gap: max(2.5px, calc(var(--u, 56px) * 0.042))
+  padding: max(2px, calc(var(--u, 56px) * 0.028)) max(3px, calc(var(--u, 56px) * 0.05))
+  border-radius: 999px
+  background: rgba(6, 9, 20, 0.86)
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--fc) 70%, transparent), 0 1px 3px rgba(0, 0, 0, 0.5)
   z-index: 3
 .au-pip
-  width: max(4px, calc(var(--u, 56px) * 0.075))
-  height: max(4px, calc(var(--u, 56px) * 0.075))
+  width: max(4.5px, calc(var(--u, 56px) * 0.08))
+  height: max(4.5px, calc(var(--u, 56px) * 0.08))
   transform: rotate(45deg)
-  background: linear-gradient(135deg, #ffffff 0%, var(--fc) 45%, var(--fcd) 100%)
+  background: linear-gradient(135deg, #ffffff 0%, var(--fc) 42%, var(--fcd) 100%)
   border: 1px solid rgba(0, 0, 0, 0.75)
   box-shadow: 0 0 3px color-mix(in srgb, var(--fc) 80%, transparent)
 .au-battle .au-pips
-  opacity: 0.8
+  opacity: 0.9
   top: 95%
+// The rank-battle lesson lights the strongest unit's diamonds at the bell. In
+// battle nothing animates a filter (PERF-LEDGER): a pre-drawn glow behind the
+// plate fades in and out, the row swells (compositor-only).
+.au-pips::before
+  content: ''
+  position: absolute
+  inset: -9px -14px
+  border-radius: 999px
+  background: radial-gradient(closest-side, rgba(255, 248, 210, 1) 0%, rgba(255, 226, 122, 0.95) 38%, color-mix(in srgb, var(--fc) 75%, transparent) 62%, transparent)
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85)
+  opacity: 0
+  z-index: -1
+.au-pips[data-lesson-beckon]::before
+  animation: au-pips-glow 1.6s ease-in-out infinite
+@keyframes au-pips-glow
+  0%, 100%
+    opacity: 0
+  50%
+    opacity: 1
 
 // ── HP bar (widths are written as scaleX by the battle view) ──
 .au-hp

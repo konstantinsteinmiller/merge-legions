@@ -41,6 +41,7 @@ import { leagueFor } from '@/game/legion/leagues'
 import { FAMILIES, FAMILY_UNLOCK_ORDER, type FamilyId } from '@/game/legion/families'
 import { RELIC_UNLOCK_ORDER, type RunEndSummary } from '@/game/legion/profile'
 import { WINS_TO_CROWN } from '@/game/legion/constants'
+import { FAMILY_UNLOCK_PRICE, RELIC_UNLOCK_PRICE } from '@/game/legion/armory'
 import type { BossId, FeatureId, LegionProfile, RelicId, RunState } from '@/game/legion/types'
 import {
   legionStats, legionMetaStats, legionProfileBlob, updateLegionStats, emptyRunLedger, type LegionRunLedger
@@ -69,15 +70,10 @@ export const runRewardGold = (end: { crowned: boolean; wins: number }): number =
   Math.max(MIN_RUN_GOLD, Math.max(0, Math.floor(end.wins)) * GOLD_PER_WIN + (end.crowned ? CROWN_BONUS : 0))
 
 /** Early-unlock prices (war-chest gold). Families also unlock for free by
- *  runs / trophies (`profile.ts`); gold only buys time, never power in a run. */
-export const FAMILY_UNLOCK_PRICE: Readonly<Record<FamilyId, number>> = {
-  ember: 0, frost: 0, stone: 0, sky: 0,
-  void: 150, curio: 300, tide: 600, wild: 900
-}
-export const RELIC_UNLOCK_PRICE: Readonly<Record<RelicId, number>> = {
-  meteor: 0, heal: 0, shieldCrest: 0, warcry: 0,
-  reviveGuard: 150, legionCall: 250, executionersMark: 350, soulPact: 450
-}
+ *  runs / trophies (`profile.ts`); gold only buys time, never power in a run.
+ *  Owned by the pure `armory.ts` (the reveal rules read them too); re-exported
+ *  here so existing importers keep working. */
+export { FAMILY_UNLOCK_PRICE, RELIC_UNLOCK_PRICE }
 
 /** Coin-mode prices (`buffsCostCoins` builds replace every rewarded ad with a
  *  war-chest gold cost — `useReward`). A 2× costs half the base, so it is
@@ -242,7 +238,7 @@ export interface RunEndView {
 /** Features worth a card on the run-end screen (in display order). */
 const CARD_FEATURES: readonly FeatureId[] = [
   'codex', 'league', 'relics', 'reroll', 'sell', 'freeze', 'speed',
-  'garrison', 'battlePass', 'leaderboard', 'achievements', 'dailyRewards'
+  'garrison', 'armory', 'battlePass', 'leaderboard', 'achievements', 'dailyRewards'
 ]
 
 /** Estimate the trophies a run started with when the ledger missed the start

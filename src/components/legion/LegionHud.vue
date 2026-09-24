@@ -1,7 +1,11 @@
 <script setup lang="ts">
 /**
- * The top HUD (GDD §11): hearts · win pips → crown · round gold · league badge ·
- * mute · settings. Icons and numbers only.
+ * The top HUD (GDD §11): hearts · win pips → crown · global rank · league
+ * badge · round gold · mute · settings. Icons and numbers only.
+ *
+ * The global rank (`RankBadge`, chip variant) is the whole leaderboard: always
+ * on screen once the `leaderboard` feature is revealed (the first run's end),
+ * no list behind it. It glows when the placing improves.
  *
  * Juice lives here too:
  *   • a heart CRACKS into shards on `lifeLost`, and cracks-then-HEALS on
@@ -27,6 +31,10 @@ import { pipPitch } from '@/use/legionSfxPitch'
 import IconCoin from '@/components/icons/IconCoin.vue'
 import FMuteButton from '@/components/atoms/FMuteButton.vue'
 import LeagueBadge from '@/components/legion/meta/LeagueBadge.vue'
+import RankBadge from '@/components/atoms/RankBadge.vue'
+import { leaderboardEnabled } from '@/use/useLeaderboard'
+import { rankedTrophies } from '@/use/useLegionMeta'
+import { featureVisible, featureFresh, markFeatureSeen } from '@/use/useFeatureReveal'
 import { onLegionEvent } from '@/game/legion/events'
 import { WINS_TO_CROWN, isBossRound } from '@/game/legion/constants'
 import { emitSparkle, emitConfetti } from '@/use/usePrismParticles'
@@ -169,6 +177,64 @@ watch(gold, (now, before) => {
   }
 })
 
+// ─── Global rank ────────────────────────────────────────────────────────────
+// The chip renders nothing until there is a placing to show (see RankBadge's
+// three states), so the gate here is only "does this build have a board" and
+// "has the player earned the feature".
+const showRank = computed(() => leaderboardEnabled && featureVisible('leaderboard'))
+const rankFresh = computed(() => featureFresh('leaderboard'))
+const rankEl = ref<HTMLElement | null>(null)
+// There is nothing to tap, so "first use" is having SEEN a placing: the
+// reveal glow runs for a few seconds once the chip shows a number, then stops.
+let rankSeenTimer = 0
+const settleRankFresh = (): void => {
+  window.clearTimeout(rankSeenTimer)
+  if (!showRank.value || !rankFresh.value) return
+  rankSeenTimer = window.setTimeout(() => {
+    if (rankEl.value?.querySelector('.rank-badge')) markFeatureSeen('leaderboard')
+    else settleRankFresh()
+  }, 3500)
+}
+watch([showRank, rankFresh], settleRankFresh, { immediate: true })
+
+// Row or tucked. The chip sits in the row beside the league badge wherever the
+// row has room (desktop, landscape, tablets). A portrait phone's row does not
+// (measured: 56 px short at 430 wide with a five-digit rank), so there it
+// hangs from BEHIND the league badge, over the empty strip at the top of the
+// arena, instead of crushing the hearts and pips. MEASURED, not a breakpoint:
+// the chip's width moves with the locale ("of" / "VON" / "人中") and the
+// digits. Both placements draw the chip at the same width, so the decision
+// reads the same number either way and cannot flip-flop.
+const hudEl = ref<HTMLElement | null>(null)
+const leftEl = ref<HTMLElement | null>(null)
+const rightEl = ref<HTMLElement | null>(null)
+const rankTucked = ref(false)
+const leagueCx = ref(0)
+const fitRank = (): void => {
+  const hud = hudEl.value
+  const left = leftEl.value
+  const right = rightEl.value
+  const slot = rankEl.value
+  if (!hud || !left || !right || !slot) return
+  const chip = slot.offsetWidth
+  if (chip === 0) return // no placing on screen yet — keep the current mode
+  const gap = parseFloat(getComputedStyle(right).columnGap) || 0
+  const rightBase = right.offsetWidth - (rankTucked.value ? 0 : chip + gap)
+  const hudGap = parseFloat(getComputedStyle(hud).columnGap) || 0
+  // `scrollWidth`: the left cluster's natural width even while it is squeezed.
+  rankTucked.value = left.scrollWidth + hudGap + rightBase + gap + chip > hud.clientWidth
+  const anchor = right.querySelector<HTMLElement>('.league-badge-wrap') ?? right.querySelector<HTMLElement>('.hud-gold')
+  leagueCx.value = anchor ? anchor.offsetLeft + anchor.offsetWidth / 2 : chip / 2
+}
+let rankRo: ResizeObserver | null = null
+watch(rankEl, (el) => {
+  rankRo?.disconnect()
+  rankRo = null
+  if (!el || typeof ResizeObserver === 'undefined') return
+  rankRo = new ResizeObserver(fitRank)
+  for (const target of [hudEl.value, leftEl.value, rightEl.value, el]) if (target) rankRo.observe(target)
+}, { flush: 'post' })
+
 // ─── Bus: hearts ────────────────────────────────────────────────────────────
 const off = onLegionEvent((e) => {
   if (e.type === 'lifeLost') {
@@ -200,7 +266,7 @@ const off = onLegionEvent((e) => {
 })
 
 onMounted(() => { shownWins.value = wins.value; shownGold.value = gold.value })
-onBeforeUnmount(() => { off(); cancelAnimationFrame(goldRaf) })
+onBeforeUnmount(() => { off(); cancelAnimationFrame(goldRaf); window.clearTimeout(rankSeenTimer); rankRo?.disconnect() })
 
 const HEART = 'M12 21 C12 21 3 14.6 3 8.6 C3 5.6 5.3 3.5 8 3.5 C9.8 3.5 11.2 4.5 12 5.9 C12.8 4.5 14.2 3.5 16 3.5 C18.7 3.5 21 5.6 21 8.6 C21 14.6 12 21 12 21 Z'
 const heartArt = computed(() => artSrc('icon-heart'))
@@ -212,9 +278,9 @@ defineExpose({ goldEl })
 </script>
 
 <template lang="pug">
-  div.legion-hud(:class="['hud--' + sizeTier, { 'hud--stacked': stacked }]")
+  div.legion-hud(ref="hudEl" :class="['hud--' + sizeTier, { 'hud--stacked': stacked }]")
     //- ── Left: hearts + the road to the crown ──
-    div.hud-left
+    div.hud-left(ref="leftEl")
       div.hud-hearts(data-lesson="hearts" role="img" :aria-label="t('legion.aria.hearts', { n: lives, max: maxLives })")
         span.heart(
           v-for="i in maxLives"
@@ -257,8 +323,15 @@ defineExpose({ goldEl })
           svg(v-else viewBox="0 0 24 18" aria-hidden="true")
             path(d="M2 16 L3.4 5 L8.4 10 L12 2.5 L15.6 10 L20.6 5 L22 16 Z" stroke-linejoin="round")
             circle(cx="12" cy="2.5" r="1.6")
-    //- ── Right: league · gold · mute · settings ──
-    div.hud-right
+    //- ── Right: rank · league · gold · mute · settings ──
+    div.hud-right(ref="rightEl")
+      div.hud-rank(
+        v-if="showRank"
+        ref="rankEl"
+        :class="{ 'reveal-pop reveal-fresh': rankFresh, 'is-tucked': rankTucked }"
+        :style="{ '--league-cx': leagueCx + 'px' }"
+      )
+        RankBadge(variant="chip" :tucked="rankTucked" :score="rankedTrophies")
       LeagueBadge.hud-league
       div.hud-gold(ref="goldEl" data-lesson="gold" data-legion-gold role="img" :aria-label="t('legion.aria.gold', { n: gold })")
         span.hud-gold__glint(:key="goldGlint" v-if="goldGlint")
@@ -308,6 +381,10 @@ defineExpose({ goldEl })
     font-size: 11px
     min-height: var(--btn)
     min-width: var(--btn)
+  .hud-rank :deep(.rank-badge--chip)
+    font-size: 11px
+  .hud-rank:not(.is-tucked) :deep(.rank-badge--chip)
+    min-height: var(--btn)
 .hud--roomy
   --heart: 24px
   --pip: 12px
@@ -568,6 +645,23 @@ img.heart__half, .heart__img
   align-items: center
   gap: 6px
   flex-shrink: 0
+  position: relative
+// The chip is `v-if`-gated inside RankBadge (no placing yet → nothing), so the
+// wrapper can be left holding only a comment: take it out of the row's gaps.
+.hud-rank
+  display: inline-flex
+  &:empty
+    display: none
+// No room in the row: hang from BEHIND the league badge (its top edge tucked
+// under the badge's lower rim), centred on it, over the top strip of the arena.
+// `transform`, not `translate`: the reveal pop animates the individual
+// properties and must compose with this rather than replace it.
+.hud-rank.is-tucked
+  position: absolute
+  top: calc(100% - 8px)
+  left: var(--league-cx)
+  transform: translateX(-50%)
+  z-index: -1
 .hud-gold
   position: relative
   display: flex
