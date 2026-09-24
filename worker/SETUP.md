@@ -7,6 +7,14 @@ the global leaderboard (`/top`, `/score`) and the async-PvP **ghost service**
 (`/ghosts`, `/ghosts/sample`, `/ghosts/result`, `/garrison` — see
 [Ghost service](#ghost-service) below).
 
+**Deployed 2026-09-24.** Worker `merge-legions-leaderboard` at
+`https://merge-legions-leaderboard.rodent-race.workers.dev` (account
+`rodent.race.app@gmail.com`), D1 `merge-legions-leaderboard` =
+`9a83abf8-ce45-4f3e-8682-e78055a32d19` (region EEUR), `schema.sql` + migration
+`0001_ghosts` applied, smoke-tested (score, 422 cap, 429 cooldown, ghost post →
+sample round trip, garrison) and wiped clean. No `SCORE_SECRET` / `GHOST_SECRET`
+set yet. The rename note below is history.
+
 **Rename note.** This repo started as a copy of Merge Idle War, whose Worker is
 live as `merge-idle-war-leaderboard` (account `rodent.race.app@gmail.com`, URL
 `https://merge-idle-war-leaderboard.rodent-race.workers.dev`, D1
