@@ -42,7 +42,10 @@ const props = withDefaults(defineProps<{
   direction?: 'column' | 'row'
   /** Which side the toast chip slides out to (away from the screen edge). */
   toastSide?: 'left' | 'right'
-}>(), { direction: 'column', toastSide: 'left' })
+  /** Column stack: at most this many buttons per column — more wrap into a
+   *  second column to the LEFT (the stack hugs the right edge). 0 = no limit. */
+  maxRows?: number
+}>(), { direction: 'column', toastSide: 'left', maxRows: 0 })
 
 const { t } = useI18n()
 const { playSound } = useSounds()
@@ -124,15 +127,30 @@ onUnmounted(() => {
 })
 
 const isRow = computed(() => props.direction === 'row')
+
+/** Grid placement once the column wraps (a short arena): first column on the
+ *  right, filled top-down, the columns as even as possible. Null = one stack. */
+const wrap = computed(() => {
+  const n = buttons.value.length
+  if (isRow.value || props.maxRows < 1 || n <= props.maxRows) return null
+  const cols = Math.ceil(n / props.maxRows)
+  return { cols, rows: Math.ceil(n / cols) }
+})
+const cellStyle = (i: number): Record<string, string> | undefined => {
+  const w = wrap.value
+  if (!w) return undefined
+  return { gridRow: String((i % w.rows) + 1), gridColumn: String(w.cols - Math.floor(i / w.rows)) }
+}
 </script>
 
 <template lang="pug">
   div.meta-buttons(:class="{ 'is-row': isRow }")
-    TransitionGroup(name="meta-btn" tag="div" class="meta-buttons__stack")
+    TransitionGroup(name="meta-btn" tag="div" class="meta-buttons__stack" :class="{ 'is-wrapped': !!wrap }")
       button.meta-btn(
-        v-for="b in buttons"
+        v-for="(b, i) in buttons"
         :key="b.key"
         type="button"
+        :style="cellStyle(i)"
         :class="[`meta-btn--${b.key}`, { 'reveal-pop reveal-fresh': featureFresh(b.feature), 'has-claim': b.badge > 0 || b.dot }]"
         :data-lesson="b.key === 'codex' ? 'codex-btn' : b.key === 'armory' ? 'armory-btn' : undefined"
         :aria-label="b.label"
@@ -206,6 +224,10 @@ const isRow = computed(() => props.direction === 'row')
 
 .meta-buttons.is-row .meta-buttons__stack
   flex-direction: row
+
+.meta-buttons__stack.is-wrapped
+  display: grid
+  gap: clamp(6px, 1.4vh, 10px)
 
 .meta-btn
   --size: clamp(44px, 10.5vw, 50px)

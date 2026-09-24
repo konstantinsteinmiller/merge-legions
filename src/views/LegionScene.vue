@@ -4,12 +4,14 @@
  * menu, the shop of the current round is the first thing on screen.
  *
  *   ┌ HUD — hearts · win pips → crown · round gold · league · mute · ⚙
- *   ├ ARENA (self-driving `LegionArena`) — ≈40–46 % tall in the shop, growing to
- *   │   60 % in battle while the shop row folds away; trait chips + relic strip
- *   │   ride its top edge, the meta buttons its right edge (shop only)
+ *   ├ ARENA (self-driving `LegionArena`) — 29–46 % tall in the shop (what the
+ *   │   controls leave), growing to 60 % in battle while the shop folds away;
+ *   │   trait chips + relic strip ride its top edge, the meta buttons its right
+ *   │   edge (shop only)
  *   ├ BENCH — 2×4 merge grid
- *   ├ SHOP — unit cards + relic card (morphs into the sell zone while an owned
- *   │   unit is in hand)
+ *   ├ SHOP — unit cards + relic card: one row of 3 in rounds 1–2, two rows
+ *   │   (3 + 2, 3 + 3) on a phone from round 3 (morphs into the sell zone
+ *   │   while an owned unit is in hand)
  *   └ [⟳] [   F I G H T   ] [▶⟳] — the thumb zone
  *
  * Landscape / desktop: arena left, a controls console right (bench · shop ·
@@ -33,7 +35,7 @@ import { artSrc } from '@/use/useArtOverrides'
 import { showTip } from '@/use/useLegionFx'
 import { sourceFromKey } from '@/use/legionDragIntent'
 import { FAMILIES } from '@/game/legion/families'
-import { RELIC_SLOTS } from '@/game/legion/constants'
+import { RELIC_OFFER_FROM_ROUND, RELIC_SLOTS, unitOffersForRound } from '@/game/legion/constants'
 import { featureVisible } from '@/use/useFeatureReveal'
 import { windowWidth, windowHeight, androidNavBarPx, isRoomyHud } from '@/use/useUser'
 
@@ -109,6 +111,41 @@ const measure = (): void => {
 
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v))
 
+// ─── Portrait shop geometry ─────────────────────────────────────────────────
+// The scene sizes the shop cards itself in portrait and budgets the shop's
+// height from them; ShopBar's `.is-sized` rules draw exactly this box.
+/** The freeze badge overhangs a card's top edge by this much (OfferCard). */
+const SHOP_BADGE_TOP = 7
+/** Card height per px of card width (cards are 4:5). */
+const CARD_ASPECT = 1.25
+/** The cost chip hangs 9 % of the card height below it, per px of card width. */
+const CHIP_HANG = 0.09 * CARD_ASPECT
+/** Side padding of the shop row (room for the freeze badge on the right card). */
+const SHOP_PAD_X = 8
+/** Height of the shop box for `rows` rows of `cw`-wide cards: the badge
+ *  overhang above, the chip overhang (+2 px ring) below, and between two rows
+ *  the chip's overhang + the badge's + 1 px (in a 3 + 2 the lower row's badges
+ *  sit right under the upper row's chips). Keep in step with ShopBar `.is-sized`. */
+const shopHeight = (cw: number, rows: number): number =>
+  SHOP_BADGE_TOP + rows * cw * CARD_ASPECT + (rows - 1) * (cw * CHIP_HANG + SHOP_BADGE_TOP + 1) + cw * CHIP_HANG + 2
+
+/**
+ * How many card places the shop is laid out for. Rounds 1–2 offer 3 units;
+ * from round 3 on the shop holds 4–5 units + a relic, and every one of those
+ * shops is laid out for the largest (6), so the grid and the card size never
+ * change between rounds 3 … end. The class switches with the round-2 FIGHT
+ * (battle / recap already make room for the NEXT shop): the switch rides the
+ * arena's battle → shop resize, and the recap closes onto a shop that is
+ * already the right shape.
+ */
+const shopSlots = computed(() => {
+  const s = legion.run.value
+  const round = s.phase === 'shop' ? s.round : s.round + 1
+  const cards = unitOffersForRound(round) + (round >= RELIC_OFFER_FROM_ROUND ? 1 : 0)
+  const n = legion.offers.value.length
+  return cards <= 3 && n <= 3 ? 3 : Math.max(6, n)
+})
+
 /** Every size the stage needs, from its measured box. */
 const dims = computed(() => {
   const W = stageW.value || windowWidth.value
@@ -126,18 +163,74 @@ const dims = computed(() => {
     const cell = Math.min(cellMax, (benchBox - benchGap) / 2)
     // The console is as wide as its 2×4 needs (+ breathing room), within a band.
     const cw = clamp(Math.max(cell * 4 + benchGap * 3 + 24, W * 0.36), 280, Math.min(W * 0.46, 780))
-    return { sbs: true, gap, benchGap, shopH, fightH, cellMax, cardMax, cw, arenaH: H, arenaW: W - cw - gap }
+    return { sbs: true, gap, benchGap, shopH, fightH, cellMax, cardMax, cw, arenaH: H, arenaW: W - cw - gap, arenaShop: H, rows: 1, cols: 0, cardW: 0, cardGap: 0 }
   }
-  const gap = clamp(H * 0.012, 4, 10)
+  // Portrait: the stage is shared out between arena · bench · shop · FIGHT.
+  // The shop cards get a real size first (≈ the bench cell), the arena takes
+  // what is left within [29 %, 46 %] of the stage (see the give-back ladder
+  // below for a short stage).
+  const gap = clamp(H * 0.011, 4, 9)
   const benchGap = clamp(W * 0.016, 4, 8)
-  const shopH = clamp(H * 0.125, 62, roomy ? 124 : 112)
-  const fightH = clamp(H * 0.08, 46, 70)
-  const cellW = Math.min(cellMax, (Math.min(W, 520) - benchGap * 3) / 4)
-  const benchNeed = cellW * 2 + benchGap
-  const need = benchNeed + shopH + fightH + gap * 3
-  const arenaShop = clamp(H - need, H * 0.32, H * 0.46)
+  const fightH = clamp(H * 0.075, 46, 66)
+  const cellFull = Math.min(cellMax, (Math.min(W, 520) - benchGap * 3) / 4)
+  const cellMin = Math.min(cellFull, Math.max(60, W * 0.2))
+
+  // Shop grid: one row while every card still gets a real size (3 cards, or a
+  // tablet), otherwise two rows of up to ⌈slots / 2⌉ (3 + 3, 3 + 2).
+  const slots = shopSlots.value
+  const rowW = W - 2 * SHOP_PAD_X
+  const cardGap = clamp(W * 0.03, 6, 14)
+  const floorW = Math.min(cardMax, W * 0.236)
+  const oneRowW = (rowW - (slots - 1) * cardGap - (slots > 3 ? cardGap : 0)) / slots
+  const rows = oneRowW >= Math.min(floorW, 96) ? 1 : 2
+  const cols = rows === 1 ? slots : Math.ceil(slots / 2)
+  // Two rows: the relic takes no extra gap, so the columns line up.
+  const capW = Math.min(cardMax, rows === 1 ? oneRowW : (rowW - (cols - 1) * cardGap) / cols)
+  const wantW = rows === 1 ? capW : Math.min(capW, W * 0.24)
+  const lowW = Math.min(wantW, floorW)
+  const perCardW = shopHeight(1, rows) - shopHeight(0, rows)
+
+  const avail = H - fightH - gap * 3
+  const arenaMin = H * 0.29
+  const arenaMax = H * 0.46
+  let cardW = wantW
+  let cell = cellFull
+  const arenaLeft = (): number => avail - (cell * 2 + benchGap) - shopHeight(cardW, rows)
+  // Short of room: give back in order until the arena reaches its floor — the
+  // cards down to their target (≈ 0.236 W), the bench down to 0.2 W, the cards
+  // down to the bench's size, then both together (not under 52 px).
+  const giveBack = (take: (short: number) => void): void => {
+    const short = arenaMin - arenaLeft()
+    if (short > 0) take(short)
+  }
+  giveBack((s) => { cardW = Math.max(lowW, cardW - s / perCardW) })
+  giveBack((s) => { cell = Math.max(cellMin, cell - s / 2) })
+  giveBack((s) => { cardW = Math.max(Math.min(cardW, cell), cardW - s / perCardW) })
+  giveBack((s) => {
+    const d = s / (perCardW + 2)
+    cardW = Math.max(Math.min(cardW, 52), cardW - d)
+    cell = Math.max(Math.min(cell, 52), cell - d)
+  })
+  let arena = arenaLeft()
+  if (arena > arenaMax && cardW < capW) {
+    // A tall phone: the cards grow before the arena outgrows its band.
+    cardW = Math.min(capW, cardW + (arena - arenaMax) / perCardW)
+    arena = arenaLeft()
+  }
+  // Below the floor even so (a tiny viewport): the bench box absorbs it.
+  const arenaShop = clamp(arena, arenaMin, arenaMax)
+  const shopH = shopHeight(cardW, rows)
   const arenaBattle = H * 0.6
-  return { sbs: false, gap, benchGap, shopH, fightH, cellMax, cardMax, cw: W, arenaH: inBattle.value ? arenaBattle : arenaShop, arenaW: W, arenaShop }
+  return { sbs: false, gap, benchGap, shopH, fightH, cellMax, cardMax, cw: W, arenaH: inBattle.value ? arenaBattle : arenaShop, arenaW: W, arenaShop, rows, cols, cardW, cardGap }
+})
+
+/** Meta buttons the arena's right edge has room for in one column (below the
+ *  relic strip); more wrap into a second column instead of spilling onto the
+ *  bench. MetaButtons: size clamp(44px, 10.5vw, 50px), gap clamp(6px, 1.4vh, 10px). */
+const metaRows = computed(() => {
+  const size = clamp(windowWidth.value * 0.105, 44, 50)
+  const g = clamp(windowHeight.value * 0.014, 6, 10)
+  return Math.max(1, Math.floor((dims.value.arenaShop - 50 - 6 + g) / (size + g)))
 })
 
 const stageStyle = computed<Record<string, string>>(() => {
@@ -152,7 +245,8 @@ const stageStyle = computed<Record<string, string>>(() => {
     '--card-max': `${d.cardMax.toFixed(1)}px`,
     '--cw': `${d.cw.toFixed(1)}px`,
     '--arena-h': `${d.arenaH.toFixed(1)}px`,
-    '--arena-shop-h': `${(d.sbs ? d.arenaH : (d as { arenaShop: number }).arenaShop).toFixed(1)}px`
+    '--arena-shop-h': `${d.arenaShop.toFixed(1)}px`,
+    ...(d.sbs ? {} : { '--shop-card-w': `${d.cardW.toFixed(1)}px`, '--shop-gap': `${d.cardGap.toFixed(1)}px` })
   }
 })
 
@@ -213,7 +307,7 @@ onBeforeUnmount(() => {
             RelicStrip
           Transition(name="fade")
             div.arena-meta(v-show="phase === 'shop'")
-              MetaButtons
+              MetaButtons(:max-rows="metaRows")
           div.arena-banner
             ResumeBanner
 
@@ -224,7 +318,7 @@ onBeforeUnmount(() => {
               BenchGrid
           div.shop-box(:class="{ 'is-folded': inBattle }")
             div.shop-inner
-              ShopBar
+              ShopBar(:rows="dims.rows" :cols="dims.cols" :sized="!dims.sbs")
           div.bottom-row
             div.bottom-side.bottom-side--l
               RerollButton
