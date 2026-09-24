@@ -6,83 +6,7 @@
   <component name="ChangeListManager">
     <list default="true" id="d2a8e197-4a00-4067-ba62-29b9a46a04c8" name="Changes" comment="base miw">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/art-style.md" beforeDir="false" afterPath="$PROJECT_DIR$/art-style.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/public/images/arena/scene-bg.webp" beforeDir="false" afterPath="$PROJECT_DIR$/public/images/arena/scene-bg.webp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/public/images/legion/arena-boss.webp" beforeDir="false" afterPath="$PROJECT_DIR$/public/images/legion/arena-boss.webp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/public/images/legion/arena-ember.webp" beforeDir="false" afterPath="$PROJECT_DIR$/public/images/legion/arena-ember.webp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/public/images/legion/arena-frost.webp" beforeDir="false" afterPath="$PROJECT_DIR$/public/images/legion/arena-frost.webp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/public/images/legion/arena-stone.webp" beforeDir="false" afterPath="$PROJECT_DIR$/public/images/legion/arena-stone.webp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/public/images/legion/arena-void.webp" beforeDir="false" afterPath="$PROJECT_DIR$/public/images/legion/arena-void.webp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/public/images/legion/bg-landscape.webp" beforeDir="false" afterPath="$PROJECT_DIR$/public/images/legion/bg-landscape.webp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/public/images/legion/bg-portrait.webp" beforeDir="false" afterPath="$PROJECT_DIR$/public/images/legion/bg-portrait.webp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/public/images/legion/crown-bg.webp" beforeDir="false" afterPath="$PROJECT_DIR$/public/images/legion/crown-bg.webp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/public/images/legion/garrison-bg.webp" beforeDir="false" afterPath="$PROJECT_DIR$/public/images/legion/garrison-bg.webp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/public/images/legion/splash-bg.webp" beforeDir="false" afterPath="$PROJECT_DIR$/public/images/legion/splash-bg.webp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/public/images/units/fighter-2.webp" beforeDir="false" afterPath="$PROJECT_DIR$/public/images/units/fighter-2.webp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/scripts/art/art-desk/desk.html" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/art/art-desk/desk.html" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/scripts/art/art-desk/gemini.mjs" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/art/art-desk/gemini.mjs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/scripts/art/art-desk/jobs.mjs" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/art/art-desk/jobs.mjs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/scripts/art/art-desk/server.mjs" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/art/art-desk/server.mjs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/scripts/art/art-prompts.mjs" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/art/art-prompts.mjs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/scripts/art/export-sheets.mjs" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/art/export-sheets.mjs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/scripts/art/slice-sheets.mjs" beforeDir="false" afterPath="$PROJECT_DIR$/scripts/art/slice-sheets.mjs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/assets/promotion/A-B/cover-logo_1920x1080.webp" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/assets/promotion/A-B/cover-logo_800x1200.webp" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/assets/promotion/A-B/cover-logo_800x800.webp" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/assets/promotion/A-B/cover.png" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/assets/promotion/A-B/cover_1024x1024.png" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/assets/promotion/A-B/cover_1920x1080.webp" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/assets/promotion/A-B/cover_800x1200.png" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/assets/promotion/A-B/cover_800x1200.webp" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/assets/promotion/A-B/cover_800x800.webp" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/assets/promotion/cover-logo_1080x1920.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/src/assets/promotion/cover-logo_1080x1920.jpg" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/assets/promotion/cover-logo_1920x1080.jpg" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/assets/promotion/cover-logo_1920x1080.webp" beforeDir="false" afterPath="$PROJECT_DIR$/src/assets/promotion/cover-logo_1920x1080.webp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/assets/promotion/cover-logo_512x384.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/src/assets/promotion/cover-logo_512x384.jpg" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/assets/promotion/cover-logo_512x512.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/src/assets/promotion/cover-logo_512x512.jpg" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/assets/promotion/cover-logo_628x628.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/src/assets/promotion/cover-logo_628x628.jpg" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/assets/promotion/cover-logo_800x1200.webp" beforeDir="false" afterPath="$PROJECT_DIR$/src/assets/promotion/cover-logo_800x1200.webp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/assets/promotion/cover-logo_800x800.webp" beforeDir="false" afterPath="$PROJECT_DIR$/src/assets/promotion/cover-logo_800x800.webp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/assets/promotion/cover_1024x1024.png" beforeDir="false" afterPath="$PROJECT_DIR$/src/assets/promotion/cover_1024x1024.png" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/assets/promotion/cover_1080x1920.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/src/assets/promotion/cover_1080x1920.jpg" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/assets/promotion/cover_1360x850.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/src/assets/promotion/cover_1360x850.jpg" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/assets/promotion/cover_1920x1080.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/src/assets/promotion/cover_1920x1080.jpg" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/assets/promotion/cover_800x1200.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/src/assets/promotion/cover_800x1200.jpg" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/assets/promotion/cover_800x1200.png" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/assets/promotion/cover_800x800.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/src/assets/promotion/cover_800x800.jpg" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/assets/promotion/merge-legions-preview_400x225.jpg" beforeDir="false" afterPath="$PROJECT_DIR$/src/assets/promotion/merge-legions-preview_400x225.jpg" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/assets/promotion/merge-legions-promotion_800x450.webp" beforeDir="false" afterPath="$PROJECT_DIR$/src/assets/promotion/merge-legions-promotion_800x450.webp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/assets/promotion/tinified/cover-logo_1920x1080.webp" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/assets/promotion/tinified/cover-logo_800x1200.webp" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/assets/promotion/tinified/cover-logo_800x800.webp" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/components/atoms/FMuteButton.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/atoms/FMuteButton.vue" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/components/legion/FamilyGlyph.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/legion/FamilyGlyph.vue" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/components/legion/FightButton.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/legion/FightButton.vue" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/components/legion/LegionHud.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/legion/LegionHud.vue" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/components/legion/RecapCard.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/legion/RecapCard.vue" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/components/legion/ResumeBanner.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/legion/ResumeBanner.vue" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/components/legion/UnitToken.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/legion/UnitToken.vue" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/components/legion/arena/ArenaUnit.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/legion/arena/ArenaUnit.vue" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/components/legion/arena/BattleView.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/legion/arena/BattleView.vue" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/components/legion/arena/ResultBanner.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/legion/arena/ResultBanner.vue" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/components/legion/arena/VsBanner.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/legion/arena/VsBanner.vue" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/components/legion/arena/arenaLook.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/legion/arena/arenaLook.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/components/legion/lessons/LessonZone.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/legion/lessons/LessonZone.vue" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/components/legion/meta/FeatureGlyph.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/legion/meta/FeatureGlyph.vue" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/components/legion/meta/GarrisonReportModal.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/legion/meta/GarrisonReportModal.vue" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/components/legion/meta/LeagueEmblem.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/legion/meta/LeagueEmblem.vue" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/components/legion/meta/LegionCodexModal.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/legion/meta/LegionCodexModal.vue" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/components/legion/meta/MetaButtons.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/legion/meta/MetaButtons.vue" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/components/legion/meta/RunEndModal.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/legion/meta/RunEndModal.vue" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/components/legion/meta/SecondChanceOffer.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/legion/meta/SecondChanceOffer.vue" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/game/artCatalogue.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/game/artCatalogue.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/game/artSheet.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/game/artSheet.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/game/promotionSheet.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/game/promotionSheet.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/use/useArtOverrides.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/use/useArtOverrides.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/views/ArtSheets.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/views/ArtSheets.vue" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/views/Playground.vue" beforeDir="false" afterPath="$PROJECT_DIR$/src/views/Playground.vue" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/tests/art/artSheet.test.ts" beforeDir="false" afterPath="$PROJECT_DIR$/tests/art/artSheet.test.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/tests/legion/arena/arenaLook.test.ts" beforeDir="false" afterPath="$PROJECT_DIR$/tests/legion/arena/arenaLook.test.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/vite.config.ts" beforeDir="false" afterPath="$PROJECT_DIR$/vite.config.ts" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -112,24 +36,25 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
-    &quot;last_opened_file_path&quot;: &quot;C:/Users/konst/Documents/__p/mega-adventure&quot;,
-    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
-    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
-    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
-    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
-    &quot;nodejs_package_manager_path&quot;: &quot;pnpm&quot;,
-    &quot;npm.art:measure.executor&quot;: &quot;Run&quot;,
-    &quot;npm.art:slice.executor&quot;: &quot;Run&quot;,
-    &quot;npm.art:status.executor&quot;: &quot;Run&quot;,
-    &quot;npm.dev.executor&quot;: &quot;Run&quot;,
-    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "git-widget-placeholder": "main",
+    "last_opened_file_path": "C:/Users/konst/Documents/__p/mega-adventure",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "pnpm",
+    "npm.art:measure.executor": "Run",
+    "npm.art:slice.executor": "Run",
+    "npm.art:status.executor": "Run",
+    "npm.dev.executor": "Run",
+    "npm.sfx:qa.executor": "Run",
+    "vue.rearranger.settings.migration": "true"
   }
-}</component>
+}]]></component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
       <recent name="C:\Users\konst\Documents\__p\merge-legions\public\enemies" />
@@ -176,9 +101,20 @@
       <envs />
       <method v="2" />
     </configuration>
+    <configuration name="sfx:qa" type="js.build_tools.npm" temporary="true" nameIsGenerated="true">
+      <package-json value="$PROJECT_DIR$/package.json" />
+      <command value="run" />
+      <scripts>
+        <script value="sfx:qa" />
+      </scripts>
+      <node-interpreter value="project" />
+      <envs />
+      <method v="2" />
+    </configuration>
     <recent_temporary>
       <list>
         <item itemvalue="npm.dev" />
+        <item itemvalue="npm.sfx:qa" />
         <item itemvalue="npm.art:measure" />
         <item itemvalue="npm.art:slice" />
         <item itemvalue="npm.art:status" />
@@ -193,7 +129,7 @@
       <option name="number" value="Default" />
       <option name="presentableId" value="Default" />
       <updated>1790176321662</updated>
-      <workItem from="1790176323600" duration="19963000" />
+      <workItem from="1790176323600" duration="20761000" />
     </task>
     <task id="LOCAL-00001" summary="base miw">
       <option name="closed" value="true" />

@@ -13,12 +13,9 @@ compatibility_date = "2024-11-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "merge-legions-leaderboard"
-# ⚠ NOT CREATED YET — paste the id `npx wrangler d1 create merge-legions-leaderboard`
-# prints (SETUP.md step 3). Deliberately a placeholder: this file used to carry
-# 9fbbce39-3226-492e-a931-82d3e9822e87, which is MERGE IDLE WAR's LIVE database
-# (merge-idle-war-leaderboard). Deploying with it would have pointed this game's
-# leaderboard AND ghost pool at the predecessor's production data.
-database_id = "REPLACE_ME"
+# Created 2026-09-24 on rodent.race.app@gmail.com (`wrangler d1 create`).
+# NEVER Merge Idle War's 9fbbce39-… id — that is the predecessor's live data.
+database_id = "9a83abf8-ce45-4f3e-8682-e78055a32d19"
 # `npx wrangler d1 migrations apply merge-legions-leaderboard --remote`
 migrations_dir = "migrations"
 
