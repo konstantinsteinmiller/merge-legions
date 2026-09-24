@@ -85,3 +85,10 @@ __screenshots__/
 
 # Python bytecode (scripts/art/measure-art.py)
 __pycache__/
+
+# Stray bare-repo skeleton that was once committed at the root — keep it out.
+/HEAD
+/config
+/description
+/hooks/
+/info/
