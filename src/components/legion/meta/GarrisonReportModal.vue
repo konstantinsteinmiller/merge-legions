@@ -86,7 +86,7 @@ watch(canShow, (ok) => {
     claimedGold.value = 0
     displayed.value = { defended: 0, won: 0 }
     isOpen.value = true
-    playSound('boss-incoming', 0.035)
+    playSound('garrison-report', 0.04)
     tally()
   }, 900)
 }, { immediate: true })
@@ -106,7 +106,7 @@ const tally = (): void => {
     const w = Math.round(r.won * k)
     if ((d !== displayed.value.defended || w !== displayed.value.won) && now - last > 60) {
       last = now
-      playSound('combo-tick', 0.018, 1 + k * 0.5)
+      playSound('combo-tick', 0.02, 1 + k * 0.5)
     }
     displayed.value = { defended: d, won: w }
     if (k < 1) raf = requestAnimationFrame(step)
@@ -141,8 +141,8 @@ const pay = (doubled: boolean): void => {
   const src = goldRef.value
   const dst = walletRef.value?.rootEl
   if (src && dst) spawnCoinExplosion({ sourceEl: src, targetEl: dst, count: Math.min(32, 8 + Math.round(gold / 4)) })
-  else playSound('coin-pickup', 0.05)
-  if (doubled) playSound('celebration-1', 0.06)
+  else playSound('coin-pickup', 0.04)
+  if (doubled) playSound('celebration-1', 0.05)
   setTimeout(() => { isOpen.value = false }, 1500)
 }
 

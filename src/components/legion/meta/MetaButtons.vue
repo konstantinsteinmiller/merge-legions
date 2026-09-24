@@ -92,7 +92,7 @@ let toastTimer: ReturnType<typeof setTimeout> | null = null
 let nonce = 0
 const showToast = (text: string, kind: 'ach' | 'bp'): void => {
   toast.value = { text, kind, nonce: ++nonce }
-  playSound('reward-continue', 0.05)
+  playSound('reward-continue', 0.045)
   if (toastTimer) clearTimeout(toastTimer)
   toastTimer = setTimeout(() => { toast.value = null }, 2800)
 }

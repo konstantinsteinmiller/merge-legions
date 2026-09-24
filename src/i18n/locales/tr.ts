@@ -275,6 +275,7 @@ export default {
     'music': 'Müzik',
     'musicTrack': 'Müzik Parçası',
     'musicTracks': {
+      'legions': 'Lejyon Teması',
       'cozy': 'Huzurlu Uyum',
       'battle': 'Savaş Teması'
     },

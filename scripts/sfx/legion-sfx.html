@@ -1,0 +1,1622 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Merge Legions SFX — synth sources</title>
+<!--
+  ─── The Merge Legions SFX set, as synth graphs ─────────────────────────────
+
+  The source of every file `legion-sfx-manifest.mjs` lists. `render-legion-sfx.mjs`
+  opens this page in a PRIVATE headless Chrome, renders each graph through an
+  OfflineAudioContext, then trims, loudness-matches, limits and encodes it:
+
+      pnpm sfx:legion                    # the whole set
+      pnpm sfx:legion hit-fire merge-pop # just these (a prefix takes its variants)
+
+  Open the file in a browser and call `renderSfx({ name: 'merge-pop' })` to poke.
+
+  ONE WORLD. Heroic fantasy with elemental magic, not 8-bit: every sound is built
+  from the same small orchestra — FM celesta and glass bells (the magic), a
+  saw-stack brass section and war drums / timpani (the heroics), struck coins
+  and wood (the shop's hands), filtered-noise whooshes and grains (the
+  elements) — played in the same rooms (a tight booth for UI, an arena for the
+  fight, a hall for the theatre).
+
+  ONE KEY. The soundtrack is D major / B minor, tonal centre D. Every pitched
+  element sits in it. Two families are TRANSPOSED at runtime by `playbackRate`:
+    merge-pop, win-pip   tuned on A with ONLY A and E (a fifth) in them — the one
+                         interval that stays inside D major on every step of the
+                         D-major-pentatonic ladder the game climbs them on
+                         (`legionSfxPitch.ts`: ranks 2…8 → D E F# A B D E)
+    trait-ignite         a D-major chord; the 4-trait plays it a fourth up (G major)
+  Everything else plays at pitch 1 (or with ±5 % jitter on unpitched hits).
+
+  Deterministic: every random choice comes from a PRNG seeded by the sound's
+  name. Chrome's audio-rate FM adds float jitter far below the noise floor, so
+  re-renders are indistinguishable, not byte-identical.
+-->
+<script>
+(() => {
+  const SR = 44100
+  const T60 = 6.9078 // ln(1000): tau = t60 / T60 decays to −60 dB at t60
+
+  /** mulberry32 — tiny, fast, seedable. */
+  const prng = (seed) => () => {
+    seed = (seed + 0x6d2b79f5) | 0
+    let t = seed
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+  const hashName = (s) => {
+    let h = 2166136261
+    for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619)
+    return h >>> 0
+  }
+  const hz = (midi) => 440 * Math.pow(2, (midi - 69) / 12)
+
+  // D major pentatonic sparkle notes, D6 … D8.
+  const PENTA_HI = [86, 88, 90, 93, 95, 98, 100, 102, 105, 107, 110].map(hz)
+  // A and E only (ladder-safe, see header), A6 … E8.
+  const FIFTHS_HI = [93, 100, 105, 112].map(hz)
+
+  /** A generated room: bright early energy over a darker, longer body. */
+  const makeImpulse = (ctx, rand, { seconds, bright, dark, pre = 0.008 }) => {
+    const p = Math.round(pre * SR)
+    const n = Math.ceil(seconds * SR)
+    const buf = ctx.createBuffer(1, n, SR)
+    const d = buf.getChannelData(0)
+    const kB = T60 / bright
+    const kD = T60 / dark
+    let lp = 0
+    for (let i = p; i < n; i++) {
+      const t = (i - p) / SR
+      const w = rand() * 2 - 1
+      lp += 0.14 * (w - lp)
+      d[i] = (0.55 * w * Math.exp(-kB * t) + 1.05 * lp * Math.exp(-kD * t)) * Math.min(1, t / 0.006)
+    }
+    for (const [t, a] of [[0.007, 0.42], [0.013, -0.3], [0.021, 0.24], [0.031, -0.18], [0.043, 0.12]]) d[p + Math.round(t * SR)] += a
+    return buf
+  }
+
+  const ROOM = {
+    booth: { seconds: 0.4, bright: 0.12, dark: 0.3, wet: 0.13 },
+    arena: { seconds: 0.9, bright: 0.25, dark: 0.7, wet: 0.2 },
+    hall: { seconds: 2.0, bright: 0.55, dark: 1.5, wet: 0.34 }
+  }
+
+  /** The kit every sound builds from, bound to one context and one PRNG. */
+  const kit = (ctx, seed, room = ROOM.booth) => {
+    const rand = prng(seed)
+    const between = (a, b) => a + (b - a) * rand()
+    const pick = (arr) => arr[Math.floor(rand() * arr.length)]
+
+    const master = ctx.createGain()
+    const hp = ctx.createBiquadFilter()
+    hp.type = 'highpass'
+    hp.frequency.value = 32
+    hp.Q.value = -3
+    const shelf = ctx.createBiquadFilter()
+    shelf.type = 'highshelf'
+    shelf.frequency.value = 10000
+    shelf.gain.value = -3
+    master.connect(hp).connect(shelf).connect(ctx.destination)
+    const reverb = ctx.createConvolver()
+    reverb.buffer = makeImpulse(ctx, prng(seed ^ 0x5bd1e995), room)
+    const verbIn = ctx.createGain()
+    const verbOut = ctx.createGain()
+    verbOut.gain.value = room.wet
+    verbIn.connect(reverb).connect(verbOut).connect(master)
+
+    /** tanh saturation, normalised so a full-scale input stays full scale. */
+    const shaper = (drive) => {
+      const ws = ctx.createWaveShaper()
+      const c = new Float32Array(2048)
+      const norm = Math.tanh(drive)
+      for (let i = 0; i < c.length; i++) {
+        const x = (i / (c.length - 1)) * 2 - 1
+        c[i] = Math.tanh(drive * x) / norm
+      }
+      ws.curve = c
+      ws.oversample = '4x'
+      return ws
+    }
+
+    /** A bus sent `dry` to the master and `send` into the room (optionally driven). */
+    const bus = (dry = 1, send = 0.3, drive = 0) => {
+      const b = ctx.createGain()
+      const d = ctx.createGain()
+      d.gain.value = dry
+      const w = ctx.createGain()
+      w.gain.value = send
+      let out = b
+      if (drive > 0) { const s = shaper(drive); b.connect(s); out = s }
+      out.connect(d).connect(master)
+      out.connect(w).connect(verbIn)
+      return b
+    }
+
+    // Seeded noise loops: white, and pink (Paul Kellet's filter).
+    const mkNoise = (pink) => {
+      const buf = ctx.createBuffer(1, SR * 2, SR)
+      const d = buf.getChannelData(0)
+      const nr = prng(seed + (pink ? 7 : 3))
+      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0
+      for (let i = 0; i < d.length; i++) {
+        const w = nr() * 2 - 1
+        if (!pink) { d[i] = w; continue }
+        b0 = 0.99886 * b0 + w * 0.0555179; b1 = 0.99332 * b1 + w * 0.0750759
+        b2 = 0.969 * b2 + w * 0.153852; b3 = 0.8665 * b3 + w * 0.3104856
+        b4 = 0.55 * b4 + w * 0.5329522; b5 = -0.7616 * b5 - w * 0.016898
+        d[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.11
+        b6 = w * 0.115926
+      }
+      return buf
+    }
+    const WHITE = mkNoise(false)
+    const PINK = mkNoise(true)
+    const noise = (t0, dur, pink = false) => {
+      const s = ctx.createBufferSource()
+      s.buffer = pink ? PINK : WHITE
+      s.loop = true
+      s.start(t0, rand() * 1.5)
+      s.stop(t0 + dur)
+      return s
+    }
+    const filter = (type, freq, q = 0.707, gain = 0) => {
+      const f = ctx.createBiquadFilter()
+      f.type = type
+      f.frequency.value = freq
+      f.Q.value = q
+      f.gain.value = gain
+      return f
+    }
+    /** Attack to `peak`, then exponential decay reaching −60 dB at `t60`. */
+    const envAD = (param, t0, peak, attack, t60) => {
+      param.value = 0
+      param.setValueAtTime(0, t0)
+      param.linearRampToValueAtTime(peak, t0 + attack)
+      param.setTargetAtTime(0, t0 + attack, t60 / T60)
+    }
+    const gainAD = (t0, peak, attack, t60) => {
+      const g = ctx.createGain()
+      envAD(g.gain, t0, peak, attack, t60)
+      return g
+    }
+    /**
+     * Piecewise envelope: `pts` = [[t, v, 'lin' | 'exp']…] (the first point is
+     * set), then an optional exponential release: [start, t60].
+     */
+    const env = (param, pts, release) => {
+      param.value = 0
+      const [t0, v0] = pts[0]
+      param.setValueAtTime(v0, t0)
+      let last = pts[0]
+      for (const p of pts.slice(1)) {
+        if (p[2] === 'exp') param.exponentialRampToValueAtTime(Math.max(1e-4, p[1]), p[0])
+        else param.linearRampToValueAtTime(p[1], p[0])
+        last = p
+      }
+      if (release) {
+        if (release[0] > last[0]) param.setValueAtTime(last[1], release[0])
+        param.setTargetAtTime(0, Math.max(release[0], last[0]), release[1] / T60)
+      }
+    }
+    const envGain = (pts, release) => {
+      const g = ctx.createGain()
+      env(g.gain, pts, release)
+      return g
+    }
+
+    /** A decaying oscillator partial (optionally gliding, optionally vibrato). */
+    const tone = ({ t0, freq, peak, t60, dest, attack = 0.002, to = null, glide = 0.1, type = 'sine', detune = 0, vib = 0, vibDepth = 0 }) => {
+      const o = ctx.createOscillator()
+      o.type = type
+      o.detune.value = detune
+      o.frequency.setValueAtTime(freq, t0)
+      if (to) o.frequency.exponentialRampToValueAtTime(to, t0 + glide)
+      if (vib) {
+        const l = ctx.createOscillator()
+        l.frequency.value = vib
+        const ld = ctx.createGain()
+        ld.gain.value = vibDepth
+        l.connect(ld).connect(o.frequency)
+        l.start(t0); l.stop(t0 + t60 + 0.05)
+      }
+      o.connect(gainAD(t0, peak, attack, t60)).connect(dest)
+      o.start(t0)
+      o.stop(t0 + t60 + 0.05)
+    }
+    /** Two-operator FM: ratio 4 → celesta "ting", 3.5 → glass bell, 1.41 → gong. */
+    const fm = ({ t0, freq, ratio = 4, index0 = 1.2, index1 = 0.05, indexTime = 0.15, peak, t60, dest, attack = 0.002, detune = 0 }) => {
+      const car = ctx.createOscillator()
+      car.frequency.value = freq
+      car.detune.value = detune
+      const mod = ctx.createOscillator()
+      const mf = freq * ratio
+      mod.frequency.value = mf
+      const depth = ctx.createGain()
+      depth.gain.setValueAtTime(index0 * mf, t0)
+      depth.gain.exponentialRampToValueAtTime(Math.max(0.001, index1 * mf), t0 + indexTime)
+      mod.connect(depth).connect(car.frequency)
+      car.connect(gainAD(t0, peak, attack, t60)).connect(dest)
+      const end = t0 + t60 + 0.05
+      car.start(t0); mod.start(t0); car.stop(end); mod.stop(end)
+    }
+    /** A celesta note (bright FM + a glass shadow). */
+    const celesta = (t0, midi, peak, t60, dest, bright = 1) => {
+      const f = hz(midi)
+      const index0 = Math.max(0.5, (1.9 - 0.035 * (midi - 62)) * bright)
+      fm({ t0, freq: f, ratio: 4, index0, index1: 0.04, indexTime: 0.18, peak, t60, dest, detune: between(-3, 3) })
+      fm({ t0, freq: f, ratio: 3.5, index0: 1.1, index1: 0.08, indexTime: 0.6, peak: peak * 0.38, t60: t60 * 1.1, dest })
+    }
+    /** A glass bell: inharmonic FM. */
+    const glass = (t0, midi, peak, t60, dest) => fm({ t0, freq: hz(midi), ratio: 3.5, index0: 1.8, index1: 0.1, indexTime: 0.35, peak, t60, dest })
+    /** A plucked string (harp): additive harmonics, the high ones dying first. */
+    const pluck = (t0, midi, peak, t60, dest) => {
+      const f = hz(midi)
+      for (let n = 1; n <= 7; n++) {
+        tone({ t0, freq: f * n * (1 + 0.0006 * n * n), peak: peak / Math.pow(n, 1.6), t60: t60 / (1 + 0.55 * (n - 1)), dest, attack: 0.002 })
+      }
+    }
+    /** Sum of inharmonic partials — steel, clang, latch. */
+    const metal = ({ t0, freqs, t60s, peak, dest, attack = 0.0008, amps = null }) => {
+      freqs.forEach((f, i) => tone({ t0, freq: f, peak: peak * (amps ? amps[i] : 1 / (1 + i * 0.35)), t60: t60s[i] ?? t60s[t60s.length - 1], dest, attack }))
+    }
+    /** A struck coin: bright inharmonic ring + a tick. */
+    const coin = ({ t0, peak, dest, pitch = 1 }) => {
+      const k = pitch * between(0.985, 1.015)
+      metal({ t0, freqs: [2350, 3890, 5620, 7400, 9150].map((f) => f * k), t60s: [0.34, 0.24, 0.17, 0.12, 0.08], amps: [1, 0.72, 0.5, 0.32, 0.2], peak, dest })
+      noiseHit({ t0, type: 'highpass', freq: 5200, peak: peak * 0.7, attack: 0.0004, t60: 0.01, dest })
+    }
+    /** Filtered noise with an AD envelope (optionally sweeping). */
+    const noiseHit = ({ t0, type = 'bandpass', freq, q = 0.707, peak, attack = 0.001, t60, dest, to = null, glide = 0.1, pink = false }) => {
+      const n = noise(t0, attack + t60 + 0.05, pink)
+      const f = filter(type, freq, q)
+      if (to) {
+        f.frequency.setValueAtTime(freq, t0)
+        f.frequency.exponentialRampToValueAtTime(to, t0 + glide)
+      }
+      n.connect(f).connect(gainAD(t0, peak, attack, t60)).connect(dest)
+    }
+    const click = (t0, peak, dest, hpf = 3000) => noiseHit({ t0, type: 'highpass', freq: hpf, peak, attack: 0.0003, t60: 0.006, dest })
+    /** Band-passed noise sweeping f0 → f1 (→ fEnd), swelling to `peak` at `peakAt` of `dur`. */
+    const whoosh = ({ t0, dur, f0, f1, fEnd = null, q = 1, peak, dest, peakAt = 0.5, type = 'bandpass', pink = false }) => {
+      const n = noise(t0, dur + 0.02, pink)
+      const f = filter(type, f0, q)
+      const tp = t0 + dur * peakAt
+      f.frequency.setValueAtTime(f0, t0)
+      f.frequency.exponentialRampToValueAtTime(f1, tp)
+      if (fEnd) f.frequency.exponentialRampToValueAtTime(fEnd, t0 + dur)
+      const g = envGain([[t0, peak * 0.02], [tp, peak, 'exp'], [t0 + dur, 0, 'lin']])
+      n.connect(f).connect(g).connect(dest)
+      return f
+    }
+    /** A falling sine thump + its triangle octave: the body of every impact. */
+    const thump = ({ t0, from, to, glide = 0.06, peak, t60, dest, oct = 0.25 }) => {
+      tone({ t0, freq: from, to, glide, peak, t60, dest, attack: 0.0015 })
+      if (oct) tone({ t0, freq: from * 2, to: to * 2, glide: glide * 0.8, peak: peak * oct, t60: t60 * 0.6, dest, type: 'triangle', attack: 0.0015 })
+    }
+    /** A bubble: a sine chirping up. */
+    const bubble = ({ t0, f0, f1, dur, peak, dest }) => {
+      const o = ctx.createOscillator()
+      o.frequency.setValueAtTime(f0, t0)
+      o.frequency.exponentialRampToValueAtTime(f1, t0 + dur)
+      o.connect(envGain([[t0, 0], [t0 + 0.002, peak, 'lin']], [t0 + 0.002, dur * 2.4])).connect(dest)
+      o.start(t0); o.stop(t0 + dur * 3 + 0.02)
+    }
+    /** Glitter: tiny sines chirping onto `notes`, dense at the front. */
+    const sparkle = ({ t0, spread, count, level, dest, notes = PENTA_HI }) => {
+      for (let i = 0; i < count; i++) {
+        const u = Math.pow(rand(), 1.7)
+        const t = t0 + u * spread
+        const f = pick(notes)
+        const o = ctx.createOscillator()
+        o.frequency.setValueAtTime(f * 0.985, t)
+        o.frequency.exponentialRampToValueAtTime(f, t + 0.025)
+        const tau = between(0.02, 0.06)
+        o.connect(envGain([[t, 0], [t + 0.0015, level * between(0.45, 1) * (1 - 0.5 * u), 'lin']], [t + 0.0015, tau * T60])).connect(dest)
+        o.start(t); o.stop(t + tau * 9 + 0.01)
+      }
+    }
+    /** Glass shards: short inharmonic pings scattered over `spread`. */
+    const tinkles = ({ t0, spread, count, fLo, fHi, peak, dest, falling = false }) => {
+      for (let i = 0; i < count; i++) {
+        const u = i / Math.max(1, count - 1)
+        const t = t0 + spread * Math.pow(falling ? u : rand(), 1.25) + between(0, 0.012)
+        const f = falling ? fHi - (fHi - fLo) * u * between(0.7, 1) : between(fLo, fHi)
+        const p = peak * between(0.5, 1) * (falling ? 1 - 0.5 * u : 1)
+        tone({ t0: t, freq: f, peak: p, t60: between(0.05, 0.16), dest, attack: 0.0006 })
+        tone({ t0: t, freq: f * 2.76, peak: p * 0.35, t60: 0.05, dest, attack: 0.0006 })
+      }
+    }
+    /** Low noise grains: rubble, grit, debris. */
+    const crumble = ({ t0, spread, count, peak, dest, lp = 1500 }) => {
+      for (let i = 0; i < count; i++) {
+        const t = t0 + spread * Math.pow(rand(), 1.4)
+        noiseHit({ t0: t, type: 'lowpass', freq: lp * between(0.6, 1.3), q: 1, peak: peak * between(0.3, 1), attack: 0.0015, t60: between(0.015, 0.06), dest })
+      }
+    }
+    /** Fire crackle: a Poisson rain of micro-bursts, rendered sample by sample. */
+    const crackle = ({ t0, dur, rate, peak, dest, hpf = 1500, rise = false }) => {
+      const n = Math.ceil(dur * SR)
+      const buf = ctx.createBuffer(1, n, SR)
+      const d = buf.getChannelData(0)
+      let t = 0
+      let guard = 0
+      while (t < dur && guard++ < 20000) {
+        const k = t / dur
+        const dens = Math.max(4, rise ? rate * (0.15 + 0.85 * k) : rate * Math.exp(-3 * k))
+        t += -Math.log(1 - rand() * 0.999) / dens
+        if (t >= dur) break
+        const i0 = Math.floor(t * SR)
+        const len = 6 + Math.floor(rand() * 44)
+        const a = (0.25 + 0.75 * rand()) * (rise ? 0.4 + 0.6 * k : Math.exp(-1.6 * k))
+        for (let j = 0; j < len && i0 + j < n; j++) d[i0 + j] += a * (rand() * 2 - 1) * Math.exp(-j / (len * 0.3))
+      }
+      const s = ctx.createBufferSource()
+      s.buffer = buf
+      const g = ctx.createGain()
+      g.gain.value = peak
+      s.connect(filter('highpass', hpf, 0.7)).connect(g).connect(dest)
+      s.start(t0)
+    }
+    /** Brass: a detuned saw stack through a low-pass that "blats" open. */
+    const brass = ({ t0, dur, midi, peak, dest, attack = 0.035, release = 0.2, open = 2800, closed = 380, scoop = 0.93, vibDepth = 6, voices = [-7, 0, 7], muted = false }) => {
+      const f = hz(midi)
+      const lp = filter('lowpass', closed, muted ? 6 : 2)
+      const top = muted ? Math.min(open, 1200) : open
+      lp.frequency.setValueAtTime(closed, t0)
+      lp.frequency.exponentialRampToValueAtTime(top, t0 + attack * 1.4)
+      lp.frequency.exponentialRampToValueAtTime(top * 0.72, t0 + Math.max(attack * 1.4 + 0.02, dur))
+      lp.frequency.exponentialRampToValueAtTime(closed, t0 + dur + release)
+      const amp = envGain([[t0, 0], [t0 + attack, peak, 'lin'], [t0 + Math.max(attack + 0.01, dur), peak * 0.82, 'lin']], [t0 + Math.max(attack + 0.01, dur), release])
+      lp.connect(amp).connect(dest)
+      const end = t0 + dur + release * 3 + 0.05
+      const vib = ctx.createOscillator()
+      vib.frequency.value = between(4.8, 5.8)
+      const vd = envGain([[t0, 0], [t0 + 0.15, 0, 'lin'], [t0 + 0.45, vibDepth, 'lin']])
+      vib.connect(vd)
+      vib.start(t0); vib.stop(end)
+      for (const cents of voices) {
+        const o = ctx.createOscillator()
+        o.type = 'sawtooth'
+        o.frequency.setValueAtTime(f * scoop, t0)
+        o.frequency.exponentialRampToValueAtTime(f, t0 + attack * 1.1)
+        o.detune.value = cents + between(-2, 2)
+        vd.connect(o.detune)
+        const g = ctx.createGain()
+        g.gain.value = 1 / voices.length
+        o.connect(g).connect(lp)
+        o.start(t0); o.stop(end)
+      }
+    }
+    const brassChord = (t0, dur, midis, peak, dest, opts = {}) => midis.forEach((m, i) => brass({ t0: t0 + i * 0.004, dur, midi: m, peak: peak / Math.sqrt(midis.length), dest, ...opts }))
+    /** A choir pad: detuned saws through a vowel's formants. */
+    const VOWELS = { a: [[730, 7, 1], [1090, 9, 0.5], [2440, 12, 0.26]], o: [[450, 7, 1], [800, 9, 0.45], [2830, 12, 0.12]], u: [[320, 7, 1], [870, 10, 0.35], [2250, 12, 0.08]] }
+    const choir = ({ t0, dur, midis, peak, dest, vowel = 'a', attack = 0.12, release = 0.35 }) => {
+      const src = ctx.createGain()
+      for (const [f, q, g] of VOWELS[vowel]) {
+        const gg = ctx.createGain()
+        gg.gain.value = g
+        src.connect(filter('bandpass', f, q)).connect(gg).connect(dest)
+      }
+      const body = ctx.createGain()
+      body.gain.value = 0.25
+      src.connect(filter('lowpass', 900, 0)).connect(body).connect(dest)
+      const e = envGain([[t0, 0], [t0 + attack, peak, 'lin']], [t0 + Math.max(attack, dur), release])
+      e.connect(src)
+      const end = t0 + dur + release * 3 + 0.05
+      midis.forEach((m, vi) => {
+        const lfo = ctx.createOscillator()
+        lfo.frequency.value = 4.6 + vi * 0.27
+        const ld = ctx.createGain()
+        ld.gain.value = 5
+        lfo.connect(ld)
+        lfo.start(t0); lfo.stop(end)
+        for (const cents of [-9, 0, 8]) {
+          const o = ctx.createOscillator()
+          o.type = 'sawtooth'
+          o.frequency.value = hz(m)
+          o.detune.value = cents
+          ld.connect(o.detune)
+          const g = ctx.createGain()
+          g.gain.value = 0.34 / midis.length
+          o.connect(g).connect(e)
+          o.start(t0); o.stop(end)
+        }
+      })
+    }
+    /** A war drum: falling sine + triangle octave + a noise skin, driven. */
+    const drum = ({ t0, peak, dest, from = 115, to = 44, t60 = 0.6, skin = 0.35 }) => {
+      thump({ t0, from, to, glide: 0.14, peak, t60, dest, oct: 0.22 })
+      noiseHit({ t0, type: 'bandpass', freq: 190, q: 0.9, peak: peak * skin, attack: 0.002, t60: 0.22, dest })
+      noiseHit({ t0, type: 'highpass', freq: 2500, peak: peak * 0.12, attack: 0.001, t60: 0.05, dest })
+    }
+    /** A timpani: a tuned drum with its (1, 1.5, 1.99, 2.44) modes + mallet. */
+    const timpani = ({ t0, midi, peak, dest, t60 = 1.4 }) => {
+      const f = hz(midi)
+      tone({ t0, freq: f * 1.025, to: f, glide: 0.06, peak, t60, dest, attack: 0.003 })
+      tone({ t0, freq: f * 1.5, peak: peak * 0.45, t60: t60 * 0.6, dest, attack: 0.003 })
+      tone({ t0, freq: f * 1.99, peak: peak * 0.3, t60: t60 * 0.45, dest, attack: 0.003 })
+      tone({ t0, freq: f * 2.44, peak: peak * 0.16, t60: t60 * 0.3, dest, attack: 0.003 })
+      noiseHit({ t0, type: 'lowpass', freq: 900, peak: peak * 0.32, attack: 0.0015, t60: 0.07, dest })
+    }
+    /** A cymbal (808-style square cluster + noise); `swell` > 0 → a reverse swell into t0. */
+    const cymbal = ({ t0, peak, dest, t60 = 1.3, swell = 0 }) => {
+      const src = ctx.createGain()
+      for (const f of [205.3, 304.4, 369.6, 522.7, 540, 800]) {
+        const o = ctx.createOscillator()
+        o.type = 'square'
+        o.frequency.value = f * 1.9
+        const g = ctx.createGain()
+        g.gain.value = 0.12
+        o.connect(g).connect(src)
+        o.start(Math.max(0, t0 - swell)); o.stop(t0 + t60 + 0.1)
+      }
+      const n = noise(Math.max(0, t0 - swell), swell + t60 + 0.1)
+      const ng = ctx.createGain()
+      ng.gain.value = 0.5
+      n.connect(ng).connect(src)
+      const pts = swell > 0
+        ? [[Math.max(0, t0 - swell), peak * 0.01], [t0, peak, 'exp']]
+        : [[t0, 0], [t0 + 0.002, peak, 'lin']]
+      src.connect(filter('highpass', 5500, 0)).connect(filter('peaking', 9000, 0.7, 4)).connect(envGain(pts, [t0 + 0.002, t60])).connect(dest)
+    }
+    /** A growl: saws + noise through a vowel, roughened, pitch falling. */
+    const roar = ({ t0, dur, f, fEnd, peak, dest, vowel = 'a', rough = 32, voices = 6 }) => {
+      const src = ctx.createGain()
+      const trem = ctx.createGain()
+      trem.gain.value = 0.62
+      const lfo = ctx.createOscillator()
+      lfo.type = 'triangle'
+      lfo.frequency.value = rough
+      const ld = ctx.createGain()
+      ld.gain.value = 0.38
+      lfo.connect(ld).connect(trem.gain)
+      lfo.start(t0); lfo.stop(t0 + dur + 0.1)
+      src.connect(trem)
+      const e = envGain([[t0, 0], [t0 + dur * 0.18, peak, 'lin'], [t0 + dur * 0.55, peak * 0.8, 'lin']], [t0 + dur * 0.55, dur * 0.6])
+      for (const [ff, q, g] of VOWELS[vowel]) {
+        const gg = ctx.createGain()
+        gg.gain.value = g
+        trem.connect(filter('bandpass', ff, q * 0.7)).connect(gg).connect(e)
+      }
+      const body = ctx.createGain()
+      body.gain.value = 0.45
+      trem.connect(filter('lowpass', 500, 2)).connect(body).connect(e)
+      e.connect(dest)
+      for (let i = 0; i < voices; i++) {
+        const o = ctx.createOscillator()
+        o.type = 'sawtooth'
+        const j = between(0.93, 1.07)
+        o.frequency.setValueAtTime(f * j * 0.85, t0)
+        o.frequency.linearRampToValueAtTime(f * j * between(1.02, 1.08), t0 + dur * 0.25)
+        o.frequency.exponentialRampToValueAtTime(fEnd * j, t0 + dur)
+        const g = ctx.createGain()
+        g.gain.value = 0.16
+        o.connect(g).connect(src)
+        o.start(t0); o.stop(t0 + dur + 0.1)
+      }
+      const n = noise(t0, dur + 0.1)
+      const ng = ctx.createGain()
+      ng.gain.value = 0.55
+      n.connect(ng).connect(src)
+    }
+    /** Fluttering sines gliding up `from` semitones INTO `midis` by t0 + dur. */
+    const shimmerRise = ({ t0, dur, midis, level, dest, from = -7, flutter = 9 }) => {
+      midis.forEach((m, i) => {
+        const f = hz(m)
+        const o = ctx.createOscillator()
+        o.frequency.setValueAtTime(f * Math.pow(2, from / 12), t0)
+        o.frequency.exponentialRampToValueAtTime(f, t0 + dur)
+        const trem = ctx.createGain()
+        trem.gain.value = 0.6
+        const l = ctx.createOscillator()
+        l.frequency.setValueAtTime(flutter + i, t0)
+        l.frequency.linearRampToValueAtTime(flutter * 2.6 + i * 1.7, t0 + dur)
+        const ld = ctx.createGain()
+        ld.gain.value = 0.4
+        l.connect(ld).connect(trem.gain)
+        o.connect(envGain([[t0, level * 0.01], [t0 + dur, level, 'exp'], [t0 + dur + 0.05, 0, 'lin']])).connect(trem).connect(dest)
+        o.start(t0); l.start(t0); o.stop(t0 + dur + 0.06); l.stop(t0 + dur + 0.06)
+      })
+    }
+    /** Fade the master out (cos²) between `a` and `b`. */
+    const tailFade = (a, b) => {
+      const fade = new Float32Array(64)
+      for (let i = 0; i < fade.length; i++) fade[i] = Math.cos((i / (fade.length - 1)) * Math.PI / 2) ** 2
+      master.gain.setValueAtTime(1, 0)
+      master.gain.setValueCurveAtTime(fade, a, b - a)
+    }
+    return {
+      rand, between, pick, master, bus, shaper, noise, filter, envAD, gainAD, env, envGain, tone, fm, celesta, glass, pluck,
+      metal, coin, noiseHit, click, whoosh, thump, bubble, sparkle, tinkles, crumble, crackle, brass, brassChord, choir,
+      drum, timpani, cymbal, roar, shimmerRise, tailFade
+    }
+  }
+
+  // ─── The sounds ────────────────────────────────────────────────────────────
+  //
+  // Each: { length (s), build(ctx, seed, v) } — `v` is the variant (1-based) for
+  // the families the game plays at random (hits, clashes, shots).
+
+  const S = {}
+
+  // ══ UI — the shop's hands ═════════════════════════════════════════════════
+
+  // A wooden "tok" with a tiny A5 ping: pick up, select, toggle.
+  S['ui-tap'] = { length: 0.2, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.booth)
+    k.tailFade(0.15, 0.195)
+    const b = k.bus(1, 0.2)
+    k.noiseHit({ t0: 0, type: 'bandpass', freq: 3200, q: 0.9, peak: 0.16, attack: 0.0006, t60: 0.014, dest: b })
+    k.tone({ t0: 0, freq: hz(81) * 1.5, to: hz(81), glide: 0.012, peak: 0.42, attack: 0.0015, t60: 0.13, dest: b })
+    k.tone({ t0: 0, freq: hz(69), peak: 0.16, attack: 0.002, t60: 0.1, dest: b, type: 'triangle' })
+    k.tone({ t0: 0, freq: hz(93), peak: 0.06, attack: 0.001, t60: 0.04, dest: b, type: 'triangle' })
+    k.tone({ t0: 0, freq: 330, to: 190, glide: 0.02, peak: 0.18, attack: 0.0015, t60: 0.06, dest: b })
+  } }
+
+  // "Bup-bup": two soft rubbery bonks falling a minor third (D4 → B3). Friendly no.
+  S['ui-deny'] = { length: 0.36, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.booth)
+    k.tailFade(0.28, 0.35)
+    const b = k.bus(1, 0.15)
+    const lp = k.filter('lowpass', 1100, 3)
+    lp.connect(b)
+    for (const [t0, m] of [[0, 62], [0.105, 59]]) {
+      k.tone({ t0, freq: hz(m) * 1.14, to: hz(m), glide: 0.022, type: 'square', peak: 0.2, attack: 0.002, t60: 0.15, dest: lp })
+      k.tone({ t0, freq: hz(m) * 1.1, to: hz(m), glide: 0.02, type: 'triangle', peak: 0.4, attack: 0.002, t60: 0.2, dest: b })
+      k.noiseHit({ t0, type: 'lowpass', freq: 650, peak: 0.35, attack: 0.001, t60: 0.045, dest: b })
+    }
+  } }
+
+  // Two coins clink as the card lifts, a whoosh carries it to the bench, A5 → D6 glints.
+  S['ui-buy'] = { length: 0.55, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.booth)
+    k.tailFade(0.42, 0.54)
+    const b = k.bus(1, 0.25)
+    k.coin({ t0: 0, peak: 0.42, dest: b })
+    k.coin({ t0: 0.048, peak: 0.3, dest: b, pitch: 1.12 })
+    k.whoosh({ t0: 0.015, dur: 0.3, f0: 650, f1: 3400, fEnd: 1800, q: 1.1, peak: 0.3, peakAt: 0.4, dest: b })
+    k.celesta(0.07, 81, 0.12, 0.32, b)
+    k.celesta(0.135, 86, 0.13, 0.36, b)
+  } }
+
+  // Coins cascade back into the purse, a leather "thup", a bright D6 + F#6 cha-ching.
+  S['ui-sell'] = { length: 0.72, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.booth)
+    k.tailFade(0.58, 0.71)
+    const b = k.bus(1, 0.25)
+    ;[0, 0.045, 0.085, 0.12, 0.15, 0.175].forEach((t, i) => k.coin({ t0: t, peak: 0.36 * (1 - i * 0.07), dest: b, pitch: k.between(0.82, 1.18) }))
+    k.thump({ t0: 0.2, from: 230, to: 120, glide: 0.05, peak: 0.42, t60: 0.14, dest: b })
+    k.noiseHit({ t0: 0.2, type: 'lowpass', freq: 850, q: 1, peak: 0.4, attack: 0.002, t60: 0.08, dest: b })
+    k.glass(0.215, 86, 0.1, 0.5, b)
+    k.glass(0.235, 90, 0.08, 0.45, b)
+  } }
+
+  // A riffle of cards, a spinning "vwoop", a landing tick and a fresh A5 / E6 glint.
+  S['ui-reroll'] = { length: 0.6, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.booth)
+    k.tailFade(0.48, 0.59)
+    const b = k.bus(1, 0.2)
+    for (let i = 0; i < 10; i++) {
+      const t = 0.22 * Math.pow(i / 10, 0.8)
+      k.noiseHit({ t0: t, type: 'bandpass', freq: k.between(2400, 4300), q: 1.5, peak: k.between(0.22, 0.36), attack: 0.0006, t60: 0.02, dest: b })
+    }
+    const f = k.whoosh({ t0: 0, dur: 0.34, f0: 380, f1: 2600, fEnd: 900, q: 2.4, peak: 0.28, peakAt: 0.45, dest: b })
+    void f
+    k.tone({ t0: 0.25, freq: hz(88) * 1.35, to: hz(88), glide: 0.01, peak: 0.2, attack: 0.001, t60: 0.07, dest: b })
+    k.celesta(0.265, 81, 0.1, 0.3, b)
+    k.celesta(0.3, 88, 0.08, 0.28, b)
+  } }
+
+  // Ice crystallising: a rising crackle, a crisp "tsk", B5 + F#6 glass, frost tinkles.
+  S['freeze'] = { length: 0.8, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.booth)
+    k.tailFade(0.66, 0.79)
+    const b = k.bus(1, 0.3)
+    k.crackle({ t0: 0, dur: 0.14, rate: 1100, peak: 0.55, dest: b, hpf: 3500, rise: true })
+    k.noiseHit({ t0: 0.12, type: 'highpass', freq: 5200, peak: 0.42, attack: 0.002, t60: 0.1, dest: b })
+    k.glass(0.12, 83, 0.17, 0.7, b)
+    k.glass(0.135, 90, 0.12, 0.6, b)
+    k.tinkles({ t0: 0.13, spread: 0.32, count: 8, fLo: 3600, fHi: 8200, peak: 0.07, dest: b })
+  } }
+
+  // A light swish: a unit hops to its new slot.
+  S['unit-move'] = { length: 0.22, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.booth)
+    k.tailFade(0.17, 0.215)
+    const b = k.bus(1, 0.15)
+    k.whoosh({ t0: 0, dur: 0.17, f0: 550, f1: 2300, fEnd: 1400, q: 0.9, peak: 0.5, peakAt: 0.35, dest: b })
+    k.noiseHit({ t0: 0, type: 'bandpass', freq: 1800, q: 1.5, peak: 0.12, attack: 0.001, t60: 0.02, dest: b })
+  } }
+
+  // Landing on the bench: a soft bloop-pop, a felt thump, a faint D6 glint.
+  S['unit-spawn'] = { length: 0.3, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.booth)
+    k.tailFade(0.22, 0.29)
+    const b = k.bus(1, 0.2)
+    k.bubble({ t0: 0, f0: 270, f1: 720, dur: 0.035, peak: 0.45, dest: b })
+    k.thump({ t0: 0.008, from: 195, to: 95, glide: 0.05, peak: 0.45, t60: 0.14, dest: b })
+    k.noiseHit({ t0: 0.004, type: 'lowpass', freq: 1400, peak: 0.2, attack: 0.001, t60: 0.06, dest: b })
+    k.tone({ t0: 0.02, freq: hz(86), peak: 0.05, t60: 0.2, dest: b })
+  } }
+
+  // Stepping onto the battle line — the stage, not the fight: a hollow wooden
+  // "clock" of the boards (two resonant partials, D5-ish), a cloth-soft puff of
+  // dust fanning out, a light footfall under it, a faint D6 settle. Kept bright
+  // and short on low end so it never reads as a stone hit.
+  S['deploy-land'] = { length: 0.45, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.booth)
+    k.tailFade(0.36, 0.44)
+    const b = k.bus(1, 0.22)
+    k.noiseHit({ t0: 0, type: 'bandpass', freq: 1180, q: 9, peak: 0.5, attack: 0.0008, t60: 0.09, dest: b })
+    k.noiseHit({ t0: 0, type: 'bandpass', freq: 1770, q: 12, peak: 0.28, attack: 0.0008, t60: 0.06, dest: b })
+    k.tone({ t0: 0, freq: hz(74), peak: 0.16, attack: 0.001, t60: 0.1, dest: b, type: 'triangle' })
+    k.thump({ t0: 0, from: 250, to: 150, glide: 0.03, peak: 0.16, t60: 0.07, dest: b, oct: 0 })
+    const puff = k.noise(0.006, 0.4)
+    const bp = k.filter('bandpass', 2600, 0.9)
+    bp.frequency.setValueAtTime(2600, 0.006)
+    bp.frequency.exponentialRampToValueAtTime(1300, 0.28)
+    puff.connect(bp).connect(k.envGain([[0.006, 0], [0.03, 0.3, 'lin']], [0.03, 0.3])).connect(b)
+    k.tone({ t0: 0.012, freq: hz(86), peak: 0.035, t60: 0.25, dest: b })
+  } }
+
+  // A panel sweeps in and lands; D5 + A5, an open fifth.
+  S['modal-open'] = { length: 0.55, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.booth)
+    k.tailFade(0.44, 0.54)
+    const b = k.bus(1, 0.3)
+    k.whoosh({ t0: 0, dur: 0.15, f0: 500, f1: 3000, q: 0.8, peak: 0.3, peakAt: 0.85, dest: b })
+    k.thump({ t0: 0.13, from: 210, to: 110, glide: 0.04, peak: 0.3, t60: 0.1, dest: b })
+    k.glass(0.14, 74, 0.12, 0.5, b)
+    k.glass(0.155, 81, 0.1, 0.45, b)
+  } }
+
+  // Confirm: "ding-ding", A5 then D6 (a fourth up — "yes").
+  S['reward-continue'] = { length: 0.46, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.booth)
+    k.tailFade(0.36, 0.45)
+    const b = k.bus(1, 0.25)
+    k.click(0, 0.22, b)
+    k.celesta(0, 81, 0.24, 0.3, b, 1.1)
+    k.celesta(0.075, 86, 0.28, 0.38, b, 1.1)
+    k.tone({ t0: 0.075, freq: hz(98), peak: 0.035, t60: 0.2, dest: b })
+  } }
+
+  // A tiny woodblock tick for count-ups (the code slides its pitch).
+  S['combo-tick'] = { length: 0.16, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.booth)
+    k.tailFade(0.12, 0.155)
+    const b = k.bus(1, 0.1)
+    k.noiseHit({ t0: 0, type: 'bandpass', freq: 2800, q: 1.2, peak: 0.08, attack: 0.0006, t60: 0.01, dest: b })
+    k.tone({ t0: 0, freq: 1900, peak: 0.2, attack: 0.0015, t60: 0.1, dest: b, type: 'triangle' })
+    k.tone({ t0: 0, freq: 1140, to: 950, glide: 0.012, peak: 0.3, attack: 0.0015, t60: 0.13, dest: b })
+  } }
+
+  // A card flips over: a quick "fwip", a slap, a D6 glint of what's on it.
+  S['card-flip'] = { length: 0.42, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.booth)
+    k.tailFade(0.32, 0.41)
+    const b = k.bus(1, 0.22)
+    k.whoosh({ t0: 0, dur: 0.075, f0: 1200, f1: 5200, q: 1.2, peak: 0.32, peakAt: 0.75, dest: b })
+    k.noiseHit({ t0: 0.068, type: 'bandpass', freq: 2200, q: 0.7, peak: 0.45, attack: 0.0006, t60: 0.04, dest: b })
+    k.thump({ t0: 0.068, from: 260, to: 150, glide: 0.03, peak: 0.2, t60: 0.06, dest: b })
+    k.celesta(0.085, 86, 0.12, 0.34, b)
+    k.sparkle({ t0: 0.09, spread: 0.15, count: 5, level: 0.035, dest: b })
+  } }
+
+  // One coin: a clink and a smaller one.
+  S['coin-pickup'] = { length: 0.4, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.booth)
+    k.tailFade(0.3, 0.39)
+    const b = k.bus(1, 0.22)
+    k.coin({ t0: 0, peak: 0.5, dest: b })
+    k.coin({ t0: 0.058, peak: 0.24, dest: b, pitch: 1.33 })
+    k.sparkle({ t0: 0.03, spread: 0.12, count: 3, level: 0.03, dest: b })
+  } }
+
+  // FIGHT pressed: a chunky thunk and a blade leaving its sheath.
+  S['fight-press'] = { length: 0.48, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.booth)
+    k.tailFade(0.38, 0.47)
+    const b = k.bus(1, 0.2, 1.4)
+    k.thump({ t0: 0, from: 170, to: 60, glide: 0.06, peak: 0.6, t60: 0.2, dest: b })
+    k.noiseHit({ t0: 0, type: 'lowpass', freq: 1200, peak: 0.45, attack: 0.001, t60: 0.06, dest: b })
+    k.click(0, 0.25, b)
+    k.whoosh({ t0: 0.03, dur: 0.24, f0: 1500, f1: 7000, q: 3, peak: 0.2, peakAt: 0.85, dest: b })
+    k.metal({ t0: 0.25, freqs: [2130, 3310, 4720, 6240], t60s: [0.34, 0.27, 0.21, 0.17], peak: 0.09, dest: b })
+  } }
+
+  // Something new appears: a pop and a D-pentatonic sparkle climbing to B6.
+  S['feature-reveal'] = { length: 0.6, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.booth)
+    k.tailFade(0.48, 0.59)
+    const b = k.bus(1, 0.3)
+    k.bubble({ t0: 0, f0: 300, f1: 900, dur: 0.04, peak: 0.38, dest: b })
+    k.thump({ t0: 0, from: 220, to: 130, glide: 0.04, peak: 0.25, t60: 0.08, dest: b })
+    ;[86, 88, 90, 93, 95].forEach((m, i) => k.celesta(0.03 + i * 0.034, m, 0.075 + i * 0.01, 0.3 + i * 0.05, b))
+    k.sparkle({ t0: 0.08, spread: 0.3, count: 8, level: 0.03, dest: b })
+  } }
+
+  // ══ Moments — merges, rewards, progress ═══════════════════════════════════
+
+  // THE merge: a rubbery squish-pop, the fusion thump, an A5 + E6 + A6 bell — tuned
+  // for the ladder (header): only A and E, so every rank lands in D major.
+  S['merge-pop'] = { length: 0.8, build: (ctx, seed) => {
+    const k = kit(ctx, seed, { ...ROOM.arena, wet: 0.22 })
+    k.tailFade(0.62, 0.79)
+    const b = k.bus(1, 0.3)
+    k.bubble({ t0: 0, f0: 180, f1: 640, dur: 0.03, peak: 0.55, dest: b })
+    k.noiseHit({ t0: 0, type: 'bandpass', freq: 2600, q: 0.9, peak: 0.28, attack: 0.0008, t60: 0.025, dest: b })
+    k.thump({ t0: 0.004, from: 215, to: 88, glide: 0.07, peak: 0.6, t60: 0.22, dest: b })
+    ;[[81, 0.3, 0.55], [88, 0.2, 0.5], [93, 0.11, 0.42]].forEach(([m, p, t60], i) => {
+      const t0 = 0.012 + i * 0.006
+      k.fm({ t0, freq: hz(m), ratio: 4, index0: 1.5 - i * 0.3, index1: 0.05, indexTime: 0.14, peak: p, t60, dest: b })
+      k.fm({ t0, freq: hz(m), ratio: 3.5, index0: 1, index1: 0.08, indexTime: 0.4, peak: p * 0.35, t60: t60 * 1.2, dest: b })
+    })
+    k.sparkle({ t0: 0.03, spread: 0.3, count: 8, level: 0.035, dest: b, notes: FIFTHS_HI })
+  } }
+
+  // A family trait lights up: a flame catching, a shimmer rising into D major, the chord.
+  S['trait-ignite'] = { length: 1.05, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.arena)
+    k.tailFade(0.85, 1.04)
+    const b = k.bus(1, 0.3)
+    const n = k.noise(0, 0.6, true)
+    const lp = k.filter('lowpass', 300, 4)
+    lp.frequency.setValueAtTime(300, 0)
+    lp.frequency.exponentialRampToValueAtTime(3600, 0.11)
+    lp.frequency.exponentialRampToValueAtTime(1100, 0.5)
+    n.connect(lp).connect(k.envGain([[0, 0.01], [0.08, 0.45, 'exp']], [0.08, 0.45])).connect(b)
+    k.crackle({ t0: 0.03, dur: 0.35, rate: 160, peak: 0.25, dest: b, hpf: 1800 })
+    k.shimmerRise({ t0: 0, dur: 0.1, midis: [74, 78, 81], level: 0.05, dest: b })
+    ;[[74, 0.2], [78, 0.17], [81, 0.16], [86, 0.12]].forEach(([m, p], i) => k.celesta(0.1 + i * 0.005, m, p, 0.85, b))
+    k.brassChord(0.1, 0.3, [62, 69], 0.14, b, { attack: 0.02, release: 0.25 })
+    k.thump({ t0: 0.1, from: 160, to: 70, glide: 0.08, peak: 0.35, t60: 0.25, dest: b })
+    k.sparkle({ t0: 0.12, spread: 0.5, count: 12, level: 0.03, dest: b })
+  } }
+
+  // A relic bought: coin + whoosh, a swell into the socket's clunk, B minor add9 glass.
+  S['relic-buy'] = { length: 1.0, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.arena)
+    k.tailFade(0.8, 0.99)
+    const b = k.bus(1, 0.35)
+    k.coin({ t0: 0, peak: 0.2, dest: b, pitch: 0.9 })
+    k.whoosh({ t0: 0, dur: 0.3, f0: 500, f1: 2800, q: 1.3, peak: 0.22, peakAt: 0.9, dest: b })
+    k.shimmerRise({ t0: 0.02, dur: 0.26, midis: [71, 78], level: 0.04, dest: b, from: -5 })
+    const t = 0.28
+    k.noiseHit({ t0: t, type: 'bandpass', freq: 1400, q: 2, peak: 0.28, attack: 0.001, t60: 0.08, dest: b })
+    k.thump({ t0: t, from: 180, to: 88, glide: 0.06, peak: 0.35, t60: 0.2, dest: b })
+    k.metal({ t0: t, freqs: [920, 1510, 2330], t60s: [0.3, 0.2, 0.15], peak: 0.08, dest: b })
+    ;[71, 74, 78, 85].forEach((m, i) => k.glass(t + i * 0.012, m, 0.13 - i * 0.015, 1.3, b))
+    k.sparkle({ t0: t + 0.02, spread: 0.4, count: 9, level: 0.025, dest: b })
+  } }
+
+  // A relic reward: latch clicks, the lid creaks up, a D-major burst of treasure.
+  S['chest-open'] = { length: 1.3, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.arena)
+    k.tailFade(1.05, 1.29)
+    const b = k.bus(1, 0.35)
+    k.click(0, 0.16, b, 2000)
+    k.click(0.05, 0.12, b, 2000)
+    k.noiseHit({ t0: 0, type: 'bandpass', freq: 1800, q: 3, peak: 0.18, attack: 0.0008, t60: 0.05, dest: b })
+    k.whoosh({ t0: 0.06, dur: 0.17, f0: 600, f1: 2600, q: 2.2, peak: 0.2, peakAt: 0.9, dest: b })
+    const t = 0.22
+    k.thump({ t0: t, from: 150, to: 60, glide: 0.08, peak: 0.3, t60: 0.3, dest: b })
+    k.noiseHit({ t0: t, type: 'highpass', freq: 5000, peak: 0.12, attack: 0.004, t60: 0.6, dest: b })
+    ;[[74, 0.18], [86, 0.2], [90, 0.16], [93, 0.15]].forEach(([m, p], i) => k.celesta(t + i * 0.006, m, p, 1.35, b))
+    k.choir({ t0: t, dur: 0.45, midis: [62, 66, 69, 74], peak: 0.12, dest: b, vowel: 'a', attack: 0.06, release: 0.45 })
+    k.metal({ t0: t, freqs: [2350, 3180, 4270, 5610], t60s: [0.8, 0.6, 0.45, 0.35], peak: 0.05, dest: b })
+    k.sparkle({ t0: t, spread: 0.7, count: 26, level: 0.04, dest: b })
+  } }
+
+  // A won battle fills its pip: a gem-slot ding on A5 (ladder-safe: A and E only).
+  S['win-pip'] = { length: 0.6, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.arena)
+    k.tailFade(0.48, 0.59)
+    const b = k.bus(1, 0.28)
+    k.noiseHit({ t0: 0, type: 'lowpass', freq: 1600, peak: 0.28, attack: 0.001, t60: 0.05, dest: b })
+    k.thump({ t0: 0, from: 240, to: 140, glide: 0.03, peak: 0.25, t60: 0.08, dest: b })
+    k.fm({ t0: 0.003, freq: hz(81), ratio: 4, index0: 1.5, index1: 0.05, indexTime: 0.1, peak: 0.34, t60: 0.52, dest: b })
+    k.fm({ t0: 0.003, freq: hz(93), ratio: 4, index0: 0.8, index1: 0.04, indexTime: 0.08, peak: 0.1, t60: 0.35, dest: b })
+    k.fm({ t0: 0.01, freq: hz(88), ratio: 3.5, index0: 1.2, index1: 0.08, indexTime: 0.3, peak: 0.08, t60: 0.42, dest: b })
+    k.metal({ t0: 0.003, freqs: [hz(81) * 5.1, hz(81) * 7.3], t60s: [0.12, 0.08], peak: 0.05, dest: b })
+    k.sparkle({ t0: 0.02, spread: 0.22, count: 6, level: 0.03, dest: b, notes: FIFTHS_HI })
+  } }
+
+  // The crown: a brass pickup "ta-ta-ta" on A, then the D-major tutti, timpani, crash, bells.
+  S['crown-fanfare'] = { length: 2.25, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.hall)
+    k.tailFade(1.8, 2.24)
+    const brass = k.bus(0.9, 0.4, 1.2)
+    const b = k.bus(1, 0.4)
+    ;[0, 0.1, 0.2].forEach((t) => {
+      k.brassChord(t, 0.06, [57, 69], 0.28, brass, { attack: 0.018, release: 0.05, open: 3400 })
+      k.timpani({ t0: t, midi: 45, peak: 0.16, dest: b, t60: 0.4 })
+    })
+    const T = 0.3
+    k.brassChord(T, 1.0, [50, 57, 62, 66, 69, 74], 0.5, brass, { attack: 0.03, release: 0.35, open: 3200 })
+    k.timpani({ t0: T, midi: 38, peak: 0.5, dest: b })
+    k.cymbal({ t0: T, peak: 0.12, dest: b, t60: 1.6, swell: 0.2 })
+    ;[[86, 0.12], [90, 0.1], [93, 0.1], [98, 0.07]].forEach(([m, p], i) => k.celesta(T + 0.02 + i * 0.03, m, p, 1.4, b))
+    k.choir({ t0: T, dur: 0.9, midis: [62, 66, 69, 74], peak: 0.1, dest: b, attack: 0.15, release: 0.4 })
+    k.sparkle({ t0: T, spread: 1.0, count: 30, level: 0.035, dest: b })
+  } }
+
+  // A heart cracks: a ceramic snap with weight, then its shards falling away.
+  S['heart-crack'] = { length: 0.95, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.arena)
+    k.tailFade(0.78, 0.94)
+    const b = k.bus(1, 0.3)
+    k.crackle({ t0: 0, dur: 0.08, rate: 2200, peak: 0.16, dest: b, hpf: 2200 })
+    k.noiseHit({ t0: 0, type: 'bandpass', freq: 3200, q: 0.8, peak: 0.2, attack: 0.0015, t60: 0.12, dest: b })
+    k.thump({ t0: 0, from: 135, to: 55, glide: 0.08, peak: 0.36, t60: 0.42, dest: b })
+    k.glass(0.004, 83, 0.24, 0.7, b)
+    k.glass(0.012, 86, 0.15, 0.6, b)
+    k.tinkles({ t0: 0.15, spread: 0.45, count: 12, fLo: 2500, fHi: 7000, peak: 0.2, dest: b, falling: true })
+  } }
+
+  // A heart heals: a harp rising D5 → D6 into a warm D-major bloom with an "ooh".
+  S['heart-heal'] = { length: 1.35, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.hall)
+    k.tailFade(1.1, 1.34)
+    const b = k.bus(1, 0.4)
+    ;[74, 78, 81, 86].forEach((m, i) => k.pluck(i * 0.06, m, 0.16, 0.9, b))
+    k.shimmerRise({ t0: 0, dur: 0.26, midis: [86, 90, 93], level: 0.035, dest: b })
+    const T = 0.28
+    ;[[74, 0.14], [78, 0.12], [81, 0.12], [86, 0.09]].forEach(([m, p], i) => k.celesta(T + i * 0.008, m, p, 1.0, b, 0.8))
+    k.choir({ t0: T - 0.05, dur: 0.55, midis: [62, 66, 69], peak: 0.12, dest: b, vowel: 'o', attack: 0.18, release: 0.35 })
+    k.thump({ t0: T, from: 120, to: 70, glide: 0.1, peak: 0.2, t60: 0.4, dest: b })
+    k.sparkle({ t0: T, spread: 0.6, count: 14, level: 0.03, dest: b })
+  } }
+
+  // League promotion: a whoosh up and a quick brass arpeggio D4 → F#5 onto a shining D chord.
+  S['league-up'] = { length: 1.7, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.hall)
+    k.tailFade(1.35, 1.69)
+    const brass = k.bus(0.9, 0.4, 1.1)
+    const b = k.bus(1, 0.4)
+    k.whoosh({ t0: 0, dur: 0.3, f0: 400, f1: 5000, q: 0.9, peak: 0.2, peakAt: 0.95, dest: b })
+    ;[62, 66, 69, 74, 78].forEach((m, i) => {
+      k.brass({ t0: i * 0.06, dur: 0.07, midi: m, peak: 0.16, dest: brass, attack: 0.015, release: 0.06, open: 3600 })
+      k.celesta(i * 0.06, m + 12, 0.07, 0.3, b)
+    })
+    const T = 0.3
+    k.brassChord(T, 0.65, [62, 69, 74, 78, 81], 0.42, brass, { attack: 0.025, release: 0.3, open: 3400 })
+    k.cymbal({ t0: T, peak: 0.1, dest: b, t60: 1.2, swell: 0.3 })
+    k.timpani({ t0: T, midi: 45, peak: 0.25, dest: b, t60: 0.9 })
+    ;[[93, 0.1], [98, 0.08]].forEach(([m, p], i) => k.celesta(T + 0.02 + i * 0.04, m, p, 1.1, b))
+    k.sparkle({ t0: T, spread: 0.8, count: 22, level: 0.035, dest: b })
+  } }
+
+  // The Garrison reports: a distant horn call A3 → D4 over a war drum.
+  S['garrison-report'] = { length: 1.6, build: (ctx, seed) => {
+    const k = kit(ctx, seed, { ...ROOM.hall, wet: 0.45 })
+    k.tailFade(1.3, 1.59)
+    const horn = k.bus(0.7, 0.6, 0.8)
+    const b = k.bus(0.9, 0.5)
+    k.brassChord(0, 0.3, [57, 45], 0.34, horn, { attack: 0.05, release: 0.08, open: 1900, vibDepth: 4 })
+    k.brassChord(0.38, 0.62, [62, 50], 0.38, horn, { attack: 0.05, release: 0.3, open: 2000, vibDepth: 8 })
+    k.drum({ t0: 0, peak: 0.4, dest: b, from: 110, to: 42, t60: 0.6 })
+    k.drum({ t0: 0.38, peak: 0.5, dest: b, from: 104, to: 40, t60: 0.8 })
+  } }
+
+  // Coins awarded: a warm D-major chord and a shower of coins, glitter over it.
+  S['happy'] = { length: 1.35, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.arena)
+    k.tailFade(1.1, 1.34)
+    const b = k.bus(1, 0.3)
+    ;[[74, 0.12], [78, 0.1], [81, 0.1]].forEach(([m, p], i) => k.celesta(i * 0.012, m, p, 0.8, b))
+    for (let i = 0; i < 18; i++) {
+      const u = Math.pow(k.rand(), 1.6)
+      k.coin({ t0: 0.02 + u * 0.7, peak: 0.26 * (1 - 0.55 * u), dest: b, pitch: k.between(0.8, 1.35) })
+    }
+    k.sparkle({ t0: 0.05, spread: 0.8, count: 18, level: 0.03, dest: b })
+  } }
+
+  // Bonus! A celesta glissando up the D pentatonic onto a bright chord, a few coins.
+  S['celebration-1'] = { length: 1.35, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.arena)
+    k.tailFade(1.1, 1.34)
+    const b = k.bus(1, 0.32)
+    ;[74, 76, 78, 81, 83, 86, 88, 90, 93].forEach((m, i) => k.celesta(i * 0.03, m, 0.07 + i * 0.006, 0.35, b))
+    const T = 0.3
+    ;[[74, 0.14], [86, 0.16], [90, 0.13], [93, 0.13]].forEach(([m, p], i) => k.celesta(T + i * 0.005, m, p, 0.95, b))
+    k.thump({ t0: T, from: 160, to: 70, glide: 0.08, peak: 0.4, t60: 0.28, dest: b })
+    k.noiseHit({ t0: T, type: 'highpass', freq: 5500, peak: 0.12, attack: 0.002, t60: 0.5, dest: b })
+    for (let i = 0; i < 5; i++) k.coin({ t0: T + 0.02 + i * 0.05, peak: 0.16, dest: b, pitch: k.between(0.9, 1.3) })
+    k.sparkle({ t0: T, spread: 0.7, count: 20, level: 0.035, dest: b })
+  } }
+
+  // A run ends without the crown: a noble cadence G → A → D, warm, proud, done.
+  S['run-end'] = { length: 2.4, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.hall)
+    k.tailFade(1.95, 2.39)
+    const brass = k.bus(0.85, 0.45, 0.8)
+    const b = k.bus(1, 0.45)
+    const chords = [[0, [55, 62, 67, 71], 0.3], [0.36, [57, 64, 69, 73], 0.3], [0.72, [50, 62, 66, 69, 74], 0.95]]
+    chords.forEach(([t, ms, d], i) => {
+      k.brassChord(t, d, ms, i === 2 ? 0.4 : 0.3, brass, { attack: 0.05, release: i === 2 ? 0.45 : 0.08, open: 2200, vibDepth: 5 })
+      k.timpani({ t0: t, midi: i === 1 ? 45 : i === 0 ? 43 : 38, peak: i === 2 ? 0.28 : 0.15, dest: b, t60: i === 2 ? 1.4 : 0.5 })
+    })
+    k.choir({ t0: 0.72, dur: 0.95, midis: [62, 66, 69], peak: 0.1, dest: b, vowel: 'a', attack: 0.2, release: 0.45 })
+    ;[[86, 0.08], [90, 0.07], [93, 0.07]].forEach(([m, p], i) => k.celesta(0.74 + i * 0.03, m, p, 1.2, b, 0.8))
+  } }
+
+  // ══ Theatre — the battle's frame ══════════════════════════════════════════
+
+  // The enemy's portal opens: a swirling, rising vortex with a low "vwom", B minor shimmer.
+  S['portal-open'] = { length: 1.1, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.hall)
+    k.tailFade(0.85, 1.09)
+    const b = k.bus(1, 0.45)
+    const n = k.noise(0, 1.0, true)
+    const bp = k.filter('bandpass', 260, 3)
+    bp.frequency.setValueAtTime(260, 0)
+    bp.frequency.exponentialRampToValueAtTime(1900, 0.5)
+    bp.frequency.exponentialRampToValueAtTime(900, 0.95)
+    const sw = ctx.createOscillator()
+    sw.frequency.setValueAtTime(5, 0)
+    sw.frequency.linearRampToValueAtTime(11, 0.6)
+    const swd = ctx.createGain()
+    swd.gain.value = 420 // cents: a swirl proportional to where the band is
+    sw.connect(swd).connect(bp.detune)
+    sw.start(0); sw.stop(1.0)
+    n.connect(bp).connect(k.envGain([[0, 0.02], [0.34, 0.5, 'exp']], [0.34, 0.75])).connect(b)
+    const o = ctx.createOscillator()
+    o.frequency.setValueAtTime(52, 0)
+    o.frequency.exponentialRampToValueAtTime(84, 0.4)
+    o.frequency.exponentialRampToValueAtTime(62, 0.9)
+    o.connect(k.envGain([[0, 0.01], [0.3, 0.45, 'exp']], [0.3, 0.8])).connect(b)
+    o.start(0); o.stop(1.05)
+    k.whoosh({ t0: 0, dur: 0.36, f0: 3000, f1: 8000, q: 0.7, peak: 0.12, peakAt: 0.97, type: 'highpass', dest: b })
+    k.shimmerRise({ t0: 0.05, dur: 0.3, midis: [71, 78], level: 0.05, dest: b, from: -12, flutter: 7 })
+    k.glass(0.35, 71, 0.06, 0.7, b)
+    k.glass(0.37, 78, 0.05, 0.6, b)
+  } }
+
+  // VS: a fast whoosh into two blades crossing over a boom.
+  S['vs-whoosh'] = { length: 0.85, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.hall)
+    k.tailFade(0.66, 0.84)
+    const b = k.bus(1, 0.35, 1.2)
+    k.whoosh({ t0: 0, dur: 0.17, f0: 500, f1: 5200, q: 0.9, peak: 0.4, peakAt: 0.96, dest: b })
+    const T = 0.16
+    k.metal({ t0: T, freqs: [1230, 1890, 2710, 3620, 5010, 6440], t60s: [0.5, 0.42, 0.35, 0.28, 0.2, 0.15], peak: 0.12, dest: b })
+    k.metal({ t0: T + 0.012, freqs: [1410, 2170, 3050, 4390], t60s: [0.4, 0.33, 0.25, 0.18], peak: 0.08, dest: b })
+    k.thump({ t0: T, from: 115, to: 42, glide: 0.1, peak: 0.62, t60: 0.5, dest: b })
+    k.noiseHit({ t0: T, type: 'lowpass', freq: 3000, peak: 0.28, attack: 0.0015, t60: 0.12, dest: b })
+    k.cymbal({ t0: T, peak: 0.06, dest: b, t60: 0.6 })
+  } }
+
+  // A boss steps out: BOOM … BOOM, a roar, a B-minor low brass stab, a sub rumble.
+  S['boss-incoming'] = { length: 2.0, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.hall)
+    k.tailFade(1.6, 1.99)
+    const drums = k.bus(1, 0.35, 1.6)
+    const b = k.bus(0.9, 0.4, 1.1)
+    k.drum({ t0: 0, peak: 0.7, dest: drums, from: 108, to: 38, t60: 0.7 })
+    k.drum({ t0: 0.32, peak: 0.85, dest: drums, from: 100, to: 36, t60: 0.9 })
+    k.roar({ t0: 0.12, dur: 1.2, f: 95, fEnd: 55, peak: 0.42, dest: b, vowel: 'a', rough: 28 })
+    k.brassChord(0.32, 0.55, [35, 42, 47], 0.36, b, { attack: 0.04, release: 0.4, open: 900, closed: 200, vibDepth: 3 })
+    k.tone({ t0: 0.32, freq: 46, peak: 0.3, t60: 1.2, dest: b, attack: 0.08 })
+  } }
+
+  // FIGHT! A war horn on D (power chord), a drum hit, a crash, the legion's "HUH!".
+  S['fight-horn'] = { length: 1.45, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.hall)
+    k.tailFade(1.1, 1.44)
+    const horn = k.bus(0.9, 0.4, 1.3)
+    const b = k.bus(1, 0.35, 1.2)
+    k.brassChord(0, 0.72, [38, 45, 50, 57, 62], 0.55, horn, { attack: 0.03, release: 0.25, open: 2600, closed: 300, scoop: 0.9, vibDepth: 5 })
+    k.drum({ t0: 0, peak: 0.75, dest: b, from: 120, to: 42, t60: 0.7 })
+    k.cymbal({ t0: 0.01, peak: 0.12, dest: b, t60: 1.2 })
+    const n = k.noise(0, 0.22)
+    const shout = ctx.createGain()
+    n.connect(shout)
+    for (const [f, q, g] of [[600, 5, 0.6], [1000, 7, 0.35], [2400, 9, 0.12]]) {
+      const gg = ctx.createGain()
+      gg.gain.value = g
+      shout.connect(k.filter('bandpass', f, q)).connect(gg).connect(k.envGain([[0, 0], [0.03, 0.9, 'lin']], [0.06, 0.14])).connect(b)
+    }
+  } }
+
+  // Victory: brass stabs D, D, G, then a high D chord held — timpani, crash, a sparkle run.
+  S['victory'] = { length: 2.4, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.hall)
+    k.tailFade(1.95, 2.39)
+    const brass = k.bus(0.9, 0.4, 1.2)
+    const b = k.bus(1, 0.4)
+    const stabs = [[0, [62, 66, 69, 74], 0.09, 50], [0.15, [62, 66, 69, 74], 0.09, 50], [0.3, [67, 71, 74, 79], 0.1, 43]]
+    for (const [t, ms, d, tm] of stabs) {
+      k.brassChord(t, d, ms, 0.38, brass, { attack: 0.018, release: 0.07, open: 3600 })
+      k.timpani({ t0: t, midi: tm, peak: 0.25, dest: b, t60: 0.5 })
+    }
+    const T = 0.48
+    k.brassChord(T, 0.8, [50, 62, 69, 74, 78, 81, 86], 0.5, brass, { attack: 0.025, release: 0.4, open: 3600 })
+    k.timpani({ t0: T, midi: 38, peak: 0.45, dest: b })
+    k.cymbal({ t0: T, peak: 0.13, dest: b, t60: 1.5 })
+    ;[86, 88, 90, 93, 95, 98].forEach((m, i) => k.celesta(T + 0.02 + i * 0.045, m, 0.06 + i * 0.008, 0.6, b))
+    k.sparkle({ t0: T, spread: 1.0, count: 26, level: 0.032, dest: b })
+  } }
+
+  // Defeat, not despair: muted brass A4 → F#4 onto a soft B minor, a D-major glint of hope.
+  S['defeat'] = { length: 1.95, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.hall)
+    k.tailFade(1.55, 1.94)
+    const brass = k.bus(0.9, 0.45, 0.8)
+    const b = k.bus(1, 0.45)
+    k.drum({ t0: 0, peak: 0.35, dest: b, from: 90, to: 40, t60: 0.6 })
+    k.brass({ t0: 0, dur: 0.22, midi: 69, peak: 0.26, dest: brass, attack: 0.03, release: 0.06, muted: true, vibDepth: 3 })
+    k.brass({ t0: 0.26, dur: 0.24, midi: 66, peak: 0.26, dest: brass, attack: 0.03, release: 0.06, muted: true, vibDepth: 3 })
+    k.brassChord(0.52, 0.65, [47, 59, 62, 66], 0.32, brass, { attack: 0.06, release: 0.45, muted: true, vibDepth: 4 })
+    k.choir({ t0: 0.5, dur: 0.7, midis: [59, 62, 66], peak: 0.08, dest: b, vowel: 'o', attack: 0.2, release: 0.45 })
+    k.celesta(0.58, 74, 0.06, 1.0, b, 0.7)
+    k.celesta(0.61, 78, 0.05, 0.9, b, 0.7)
+  } }
+
+  // A draw: two clangs, sword on shield, then a suspended A-sus4 left hanging.
+  S['draw'] = { length: 1.3, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.hall)
+    k.tailFade(1.0, 1.29)
+    const b = k.bus(1, 0.4)
+    for (const [t, p] of [[0, 1], [0.17, 0.8]]) {
+      k.metal({ t0: t, freqs: [720, 1130, 1690, 2410, 3380], t60s: [0.5, 0.4, 0.3, 0.22, 0.16], peak: 0.11 * p, dest: b })
+      k.thump({ t0: t, from: 150, to: 70, glide: 0.06, peak: 0.3 * p, t60: 0.22, dest: b })
+      k.noiseHit({ t0: t, type: 'bandpass', freq: 1800, q: 1, peak: 0.18 * p, attack: 0.001, t60: 0.05, dest: b })
+    }
+    ;[[69, 0.13], [74, 0.12], [76, 0.12]].forEach(([m, p], i) => k.glass(0.2 + i * 0.01, m, p, 1.0, b))
+    k.whoosh({ t0: 0.17, dur: 0.5, f0: 3000, f1: 1200, q: 0.7, peak: 0.06, peakAt: 0.2, dest: b })
+  } }
+
+  // Recap card, win: a card whoosh and a bright A5 → D6 → F#6 chime.
+  S['recap-win'] = { length: 0.8, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.arena)
+    k.tailFade(0.62, 0.79)
+    const b = k.bus(1, 0.3)
+    k.whoosh({ t0: 0, dur: 0.12, f0: 700, f1: 3800, q: 1, peak: 0.28, peakAt: 0.8, dest: b })
+    k.thump({ t0: 0.1, from: 200, to: 110, glide: 0.04, peak: 0.16, t60: 0.1, dest: b })
+    ;[81, 86, 90].forEach((m, i) => k.celesta(0.1 + i * 0.06, m, 0.16 + i * 0.02, 0.5, b))
+    k.sparkle({ t0: 0.2, spread: 0.35, count: 10, level: 0.03, dest: b })
+  } }
+
+  // Recap card, loss: a card whoosh, a soft thump, a gentle A4 → F#4.
+  S['recap-loss'] = { length: 0.8, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.arena)
+    k.tailFade(0.62, 0.79)
+    const b = k.bus(1, 0.3)
+    k.whoosh({ t0: 0, dur: 0.12, f0: 700, f1: 2600, q: 1, peak: 0.25, peakAt: 0.8, dest: b })
+    k.thump({ t0: 0.1, from: 170, to: 80, glide: 0.06, peak: 0.24, t60: 0.22, dest: b })
+    k.pluck(0.1, 69, 0.26, 0.6, b)
+    k.pluck(0.24, 66, 0.26, 0.65, b)
+  } }
+
+  // Recap card, draw: a card whoosh, D5 → E5 left open.
+  S['recap-draw'] = { length: 0.7, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.arena)
+    k.tailFade(0.54, 0.69)
+    const b = k.bus(1, 0.3)
+    k.whoosh({ t0: 0, dur: 0.12, f0: 700, f1: 3000, q: 1, peak: 0.25, peakAt: 0.8, dest: b })
+    k.thump({ t0: 0.1, from: 190, to: 100, glide: 0.05, peak: 0.18, t60: 0.14, dest: b })
+    k.pluck(0.1, 74, 0.24, 0.55, b)
+    k.pluck(0.22, 76, 0.24, 0.6, b)
+  } }
+
+  // A boss falls: a huge boom, rubble, its roar dying, a rising dissipation of glass.
+  S['boss-death'] = { length: 1.9, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.hall)
+    k.tailFade(1.5, 1.89)
+    const b = k.bus(1, 0.35, 1.5)
+    const air = k.bus(1, 0.5)
+    k.noiseHit({ t0: 0, type: 'highpass', freq: 1500, peak: 0.45, attack: 0.001, t60: 0.08, dest: b })
+    k.thump({ t0: 0, from: 92, to: 28, glide: 0.25, peak: 0.95, t60: 0.8, dest: b, oct: 0.3 })
+    k.noiseHit({ t0: 0, type: 'lowpass', freq: 1300, q: 0.5, peak: 0.6, attack: 0.004, t60: 0.7, dest: b, to: 300, glide: 0.6, pink: true })
+    k.crumble({ t0: 0.03, spread: 0.8, count: 26, peak: 0.16, dest: b, lp: 1800 })
+    k.crackle({ t0: 0.02, dur: 0.6, rate: 220, peak: 0.2, dest: b, hpf: 1200 })
+    k.roar({ t0: 0, dur: 0.8, f: 120, fEnd: 45, peak: 0.25, dest: b, vowel: 'o', rough: 24 })
+    k.whoosh({ t0: 0.25, dur: 0.9, f0: 800, f1: 7000, q: 0.7, peak: 0.1, peakAt: 0.6, type: 'highpass', dest: air })
+    k.tinkles({ t0: 0.35, spread: 0.9, count: 14, fLo: 2400, fHi: 7200, peak: 0.05, dest: air })
+    ;[[83, 0.05], [86, 0.045], [90, 0.04]].forEach(([m, p], i) => k.glass(0.4 + i * 0.12, m, p, 0.9, air))
+  } }
+
+  // Sudden death: a low gong, a heartbeat "ba-dum" twice, a tense C#/D cluster swelling.
+  S['sudden-death'] = { length: 1.6, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.hall)
+    k.tailFade(1.3, 1.59)
+    const b = k.bus(1, 0.4, 1.2)
+    k.fm({ t0: 0, freq: hz(38), ratio: 1.41, index0: 3, index1: 0.2, indexTime: 0.8, peak: 0.4, t60: 1.5, dest: b })
+    for (const [r, p, t60] of [[2.76, 0.08, 1.0], [5.4, 0.04, 0.6]]) k.tone({ t0: 0, freq: hz(38) * r, peak: p, t60, dest: b })
+    for (const [t, p] of [[0, 0.55], [0.16, 0.4], [0.72, 0.45], [0.88, 0.32]]) k.drum({ t0: t, peak: p, dest: b, from: 90, to: 40, t60: 0.35, skin: 0.2 })
+    const pad = k.envGain([[0, 0.001], [0.8, 0.2, 'exp']], [0.9, 0.5])
+    const lp = k.filter('lowpass', 900, 2)
+    lp.connect(pad).connect(b)
+    for (const m of [49, 50, 61, 62]) {
+      const o = ctx.createOscillator()
+      o.type = 'sawtooth'
+      o.frequency.value = hz(m)
+      const trem = k.envGain([[0, 0.25]])
+      const l = ctx.createOscillator()
+      l.frequency.value = 11 + m * 0.03
+      const ld = ctx.createGain()
+      ld.gain.value = 0.22
+      l.connect(ld).connect(trem.gain)
+      o.connect(trem).connect(lp)
+      o.start(0); l.start(0); o.stop(1.6); l.stop(1.6)
+    }
+  } }
+
+  // The last blow slows: a tape-stop whoosh and a sine falling into the sub.
+  S['slowmo'] = { length: 1.0, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.hall)
+    k.tailFade(0.8, 0.99)
+    const b = k.bus(1, 0.45)
+    const n = k.noise(0, 0.9, true)
+    const bp = k.filter('bandpass', 3200, 2)
+    bp.frequency.setValueAtTime(3200, 0)
+    bp.frequency.exponentialRampToValueAtTime(240, 0.7)
+    n.connect(bp).connect(k.envGain([[0, 0.2], [0.12, 0.5, 'lin']], [0.2, 0.8])).connect(b)
+    k.tone({ t0: 0, freq: 420, to: 60, glide: 0.65, peak: 0.4, t60: 0.9, dest: b, attack: 0.01 })
+    k.tone({ t0: 0, freq: 840, to: 120, glide: 0.65, peak: 0.1, t60: 0.6, dest: b, type: 'triangle', attack: 0.01 })
+  } }
+
+  // Meteor ready: a charged hum swelling on D, then a bright A5 ping — tap me.
+  S['ult-ready'] = { length: 0.85, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.arena)
+    k.tailFade(0.66, 0.84)
+    const b = k.bus(1, 0.3)
+    const lp = k.filter('lowpass', 300, 5)
+    lp.frequency.setValueAtTime(300, 0)
+    lp.frequency.exponentialRampToValueAtTime(1800, 0.22)
+    lp.frequency.exponentialRampToValueAtTime(600, 0.7)
+    const trem = k.envGain([[0, 0.6]])
+    const l = ctx.createOscillator()
+    l.frequency.setValueAtTime(8, 0)
+    l.frequency.linearRampToValueAtTime(18, 0.22)
+    const ld = ctx.createGain()
+    ld.gain.value = 0.4
+    l.connect(ld).connect(trem.gain)
+    l.start(0); l.stop(0.85)
+    lp.connect(trem).connect(k.envGain([[0, 0.02], [0.2, 0.3, 'exp']], [0.22, 0.45])).connect(b)
+    for (const m of [50, 57, 62]) {
+      const o = ctx.createOscillator()
+      o.type = 'sawtooth'
+      o.frequency.value = hz(m)
+      o.connect(lp)
+      o.start(0); o.stop(0.85)
+    }
+    k.celesta(0.2, 81, 0.22, 0.55, b, 1.2)
+    k.celesta(0.2, 86, 0.1, 0.45, b)
+    k.crackle({ t0: 0.05, dur: 0.3, rate: 150, peak: 0.15, dest: b, hpf: 2000 })
+  } }
+
+  // ══ Combat — elemental hits (three variants each) ═════════════════════════
+
+  // Fire: a fwoosh-burst, a thump, a crackle of embers.
+  S['hit-fire'] = { length: 0.45, variants: 3, build: (ctx, seed, v) => {
+    const k = kit(ctx, seed, ROOM.arena)
+    k.tailFade(0.34, 0.44)
+    const b = k.bus(1, 0.22, 1.3)
+    const f0 = [950, 1150, 820][v - 1]
+    k.noiseHit({ t0: 0, type: 'bandpass', freq: f0, q: 0.8, peak: 0.6, attack: 0.004, t60: 0.22, dest: b, to: f0 * 1.7, glide: 0.05, pink: true })
+    k.thump({ t0: 0, from: [140, 125, 155][v - 1], to: 68, glide: 0.05, peak: 0.45, t60: 0.12, dest: b })
+    k.crackle({ t0: 0.01, dur: 0.3, rate: [190, 240, 160][v - 1], peak: 0.4, dest: b, hpf: 1500 })
+    k.noiseHit({ t0: 0.015, type: 'highpass', freq: 4200, peak: 0.08, attack: 0.01, t60: 0.18, dest: b })
+  } }
+
+  // Ice: a crisp "tsshk", shattering tinkles, a crystal ping in key (F#6 / A6 / B6).
+  S['hit-ice'] = { length: 0.45, variants: 3, build: (ctx, seed, v) => {
+    const k = kit(ctx, seed, ROOM.arena)
+    k.tailFade(0.34, 0.44)
+    const b = k.bus(1, 0.25)
+    k.noiseHit({ t0: 0, type: 'highpass', freq: 4500, peak: 0.3, attack: 0.001, t60: 0.11, dest: b })
+    k.tinkles({ t0: 0.004, spread: 0.13, count: 7, fLo: 3000, fHi: 8200, peak: 0.08, dest: b })
+    k.glass(0.002, [90, 93, 95][v - 1], 0.22, 0.34, b)
+    k.thump({ t0: 0, from: 185, to: 100, glide: 0.04, peak: 0.36, t60: 0.1, dest: b })
+  } }
+
+  // Stone: a heavy thud, a knock, crunch and a crumble of grit.
+  S['hit-stone'] = { length: 0.45, variants: 3, build: (ctx, seed, v) => {
+    const k = kit(ctx, seed, ROOM.arena)
+    k.tailFade(0.34, 0.44)
+    const b = k.bus(1, 0.2, 1.4)
+    k.thump({ t0: 0, from: [112, 100, 124][v - 1], to: 48, glide: 0.07, peak: 0.75, t60: 0.2, dest: b, oct: 0.3 })
+    k.noiseHit({ t0: 0, type: 'bandpass', freq: [600, 520, 700][v - 1], q: 1.5, peak: 0.45, attack: 0.0008, t60: 0.03, dest: b })
+    k.noiseHit({ t0: 0, type: 'lowpass', freq: 2200, peak: 0.4, attack: 0.001, t60: 0.06, dest: b })
+    k.crumble({ t0: 0.015, spread: 0.22, count: 9, peak: 0.22, dest: b, lp: 1500 })
+  } }
+
+  // Wind: a fast airy swish with a little whistle, a cut of air.
+  S['hit-wind'] = { length: 0.4, variants: 3, build: (ctx, seed, v) => {
+    const k = kit(ctx, seed, ROOM.arena)
+    k.tailFade(0.3, 0.39)
+    const b = k.bus(1, 0.2)
+    const up = [6000, 5200, 6800][v - 1]
+    k.whoosh({ t0: 0, dur: 0.16, f0: 1400, f1: up, fEnd: 2200, q: 2.2, peak: 0.55, peakAt: 0.35, dest: b })
+    k.tone({ t0: 0.005, freq: [1760, 1975, 1480][v - 1], to: [2960, 2640, 2349][v - 1], glide: 0.05, peak: 0.08, t60: 0.1, dest: b })
+    k.click(0.05, 0.2, b, 4000)
+    k.thump({ t0: 0.05, from: 210, to: 120, glide: 0.04, peak: 0.25, t60: 0.08, dest: b })
+  } }
+
+  // Water: a splash falling in pitch, a couple of bloops, droplets.
+  S['hit-water'] = { length: 0.45, variants: 3, build: (ctx, seed, v) => {
+    const k = kit(ctx, seed, ROOM.arena)
+    k.tailFade(0.34, 0.44)
+    const b = k.bus(1, 0.25)
+    k.noiseHit({ t0: 0, type: 'bandpass', freq: [1900, 1700, 2200][v - 1], q: 0.9, peak: 0.55, attack: 0.003, t60: 0.2, dest: b, to: 480, glide: 0.1 })
+    for (let i = 0; i < 3; i++) {
+      const f0 = k.between(300, 460)
+      k.bubble({ t0: k.between(0, 0.08), f0, f1: f0 * k.between(2.2, 2.8), dur: k.between(0.025, 0.04), peak: 0.28, dest: b })
+    }
+    for (let i = 0; i < 3; i++) k.bubble({ t0: k.between(0.05, 0.2), f0: k.between(1900, 2600), f1: k.between(3200, 4200), dur: 0.012, peak: 0.08, dest: b })
+    k.thump({ t0: 0, from: 150, to: 80, glide: 0.05, peak: 0.3, t60: 0.1, dest: b })
+  } }
+
+  // Cosmic: an FM zap falling, a sizzle, a fluttering shimmer (A6 / D7 / E7).
+  S['hit-cosmic'] = { length: 0.45, variants: 3, build: (ctx, seed, v) => {
+    const k = kit(ctx, seed, ROOM.arena)
+    k.tailFade(0.34, 0.44)
+    const b = k.bus(1, 0.25)
+    const car = ctx.createOscillator()
+    car.frequency.setValueAtTime([2200, 2600, 1900][v - 1], 0)
+    car.frequency.exponentialRampToValueAtTime(420, 0.07)
+    const mod = ctx.createOscillator()
+    mod.frequency.setValueAtTime([2200, 2600, 1900][v - 1] * 1.5, 0)
+    mod.frequency.exponentialRampToValueAtTime(630, 0.07)
+    const md = k.envGain([[0, 2600], [0.07, 400, 'exp']])
+    mod.connect(md).connect(car.frequency)
+    car.connect(k.gainAD(0, 0.24, 0.0015, 0.13)).connect(b)
+    car.start(0); mod.start(0); car.stop(0.2); mod.stop(0.2)
+    k.noiseHit({ t0: 0, type: 'highpass', freq: 6000, peak: 0.1, attack: 0.0015, t60: 0.1, dest: b })
+    const notes = [[93, 98, 100], [98, 100, 105], [93, 100, 102]][v - 1]
+    notes.forEach((m, i) => k.tone({ t0: 0.02 + i * 0.015, freq: hz(m), peak: 0.095, t60: 0.32, dest: b, vib: 17 + i * 3, vibDepth: hz(m) * 0.012 }))
+    k.thump({ t0: 0, from: 170, to: 90, glide: 0.04, peak: 0.25, t60: 0.08, dest: b })
+  } }
+
+  // Shadow: a dark "whoomp" sucked in and dropped, a hollow resonance, a hiss.
+  S['hit-shadow'] = { length: 0.45, variants: 3, build: (ctx, seed, v) => {
+    const k = kit(ctx, seed, ROOM.arena)
+    k.tailFade(0.34, 0.44)
+    const b = k.bus(1, 0.28, 1.2)
+    // Per variant: where the dark band sweeps, how deep the drop, the hollow's
+    // pitch, and a tail that either hisses away, flutters, or sinks.
+    const P = [
+      { lp0: 900, lp1: 220, from: 96, res: 320, tail: 'hiss' },
+      { lp0: 1300, lp1: 300, from: 84, res: 250, tail: 'flutter' },
+      { lp0: 700, lp1: 180, from: 108, res: 410, tail: 'sink' }
+    ][v - 1]
+    const n = k.noise(0, 0.35, true)
+    const lp = k.filter('lowpass', P.lp0, 3)
+    lp.frequency.setValueAtTime(P.lp0, 0)
+    lp.frequency.exponentialRampToValueAtTime(P.lp1, 0.2)
+    n.connect(lp).connect(k.envGain([[0, 0.05], [0.03, 0.7, 'exp']], [0.035, 0.25])).connect(b)
+    k.thump({ t0: 0.01, from: P.from, to: 42, glide: 0.12, peak: 0.6, t60: 0.28, dest: b })
+    k.noiseHit({ t0: 0.01, type: 'bandpass', freq: P.res, q: 5, peak: 0.4, attack: 0.004, t60: 0.14, dest: b })
+    if (P.tail === 'hiss') k.whoosh({ t0: 0.02, dur: 0.18, f0: 3200, f1: 1400, q: 1.4, peak: 0.12, peakAt: 0.4, dest: b })
+    if (P.tail === 'flutter') {
+      // A second, smaller drop right behind the first: "whoomp-omp".
+      k.thump({ t0: 0.075, from: P.from * 0.8, to: 38, glide: 0.1, peak: 0.5, t60: 0.22, dest: b })
+      k.tone({ t0: 0.03, freq: hz(59), peak: 0.16, t60: 0.3, dest: b, vib: 23, vibDepth: 9, type: 'triangle' })
+    }
+    if (P.tail === 'sink') {
+      // A dark void-bell rings under it (B2, inharmonic) as the pitch sinks.
+      k.fm({ t0: 0.01, freq: hz(47), ratio: 1.41, index0: 2.6, index1: 0.2, indexTime: 0.25, peak: 0.34, t60: 0.36, dest: b })
+      k.tone({ t0: 0.02, freq: 420, to: 140, glide: 0.2, peak: 0.14, t60: 0.28, dest: b, type: 'triangle' })
+    }
+  } }
+
+  // Nature: a leafy rustle, a seed-pod pop, a twig snap.
+  S['hit-nature'] = { length: 0.4, variants: 3, build: (ctx, seed, v) => {
+    const k = kit(ctx, seed, ROOM.arena)
+    k.tailFade(0.3, 0.39)
+    const b = k.bus(1, 0.22)
+    const leaf = k.noise(0, 0.3)
+    const flutter = k.envGain([[0, 0.55]])
+    const fl = ctx.createOscillator()
+    fl.type = 'square'
+    fl.frequency.value = [38, 44, 33][v - 1]
+    const fd = ctx.createGain()
+    fd.gain.value = 0.45
+    fl.connect(fd).connect(flutter.gain)
+    fl.start(0); fl.stop(0.3)
+    leaf.connect(k.filter('bandpass', [3600, 4100, 3200][v - 1], 0.9)).connect(flutter).connect(k.envGain([[0, 0], [0.01, 0.46, 'lin']], [0.01, 0.26])).connect(b)
+    k.tone({ t0: 0, freq: [560, 620, 500][v - 1], to: [270, 300, 240][v - 1], glide: 0.03, peak: 0.26, attack: 0.002, t60: 0.13, dest: b })
+    k.noiseHit({ t0: 0, type: 'lowpass', freq: 1300, peak: 0.12, attack: 0.002, t60: 0.08, dest: b })
+    k.click(0.008, 0.08, b, 2500)
+    k.thump({ t0: 0, from: 175, to: 90, glide: 0.04, peak: 0.18, t60: 0.11, dest: b })
+  } }
+
+  // A walker's / boss's blow: a blunt whack — thump, crack, a short ring of the weapon.
+  S['clash'] = { length: 0.4, variants: 5, build: (ctx, seed, v) => {
+    const k = kit(ctx, seed, ROOM.arena)
+    k.tailFade(0.3, 0.39)
+    const b = k.bus(1, 0.22, 1.5)
+    k.thump({ t0: 0, from: k.between(115, 145), to: 55, glide: 0.06, peak: 0.6, t60: 0.16, dest: b })
+    k.noiseHit({ t0: 0, type: 'bandpass', freq: k.between(1400, 3000), q: 1.2, peak: 0.5, attack: 0.0006, t60: 0.04, dest: b })
+    const base = k.between(480, 700)
+    k.metal({ t0: 0, freqs: [base, base * 1.62, base * 2.47], t60s: [0.14, 0.1, 0.07], peak: 0.07, dest: b })
+    k.crumble({ t0: 0.005, spread: 0.08, count: 3, peak: 0.12, dest: b, lp: 2400 })
+    void v
+  } }
+
+  // A ranged cast leaving its caster: a soft magical "fwip".
+  S['unit-shot'] = { length: 0.2, variants: 3, build: (ctx, seed, v) => {
+    const k = kit(ctx, seed, ROOM.arena)
+    k.tailFade(0.15, 0.195)
+    const b = k.bus(1, 0.18)
+    k.whoosh({ t0: 0, dur: 0.1, f0: [900, 1100, 800][v - 1], f1: [4200, 3600, 4800][v - 1], q: 1.5, peak: 0.45, peakAt: 0.3, dest: b })
+    k.tone({ t0: 0, freq: [600, 700, 540][v - 1], to: [1400, 1500, 1250][v - 1], glide: 0.04, peak: 0.14, t60: 0.06, dest: b })
+    k.click(0, 0.1, b, 3500)
+  } }
+
+  // A critical hit: a bright steel "shing" with a punch under it.
+  S['crit'] = { length: 0.5, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.arena)
+    k.tailFade(0.38, 0.49)
+    const b = k.bus(1, 0.25)
+    k.whoosh({ t0: 0, dur: 0.05, f0: 2000, f1: 7000, q: 1.2, peak: 0.25, peakAt: 0.9, dest: b })
+    k.metal({ t0: 0.045, freqs: [2130, 3310, 4720, 6240, 7950], t60s: [0.5, 0.4, 0.32, 0.24, 0.18], peak: 0.15, dest: b })
+    k.thump({ t0: 0.045, from: 165, to: 70, glide: 0.05, peak: 0.34, t60: 0.18, dest: b })
+    k.click(0.045, 0.1, b)
+  } }
+
+  // Stunned: a wobbling "boing" and birdies circling.
+  S['stun'] = { length: 0.6, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.arena)
+    k.tailFade(0.48, 0.59)
+    const b = k.bus(1, 0.2)
+    k.tone({ t0: 0, freq: 330, peak: 0.4, t60: 0.38, dest: b, vib: 18, vibDepth: 70, type: 'triangle' })
+    k.thump({ t0: 0, from: 200, to: 110, glide: 0.04, peak: 0.25, t60: 0.08, dest: b })
+    for (const [t, p] of [[0.1, 0.14], [0.22, 0.12], [0.34, 0.09]]) k.tone({ t0: t, freq: 2350, to: 3520, glide: 0.05, peak: p, t60: 0.08, dest: b })
+  } }
+
+  // A shield snaps on: a resonant "vwing" rising into D5 + A5 glass, a low "thoom".
+  S['shield-up'] = { length: 0.65, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.arena)
+    k.tailFade(0.52, 0.64)
+    const b = k.bus(1, 0.28)
+    k.whoosh({ t0: 0, dur: 0.12, f0: 800, f1: 4000, q: 4, peak: 0.3, peakAt: 0.9, dest: b })
+    k.glass(0.1, 74, 0.2, 0.5, b)
+    k.glass(0.11, 81, 0.16, 0.45, b)
+    k.metal({ t0: 0.1, freqs: [1480, 2210, 3120], t60s: [0.35, 0.25, 0.2], peak: 0.05, dest: b })
+    k.thump({ t0: 0.1, from: 125, to: 70, glide: 0.05, peak: 0.35, t60: 0.18, dest: b })
+  } }
+
+  // A heal tick: two soft celesta notes (A6, D7) and air.
+  S['heal-tick'] = { length: 0.42, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.arena)
+    k.tailFade(0.32, 0.41)
+    const b = k.bus(1, 0.3)
+    k.celesta(0, 93, 0.16, 0.3, b, 0.8)
+    k.celesta(0.035, 98, 0.12, 0.28, b, 0.8)
+    k.noiseHit({ t0: 0, type: 'highpass', freq: 7000, peak: 0.05, attack: 0.01, t60: 0.2, dest: b })
+  } }
+
+  // A healing wave: a harp glissando over a D-major "aah", water shimmer, sparkle.
+  S['heal-wave'] = { length: 1.1, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.hall)
+    k.tailFade(0.88, 1.09)
+    const b = k.bus(1, 0.4)
+    ;[74, 78, 81, 86, 88, 90].forEach((m, i) => k.pluck(i * 0.04, m, 0.13, 0.8, b))
+    k.choir({ t0: 0, dur: 0.45, midis: [62, 66, 69], peak: 0.13, dest: b, vowel: 'a', attack: 0.12, release: 0.35 })
+    const n = k.noise(0.05, 0.7)
+    const bp = k.filter('bandpass', 3000, 2)
+    const trem = k.envGain([[0, 0.5]])
+    const l = ctx.createOscillator()
+    l.frequency.value = 13
+    const ld = ctx.createGain()
+    ld.gain.value = 0.5
+    l.connect(ld).connect(trem.gain)
+    l.start(0.05); l.stop(0.8)
+    n.connect(bp).connect(trem).connect(k.envGain([[0.05, 0], [0.2, 0.12, 'lin']], [0.25, 0.5])).connect(b)
+    k.sparkle({ t0: 0.1, spread: 0.6, count: 14, level: 0.03, dest: b })
+  } }
+
+  // Chain lightning: three jumps of crackling arc, each a falling FM zap, a sizzle tail.
+  S['chain-zap'] = { length: 0.55, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.arena)
+    k.tailFade(0.44, 0.54)
+    const b = k.bus(1, 0.22, 1.4)
+    for (const [t, p] of [[0, 1], [0.09, 0.85], [0.17, 0.7]]) {
+      const f = k.between(1600, 2100)
+      const car = ctx.createOscillator()
+      car.type = 'sawtooth'
+      car.frequency.setValueAtTime(f, t)
+      car.frequency.exponentialRampToValueAtTime(300, t + 0.06)
+      const mod = ctx.createOscillator()
+      mod.frequency.value = f * 2.3
+      mod.connect(k.envGain([[t, 3000], [t + 0.06, 200, 'exp']])).connect(car.frequency)
+      car.connect(k.filter('bandpass', 2200, 0.8)).connect(k.gainAD(t, 0.3 * p, 0.001, 0.09)).connect(b)
+      car.start(t); mod.start(t); car.stop(t + 0.15); mod.stop(t + 0.15)
+      k.crackle({ t0: t, dur: 0.07, rate: 1800, peak: 0.45 * p, dest: b, hpf: 2500 })
+    }
+    k.noiseHit({ t0: 0.17, type: 'highpass', freq: 6000, peak: 0.12, attack: 0.002, t60: 0.25, dest: b })
+  } }
+
+  // A frost nova: an icy burst, a big crystal shatter, a cold B-minor glass chord.
+  S['frost-nova'] = { length: 1.0, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.arena)
+    k.tailFade(0.8, 0.99)
+    const b = k.bus(1, 0.3)
+    k.noiseHit({ t0: 0, type: 'highpass', freq: 1500, peak: 0.5, attack: 0.004, t60: 0.35, dest: b })
+    k.thump({ t0: 0, from: 150, to: 60, glide: 0.08, peak: 0.5, t60: 0.25, dest: b })
+    k.tinkles({ t0: 0.005, spread: 0.4, count: 16, fLo: 3000, fHi: 9000, peak: 0.1, dest: b })
+    ;[[83, 0.14], [90, 0.12], [95, 0.1]].forEach(([m, p], i) => k.glass(0.01 + i * 0.008, m, p, 0.85, b))
+    k.glass(0.01, 59, 0.08, 0.7, b)
+    k.whoosh({ t0: 0.05, dur: 0.6, f0: 2400, f1: 1500, q: 0.8, peak: 0.08, peakAt: 0.2, dest: b })
+  } }
+
+  // A black hole: the air sucked in, a sub "vwoomp" falling, a dark swirling drone.
+  S['black-hole'] = { length: 1.3, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.hall)
+    k.tailFade(1.05, 1.29)
+    const b = k.bus(1, 0.35, 1.3)
+    const n = k.noise(0, 0.9, true)
+    const bp = k.filter('bandpass', 5000, 2.5)
+    bp.frequency.setValueAtTime(5000, 0)
+    bp.frequency.exponentialRampToValueAtTime(200, 0.6)
+    const sw = ctx.createOscillator()
+    sw.frequency.value = 7
+    const swd = ctx.createGain()
+    swd.gain.value = 300 // cents
+    sw.connect(swd).connect(bp.detune)
+    sw.start(0); sw.stop(0.9)
+    n.connect(bp).connect(k.envGain([[0, 0.02], [0.45, 0.55, 'exp'], [0.62, 0, 'lin']])).connect(b)
+    k.thump({ t0: 0.02, from: 130, to: 28, glide: 0.7, peak: 0.75, t60: 1.0, dest: b, oct: 0.2 })
+    const lp = k.filter('lowpass', 300, 3)
+    const drone = ctx.createOscillator()
+    drone.type = 'sawtooth'
+    drone.frequency.value = hz(35)
+    drone.connect(lp).connect(k.envGain([[0, 0.01], [0.3, 0.3, 'exp']], [0.5, 0.7])).connect(b)
+    drone.start(0); drone.stop(1.3)
+    k.fm({ t0: 0.02, freq: hz(47), ratio: 1.41, index0: 2.5, index1: 0.2, indexTime: 0.8, peak: 0.12, t60: 1.1, dest: b })
+  } }
+
+  // A magical boom: a crack, a low boom, a body closing down, debris crackle.
+  S['explosion-1'] = { length: 0.9, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.arena)
+    k.tailFade(0.7, 0.89)
+    const b = k.bus(1, 0.25, 1.6)
+    k.noiseHit({ t0: 0, type: 'highpass', freq: 1200, peak: 0.5, attack: 0.001, t60: 0.06, dest: b })
+    k.thump({ t0: 0, from: 95, to: 34, glide: 0.15, peak: 0.85, t60: 0.45, dest: b, oct: 0.3 })
+    k.noiseHit({ t0: 0, type: 'lowpass', freq: 3000, q: 0.5, peak: 0.6, attack: 0.003, t60: 0.5, dest: b, to: 450, glide: 0.4, pink: true })
+    k.crackle({ t0: 0.01, dur: 0.4, rate: 130, peak: 0.3, dest: b, hpf: 1000 })
+  } }
+
+  // Heavy stone: a huge thud, a crunch, rubble tumbling.
+  S['stone-cut'] = { length: 0.9, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.arena)
+    k.tailFade(0.7, 0.89)
+    const b = k.bus(1, 0.25, 1.5)
+    k.thump({ t0: 0, from: 76, to: 34, glide: 0.1, peak: 0.85, t60: 0.4, dest: b, oct: 0.35 })
+    k.noiseHit({ t0: 0, type: 'lowpass', freq: 2500, peak: 0.6, attack: 0.001, t60: 0.1, dest: b })
+    k.noiseHit({ t0: 0, type: 'bandpass', freq: 800, q: 1.5, peak: 0.45, attack: 0.001, t60: 0.05, dest: b })
+    k.crumble({ t0: 0.02, spread: 0.5, count: 16, peak: 0.25, dest: b, lp: 1800 })
+  } }
+
+  // A meteor lands: a short incoming whistle, a fire boom, a roaring crackle, a hiss.
+  S['meteor-impact'] = { length: 1.1, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.arena)
+    k.tailFade(0.88, 1.09)
+    const b = k.bus(1, 0.28, 1.6)
+    k.tone({ t0: 0, freq: 2400, to: 900, glide: 0.05, peak: 0.08, t60: 0.06, dest: b })
+    const T = 0.04
+    k.noiseHit({ t0: T, type: 'highpass', freq: 1400, peak: 0.45, attack: 0.001, t60: 0.07, dest: b })
+    k.thump({ t0: T, from: 105, to: 32, glide: 0.16, peak: 0.85, t60: 0.5, dest: b, oct: 0.3 })
+    k.noiseHit({ t0: T, type: 'bandpass', freq: 700, q: 0.6, peak: 0.55, attack: 0.004, t60: 0.5, dest: b, pink: true })
+    k.crackle({ t0: T, dur: 0.7, rate: 420, peak: 0.35, dest: b, hpf: 1300 })
+    k.noiseHit({ t0: T + 0.02, type: 'highpass', freq: 5000, peak: 0.1, attack: 0.02, t60: 0.6, dest: b })
+  } }
+
+  // The meteor is called: a fiery rising whoosh, a roar of flame, a low brass swell.
+  S['ult-cast'] = { length: 1.0, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.hall)
+    k.tailFade(0.8, 0.99)
+    const b = k.bus(1, 0.35, 1.3)
+    // The tap answers at once: a fire catching (the rest swells after it).
+    k.noiseHit({ t0: 0, type: 'bandpass', freq: 1400, q: 0.8, peak: 0.3, attack: 0.001, t60: 0.12, dest: b, pink: true })
+    k.whoosh({ t0: 0, dur: 0.6, f0: 300, f1: 2800, fEnd: 1200, q: 1.1, peak: 0.5, peakAt: 0.6, dest: b, pink: true })
+    k.crackle({ t0: 0, dur: 0.6, rate: 320, peak: 0.3, dest: b, hpf: 1600, rise: true })
+    k.brassChord(0.05, 0.4, [45, 50, 57], 0.3, b, { attack: 0.25, release: 0.25, open: 1600, closed: 250, scoop: 0.85 })
+  } }
+
+  // An enemy is undone: a pop, a puff, a falling bloop, a fizzing dissolve.
+  S['enemy-death'] = { length: 0.55, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.arena)
+    k.tailFade(0.44, 0.54)
+    const b = k.bus(1, 0.25)
+    k.bubble({ t0: 0, f0: 250, f1: 700, dur: 0.03, peak: 0.4, dest: b })
+    k.noiseHit({ t0: 0.005, type: 'lowpass', freq: 2200, peak: 0.45, attack: 0.004, t60: 0.2, dest: b, pink: true })
+    k.tone({ t0: 0.02, freq: 700, to: 280, glide: 0.12, peak: 0.2, t60: 0.16, dest: b })
+    k.crackle({ t0: 0.04, dur: 0.3, rate: 200, peak: 0.14, dest: b, hpf: 4000 })
+  } }
+
+  // One of yours falls: a soft whump and a gentle A5 → F#5 sigh, dissolving.
+  S['fighter-death'] = { length: 0.8, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.arena)
+    k.tailFade(0.62, 0.79)
+    const b = k.bus(1, 0.3)
+    k.thump({ t0: 0, from: 150, to: 60, glide: 0.08, peak: 0.5, t60: 0.25, dest: b })
+    k.noiseHit({ t0: 0.004, type: 'lowpass', freq: 1500, peak: 0.35, attack: 0.004, t60: 0.2, dest: b, pink: true })
+    k.glass(0.02, 81, 0.12, 0.4, b)
+    k.glass(0.13, 78, 0.12, 0.5, b)
+    k.tinkles({ t0: 0.1, spread: 0.35, count: 6, fLo: 2500, fHi: 5500, peak: 0.05, dest: b, falling: true })
+  } }
+
+  // A boss winds up: a growling roar.
+  S['enrage-roar'] = { length: 1.1, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.hall)
+    k.tailFade(0.88, 1.09)
+    const b = k.bus(1, 0.35, 1.4)
+    k.roar({ t0: 0, dur: 0.95, f: 105, fEnd: 70, peak: 0.6, dest: b, vowel: 'a', rough: 30 })
+    k.thump({ t0: 0.02, from: 80, to: 45, glide: 0.2, peak: 0.3, t60: 0.6, dest: b })
+  } }
+
+  // A boss breathes in: a rising inhale and energy climbing under it.
+  S['boss-charge'] = { length: 0.9, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.hall)
+    k.tailFade(0.72, 0.89)
+    const b = k.bus(1, 0.35)
+    k.whoosh({ t0: 0, dur: 0.7, f0: 600, f1: 3200, q: 1.8, peak: 0.45, peakAt: 0.85, dest: b, pink: true })
+    const lp = k.filter('lowpass', 250, 4)
+    lp.frequency.setValueAtTime(250, 0)
+    lp.frequency.exponentialRampToValueAtTime(1600, 0.65)
+    const o = ctx.createOscillator()
+    o.type = 'sawtooth'
+    o.frequency.setValueAtTime(hz(38), 0)
+    o.frequency.exponentialRampToValueAtTime(hz(50), 0.65)
+    o.connect(lp).connect(k.envGain([[0, 0.01], [0.6, 0.3, 'exp']], [0.66, 0.2])).connect(b)
+    o.start(0); o.stop(0.9)
+  } }
+
+  // A boss births a slime: a wet splorch and bubbles.
+  S['slime-birth'] = { length: 0.45, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.arena)
+    k.tailFade(0.35, 0.44)
+    const b = k.bus(1, 0.22)
+    k.noiseHit({ t0: 0, type: 'lowpass', freq: 800, q: 4, peak: 0.55, attack: 0.003, t60: 0.14, dest: b, to: 300, glide: 0.1 })
+    k.thump({ t0: 0, from: 210, to: 95, glide: 0.07, peak: 0.45, t60: 0.14, dest: b })
+    for (let i = 0; i < 4; i++) {
+      const f0 = k.between(220, 380)
+      k.bubble({ t0: k.between(0, 0.14), f0, f1: f0 * k.between(2, 2.8), dur: k.between(0.025, 0.05), peak: 0.28, dest: b })
+    }
+  } }
+
+  // Rise again: a golden shimmer rising into a D-major bell chord and a choir "aah".
+  S['rally-revive'] = { length: 1.25, build: (ctx, seed) => {
+    const k = kit(ctx, seed, ROOM.hall)
+    k.tailFade(1.0, 1.24)
+    const b = k.bus(1, 0.4)
+    k.whoosh({ t0: 0, dur: 0.22, f0: 500, f1: 5000, q: 0.8, peak: 0.25, peakAt: 0.95, dest: b })
+    k.shimmerRise({ t0: 0, dur: 0.2, midis: [81, 86, 90], level: 0.05, dest: b })
+    const T = 0.2
+    ;[[74, 0.16], [78, 0.14], [81, 0.14], [86, 0.12], [90, 0.08]].forEach(([m, p], i) => k.glass(T + i * 0.01, m, p, 0.95, b))
+    k.choir({ t0: T - 0.03, dur: 0.5, midis: [62, 66, 69, 74], peak: 0.14, dest: b, vowel: 'a', attack: 0.1, release: 0.35 })
+    k.thump({ t0: T, from: 150, to: 60, glide: 0.1, peak: 0.4, t60: 0.35, dest: b })
+    k.sparkle({ t0: T, spread: 0.6, count: 16, level: 0.035, dest: b })
+  } }
+
+  // ─── Rendering ─────────────────────────────────────────────────────────────
+
+  const resolve = (name) => {
+    if (S[name] && !S[name].variants) return { def: S[name], v: 1 }
+    const m = /^(.*)-(\d+)$/.exec(name)
+    if (m && S[m[1]] && S[m[1]].variants >= Number(m[2])) return { def: S[m[1]], v: Number(m[2]) }
+    return null
+  }
+
+  /** Render one sound → { sampleRate, length, pcm } (mono float32 LE, base64). */
+  window.renderSfx = async ({ name } = {}) => {
+    const r = resolve(name)
+    if (!r) throw new Error(`unknown sound ${name}`)
+    const ctx = new OfflineAudioContext(1, Math.ceil(SR * r.def.length), SR)
+    r.def.build(ctx, hashName(name), r.v)
+    const rendered = await ctx.startRendering()
+    const pcm = rendered.getChannelData(0)
+    const bytes = new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength)
+    let s = ''
+    for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000))
+    return { sampleRate: SR, length: pcm.length, pcm: btoa(s) }
+  }
+  window.SFX_NAMES = Object.entries(S).flatMap(([n, d]) => (d.variants ? Array.from({ length: d.variants }, (_, i) => `${n}-${i + 1}`) : [n]))
+})()
+</script>

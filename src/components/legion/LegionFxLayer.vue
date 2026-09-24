@@ -37,6 +37,7 @@ import { emitConfetti, emitSparkle, emitSplash } from '@/use/usePrismParticles'
 import { announceNewTier, claimRevealSound } from '@/use/useTierReveal'
 import { spawnCoinExplosion } from '@/use/useCoinExplosion'
 import { haptic } from '@/use/useHaptics'
+import { mergePitch } from '@/use/legionSfxPitch'
 import type { UnitLoc, UnitRef } from '@/game/legion/types'
 
 
@@ -108,7 +109,7 @@ const arrive = (key: string, color: string, opts: { dust?: boolean; quiet?: bool
     } else {
       emitSparkle(c.x, c.y, color, reducedMotion() ? 3 : 7)
     }
-    if (!opts.quiet) playSound(opts.dust ? 'deploy-land' : 'unit-spawn', 0.03, opts.dust ? 1 : 1.15)
+    if (!opts.quiet) playSound(opts.dust ? 'deploy-land' : 'unit-spawn', 0.03)
   })
 }
 
@@ -134,7 +135,8 @@ const mergeJuice = (key: string, result: UnitRef, discovered: boolean): void => 
       emitConfetti(c.x, c.y, 10 + Math.min(rank * 2, 14), 0.9 + rank * 0.06)
       emitSparkle(c.x, c.y, FAMILIES[result.family].color, reducedMotion() ? 3 : 8)
     }
-    playSound('merge-pop', 0.04, 0.85 + Math.min(rank, 10) * 0.07)
+    // The pop climbs the D-major pentatonic with the rank (in key with the music).
+    playSound('merge-pop', 0.05, mergePitch(rank))
     if (rank >= 6) triggerShake('strong')
     else if (rank >= 4) triggerShake('small')
   })
@@ -168,7 +170,7 @@ const onMoveLike = (from: UnitLoc, to: UnitLoc, swapped: boolean, place: boolean
   }
   // A swap: the displaced unit was never in a hand — it always travels.
   if (swapped && other) void flyBetween(toKey, fromKey, other, 300).then(() => arrive(fromKey, FAMILIES[other.family].color, { quiet: true, dust: isLine(fromKey) }))
-  playSound('unit-move', 0.03, place ? 0.95 : 1.1)
+  playSound('unit-move', 0.025, place ? 0.95 : 1.1)
   haptic(place ? 'place' : 'tick')
 }
 
@@ -181,7 +183,7 @@ const off = onLegionEvent((e) => {
       const portrait = cardEl?.querySelector<HTMLElement>('[data-ghost-size]') ?? cardEl
       const from = elRect(portrait)
       liftCard(cardEl)
-      playSound('coin-pickup', 0.03, 1.1)
+      playSound('ui-buy', 0.04)
       haptic('buy')
       const color = FAMILIES[e.unit.family].color
       const dust = isLine(toKey)
@@ -227,8 +229,8 @@ const off = onLegionEvent((e) => {
       const target = document.querySelector<HTMLElement>('[data-legion-gold]')
       const sellZone = document.querySelector<HTMLElement>('[data-drop="sell"]')
       const sourceEl = action?.origin === 'drag' && sellZone ? sellZone : src
-      if (sourceEl && target) spawnCoinExplosion({ sourceEl, targetEl: target, count: 3 + e.gold * 2, burstRadius: 70 })
-      else playSound('coin-pickup', 0.04)
+      if (sourceEl && target) spawnCoinExplosion({ sourceEl, targetEl: target, count: 3 + e.gold * 2, burstRadius: 70, sound: 'ui-sell', volume: 0.04 })
+      else playSound('ui-sell', 0.04)
       haptic('sell')
       return
     }
@@ -240,7 +242,7 @@ const off = onLegionEvent((e) => {
       const socket = Array.from(document.querySelectorAll<HTMLElement>('[data-relic-slot]')).find((el) => !el.classList.contains('is-filled'))
       const to = elRect(socket)
       liftCard(cardEl)
-      playSound('chest-open', 0.04)
+      playSound('relic-buy', 0.045)
       haptic('buy')
       if (from && to && action?.origin !== 'drag') void flyToken({ kind: 'relic', relic: e.relic, from, to, duration: 520 })
       return
@@ -266,6 +268,11 @@ const off = onLegionEvent((e) => {
       })
       return
     }
+    case 'featureRevealed':
+      // A control earns its place (reroll, sell, the meta buttons…): its
+      // `.reveal-pop` entrance gets a sound.
+      playSound('feature-reveal', 0.04)
+      return
   }
 })
 

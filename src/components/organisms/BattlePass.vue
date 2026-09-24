@@ -93,7 +93,7 @@ const onClaim = (stage: number, sourceEl: HTMLElement) => {
   const res = claimStage(stage)
   if (!res) return
   emit('coins-awarded', sourceEl)
-  playSound('reward-continue', 0.06)
+  playSound('reward-continue', 0.045)
   const target = walletRef.value?.rootEl
   if (target) spawnCoinExplosion({ sourceEl, targetEl: target, count: Math.min(26, 8 + Math.round(res.coins / 15)) })
 }

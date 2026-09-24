@@ -26,12 +26,12 @@ const visible = computed(() => featureVisible('reroll') && legion.phase.value ==
 const onReroll = (): void => {
   if (legion.reroll()) {
     spin.value++
-    playSound('unit-move', 0.03, 1.35)
+    playSound('ui-reroll', 0.035)
     haptic('tick')
     markFeatureSeen('reroll')
   } else {
     denyShake(el.value)
-    playSound('grid-full', 0.015)
+    playSound('ui-deny', 0.025)
     haptic('blocked')
   }
 }

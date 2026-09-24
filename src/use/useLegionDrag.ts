@@ -191,7 +191,7 @@ export default function useLegionDrag(rootRef: Ref<HTMLElement | null>, opts: Le
 
   const deny = (key: string | null): void => {
     if (key) denyShake(srcElFor(key))
-    playSound('grid-full', 0.015)
+    playSound('ui-deny', 0.025)
     haptic('blocked')
   }
 
@@ -320,7 +320,7 @@ export default function useLegionDrag(rootRef: Ref<HTMLElement | null>, opts: Le
     collectRects()
     // The sell zone only renders once the drag has begun — measure again.
     void nextTick(() => requestAnimationFrame(collectRects))
-    playSound('spawn-tick', 0.012, 1.25)
+    playSound('ui-tap', 0.022)
     haptic('tick')
     return true
   }
@@ -395,7 +395,7 @@ export default function useLegionDrag(rootRef: Ref<HTMLElement | null>, opts: Le
     if (!src) return
     selectedKey.value = key
     publishSource(src)
-    playSound('spawn-tick', 0.012, 1.35)
+    playSound('ui-tap', 0.022)
     haptic('tick')
   }
 

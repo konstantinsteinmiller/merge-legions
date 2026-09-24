@@ -1,0 +1,156 @@
+{
+ "master": {
+  "samples": 3867230,
+  "ffmpeg": {
+   "I": -16,
+   "LRA": 7.9,
+   "TP": -2.6
+  },
+  "meter": {
+   "integrated": -16,
+   "lra": 7.93,
+   "truePeak": -2.57
+  },
+  "seam": {
+   "click": {
+    "seamSecondDiff": 0.1227,
+    "localP99": 0.1694,
+    "ratioToLocalP99": 0.725,
+    "globalPercentile": 99.47
+   },
+   "rmsStep20ms": {
+    "seamDb": 0.069,
+    "trackMedianDb": 0.66,
+    "trackP95Db": 2.087,
+    "percentile": 5.7
+   },
+   "spectralStep": {
+    "seamDb": 3.97,
+    "trackMedianDb": 2.804,
+    "trackP95Db": 4.87,
+    "percentile": 87.3
+   },
+   "ambienceStep100ms": {
+    "seamDb": 0.843,
+    "trackMedianDb": 1.021,
+    "percentile": 41.5
+   },
+   "pass": true
+  }
+ },
+ "ogg": {
+  "bytes": 1544358,
+  "kbps": 140.9,
+  "samples": 3867230,
+  "exactLoopLength": true,
+  "ffmpeg": {
+   "I": -16,
+   "LRA": 7.9,
+   "TP": -2.4
+  },
+  "meter": {
+   "integrated": -16.03,
+   "truePeak": -2.38
+  },
+  "seam": {
+   "click": {
+    "seamSecondDiff": 0.1331,
+    "localP99": 0.1594,
+    "ratioToLocalP99": 0.835,
+    "globalPercentile": 99.67
+   },
+   "rmsStep20ms": {
+    "seamDb": 0.016,
+    "trackMedianDb": 0.661,
+    "trackP95Db": 2.098,
+    "percentile": 1.5
+   },
+   "spectralStep": {
+    "seamDb": 4,
+    "trackMedianDb": 2.823,
+    "trackP95Db": 5.009,
+    "percentile": 87.1
+   },
+   "ambienceStep100ms": {
+    "seamDb": 1.037,
+    "trackMedianDb": 1.014,
+    "percentile": 51.8
+   },
+   "pass": true
+  }
+ },
+ "sections": [
+  {
+   "section": "Intro",
+   "bars": "1–2",
+   "time": "0.0–4.6 s",
+   "shortTermLufs": -21.1,
+   "sub": -23.2,
+   "low": -9.6,
+   "low-mid": -2.9,
+   "mid": -5.3,
+   "presence": -13.4,
+   "air": -14.1
+  },
+  {
+   "section": "A theme",
+   "bars": "3–10",
+   "time": "4.6–23.1 s",
+   "shortTermLufs": -17.9,
+   "sub": -19.7,
+   "low": -11.3,
+   "low-mid": -4.9,
+   "mid": -2.7,
+   "presence": -13.5,
+   "air": -25.3
+  },
+  {
+   "section": "B planning",
+   "bars": "11–18",
+   "time": "23.1–41.5 s",
+   "shortTermLufs": -18,
+   "sub": -21.5,
+   "low": -12.5,
+   "low-mid": -8.2,
+   "mid": -2.1,
+   "presence": -7.8,
+   "air": -24
+  },
+  {
+   "section": "C rise (Bm)",
+   "bars": "19–26",
+   "time": "41.5–60.0 s",
+   "shortTermLufs": -16,
+   "sub": -17.8,
+   "low": -10.5,
+   "low-mid": -6.7,
+   "mid": -2.5,
+   "presence": -9.9,
+   "air": -20.3
+  },
+  {
+   "section": "D final statement",
+   "bars": "27–34",
+   "time": "60.0–78.5 s",
+   "shortTermLufs": -13.4,
+   "sub": -19.2,
+   "low": -12.8,
+   "low-mid": -6.7,
+   "mid": -2.3,
+   "presence": -9.1,
+   "air": -20.4
+  },
+  {
+   "section": "Tail",
+   "bars": "35–38",
+   "time": "78.5–87.7 s",
+   "shortTermLufs": -20.6,
+   "sub": -27.9,
+   "low": -16.5,
+   "low-mid": -7.2,
+   "mid": -1.6,
+   "presence": -10.5,
+   "air": -19
+  }
+ ]
+}

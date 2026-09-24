@@ -118,8 +118,9 @@ const reveal = (): void => {
   displayTrophies.value = v.trophiesBefore
   promoted.value = false
   cardsShown.value = v.claimed ? v.unlocks.length : 0
-  playSound(v.crowned ? 'celebration-2' : 'lose', 0.06)
-  if (v.crowned) later(450, () => playSound('win', 0.05))
+  // One stinger per ending: the crown's fanfare, or a proud cadence for a run
+  // that fell short (not a defeat sting — the run is over, the player did well).
+  playSound(v.crowned ? 'crown-fanfare' : 'run-end', 0.05)
   // Win pips fill one by one.
   for (let i = 1; i <= Math.min(WINS_TO_CROWN, v.wins); i++) {
     later(500 + i * (reducedMotion ? 0 : 70), () => { pipsShown.value = i })
@@ -148,7 +149,7 @@ const displayStanding = computed(() => leagueFor(displayTrophies.value))
 watch(() => displayStanding.value.index, (next, prev) => {
   if (stage.value !== 'panel' || next <= prev) return
   promoted.value = true
-  playSound('level-up', 0.07)
+  playSound('league-up', 0.05)
 })
 
 watch(view, (v) => {
@@ -174,7 +175,7 @@ const flyCoins = (amount: number): void => {
   const src = goldRef.value
   const dst = walletRef.value?.rootEl
   if (src && dst) spawnCoinExplosion({ sourceEl: src, targetEl: dst, count: Math.min(36, 10 + Math.round(amount / 8)) })
-  else playSound('coin-pickup', 0.05)
+  else playSound('coin-pickup', 0.04)
 }
 
 const flipCards = (): void => {
@@ -183,7 +184,7 @@ const flipCards = (): void => {
   for (let i = 1; i <= v.unlocks.length; i++) {
     later(reducedMotion ? 0 : 350 + i * 260, () => {
       cardsShown.value = i
-      playSound('anchor-swap', 0.035)
+      playSound('card-flip', 0.035)
     })
   }
 }
@@ -205,7 +206,7 @@ const onDouble = async (): Promise<void> => {
     if (!ok || claimed.value) return
     const paid = meta.claimRunRewards(true)
     if (paid > 0) {
-      playSound('celebration-1', 0.06)
+      playSound('celebration-1', 0.05)
       flyCoins(paid)
       flipCards()
     }
@@ -251,12 +252,13 @@ const offers = computed(() => {
 const onBuyUnlock = (o: { kind: 'family' | 'relic'; id: string; key: string }, ev: MouseEvent): void => {
   if (bought.value.has(o.key)) return
   const ok = meta.buyEarlyUnlock(o.kind, o.id as FamilyId & RelicId)
-  if (!ok) { playSound('barricade', 0.04); return }
+  if (!ok) { playSound('ui-deny', 0.025); return }
   bought.value = new Set([...bought.value, o.key])
-  playSound('level-up', 0.06)
+  playSound('relic-buy', 0.045)
   const dst = walletRef.value?.rootEl
   const src = ev.currentTarget as HTMLElement | null
-  if (src && dst) spawnCoinExplosion({ sourceEl: dst, targetEl: src, count: 12, burstRadius: 60 })
+  // Coins leave the wallet here — the unlock's own sound carries it.
+  if (src && dst) spawnCoinExplosion({ sourceEl: dst, targetEl: src, count: 12, burstRadius: 60, sound: null })
 }
 
 // ─── Next run ────────────────────────────────────────────────────────────────
@@ -264,7 +266,7 @@ const onNext = (): void => {
   const v = view.value
   if (!v) return
   if (!claimed.value) meta.claimRunRewards(false)
-  playSound('reward-continue', 0.05)
+  playSound('reward-continue', 0.045)
   if (v.preview) {
     metaPreview.runEnd = null
     close()

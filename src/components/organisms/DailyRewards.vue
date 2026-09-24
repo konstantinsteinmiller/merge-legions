@@ -60,7 +60,7 @@ const claim = (sourceEl: HTMLElement) => {
   const reward = DAILY_REWARDS[state.value.currentDay] ?? DAILY_REWARDS[0]!
   addCoins(reward)
   emit('coins-awarded', sourceEl)
-  playSound('reward-continue', 0.06)
+  playSound('reward-continue', 0.045)
   const target = walletRef.value?.rootEl
   if (target) spawnCoinExplosion({ sourceEl, targetEl: target, count: Math.min(24, 8 + Math.round(reward / 10)) })
   saveDailyState({

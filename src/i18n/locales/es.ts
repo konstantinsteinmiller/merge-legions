@@ -275,6 +275,7 @@ export default {
     'music': 'Música',
     'musicTrack': 'Pista de música',
     'musicTracks': {
+      'legions': 'Tema de las Legiones',
       'cozy': 'Armonía Acogedora',
       'battle': 'Tema de Batalla'
     },

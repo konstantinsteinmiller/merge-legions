@@ -34,6 +34,8 @@ import type { BattleInput, BattleResult, BossId, LegionUnit } from '@/game/legio
 import { isGamePaused } from '@/use/useGamePause'
 import { featureVisible, featureFresh, markFeatureSeen } from '@/use/useFeatureReveal'
 import { getState, setState } from '@/use/useEpicState'
+import useSounds from '@/use/useSound'
+import { FOURTH_UP } from '@/use/legionSfxPitch'
 import { LEGION_SPEED_KEY } from '@/keys'
 
 const { t, te } = useI18n()
@@ -69,8 +71,11 @@ const readSpeed = (): 1 | 2 => (getState<number>(LEGION_SPEED_KEY, 1) === 2 ? 2 
 const speedPref = ref<1 | 2>(readSpeed())
 const showSpeed = computed(() => featureVisible('speed'))
 const speed = computed(() => (showSpeed.value ? speedPref.value : 1))
+const { playSound } = useSounds()
 const onToggleSpeed = (): void => {
   speedPref.value = speedPref.value === 2 ? 1 : 2
+  // The same tap as every other control; 2× answers a fourth higher (A → D).
+  playSound('ui-tap', 0.025, speedPref.value === 2 ? FOURTH_UP : 1)
   setState(LEGION_SPEED_KEY, speedPref.value)
   emitLegionEvent({ type: 'battleSpeed', speed: speedPref.value })
   markFeatureSeen('speed')

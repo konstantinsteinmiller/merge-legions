@@ -27,12 +27,16 @@ export interface CoinExplosionOptions {
   count?: number
   /** Max burst radius in px (default 120). */
   burstRadius?: number
+  /** The burst's SFX (default `happy`, the coin shower); null = silent. */
+  sound?: string | null
+  /** Its call-site gain (default 0.035 — the shower is mastered as a stinger). */
+  volume?: number
 }
 
 export function spawnCoinExplosion(opts: CoinExplosionOptions) {
-  const { sourceEl, targetEl, count = 20, burstRadius = 120 } = opts
+  const { sourceEl, targetEl, count = 20, burstRadius = 120, sound = 'happy', volume = 0.035 } = opts
 
-  playSound('happy', 0.08)
+  if (sound) playSound(sound, volume)
 
   const sourceRect = sourceEl.getBoundingClientRect()
   const cx = sourceRect.left + sourceRect.width / 2

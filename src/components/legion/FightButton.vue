@@ -41,13 +41,15 @@ const onPress = async (): Promise<void> => {
   if (quiet.value || pressing.value) return
   if (!ready.value) {
     denyShake(btnEl.value)
-    playSound('grid-full', 0.015)
+    playSound('ui-deny', 0.025)
     haptic('blocked')
     return
   }
   pressing.value = true
   haptic('heavy')
-  playSound(boss.value ? 'boss-incoming' : 'wave-start', 0.035)
+  // The press itself: a thunk and a drawn blade. The arena then plays the
+  // portal, the VS (or the boss's roar) and the FIGHT horn.
+  playSound('fight-press', 0.045, boss.value ? 0.84 : 1)
   try {
     const ok = await legion.fight()
     if (!ok) {

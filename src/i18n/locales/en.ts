@@ -291,6 +291,7 @@ export default {
     'music': 'Music',
     'musicTrack': 'Music Track',
     'musicTracks': {
+      'legions': 'Legions Theme',
       'cozy': 'Cozy Harmony',
       'battle': 'Battle Theme'
     },

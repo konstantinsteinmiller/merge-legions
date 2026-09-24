@@ -275,6 +275,7 @@ export default {
     'music': '音楽',
     'musicTrack': '音楽トラック',
     'musicTracks': {
+      'legions': '軍団のテーマ',
       'cozy': 'コージーハーモニー',
       'battle': 'バトルテーマ'
     },

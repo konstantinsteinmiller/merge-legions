@@ -165,17 +165,28 @@ export const LANGUAGE_KEY = 'spinner_user_language'
 // Imported rather than redeclared so there is exactly one definition.
 
 export const DIFFICULTY_KEY = 'spinner_user_difficulty'
-// Which background-music track plays during a run. 'battle' (Battle Theme,
-// battle-theme.ogg) is the default; 'cozy' maps to bg-cozy.ogg (Cozy Harmony).
+// Which background-music track plays during a run. 'legions' (Legions Theme,
+// legions-theme.ogg — composed for this game, scripts/music/) is the default;
+// 'battle' (Battle Theme) and 'cozy' (Cozy Harmony) remain selectable.
 export const MUSIC_TRACK_KEY = 'spinner_user_music_track'
 
 // Background-music track id → audio filename (under public/audio/music/).
-export type MusicTrack = 'battle' | 'cozy'
+export type MusicTrack = 'legions' | 'battle' | 'cozy'
 export const MUSIC_TRACK_FILES: Record<MusicTrack, string> = {
+  legions: 'legions-theme.ogg',
   battle: 'battle-theme.ogg',
   cozy: 'bg-cozy.ogg'
 }
-export const DEFAULT_MUSIC_TRACK: MusicTrack = 'battle'
+// Integrated loudness of each FILE (EBU R128, ffmpeg ebur128). useSound trims
+// every track to the same in-game level from these, so switching tracks in
+// Options never jumps the volume. Re-measure when a file is replaced
+// (scripts/music/README.md shows the command).
+export const MUSIC_TRACK_LUFS: Record<MusicTrack, number> = {
+  legions: -16.0,
+  battle: -17.8,
+  cozy: -20.9
+}
+export const DEFAULT_MUSIC_TRACK: MusicTrack = 'legions'
 // Legacy saves may still hold the retired 'trance' id — coerce any unknown
 // value back to the default so the resolver never lands on a missing file.
 export const normalizeMusicTrack = (v: string): MusicTrack =>
@@ -205,7 +216,7 @@ const userLanguage: Ref<string> = ref(readString(LANGUAGE_KEY, 'en'))
 // Difficulty defaults to MEDIUM; Easy slows travel speed −20%, Hard +10%
 // (applied in useEpicGame's per-frame speed calc via `difficultySpeedFactor`).
 const userDifficulty: Ref<Difficulties> = ref(readString<Difficulties>(DIFFICULTY_KEY, DIFFICULTY.MEDIUM))
-// Background-music track — defaults to 'battle' (Battle Theme).
+// Background-music track — defaults to 'legions' (Legions Theme).
 const userMusicTrack: Ref<MusicTrack> = ref(normalizeMusicTrack(readString<string>(MUSIC_TRACK_KEY, DEFAULT_MUSIC_TRACK)))
 
 // Re-read on hydrate-success bump. Module init reads these synchronously

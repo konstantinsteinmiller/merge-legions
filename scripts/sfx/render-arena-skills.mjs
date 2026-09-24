@@ -51,8 +51,14 @@ const renders = await withChrome(SYNTH, async (evaluate) => {
 })
 
 const bar = (dbv, floor = -60) => '█'.repeat(Math.max(0, Math.round((dbv - floor) / 1.5)))
+// 1.5 ms of silence in front: Vorbis smears a transient on sample 0 into a
+// start click (skill-mark's lock-on did, |x0| 0.037). Shifts every beat by
+// 1.5 ms — far inside the arena's timing contracts.
+const PAD_S = 0.0015
 for (const n of names) {
-  const { sampleRate, pcm } = renders[n]
+  const { sampleRate, pcm: body } = renders[n]
+  const pcm = new Float32Array(Math.round(PAD_S * sampleRate) + body.length)
+  pcm.set(body, pcm.length - body.length)
   const out = join(OUT_DIR, `${n}.ogg`)
   const r = master(pcm, sampleRate, out, work, { targetMaxMomentary: TARGETS[n] })
   console.log(`[sfx] ${n}: raw maxM ${r.raw.maxMomentary} LUFS → gain ${r.gainDb.toFixed(2)} dB, limiter ${r.reducedMs.toFixed(1)} ms`)

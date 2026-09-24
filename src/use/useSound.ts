@@ -1,5 +1,6 @@
 import { prependBaseUrl } from '@/utils/function'
-import useUser, { MUSIC_TRACK_FILES, DEFAULT_MUSIC_TRACK } from '@/use/useUser'
+import useUser, { MUSIC_TRACK_FILES, MUSIC_TRACK_LUFS, DEFAULT_MUSIC_TRACK, DEFAULT_MUSIC_VOLUME, type MusicTrack } from '@/use/useUser'
+import { createMusicElement } from '@/use/musicLoop'
 import { getAudioContext, loadAudioBuffer, resourceCache, registerHtmlAudio, unregisterHtmlAudio, isAudioSuspended, registerOneShotSource } from '@/use/useAssets'
 import { isAudioPaused } from '@/use/useGamePause'
 import { isPlatformAudioMuted } from '@/use/useGamePauseAudio'
@@ -9,60 +10,20 @@ import { publicAssetExists } from '@/use/usePublicManifest'
 import { ref, onMounted, watch, onUnmounted } from 'vue'
 
 // ─── Drop-in SFX overrides (full manifest: sound-todo.md) ────────────────────
-// Final battle SFX can be shipped WITHOUT a code change: drop the .ogg named
-// after the map key into `public/audio/sfx/` and it plays on the next load.
-// Until the file exists (or if it fails to fetch/decode) the mapped
-// placeholder — an SFX that already ships — plays instead, so every event
-// always makes a sound.
+// A name listed here has NO file yet: it plays the mapped placeholder (an SFX
+// that ships) until its own `.ogg` is dropped into `public/audio/sfx/` — then
+// the probe below unlocks it on the next load, no code change. Every name
+// Merge Legions calls ships its own file (scripts/sfx/render-legion-sfx.mjs;
+// pinned by tests/legionSfxShipped.test.ts), so only the dormant Merge Idle War
+// names remain, pointed at the nearest Legions sound.
 export const SFX_FALLBACKS: Record<string, string> = {
-  // Merge grid
-  'unit-spawn': 'coin-pickup',
-  'spawn-tick': 'anchor-swap',
-  'merge-pop': 'level-up',
-  'unit-move': 'anchor-swap',
-  'grid-full': 'obstacle-hit',
-  'instant-spawn': 'celebration-1',
-  // Arena — deploy & combat
-  'deploy-land': 'stone-cut',
-  'field-merge': 'level-up',
-  'army-full': 'obstacle-hit',
-  // unit-shot ships as 3 real variants (unit-shot-1..3), fired randomly by the
-  // arena like clash-1..5 — so no single-file placeholder slot is needed.
-  'chain-zap': 'crystal-cut',
-  'frost-nova': 'crystal-cut',
-  'black-hole': 'gravity',
-  'enemy-death': 'shrapnel',
-  'fighter-death': 'obstacle-hit',
-  'gate-hit': 'obstacle-hit',
-  // Wave / boss theatre
-  'wave-start': 'modal-open',
-  'wave-cleared': 'win',
-  'boss-incoming': 'barricade',
-  'boss-death': 'celebration-3',
-  'enrage-roar': 'chainsaw-break',
-  'overrun': 'lose',
-  // Combo / fever / ultimate
-  'combo-tick': 'coin-pickup',
-  'fever-start': 'celebration-1',
-  'ult-ready': 'reward-continue',
-  'ult-cast': 'gravity',
-  'meteor-impact': 'explosion-1',
-  // Arena skills, slots 5–8 (synthesised: scripts/sfx/arena-skills.html). Real
-  // files ship; the placeholders only cover a build that lost them.
-  'skill-warcry': 'barricade',
-  'skill-legion-call': 'gravity',
-  'skill-mark': 'crystal-cut',
-  'skill-execute': 'chainsaw-break',
-  'skill-soul-pact': 'celebration-3',
-  // Upgrades
-  'upgrade-buy': 'level-up',
-  'upgrade-denied': 'obstacle-hit',
-  // Rewards & offers (flying chest, milestone chest, RALLY! revive, 2× dmg)
-  'chest-flyby': 'modal-open',
-  'chest-open': 'level-up',
-  'milestone-chest': 'celebration-2',
-  'rally-revive': 'celebration-1',
-  'damage-buff': 'dodge'
+  'spawn-tick': 'ui-tap',
+  'wave-start': 'vs-whoosh',
+  'wave-cleared': 'recap-win',
+  'upgrade-denied': 'ui-deny',
+  'chest-flyby': 'unit-move',
+  'milestone-chest': 'chest-open',
+  'damage-buff': 'ult-cast'
 }
 
 const availableSfxOverrides = new Set<string>()
@@ -87,7 +48,35 @@ const resolveSfx = (effect: string): string => {
   return fallback === undefined || availableSfxOverrides.has(effect) ? effect : fallback
 }
 
-// We keep the audio instance outside the hook so it's a true Singleton
+// ─── In-game music level ─────────────────────────────────────────────────────
+// The music is a BED under the SFX, not a peer of them. The SFX pass measured
+// its in-game levels (file loudness × call-site volume) at about −42 LUFS for
+// merges, stingers and fanfares, −50 for element hits and −52 for UI. The bed
+// sits 5 dB under the stingers at the DEFAULT slider, so a merge, a reveal or
+// a fanfare always reads over it and combat hits sit close to it:
+//
+//   in-game LUFS = file LUFS + trim(track) + 20·log10(slider × MUSIC_VOLUME_SCALE)
+//
+// Every track is first trimmed to a common −16 LUFS reference (MUSIC_TRACK_LUFS,
+// measured per file), so switching tracks never jumps the level. The slider's
+// top (1.0) lands at ≈ −42.6 LUFS — level with the loudest SFX, never above —
+// and 0 is silence. The files keep their own mastering (legions-theme.ogg is
+// mastered to −16 LUFS / −1.5 dBTP); only this factor places them in the mix.
+const MUSIC_REFERENCE_LUFS = -16
+const MUSIC_BED_LUFS_AT_DEFAULT = -47
+const MUSIC_VOLUME_SCALE =
+  Math.pow(10, (MUSIC_BED_LUFS_AT_DEFAULT - MUSIC_REFERENCE_LUFS) / 20) / DEFAULT_MUSIC_VOLUME // ≈ 0.047
+/** Element volume (0..1) for a slider value and track. Exported for tests. */
+export const musicLevel = (slider: number | null | undefined, track: MusicTrack): number => {
+  const s = Number.isFinite(slider as number) ? (slider as number) : DEFAULT_MUSIC_VOLUME
+  const trim = Math.pow(10, (MUSIC_REFERENCE_LUFS - (MUSIC_TRACK_LUFS[track] ?? MUSIC_REFERENCE_LUFS)) / 20)
+  return Math.max(0, Math.min(1, s * MUSIC_VOLUME_SCALE * trim))
+}
+
+// We keep the audio instance outside the hook so it's a true Singleton. Where
+// Web Audio exists it is a gapless `MusicLoopElement` (see musicLoop.ts: an
+// <audio loop> leaves a 6–9 ms hole at every wrap), which quacks like the
+// <audio> element this code — and the suspend registry — were written for.
 const bgMusic = ref<HTMLAudioElement | null>(null)
 const isLoaded = ref(false)
 const isPlaying = ref(false)
@@ -182,9 +171,13 @@ export const setMusicIntensity = (intensity: number): void => {
 export const useMusic = () => {
   const { userMusicVolume, userMusicTrack } = useUser()
 
+  // One place computes the level (the slider watch used to scale by 0.025 while
+  // the fade-in used 0.125 — any slider touch dropped the music 14 dB).
+  const targetLevel = (): number => musicLevel(userMusicVolume.value, userMusicTrack.value)
+
   watch(userMusicVolume, () => {
     if (!bgMusic.value) return
-    bgMusic.value.volume = Math.max(0, Math.min(1, (userMusicVolume.value ?? 0.6) * 0.025))
+    bgMusic.value.volume = targetLevel()
   })
 
   // Live-swap the background track when the player picks a different one in
@@ -196,9 +189,9 @@ export const useMusic = () => {
     loadAndPlayTrack()
   })
 
-  // Resolve the active track's filename. 'battle' (Battle Theme) is the
-  // default; 'cozy' (Cozy Harmony) is the only alternative. A stray legacy id
-  // was already normalized in useUser, but keep a default fallback for safety.
+  // Resolve the active track's filename. 'legions' (Legions Theme) is the
+  // default; 'battle' and 'cozy' are the alternatives. A stray legacy id was
+  // already normalized in useUser, but keep a default fallback for safety.
   const currentTrackFile = (): string =>
     MUSIC_TRACK_FILES[userMusicTrack.value] ?? MUSIC_TRACK_FILES[DEFAULT_MUSIC_TRACK]
 
@@ -240,10 +233,10 @@ export const useMusic = () => {
   const initMusic = () => {
     onMounted(() => {
       if (bgMusic.value) return // Already initialized
-      const audio = new Audio()
-      audio.loop = true
+      // Gapless Web Audio loop on the shared context (plain <audio loop> when
+      // Web Audio is unavailable). loop = true either way.
+      const audio = createMusicElement(getAudioContext())
       audio.volume = 0
-      audio.preload = 'auto'
       bgMusic.value = audio
       // Register with the global suspend/resume registry so tab-hide
       // and ad-show both halt the music track and resume it after.
@@ -368,17 +361,21 @@ export const useMusic = () => {
     })
   }
 
+  // Fades step every 50 ms by a fraction of the level (≈1.2 s in, ≈0.8 s out),
+  // so they take the same time at any slider setting — the old fixed 0.005
+  // steps would be near-instant at the quieter bed level.
   const fadeIn = () => {
     if (!bgMusic.value) return
     let vol = 0
-    const target = Math.max(0, Math.min(1, (userMusicVolume.value ?? 0.6) * 0.125))
+    const target = targetLevel()
+    const step = Math.max(target / 24, 1e-4)
     const interval = setInterval(() => {
       if (!bgMusic.value || !shouldPlay.value) {
         clearInterval(interval)
         return
       }
       if (vol < target) {
-        vol += 0.005
+        vol += step
         bgMusic.value.volume = Math.min(vol, target)
       } else {
         clearInterval(interval)
@@ -391,6 +388,7 @@ export const useMusic = () => {
       onDone?.()
       return
     }
+    const step = Math.max(bgMusic.value.volume / 16, 1e-4)
     const interval = setInterval(() => {
       if (!bgMusic.value) {
         clearInterval(interval)
@@ -398,8 +396,8 @@ export const useMusic = () => {
         return
       }
       const v = bgMusic.value.volume
-      if (v > 0.005) {
-        bgMusic.value.volume = Math.max(0, v - 0.005)
+      if (v > step) {
+        bgMusic.value.volume = Math.max(0, v - step)
       } else {
         bgMusic.value.volume = 0
         clearInterval(interval)

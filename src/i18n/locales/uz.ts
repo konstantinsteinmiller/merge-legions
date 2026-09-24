@@ -275,6 +275,7 @@ export default {
     'music': 'Musiqa',
     'musicTrack': 'Musiqa treki',
     'musicTracks': {
+      'legions': 'Legionlar ohangi',
       'cozy': 'Qulay ohang',
       'battle': 'Jang ohangi'
     },

@@ -270,3 +270,9 @@ paintings (8), heart/crown icon paintings, water & nature VFX sheets for Tide / 
   and the fighter-2 ink repaint. Every return reviewed; 9 rejected and re-rolled (placeholder traces, panel
   borders, style-ref subject leaks, translucent fades). 154/154 catalogue slots painted. Rules folded into
   `art-style.md` §12 and the manifest's STYLE_FX. Desk: multi-attachment finish refs, daily cap 120.
+- 2026-09-24 — (main) sound pass: 93 new synthesised SFX in D major / B minor (`pnpm sfx:legion`, QA gate
+  `pnpm sfx:qa`), 0 placeholders/duplicates across the 99 names the game triggers (pinned by
+  `tests/legionSfxShipped.test.ts`), merge chime on a musical rank ladder (`legionSfxPitch.ts`).
+  Legions Theme: 38 bars / 87.7 s / 104 BPM seamless loop, composed in code (`scripts/music/compose.mjs`),
+  rendered with MuseScore_General (MIT) via spessasynth_core + own synthesis, mastered −16 LUFS; gapless
+  Web Audio loop (`musicLoop.ts`), default track, loudness-matched music bed at −47 LUFS in game.

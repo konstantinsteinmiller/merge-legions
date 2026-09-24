@@ -47,7 +47,7 @@ const onRedeem = async (): Promise<void> => {
     if (!ok || !eligible.value) return
     if (legion.grantSecondChance()) {
       healed.value = true
-      playSound('celebration-1', 0.06)
+      playSound('celebration-1', 0.05)
       updateLegionStats((s) => { s.secondChances++ })
       emit('granted')
     }

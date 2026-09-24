@@ -88,7 +88,7 @@ const detail = computed(() => {
 
 const pick = (tier: number): void => {
   selected.value = selected.value === tier ? null : tier
-  playSound('anchor-swap', 0.03)
+  playSound('ui-tap', 0.025)
 }
 </script>
 

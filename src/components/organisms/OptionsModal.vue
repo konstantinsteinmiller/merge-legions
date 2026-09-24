@@ -74,8 +74,9 @@ const difficultyList = computed(() => [
 
 const difficultyHint = computed(() => t('options.difficultyHints.' + userDifficulty.value))
 
-// Background-music track picker — Trance Tunnel (default) vs Cozy Harmony.
+// Background-music track picker — Legions Theme (default), Battle Theme, Cozy Harmony.
 const musicTrackList = computed(() => [
+  { value: 'legions', label: t('options.musicTracks.legions') },
   { value: 'battle', label: t('options.musicTracks.battle') },
   { value: 'cozy', label: t('options.musicTracks.cozy') }
 ])

@@ -50,7 +50,7 @@ const rootEl = ref<HTMLElement | null>(null)
 const toggle = (): void => {
   markFeatureSeen('league')
   open.value = !open.value
-  playSound('modal-open', 0.04)
+  playSound('ui-tap', 0.025)
 }
 
 watch(trophies, (next, prev) => {
@@ -63,7 +63,7 @@ watch(trophies, (next, prev) => {
 watch(() => standing.value.index, (next, prev) => {
   if (next <= prev) return
   promoted.value = true
-  playSound('level-up', 0.06)
+  playSound('league-up', 0.05)
   setTimeout(() => { promoted.value = false }, 1600)
 })
 

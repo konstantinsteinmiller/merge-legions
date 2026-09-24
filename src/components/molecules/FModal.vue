@@ -50,7 +50,7 @@ const markOpen = (): void => {
 const markClosed = (): void => { releaseModalOpen?.(); releaseModalOpen = null }
 
 watch(() => props.modelValue, (open, prev) => {
-  if (open && !prev) playSound('modal-open', 0.07)
+  if (open && !prev) playSound('modal-open', 0.04)
   if (open) markOpen()
   else markClosed()
 })

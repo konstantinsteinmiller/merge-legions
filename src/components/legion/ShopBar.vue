@@ -15,6 +15,7 @@
 import { computed } from 'vue'
 import useLegionRun from '@/use/useLegionRun'
 import useSounds from '@/use/useSound'
+import { FOURTH_DOWN } from '@/use/legionSfxPitch'
 import OfferCard from '@/components/legion/OfferCard.vue'
 import IconCoin from '@/components/icons/IconCoin.vue'
 import { haptic } from '@/use/useHaptics'
@@ -46,12 +47,13 @@ const sellHover = computed(() => hoverDrop.value === 'sell')
 const onFreeze = (i: number): void => {
   if (legion.toggleFreeze(i)) {
     const frozen = legion.offers.value[i]?.frozen ?? false
-    playSound('frost-nova', 0.02, frozen ? 1.25 : 0.9)
+    // Ice crystallising; the thaw is the same ice a fourth lower.
+    playSound('freeze', 0.03, frozen ? 1 : FOURTH_DOWN)
     haptic('tick')
     markFeatureSeen('freeze')
   } else {
     denyShake(srcElFor(`shop-${i}`))
-    playSound('grid-full', 0.015)
+    playSound('ui-deny', 0.025)
     haptic('blocked')
   }
 }

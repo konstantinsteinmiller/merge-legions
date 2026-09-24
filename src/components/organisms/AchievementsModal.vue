@@ -50,11 +50,11 @@ const onClaim = (id: string, event: MouseEvent): void => {
   const reward = claim(id)
   if (reward > 0) {
     emit('coins-awarded', el)
-    playSound('reward-continue', 0.06)
+    playSound('reward-continue', 0.045)
     const target = walletRef.value?.rootEl
     if (target) spawnCoinExplosion({ sourceEl: el, targetEl: target, count: Math.min(24, 8 + Math.round(reward / 25)) })
   } else {
-    playSound('barricade', 0.04)
+    playSound('ui-deny', 0.025)
   }
 }
 </script>

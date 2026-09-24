@@ -1,0 +1,19 @@
+{
+  "name": "merge-legions-music",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Offline composer + renderer for the Merge Legions soundtrack (never shipped; the game only ships the encoded .ogg).",
+  "type": "module",
+  "scripts": {
+    "fetch-soundfont": "node fetch-soundfont.mjs",
+    "compose": "node compose.mjs",
+    "check": "node check-score.mjs",
+    "render": "node render.mjs",
+    "analyze": "node analyze.mjs",
+    "loop-test": "node loop-gap-test.mjs",
+    "all": "node fetch-soundfont.mjs && node compose.mjs && node check-score.mjs && node render.mjs && node analyze.mjs"
+  },
+  "dependencies": {
+    "spessasynth_core": "4.3.22"
+  }
+}

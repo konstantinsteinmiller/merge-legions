@@ -135,7 +135,8 @@ onMounted(async () => {
   const r = elRect(heroEl.value)
   const c = r ? centerOf(r) : null
   if (outcome.value === 'win') {
-    playSound(boss.value ? 'boss-death' : 'wave-cleared', 0.05)
+    // Light: the arena's victory fanfare is still ringing out (~1.3 s ago).
+    playSound('recap-win', boss.value ? 0.045 : 0.04)
     haptic('merge')
     later(220, () => {
       if (!c || reducedMotion()) return
@@ -143,10 +144,10 @@ onMounted(async () => {
       emitSparkle(c.x, c.y, '#ffd23a', 14)
     })
   } else if (outcome.value === 'loss') {
-    playSound(boss.value ? 'barricade' : 'lose', 0.035)
+    playSound('recap-loss', 0.035)
     if (forgiven.value) later(1100, () => { if (c) emitSparkle(c.x, c.y, '#7dffb0', 12) })
   } else {
-    playSound('dodge', 0.035)
+    playSound('recap-draw', 0.035)
   }
   later(650, () => {
     if (shownLives.value !== livesNow.value) { shownLives.value = livesNow.value; tickLives.value = true }

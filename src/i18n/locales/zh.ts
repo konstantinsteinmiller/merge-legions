@@ -275,6 +275,7 @@ export default {
     'music': '音乐',
     'musicTrack': '背景音乐',
     'musicTracks': {
+      'legions': '军团主题',
       'cozy': '温馨旋律',
       'battle': '战斗主题'
     },

@@ -275,6 +275,7 @@ export default {
     'music': 'Музика',
     'musicTrack': 'Музична тема',
     'musicTracks': {
+      'legions': 'Тема Легіонів',
       'cozy': 'Затишна гармонія',
       'battle': 'Бойова тема'
     },

@@ -275,6 +275,7 @@ export default {
     'music': 'Nhạc',
     'musicTrack': 'Bản nhạc nền',
     'musicTracks': {
+      'legions': 'Nhạc Quân Đoàn',
       'cozy': 'Giai Điệu Ấm Cúng',
       'battle': 'Nhạc Chiến Đấu'
     },

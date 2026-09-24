@@ -15,8 +15,9 @@
                      with its fifth, and a legion's "HAAA!" roaring up under it.
   skill-legion-call  Legion Call · 2.2 s
                      A portal tearing open (resonant noise sweep + sub drop), three
-                     glass bells — one per spectral warrior, timed to their three
-                     portals — over a hollow "ooh" ghost choir on A minor.
+                     glass bells rising D5 F#5 B5 — one per spectral warrior, timed
+                     to their three portals — over a hollow "ooh" ghost choir on
+                     B minor (the soundtrack's relative minor).
   skill-mark         Executioner's Mark (cast) · 1.2 s
                      A two-click lock-on, a low inharmonic death-bell toll on D3
                      and a dark whisper falling away under it.
@@ -24,9 +25,15 @@
                      A blade whoosh, a bright steel "shing" and a heavy thud with
                      a gong tail — the X of the two crossed slashes.
   skill-soul-pact    Soul Pact · 2.3 s
-                     0–0.66 s a rising, tremolo'd pull (the soul drawn along the
-                     tether); 0.66 s the arrival — a fifth of violet and gold bells
-                     over a low boom — then two beating tones, the twin, fading.
+                     0–0.66 s a rising, tremolo'd pull A3 → A4 (the soul drawn along
+                     the tether); 0.66 s the arrival — a D5 + A5 fifth of violet and
+                     gold bells over a low boom — then two beating tones on D5, the
+                     twin, fading, under a D-major breath of choir.
+
+  KEY: the soundtrack is D major / B minor. Legion Call and Soul Pact were
+  retuned into it in the Legions sound pass (they were A minor with a C-natural
+  bell, and C#/G#); warcry (A power chord), mark (inharmonic D3 toll) and
+  execute (inharmonic gong) already sat in it. Timing is unchanged.
 
   Deterministic in everything audible: every random choice comes from one seeded
   PRNG per sound. Chrome's audio-rate FM and filter paths still add float jitter
@@ -291,11 +298,11 @@
       k.partial({ t0: 0.3, freq: 150, to: 38, glide: 0.4, peak: 0.6, t60: 0.9, dest: tear, attack: 0.004 })
       // Three arrivals — the arena opens the three portals on this beat.
       const bells = k.bus(0.8, 0.75)
-      ;[[76, 0.34], [81, 0.46], [84, 0.58]].forEach(([m, t0]) => {
+      ;[[74, 0.34], [78, 0.46], [83, 0.58]].forEach(([m, t0]) => {
         k.fm({ t0, freq: hz(m), ratio: 3.5, index0: 1.6, index1: 0.08, indexTime: 0.5, peak: 0.16, t60: 1.5, dest: bells })
         k.fm({ t0, freq: hz(m + 12), ratio: 4, index0: 0.8, index1: 0.04, indexTime: 0.2, peak: 0.05, t60: 0.7, dest: bells })
       })
-      // The choir: hollow "ooh" on detuned saws, A minor, rising into pitch.
+      // The choir: hollow "ooh" on detuned saws, B minor, rising into pitch.
       const choir = k.bus(0.7, 0.8)
       const src = ctx.createGain()
       k.formants(src, choir, [[320, 8, 1], [800, 10, 0.35], [2400, 14, 0.08]])
@@ -305,7 +312,7 @@
       env.gain.setTargetAtTime(1, 0.2, 0.22)
       env.gain.setTargetAtTime(0, 1.25, 0.28)
       env.connect(src)
-      ;[[45, 0.6], [57, 1], [60, 0.8], [64, 0.75], [69, 0.5]].forEach(([m, lvl], vi) => {
+      ;[[47, 0.6], [59, 1], [62, 0.8], [66, 0.75], [71, 0.5]].forEach(([m, lvl], vi) => {
         const lfo = ctx.createOscillator()
         lfo.frequency.value = 4.2 + vi * 0.31
         const lfoD = ctx.createGain()
@@ -421,14 +428,14 @@
       ng.gain.exponentialRampToValueAtTime(0.26, arrive - 0.02)
       ng.gain.linearRampToValueAtTime(0, arrive + 0.01)
       n.connect(bp).connect(ng).connect(pull)
-      // The arrival: violet (C#5) and gold (G#5) bells a fifth apart, a boom.
+      // The arrival: violet (D5) and gold (A5) bells a fifth apart, a boom.
       const bells = k.bus(1, 0.6)
-      k.fm({ t0: arrive, freq: hz(73), ratio: 3.5, index0: 1.5, index1: 0.07, indexTime: 0.6, peak: 0.2, t60: 1.6, dest: bells })
-      k.fm({ t0: arrive + 0.012, freq: hz(80), ratio: 4, index0: 1.2, index1: 0.05, indexTime: 0.4, peak: 0.17, t60: 1.5, dest: bells })
+      k.fm({ t0: arrive, freq: hz(74), ratio: 3.5, index0: 1.5, index1: 0.07, indexTime: 0.6, peak: 0.2, t60: 1.6, dest: bells })
+      k.fm({ t0: arrive + 0.012, freq: hz(81), ratio: 4, index0: 1.2, index1: 0.05, indexTime: 0.4, peak: 0.17, t60: 1.5, dest: bells })
       k.partial({ t0: arrive, freq: 110, to: 45, glide: 0.2, peak: 0.55, t60: 0.7, dest: bells, attack: 0.004 })
       // The twin: two tones a few Hz apart, beating — one soul become two.
       const twin = k.bus(0.8, 0.7)
-      for (const f of [hz(73), hz(73) + 3.2]) {
+      for (const f of [hz(74), hz(74) + 3.2]) {
         const t = ctx.createOscillator()
         t.frequency.value = f
         const g = ctx.createGain()
@@ -449,7 +456,7 @@
       env.gain.setTargetAtTime(1, arrive, 0.15)
       env.gain.setTargetAtTime(0, arrive + 0.55, 0.3)
       env.connect(src)
-      for (const [m, lvl] of [[49, 0.7], [61, 1], [68, 0.8], [73, 0.6]]) {
+      for (const [m, lvl] of [[50, 0.7], [62, 1], [69, 0.8], [74, 0.6]]) {
         for (const cents of [-8, 7]) {
           const s = ctx.createOscillator()
           s.type = 'sawtooth'

@@ -50,7 +50,8 @@ import FamilyGlyph from '@/components/legion/FamilyGlyph.vue'
 import { BattleDirector, type DirectorPhase } from '@/components/legion/arena/battleDirector'
 import { FxClock } from '@/components/legion/arena/fxClock'
 import { ArenaParticles } from '@/components/legion/arena/arenaParticles'
-import { createArenaSfx } from '@/components/legion/arena/arenaSfx'
+import { createArenaSfx, impactKindFor } from '@/components/legion/arena/arenaSfx'
+import { FOURTH_DOWN, FOURTH_UP } from '@/use/legionSfxPitch'
 import type { ArenaBattle, ArenaOpponent, CreateBattleFn, PortalState } from '@/components/legion/arena/arenaTypes'
 import {
   PORTAL_POS, SLOWMO_SECS, SLOWMO_RATE, WALK_BACK_SECS, RELIC_ART, RELIC_ACCENT,
@@ -532,7 +533,7 @@ const onMeteorTap = (): void => {
   const input = props.battle.inputs[props.battle.inputs.length - 1]
   if (input) emit('meteorCast', input)
   director.inputsChanged()
-  sfx.once('ult-cast', 0.05, 1.2)
+  sfx.once('ult-cast', 0.05)
   shake('strong')
   readMeteor()
 }
@@ -728,7 +729,7 @@ const addChain = (pts: { x: number; y: number }[]): void => {
   svg.append(glow, core)
   clock.after(320, () => { glow.remove(); core.remove() })
   for (const p of pts) particles.burst('spark', X(p.x), Y(p.y), '#9ff6ff', { count: 4, speed: 0.8 })
-  sfx.throttled('chain', 'chain-zap', 0.025, 1.4, 140)
+  sfx.throttled('chain', 'chain-zap', 0.025, 1, 140)
 }
 
 /** A nova's ground ring + dome. `radius` is in arena units. */
@@ -746,7 +747,7 @@ const addNova = (ev: Extract<BattleEvent, { type: 'nova' }>): void => {
     ringFx(ev.x, ev.y, ev.radius, '#6fe0a0', 'lgx-nova lgx-healring', 800)
     playSheet('vfx-heal-burst', ev.x, ev.y - rise(1) * 0.4, uPx * 1.3, 640)
     particles.burst('spark', X(ev.x), Y(ev.y), '#9bffc0', { count: 10, speed: 0.9, up: 1.4 })
-    sfx.throttled('pulse', 'water-splash', 0.02, 1.2, 300)
+    sfx.throttled('pulse', 'heal-wave', 0.02, 1, 300)
     return
   }
   if (boss && boss.special === 'breath') {
@@ -773,7 +774,7 @@ const addNova = (ev: Extract<BattleEvent, { type: 'nova' }>): void => {
     spawnFx('lgx-nova-dome', ev.x, ev.y - rise(1) * 0.6, 520, { width: px(dome), height: px(dome), '--c': color })
   }
   particles.burst(frosty ? 'snow' : 'spark', X(ev.x), Y(ev.y) - uPx * 0.3, frosty ? '#e8f8ff' : color, { count: 16, speed: 1.6 })
-  if (frosty) sfx.throttled('nova', 'frost-nova', 0.035, 0.8, 200)
+  if (frosty) sfx.throttled('nova', 'frost-nova', 0.035, 1, 200)
   else sfx.throttled('boom', 'explosion-1', 0.035, 1.05, 160)
   shake('small')
 }
@@ -796,7 +797,7 @@ const addBlackHole = (x: number, y: number, radius: number): void => {
       '<i class="bh-glow"></i><i class="bh-disc"></i><i class="bh-swirl"></i><i class="bh-core"></i>')
   const ground = makeFx('lgx-bh-ground', x, y, { width: px(size * 1.3), height: px(size * 0.4) })
   holes.push({ el, ground, x, y: cy, size, endT: props.battle.t + BLACK_HOLE_SECS, nextFeed: props.battle.t })
-  sfx.throttled('bh', 'black-hole', 0.045, 0.9, 400)
+  sfx.throttled('bh', 'black-hole', 0.045, 1, 400)
   shake('small')
 }
 const closeHole = (h: Hole): void => {
@@ -889,7 +890,7 @@ const updateTell = (v: EntView, k: number): void => {
     const cls = kind === 'breath' ? `lgx-tell-orb lgx-el-${v.e.element}` : kind === 'spawn' ? 'lgx-tell-goo' : 'lgx-tell'
     v.tellEl = makeFx(cls, v.dx, v.dy, kind === 'breath' ? { '--c': ELEMENT_GLOW[v.e.element] ?? '#ff8a1f' } : undefined)
     if (kind === 'slam') sfx.throttled('tell', 'enrage-roar', 0.035, 1.1, 600)
-    else if (kind === 'breath') sfx.throttled('tell', 'gravity', 0.035, 1.4, 600)
+    else if (kind === 'breath') sfx.throttled('tell', 'boss-charge', 0.035, 1, 600)
   }
   const el = v.tellEl
   if (!el) return
@@ -940,7 +941,8 @@ const breathCone = (v: EntView, cx: number, cy: number, element: ElementKind): v
   const color = element === 'ice' ? '#bfe6ff' : ELEMENT_GLOW[element] ?? '#ff8a1f'
   spawnFx(`lgx-breath lgx-el-${element}`, m.x, m.y, 720, { width: px(len), height: px(uPx * 1.25 * v.e.scale * 0.6), '--ang': `${ang.toFixed(3)}rad`, '--c': color })
   particles.burst(element === 'ice' ? 'snow' : 'ember', X(cx), Y(cy), color, { count: 18, speed: 1.8 })
-  sfx.once(element === 'ice' ? 'frost-nova' : 'explosion-1', 0.05, 0.7)
+  if (element === 'ice') sfx.once('frost-nova', 0.05, FOURTH_DOWN)
+  else sfx.once('explosion-1', 0.05, 0.7)
   shake('strong')
 }
 
@@ -1012,7 +1014,7 @@ const onDeath = (ev: Extract<BattleEvent, { type: 'death' }>): void => {
     else sfx.throttled('death', 'enemy-death', 0.022, 1 + Math.random() * 0.3, 80)
     shake('small')
   } else {
-    sfx.throttled('death-p', 'fighter-death', 0.03, 0.85, 90)
+    sfx.throttled('death-p', 'fighter-death', 0.03, 1, 90)
     shake('small')
   }
 }
@@ -1039,13 +1041,13 @@ const onEvent = (ev: BattleEvent): void => {
         })
       }
       if (ev.side === 'enemy') addChip(ev.side, ev.family, ev.level)
-      sfx.throttled('trait', 'level-up', 0.03, ev.level === 4 ? 1.25 : 1.05, 150)
+      sfx.throttled('trait', 'trait-ignite', 0.03, ev.level === 4 ? FOURTH_UP : 1, 150)
       break
     }
     case 'relic': {
       if (ev.relic === 'meteor') {
         addRelicPop(ev.side, ev.relic, ev.x, ev.y)
-        sfx.once('ult-cast', 0.045, ev.side === 'player' ? 1.2 : 0.9)
+        sfx.once('ult-cast', 0.045, ev.side === 'player' ? 1 : FOURTH_DOWN)
         break
       }
       addRelicPop(ev.side, ev.relic, ev.x, ev.y)
@@ -1056,24 +1058,27 @@ const onEvent = (ev: BattleEvent): void => {
         sfx.once('skill-warcry', 0.06)
         shake('strong')
       } else if (ev.relic === 'executionersMark') sfx.once('skill-mark', 0.05)
-      else if (ev.relic === 'shieldCrest') sfx.once('barricade', 0.04)
+      else if (ev.relic === 'shieldCrest') sfx.once('shield-up', 0.04, FOURTH_DOWN)
       else if (ev.relic === 'heal') {
-        sfx.once('happy', 0.05)
+        sfx.once('heal-wave', 0.045)
         for (const v of views.values()) {
           if (v.e.side !== ev.side || v.hidden) continue
           if (!playSheet('vfx-heal-burst', v.dx, v.dy - rise(v.e.scale) * 0.6, uPx * 1.2 * v.e.scale, 640)) {
             spawnFx('lgx-healwave', v.dx, v.dy, 700, { width: px(uPx * 1.2), height: px(uPx * 0.4) })
           }
         }
-      } else if (ev.relic === 'reviveGuard') sfx.once('celebration-2', 0.045)
-      else if (ev.relic === 'legionCall') sfx.once('skill-legion-call', 0.06)
+      } else if (ev.relic === 'legionCall') sfx.once('skill-legion-call', 0.06)
+      // Revive Guard stays silent here: the `revive` event in the same batch
+      // plays `rally-revive` (a second fanfare on that beat only stacked two).
       break
     }
     case 'melee': {
       const a = views.get(ev.from)
       const d = views.get(ev.to)
       if (!a) break
-      sfx.clash(a.e.rank)
+      // A family's blow sounds as its element (the `hit` that follows); only
+      // walkers and bosses swing weapons.
+      if (!a.e.family) sfx.clash(a.e.rank)
       if (a.e.look.kind === 'boss' && d) {
         // A boss's normal blow is heavy: dust at the target's feet.
         particles.burst('dust', X(d.dx), Y(d.dy), 'rgba(110, 95, 80, 1)', { count: 5, speed: 1, size: uPx * 0.1 })
@@ -1102,13 +1107,16 @@ const onEvent = (ev: BattleEvent): void => {
         case 'attack':
           if (src?.ranged) {
             impact(ev.element, ev.x, ev.y, (ev.crit ? 1.35 : 1) * (src.look.kind === 'boss' ? 1.5 : 1))
-            if (tv?.e.side === 'enemy') sfx.flesh()
           } else {
             particles.burst('spark', X(ev.x), Y(ev.y), ev.crit ? '#ffe23a' : '#ffffff', { count: ev.crit ? 10 : 5, speed: ev.crit ? 1.6 : 1 })
           }
+          // Every family hit, melee or ranged, lands with its element's sound
+          // (and a walker's / boss's shot with its element's); the hits your
+          // own units take read a touch softer than the ones they deal.
+          if (src && (src.family || src.ranged)) sfx.impact(impactKindFor(src.family, ev.element), tv?.e.side === 'player' ? 0.8 : 1)
           if (ev.crit) {
             shake('small')
-            sfx.throttled('crit', 'dodge', 0.025, 1.3, 120)
+            sfx.throttled('crit', 'crit', 0.025, 1, 120)
           }
           break
         case 'splash':
@@ -1150,7 +1158,7 @@ const onEvent = (ev: BattleEvent): void => {
         healPlus(x + 3, y + 4)
         particles.burst('spark', X(ev.x), Y(ev.y), '#6fe08a', { count: 5, speed: 0.7, up: 1.4 })
       }
-      sfx.throttled('heal', 'water-splash', 0.016, 1.4, 260)
+      sfx.throttled('heal', 'heal-tick', 0.016, 1, 260)
       break
     }
     case 'shield': {
@@ -1162,7 +1170,7 @@ const onEvent = (ev: BattleEvent): void => {
         { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 }
       ], { duration: 320, easing: 'ease-out' }))
       particles.burst('spark', X(tv.dx), Y(tv.dy - rise(tv.e.scale)), '#cfeaff', { count: 6, speed: 0.9 })
-      if (started) sfx.throttled('shield', 'barricade', 0.02, 1.35, 250)
+      if (started) sfx.throttled('shield', 'shield-up', 0.02, 1, 250)
       break
     }
     case 'status': {
@@ -1176,11 +1184,11 @@ const onEvent = (ev: BattleEvent): void => {
         case 'slow': spawnFx('lgx-traitring', tv.dx, tv.dy, 600, { width: px(uPx * 1.1), height: px(uPx * 0.34), '--c': '#8fd3ff' }); break
         case 'frozen':
           particles.burst('snow', X(bx), Y(by), '#e8f8ff', { count: 10, speed: 1.2 })
-          sfx.throttled('freeze', 'crystal-cut', 0.03, 1.2, 150)
+          sfx.throttled('freeze', 'freeze', 0.03, 1, 150)
           break
         case 'stunned':
           spawnFx('lgx-stunpop', bx, by - rise(tv.e.scale), 420)
-          sfx.throttled('stun', 'dodge', 0.022, 0.8, 150)
+          sfx.throttled('stun', 'stun', 0.022, 1, 150)
           break
         case 'marked': {
           const s = uPx * 1.5 * tv.e.scale
@@ -1274,8 +1282,10 @@ const onEvent = (ev: BattleEvent): void => {
         }
       })
       const fighter = ids.some((id) => entById.get(id)?.look.kind === 'fighter')
-      if (fighter) sfx.throttled('summon', 'skill-legion-call', 0.05, 1, 300)
-      else sfx.throttled('birth', 'deploy-land', 0.035, 1.3, 200)
+      // Spectral warriors only arrive with Legion Call, whose `relic` event (same
+      // batch) already plays its cast — its three bells are timed to these
+      // portals — so they add no second copy. A boss's slime is born wet.
+      if (!fighter) sfx.throttled('birth', 'slime-birth', 0.035, 1, 200)
       break
     }
     case 'execute': {
@@ -1295,7 +1305,7 @@ const onEvent = (ev: BattleEvent): void => {
       suddenDeath.value = true
       sdBanner.value = true
       clock.after(1700, () => { sdBanner.value = false })
-      sfx.once('enrage-roar', 0.05, 0.9)
+      sfx.once('sudden-death', 0.045)
       shake('strong')
       break
   }
@@ -1321,7 +1331,7 @@ const onFight = (): void => {
   fightPop.value = true
   clock.after(760, () => { fightPop.value = false })
   clock.after(420, () => { vsShown.value = false })
-  sfx.once('clash-3', 0.035, 1.05)
+  sfx.once('fight-horn', 0.05)
   let i = 0
   for (const v of views.values()) if (v.e.side === 'player' && !v.hidden) hop(v, 0.18, (i++) * 40)
 }
@@ -1330,7 +1340,7 @@ let slowmoTimer = 0
 const onSlowmo = (): void => {
   slowmo.value = true
   setAnimRate(SLOWMO_RATE)
-  sfx.once('gravity', 0.03, 0.6)
+  sfx.once('slowmo', 0.03)
   window.clearTimeout(slowmoTimer)
   slowmoTimer = window.setTimeout(() => {
     slowmo.value = false
@@ -1347,7 +1357,7 @@ const onOver = (): void => {
 const onBanner = (r: BattleResult): void => {
   outcome.value = r.outcome
   if (r.outcome === 'win') {
-    sfx.once('win', 0.06)
+    sfx.once('victory', 0.05)
     particles.burst('confetti', X(50), Y(38), 'multi', { count: 46, speed: 1.3 })
     particles.burst('spark', X(50), Y(34), '#ffe36a', { count: 20, speed: 2 })
     let i = 0
@@ -1359,12 +1369,12 @@ const onBanner = (r: BattleResult): void => {
       i++
     }
   } else if (r.outcome === 'loss') {
-    sfx.once('lose', 0.055)
+    sfx.once('defeat', 0.05)
     particles.burst('ember', X(50), Y(46), '#ff5a5a', { count: 14, speed: 0.8 })
     let i = 0
     for (const v of views.values()) if (v.e.side === 'enemy' && !v.hidden) hop(v, 0.26, (i++) * 90)
   } else {
-    sfx.once('barricade', 0.05)
+    sfx.once('draw', 0.045)
   }
 }
 
@@ -1583,7 +1593,7 @@ const frame = (now: number): void => {
 
   if (director.phase === 'intro' && !vsShown.value && props.opponent && director.introTime >= 0.26) {
     vsShown.value = true
-    sfx.once(props.opponent.boss ? 'boss-incoming' : 'wave-start', props.opponent.boss ? 0.06 : 0.035)
+    sfx.once(props.opponent.boss ? 'boss-incoming' : 'vs-whoosh', props.opponent.boss ? 0.055 : 0.045)
   }
   if (warcrySide.value.player || warcrySide.value.enemy) {
     const tt = props.battle.t
@@ -1655,7 +1665,7 @@ onMounted(() => {
   if (props.hold) emit('portal', 'open')
   else if (director.phase === 'intro') {
     emit('portal', 'flare')
-    sfx.once('gravity', 0.035, 1.25)
+    sfx.once('portal-open', 0.03)
   } else onFight()
   emit('phase', director.phase)
   raf = requestAnimationFrame(frame)

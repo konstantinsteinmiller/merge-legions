@@ -23,6 +23,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import useLegionRun from '@/use/useLegionRun'
 import useSounds from '@/use/useSound'
+import { pipPitch } from '@/use/legionSfxPitch'
 import IconCoin from '@/components/icons/IconCoin.vue'
 import FMuteButton from '@/components/atoms/FMuteButton.vue'
 import LeagueBadge from '@/components/legion/meta/LeagueBadge.vue'
@@ -94,7 +95,8 @@ const fillPip = (i: number): void => {
     const c = centerOf(r)
     emitSparkle(c.x, c.y, '#ffe27a', reducedMotion() ? 4 : 12)
   }
-  playSound('combo-tick', 0.04, 1 + i * 0.05)
+  // Each pip rings a step higher up the D-major pentatonic; the tenth crowns.
+  playSound('win-pip', 0.04, pipPitch(i))
   if (i + 1 >= WINS_TO_CROWN) {
     const cr = elRect(crownEl.value)
     if (cr) {
@@ -102,7 +104,7 @@ const fillPip = (i: number): void => {
       emitConfetti(c.x, c.y, 30, 1.3)
       emitSparkle(c.x, c.y, '#ffd23a', 18)
     }
-    playSound('celebration-2', 0.05)
+    playSound('crown-fanfare', 0.05)
   }
 }
 
@@ -172,7 +174,7 @@ const off = onLegionEvent((e) => {
   if (e.type === 'lifeLost') {
     const i = Math.max(0, Math.min(maxLives.value - 1, e.lives))
     flash(breaking, i, 1100)
-    playSound('fighter-death', 0.04, 0.85)
+    playSound('heart-crack', 0.045)
     haptic('heavy')
     const r = elRect(heartEls[i])
     if (r) {
@@ -182,9 +184,11 @@ const off = onLegionEvent((e) => {
   } else if (e.type === 'lossForgiven') {
     const i = Math.max(0, lives.value - 1)
     flash(forgiving, i, 1900)
-    playSound('fighter-death', 0.03, 1.1)
+    // The crack draws in softer than a real loss; then the heal. Its bloom
+    // (0.28 s in) lands on the heart's brightness peak: 62 % of 1.9 s ≈ 0.9 + 0.28 s.
+    playSound('heart-crack', 0.03)
     window.setTimeout(() => {
-      playSound('rally-revive', 0.04)
+      playSound('heart-heal', 0.045)
       const r = elRect(heartEls[i])
       if (r) {
         const c = centerOf(r)

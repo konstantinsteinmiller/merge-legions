@@ -11,6 +11,7 @@ import { computed, onBeforeUnmount, ref } from 'vue'
 import useLegionRun from '@/use/useLegionRun'
 import useLegionText from '@/use/useLegionText'
 import useSounds from '@/use/useSound'
+import { FOURTH_UP } from '@/use/legionSfxPitch'
 import { onLegionEvent } from '@/game/legion/events'
 import { FAMILIES, FAMILY_ORDER } from '@/game/legion/families'
 import { emitSparkle } from '@/use/usePrismParticles'
@@ -57,7 +58,8 @@ const off = onLegionEvent((e) => {
     delete next[e.family]
     ignite.value = next
   }, 1500)
-  playSound('ult-ready', 0.03, e.level === 4 ? 1.2 : 1)
+  // A D-major chord; the 4-trait plays it a fourth up (G major) — still in key.
+  playSound('trait-ignite', 0.035, e.level === 4 ? FOURTH_UP : 1)
   // Sparks once the chip has rendered (it may be brand new this frame).
   requestAnimationFrame(() => {
     const el = chipEls.get(e.family)
