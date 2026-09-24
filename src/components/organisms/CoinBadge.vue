@@ -150,18 +150,22 @@ const showChordCount = computed(() => adChordTapCount.value >= AD_CHORD_HINT_AT)
   background: linear-gradient(135deg, #8a4fe0 0%, #5b2aa8 50%, #2a0f52 100%)
   border-color: #e0bdff
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 4px 10px rgba(0, 0, 0, 0.5), 0 0 10px rgba(199, 125, 255, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 -2px 4px rgba(0, 0, 0, 0.4)
+  // No disc behind the chest: a round, glowing, radially shaded medallion IS the
+  // coin's silhouette whatever its colour, and it read as "a coin behind the
+  // chest". The painted chest stands on the violet plate on its own.
   .coin-badge__icon
-    background: radial-gradient(circle at 35% 30%, #f1dcff 0%, #c77dff 45%, #4a1d8c 100%)
-    border-color: #1e0a3a
-    box-shadow: 0 0 8px rgba(199, 125, 255, 0.75), inset 0 -2px 3px rgba(0, 0, 0, 0.35), inset 0 1px 2px rgba(255, 255, 255, 0.6)
+    background: none
+    border: 0
+    border-radius: 0
+    box-shadow: none
   .coin-badge__value
     color: #f6ecff
     text-shadow: 0 1px 0 #000, 0 0 6px rgba(199, 125, 255, 0.85)
   &.is-gain
     animation: chest-gain 0.7s cubic-bezier(0.3, 1.5, 0.5, 1)
 .coin-badge__chest
-  width: 112%
-  height: 112%
+  width: 124%
+  height: 124%
   max-width: none
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6))
 .coin-badge__ring
