@@ -18,6 +18,13 @@
  *   • Delayed effects run on a pausable FX clock, sim-timed ones (meteor
  *     impacts, black holes) on the sim clock, and every animation is paused
  *     with the game — an ad never lets the fight tick on underneath.
+ *   • PAINTED ART (art-todo.md): every effect the arena draws in CSS has a
+ *     painted stand-in slot — 3×3 sheets for the heal burst, Wild's regrowth,
+ *     the frost nova, revive, the Legion Call portal, execute and Tide's
+ *     water flight + splash; single sprites for the black-hole vortex (spun
+ *     here), the melee slash, the heal plus and the ground decals. Each one plays its painting once it
+ *     lands and keeps its CSS drawing until then, in the same box, animated by
+ *     transform / opacity / stepped background-position only (PERF-LEDGER).
  *
  * Sim geometry (battle.ts RENDERER NOTES): entity (x, y) is the FEET; hits,
  * projectiles, chains and heals are at body height (y − BODY_RISE × scale).
@@ -29,6 +36,8 @@ import { useI18n } from 'vue-i18n'
 import useSounds from '@/use/useSound'
 import { artSrc } from '@/use/useArtOverrides'
 import type { ElementKind } from '@/game/ingredients'
+import type { ArtKey } from '@/game/artCatalogue'
+import { isVfxSprite, paintVfxSheet, paintVfxSprite } from '@/game/vfxPainters'
 import type { BattleEntity, BattleEvent, BattleInput, BattleResult, BattleOutcome, FamilyId, RelicId, Side } from '@/game/legion/types'
 import { PLAYER_SLOT_POS } from '@/game/legion/layout'
 import { BLACK_HOLE_SECS, METEOR_FALL_SECS, BODY_RISE } from '@/game/legion/battle'
@@ -45,7 +54,7 @@ import { createArenaSfx } from '@/components/legion/arena/arenaSfx'
 import type { ArenaBattle, ArenaOpponent, CreateBattleFn, PortalState } from '@/components/legion/arena/arenaTypes'
 import {
   PORTAL_POS, SLOWMO_SECS, SLOWMO_RATE, WALK_BACK_SECS, RELIC_ART, RELIC_ACCENT,
-  ELEMENT_GLOW, familyColor, projectileArt, impactArt, hitVariant, fmtAmount, introProgress,
+  ELEMENT_GLOW, familyColor, projectileArt, impactArt, ownProjectileArt, ownImpactArt, hitVariant, fmtAmount, introProgress,
   easeOutCubic, easeOutBack, easeInOutCubic, clamp01, type NumVariant
 } from '@/components/legion/arena/arenaLook'
 
@@ -312,6 +321,55 @@ const spawnFx = (cls: string, x: number, y: number, lifeMs: number, style?: Reco
 }
 const px = (n: number): string => `${n.toFixed(0)}px`
 
+/** `url(...)` for a CSS background. */
+const cssUrl = (src: string): string => `url(${src})`
+
+/**
+ * Play a painted 3×3 effect sheet once at (x, y), `size` px square, stepping
+ * its nine frames over `ms` (stepped `background-position`, the shipped
+ * impact sheets' own path) — or return null while the painting is missing,
+ * and the caller draws its CSS effect instead. `cls` adds placement classes.
+ */
+const playSheet = (key: ArtKey, x: number, y: number, size: number, ms: number, cls = ''): HTMLElement | null => {
+  const src = artSrc(key)
+  if (!src) return null
+  return spawnFx(`lgx-sheetfx ${cls}`, x, y, ms, {
+    width: px(size), height: px(size), 'background-image': cssUrl(src), 'animation-duration': `${ms}ms`
+  })
+}
+
+/**
+ * Tide's water has no painting yet, and no drawing either — only a hue-rotated
+ * ICE shard borrowed from Frost. Its procedural painters (the very references
+ * the paintings will be made from, `vfxPainters.ts`) are the better stand-in,
+ * so each is baked once per page into a 384 × 384 sheet and used instead. A data: URL, not a blob:
+ * one — the CSP allows `img-src data:` only. A painting at the key still wins;
+ * a context that cannot bake leaves the ice borrow.
+ */
+const bakedSheets = new Map<ArtKey, string | null>()
+const bakedSheet = (key: ArtKey): string | null => {
+  if (bakedSheets.has(key)) return bakedSheets.get(key)!
+  let url: string | null = null
+  try {
+    const sprite = isVfxSprite(key)
+    const cv = document.createElement('canvas')
+    cv.width = cv.height = sprite ? 128 : 384
+    const g = cv.getContext('2d')
+    if (g && (sprite ? paintVfxSprite(g, key, 128) : paintVfxSheet(g, key, 128))) url = cv.toDataURL('image/png')
+  } catch {
+    url = null
+  }
+  bakedSheets.set(key, url)
+  return url
+}
+
+/** A painted single sprite for a CSS effect's box: the style overrides that
+ *  put the painting in, or null to keep the CSS drawing. */
+const spriteStyle = (key: ArtKey, style: Record<string, string> = {}): Record<string, string> | null => {
+  const src = artSrc(key)
+  return src ? { ...style, 'background-image': cssUrl(src) } : null
+}
+
 // ─── Damage-number pool ──────────────────────────────────────────────────────
 const NUM_POOL = 40
 const numEls: (HTMLElement | null)[] = Array.from({ length: NUM_POOL }, () => null)
@@ -367,13 +425,16 @@ let projGen = 0
 const setupProj = (s: ProjSlot, element: ElementKind, scale: number): void => {
   if (!s.el || !s.art) return
   const a = projectileArt(element)
-  const animSrc = a.anim ? artSrc(a.anim) : null
+  // An element's OWN painted flight (water) wins over the tinted borrow.
+  const own = ownProjectileArt(element)
+  const ownSrc = own ? artSrc(own) ?? bakedSheet(own) : null
+  const animSrc = ownSrc ?? (a.anim ? artSrc(a.anim) : null)
   const stillSrc = !animSrc && a.still ? artSrc(a.still) : null
   s.el.className = `bv-proj ${animSrc ? 'pk-anim' : stillSrc ? 'pk-still' : 'pk-dot'}`
   s.el.style.setProperty('--pc', a.glow)
   s.el.style.setProperty('--ps', String(Math.max(0.8, Math.min(1.9, scale))))
   s.art.style.backgroundImage = animSrc ? `url(${animSrc})` : stillSrc ? `url(${stillSrc})` : ''
-  s.art.style.filter = a.tint ?? ''
+  s.art.style.filter = ownSrc ? '' : a.tint ?? ''
   s.el.style.display = ''
 }
 
@@ -515,13 +576,15 @@ const flashHit = (v: EntView | undefined, strong: boolean): void => {
 
 const impact = (element: ElementKind, x: number, y: number, size = 1): void => {
   const ia = impactArt(element)
-  const src = ia.key ? artSrc(ia.key) : null
+  const own = ownImpactArt(element)
+  const ownSrc = own ? artSrc(own) ?? bakedSheet(own) : null
+  const src = ownSrc ?? (ia.key ? artSrc(ia.key) : null)
   const glow = ELEMENT_GLOW[element] ?? '#fff'
   if (src) {
     spawnFx('lgx-impact', x, y, 480, {
       'background-image': `url(${src})`,
       '--sz': String(size),
-      ...(ia.tint ? { filter: ia.tint } : {})
+      ...(ia.tint && !ownSrc ? { filter: ia.tint } : {})
     })
   } else {
     spawnFx('lgx-pop', x, y, 320, { '--c': glow, '--sz': String(size) })
@@ -530,7 +593,9 @@ const impact = (element: ElementKind, x: number, y: number, size = 1): void => {
 }
 
 const slash = (x: number, y: number, dir: 1 | -1, color: string): void => {
-  spawnFx('lgx-slash', x, y, 260, { '--c': color, '--dir': String(dir) })
+  const base = { '--c': color, '--dir': String(dir) }
+  const art = spriteStyle('fx-slash', base)
+  spawnFx(art ? 'lgx-slash lgx-art' : 'lgx-slash', x, y, 260, art ?? base)
 }
 
 const shatter = (v: EntView, big: boolean): boolean => {
@@ -679,6 +744,7 @@ const addNova = (ev: Extract<BattleEvent, { type: 'nova' }>): void => {
   if (ev.element === 'water' && !boss) {
     // A dryad's healing pulse.
     ringFx(ev.x, ev.y, ev.radius, '#6fe0a0', 'lgx-nova lgx-healring', 800)
+    playSheet('vfx-heal-burst', ev.x, ev.y - rise(1) * 0.4, uPx * 1.3, 640)
     particles.burst('spark', X(ev.x), Y(ev.y), '#9bffc0', { count: 10, speed: 0.9, up: 1.4 })
     sfx.throttled('pulse', 'water-splash', 0.02, 1.2, 300)
     return
@@ -689,7 +755,9 @@ const addNova = (ev: Extract<BattleEvent, { type: 'nova' }>): void => {
   }
   if (boss && (boss.special === 'slam' || boss.special === 'burrow')) {
     ringFx(ev.x, ev.y, ev.radius, '#ffb07a', 'lgx-nova lgx-quake', 760)
-    spawnFx('lgx-crack', ev.x, ev.y, 1400, { width: px(Math.max(uPx * 1.6, (2 * ev.radius / 100) * boxW * 0.8)), height: px(uPx * 0.5) })
+    const crack = { width: px(Math.max(uPx * 1.6, (2 * ev.radius / 100) * boxW * 0.8)), height: px(uPx * 0.5) }
+    const crackArt = spriteStyle('decal-crack', crack)
+    spawnFx(crackArt ? 'lgx-crack lgx-art lgx-decal' : 'lgx-crack', ev.x, ev.y, 1400, crackArt ?? crack)
     particles.burst('dust', X(ev.x), Y(ev.y), 'rgba(120, 100, 82, 1)', { count: 16, speed: 1.8, size: uPx * 0.14 })
     particles.burst('shard', X(ev.x), Y(ev.y), '#6a5a4a', { count: 10, speed: 1.5, size: uPx * 0.07 })
     sfx.once('stone-cut', 0.055, 0.65)
@@ -699,8 +767,11 @@ const addNova = (ev: Extract<BattleEvent, { type: 'nova' }>): void => {
   }
   ringFx(ev.x, ev.y, ev.radius, color)
   const dome = Math.max(uPx * 1.1, (2 * ev.radius / 100) * boxW) * 0.7
-  spawnFx('lgx-nova-dome', ev.x, ev.y - rise(1) * 0.6, 520, { width: px(dome), height: px(dome), '--c': color })
   const frosty = ev.element === 'ice'
+  // A frost nova plays its painted burst in place of the dome flash.
+  if (!(frosty && playSheet('vfx-frost-nova', ev.x, ev.y - rise(1) * 0.6, dome * 1.25, 560))) {
+    spawnFx('lgx-nova-dome', ev.x, ev.y - rise(1) * 0.6, 520, { width: px(dome), height: px(dome), '--c': color })
+  }
   particles.burst(frosty ? 'snow' : 'spark', X(ev.x), Y(ev.y) - uPx * 0.3, frosty ? '#e8f8ff' : color, { count: 16, speed: 1.6 })
   if (frosty) sfx.throttled('nova', 'frost-nova', 0.035, 0.8, 200)
   else sfx.throttled('boom', 'explosion-1', 0.035, 1.05, 160)
@@ -713,8 +784,16 @@ const holes: Hole[] = []
 const addBlackHole = (x: number, y: number, radius: number): void => {
   const size = Math.max(uPx * 1.3, (2 * radius / 100) * boxW * 0.9)
   const cy = y - rise(1)
-  const el = makeFx('lgx-bh', x, cy, { width: px(size), height: px(size) },
-    '<i class="bh-glow"></i><i class="bh-disc"></i><i class="bh-swirl"></i><i class="bh-core"></i>')
+  // The painted hole is ONE front-on vortex: squashed to a tilted disk by its
+  // wrapper and spun inside it (compositor-only `rotate`, ~1 turn / 1.8 s),
+  // under the same pull-in / close-out as the CSS drawing — which stays the
+  // fallback. The soft glow sits under either.
+  const art = artSrc('vfx-black-hole')
+  const el = art
+    ? makeFx('lgx-bh lgx-bh--art', x, cy, { width: px(size), height: px(size) },
+      `<i class="bh-glow"></i><i class="bh-tilt"><i class="bh-spin" style="background-image:url(${art})"></i></i>`)
+    : makeFx('lgx-bh', x, cy, { width: px(size), height: px(size) },
+      '<i class="bh-glow"></i><i class="bh-disc"></i><i class="bh-swirl"></i><i class="bh-core"></i>')
   const ground = makeFx('lgx-bh-ground', x, y, { width: px(size * 1.3), height: px(size * 0.4) })
   holes.push({ el, ground, x, y: cy, size, endT: props.battle.t + BLACK_HOLE_SECS, nextFeed: props.battle.t })
   sfx.throttled('bh', 'black-hole', 0.045, 0.9, 400)
@@ -765,7 +844,9 @@ const meteorImpact = (x: number, y: number): void => {
   ringFx(x, y, 9, '#ff8a1f', 'lgx-flash-ring', 520)
   const decal = decalEl.value
   if (decal) {
-    const s = makeFx('lgx-scorch', x, y, { width: px(uPx * 1.5), height: px(uPx * 0.5) }, undefined, decal)
+    const box = { width: px(uPx * 1.5), height: px(uPx * 0.5) }
+    const art = spriteStyle('decal-scorch', box)
+    const s = makeFx(art ? 'lgx-scorch lgx-art lgx-decal' : 'lgx-scorch', x, y, art ?? box, undefined, decal)
     if (s) clock.after(2600, () => dropFx(s))
   }
   particles.burst('dust', X(x), Y(y), 'rgba(90, 70, 60, 1)', { count: 10, speed: 1.4, size: uPx * 0.12 })
@@ -864,8 +945,10 @@ const breathCone = (v: EntView, cx: number, cy: number, element: ElementKind): v
 }
 
 const healPlus = (x: number, y: number): void => {
-  spawnFx('lgx-heal', x, y, 1100, undefined,
-    '<svg viewBox="0 0 24 24"><path d="M9.5 3 h5 v6.5 h6.5 v5 h-6.5 v6.5 h-5 v-6.5 h-6.5 v-5 h6.5 Z" fill="#5cff8a" stroke="#0a5a2a" stroke-width="1.3" stroke-linejoin="round"/></svg>')
+  const art = artSrc('icon-heal')
+  spawnFx('lgx-heal', x, y, 1100, undefined, art
+    ? `<img src="${art}" alt="" draggable="false">`
+    : '<svg viewBox="0 0 24 24"><path d="M9.5 3 h5 v6.5 h6.5 v5 h-6.5 v6.5 h-5 v-6.5 h-6.5 v-5 h6.5 Z" fill="#5cff8a" stroke="#0a5a2a" stroke-width="1.3" stroke-linejoin="round"/></svg>')
 }
 
 // ─── Trait chips (enemy side; the scene's TraitChips shows the player's) ─────
@@ -976,7 +1059,12 @@ const onEvent = (ev: BattleEvent): void => {
       else if (ev.relic === 'shieldCrest') sfx.once('barricade', 0.04)
       else if (ev.relic === 'heal') {
         sfx.once('happy', 0.05)
-        for (const v of views.values()) if (v.e.side === ev.side && !v.hidden) spawnFx('lgx-healwave', v.dx, v.dy, 700, { width: px(uPx * 1.2), height: px(uPx * 0.4) })
+        for (const v of views.values()) {
+          if (v.e.side !== ev.side || v.hidden) continue
+          if (!playSheet('vfx-heal-burst', v.dx, v.dy - rise(v.e.scale) * 0.6, uPx * 1.2 * v.e.scale, 640)) {
+            spawnFx('lgx-healwave', v.dx, v.dy, 700, { width: px(uPx * 1.2), height: px(uPx * 0.4) })
+          }
+        }
       } else if (ev.relic === 'reviveGuard') sfx.once('celebration-2', 0.045)
       else if (ev.relic === 'legionCall') sfx.once('skill-legion-call', 0.06)
       break
@@ -1144,7 +1232,12 @@ const onEvent = (ev: BattleEvent): void => {
       const bx = v.dx
       const by = v.dy - rise(v.e.scale)
       const s = uPx * 1.6 * v.e.scale
-      spawnFx('lgx-revive', bx, by, 700, { width: px(s), height: px(s) })
+      // A fallen Wild unit springing back (the 4-trait) regrows; Revive Guard
+      // (the unit never fell) flares gold. Painted when the sheets exist.
+      const sprout = wasDown && v.e.family === 'wild'
+      if (!(sprout ? playSheet('vfx-regrow', bx, by, s, 720) : null) && !playSheet('vfx-revive', bx, by, s, 700)) {
+        spawnFx('lgx-revive', bx, by, 700, { width: px(s), height: px(s) })
+      }
       particles.burst('spark', X(bx), Y(by), wasDown ? '#9bff8a' : '#ffe27a', { count: 16, speed: 1.5 })
       anim(v.lungeEl, [
         { transform: 'translateY(30%) scale(0.5, 0.2)', opacity: wasDown ? 0 : 1 },
@@ -1161,10 +1254,20 @@ const onEvent = (ev: BattleEvent): void => {
           const e = entById.get(id)
           if (!e) continue
           if (e.look.kind === 'fighter') {
-            spawnFx('lgx-legion', e.x, e.y, 1100, { width: px(uPx * 1.3), height: px(uPx * 0.45) })
+            // The painted portal lies low in its square panel (its centre ~66%
+            // down): `lgx-on-ground` lifts the box so that line sits on the feet.
+            if (!playSheet('vfx-summon', e.x, e.y, uPx * 1.35, 1100, 'lgx-on-ground')) {
+              spawnFx('lgx-legion', e.x, e.y, 1100, { width: px(uPx * 1.3), height: px(uPx * 0.45) })
+            }
             particles.burst('spark', X(e.x), Y(e.y) - uPx * 0.2, '#8ff3ff', { count: 10, speed: 1, up: 1.5 })
           } else {
-            // A boss births a slime: a goo splash where it lands.
+            // A boss births a slime: a goo splash where it lands (and, once it
+            // is painted, a puddle of goo on the ground under it).
+            const goo = spriteStyle('decal-goo', { width: px(uPx * 1.2), height: px(uPx * 0.42) })
+            if (goo && decalEl.value) {
+              const d = makeFx('lgx-goo lgx-art lgx-decal', e.x, e.y, goo, undefined, decalEl.value)
+              if (d) clock.after(1400, () => dropFx(d))
+            }
             particles.burst('bubble', X(e.x), Y(e.y) - uPx * 0.2, '#8fe08a', { count: 8, speed: 1 })
             particles.burst('spark', X(e.x), Y(e.y) - uPx * 0.2, '#6fd66f', { count: 8, speed: 1.2 })
           }
@@ -1180,7 +1283,9 @@ const onEvent = (ev: BattleEvent): void => {
       if (!tv) break
       const boss = tv.e.look.kind === 'boss'
       const s = uPx * 1.9 * tv.e.scale
-      spawnFx('lgx-execute', tv.dx, tv.dy - rise(tv.e.scale), 640, { width: px(s), height: px(s) })
+      if (!playSheet('vfx-execute', tv.dx, tv.dy - rise(tv.e.scale), s, 640)) {
+        spawnFx('lgx-execute', tv.dx, tv.dy - rise(tv.e.scale), 640, { width: px(s), height: px(s) })
+      }
       particles.burst('spark', X(tv.dx), Y(tv.dy - rise(tv.e.scale)), '#ff2d4a', { count: boss ? 24 : 14, speed: 1.8 })
       sfx.once('skill-execute', 0.065)
       shake(boss ? 'big' : 'strong')
@@ -1387,7 +1492,9 @@ const render = (dt: number, stepped: boolean): void => {
       v.root.classList.toggle('bv-burrowed', burrowed)
       particles.burst('dust', X(v.dx), Y(v.dy), 'rgba(120, 100, 82, 1)', { count: 12, speed: 1.4, size: uPx * 0.12 })
       if (burrowed) {
-        v.moundEl = makeFx('lgx-mound', v.dx, v.dy, { width: px(uPx * e.scale * 1.1), height: px(uPx * e.scale * 0.35) })
+        const box = { width: px(uPx * e.scale * 1.1), height: px(uPx * e.scale * 0.35) }
+        const art = spriteStyle('decal-mound', box)
+        v.moundEl = makeFx(art ? 'lgx-mound lgx-art lgx-decal' : 'lgx-mound', v.dx, v.dy, art ?? box)
       } else {
         dropFx(v.moundEl)
         v.moundEl = null
@@ -1574,6 +1681,18 @@ defineExpose({
 
 // ─── Template helpers ────────────────────────────────────────────────────────
 const chipsFor = (side: Side): Chip[] => chips.value.filter((c) => c.side === side)
+/** The painted crossed swords between the army bars, once they land. */
+const swordsArt = computed(() => artSrc('icon-crossed-swords'))
+/** The painted shield on shield-absorb numbers (a CSS var the pooled
+ *  numbers' `::before` reads), else its inline SVG. */
+const rootStyle = computed<Record<string, string>>(() => {
+  const shield = artSrc('icon-shield')
+  // Absolute: a url() inside a custom property is resolved where it is USED
+  // (the component's stylesheet), not where it is set.
+  const style: Record<string, string> = {}
+  if (shield) style['--absorb-icon'] = cssUrl(new URL(shield, document.baseURI).href)
+  return style
+})
 const bossName = computed(() => (props.opponent?.boss ? props.opponent.name : ''))
 </script>
 
@@ -1581,6 +1700,7 @@ const bossName = computed(() => (props.opponent?.boss ? props.opponent.name : ''
   div.bv(
     ref="rootEl"
     :class="{ 'bv-sd': suddenDeath, 'bv-slowmo': slowmo, 'bv-returning': returning, 'bv-warcry-p': warcrySide.player, 'bv-warcry-e': warcrySide.enemy, 'bv-reduced': reduced }"
+    :style="rootStyle"
   )
     div.bv-zoom
       div.bv-world(ref="worldEl")
@@ -1625,7 +1745,8 @@ const bossName = computed(() => (props.opponent?.boss ? props.opponent.name : ''
           div.bv-bar-trail(ref="barPTrail")
           div.bv-bar-fill(ref="barPFill")
       div.bv-top-mid
-        svg(viewBox="0 0 24 24" aria-hidden="true")
+        img(v-if="swordsArt" :src="swordsArt" alt="" draggable="false")
+        svg(v-else viewBox="0 0 24 24" aria-hidden="true")
           path(d="M4 3 L13 12 L11.5 13.5 L2.5 4.5 V3 Z M20 3 L11 12 L12.5 13.5 L21.5 4.5 V3 Z M9 14 L5 18 M15 14 L19 18 M3.5 19.5 L6.5 16.5 M20.5 19.5 L17.5 16.5" fill="#dfe8f5" stroke="#10182a" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round")
       div.bv-side.bv-side-e
         span.bv-boss-name.game-text(v-if="bossName") {{ bossName }}
@@ -1943,7 +2064,7 @@ const bossName = computed(() => (props.opponent?.boss ? props.opponent.name : ''
     height: 0.95em
     margin-right: 0.12em
     vertical-align: -0.1em
-    background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 22'><path d='M10 1 L18 4 V10 C18 15 14 19 10 21 C6 19 2 15 2 10 V4 Z' fill='%23dff1ff' stroke='%23000' stroke-width='2'/></svg>") center / contain no-repeat
+    background: var(--absorb-icon, url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 22'><path d='M10 1 L18 4 V10 C18 15 14 19 10 21 C6 19 2 15 2 10 V4 Z' fill='%23dff1ff' stroke='%23000' stroke-width='2'/></svg>")) center / contain no-repeat
 .num-burn
   color: #ffa04a
   font-size: clamp(9px, calc(var(--u) * 0.24), 17px)
@@ -2054,10 +2175,14 @@ const bossName = computed(() => (props.opponent?.boss ? props.opponent.name : ''
   flex: none
   width: clamp(14px, 4.5cqmin, 26px)
   margin-top: -2px
-  svg
+  svg, img
     width: 100%
     height: auto
     filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8))
+  img
+    display: block
+    aspect-ratio: 1
+    object-fit: contain
 .bv-boss-name
   position: absolute
   right: 0
@@ -2313,6 +2438,36 @@ const bossName = computed(() => (props.opponent?.boss ? props.opponent.name : ''
   100%
     background-position: 100% 100%
     opacity: 0
+// A painted 3×3 effect sheet, stepped once (`playSheet`).
+.lgx-sheetfx
+  background-size: 300% 300%
+  background-repeat: no-repeat
+  animation: lgx-sheet 0.6s step-end forwards
+// A ground-lying sheet (the Legion Call portal): its centre is ~66% down its
+// panel, so the box is lifted to put that line on the feet.
+.lgx-sheetfx.lgx-on-ground
+  transform: translate(-50%, -66%)
+// A painted sprite standing in for a CSS shape: the painting fills the box the
+// CSS drew into; every gradient, mask, border and clip of the CSS goes.
+.lgx.lgx-art
+  background-color: transparent
+  background-position: center
+  background-size: contain
+  background-repeat: no-repeat
+  border: 0
+  border-radius: 0
+  box-shadow: none
+  clip-path: none
+  mask-image: none
+  -webkit-mask-image: none
+// Ground decals fill the ellipse the game computed (a 2:1 painting on a
+// ~3:1 footprint).
+.lgx.lgx-decal
+  background-size: 100% 100%
+.lgx-goo
+  z-index: 0
+  animation: lgx-scorch 1.4s ease-in forwards
+
 // Painting-less impact: a soft coloured pop.
 .lgx-pop
   width: calc(var(--u) * 0.7 * var(--sz, 1))
@@ -2444,6 +2599,17 @@ const bossName = computed(() => (props.opponent?.boss ? props.opponent.name : ''
     inset: 30%
     background: radial-gradient(circle, #000 0%, #05010c 60%, rgba(40, 10, 80, 0.8) 80%, transparent 100%)
     box-shadow: 0 0 12px 4px rgba(120, 60, 255, 0.8)
+// The painted hole: the tilt is a static squash on the wrapper; the spin is
+// the image's own `rotate` (composited) — so the vortex turns in its plane
+// and THEN reads as a tilted disk. Nothing animates a filter.
+.lgx-bh--art .bh-tilt
+  transform: scaleY(0.5)
+.lgx-bh--art .bh-spin
+  border-radius: 0
+  background-size: contain
+  background-position: center
+  background-repeat: no-repeat
+  animation: lgx-spin 1.8s linear infinite
 @keyframes lgx-bh-in
   0%
     transform: translate(-50%, -50%) scale(0) rotate(-90deg)
@@ -2635,9 +2801,12 @@ const bossName = computed(() => (props.opponent?.boss ? props.opponent.name : ''
   height: calc(var(--u) * 0.36)
   filter: drop-shadow(0 0 5px rgba(90, 255, 140, 0.8))
   animation: lgx-heal 1.1s ease-out forwards
-  svg
+  svg, img
     width: 100%
     height: 100%
+  img
+    display: block
+    object-fit: contain
 @keyframes lgx-heal
   0%
     opacity: 0
@@ -2754,6 +2923,6 @@ const bossName = computed(() => (props.opponent?.boss ? props.opponent.name : ''
     opacity: 0
 
 @media (prefers-reduced-motion: reduce)
-  .lgx-bh .bh-disc, .lgx-bh .bh-swirl
+  .lgx-bh .bh-disc, .lgx-bh .bh-swirl, .lgx-bh--art .bh-spin
     animation: none
 </style>

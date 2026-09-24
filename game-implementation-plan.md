@@ -264,3 +264,9 @@ paintings (8), heart/crown icon paintings, water & nature VFX sheets for Tide / 
   OPEN DECISION for the user. (main) obfuscator now excludes `use/lessons/runWorld.ts` and
   `use/useFeatureRevealRules.ts` (their lazy imports broke in obfuscated builds → lessons fell back to
   the saved run); verified clean on an obfuscated production build.
+- 2026-09-24 — (main) art pass through the pipeline: 7 icon/decal sets (league badges, family glyphs, HUD
+  icons, result emblems, meta icons, status sprites, ground decals — 52 files), 8 VFX (water flight + splash,
+  heal, regrow, frost nova, revive, summon, execute), the black hole as one painted vortex spun in code,
+  and the fighter-2 ink repaint. Every return reviewed; 9 rejected and re-rolled (placeholder traces, panel
+  borders, style-ref subject leaks, translucent fades). 154/154 catalogue slots painted. Rules folded into
+  `art-style.md` §12 and the manifest's STYLE_FX. Desk: multi-attachment finish refs, daily cap 120.

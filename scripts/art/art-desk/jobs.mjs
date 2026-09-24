@@ -16,6 +16,12 @@
  * and it is exactly the text an operator would otherwise copy by hand, so
  * what is automated is what was being done manually, byte for byte.
  *
+ * FINISH REFERENCES. A block may carry an `**Attach…**` line between its
+ * heading and its fence, naming shipped bitmaps (`public/…`) to attach BEFORE
+ * the reference — the operator's instruction, and the desk's too: a job's
+ * `styleRefs` come from that line (else from the index's `styleRefs`), and
+ * `attachmentsFor` puts them first and the layout reference LAST.
+ *
  * STATUS is the same four-state answer `tools/art-prompts.mjs` writes into
  * PAINT-STATUS.md, recomputed live: a painting in `painted/`, checked against
  * the slicer's receipt (`painted/.sliced.json`), whose `rev` is the first 12
@@ -27,14 +33,26 @@ import { basename, extname, join } from 'node:path'
 
 export const IMAGE_EXT = /\.(png|jpe?g|webp)$/i
 
+/**
+ * The shipped bitmaps an `**Attach…**` line names (the backticked
+ * `public/…` paths before its "LAST"), public-relative, in order.
+ */
+export const attachRefsOf = (line) => {
+  if (!/^\*\*Attach\b/.test(line)) return []
+  const head = line.split(/\bLAST\b/)[0]
+  return [...head.matchAll(/`public\/([^`]+)`/g)].map((m) => m[1])
+}
+
 /** Every fenced block under a `## title  (file.png …)` heading, in order. */
 export const parsePromptDoc = (text, doc) => {
   const lines = text.split(/\r?\n/)
   const jobs = []
   let heading = null
+  let styleRefs = []
   for (let i = 0; i < lines.length; i++) {
     const h = /^##\s+(.+?)\s*$/.exec(lines[i])
-    if (h) { heading = h[1]; continue }
+    if (h) { heading = h[1]; styleRefs = []; continue }
+    if (heading && /^\*\*Attach\b/.test(lines[i])) { styleRefs = attachRefsOf(lines[i]); continue }
     const open = /^(`{3,})text\s*$/.exec(lines[i])
     if (!open) continue
     const fence = open[1]
@@ -46,11 +64,23 @@ export const parsePromptDoc = (text, doc) => {
     // with brackets of its own still parses.
     const m = heading && /^(.*?)\s*\(([^()]*?\.png)(?:\s*→\s*([^()]*?))?\)\s*$/.exec(heading)
     heading = null
+    const refs = styleRefs
+    styleRefs = []
     if (!m) continue
-    jobs.push({ title: m[1].trim(), refName: m[2].trim(), target: m[3]?.trim() || null, prompt: body.join('\n'), doc })
+    jobs.push({ title: m[1].trim(), refName: m[2].trim(), target: m[3]?.trim() || null, prompt: body.join('\n'), doc, styleRefs: refs })
   }
   return jobs
 }
+
+/**
+ * What goes into the chat, in order: every finish reference FIRST, the layout
+ * reference LAST — the prompt's READ THE ATTACHED IMAGES says the last one
+ * fixes the grid. Paths are relative to the project root.
+ */
+export const attachmentsFor = (job, { sheetsRel = 'art-sheets', outRel = 'public' } = {}) => [
+  ...(job.styleRefs ?? []).map((r) => ({ kind: 'finish', path: `${outRel}/${r}` })),
+  ...(job.ref ? [{ kind: 'layout', path: `${sheetsRel}/${job.ref}` }] : [])
+]
 
 /** Width and height of a PNG, JPEG or WebP from its header, or null. */
 export const imageSize = (buf) => {
@@ -107,8 +137,12 @@ const indexByStem = (index) => {
     for (const t of s.singles ?? []) out.set(stem(t.file), { aliases: [], cells: cellsOf(t.cells) })
   }
   // Walks and bands answer to a bare id in the slicer too (`bonecap.png`).
+  // merge-legions: a SET (`layout: 'cells'`) writes one file per panel.
   for (const a of [...(index?.walks ?? []), ...(index?.scenery ?? [])]) {
-    out.set(stem(a.file), { aliases: [a.id], cells: [{ id: a.id, label: a.id, target: a.target }] })
+    const cells = Array.isArray(a.targets)
+      ? a.targets.map((t, i) => ({ id: `${a.id}#${i + 1}`, label: a.names?.[i] ?? a.id, variant: `panel ${i + 1}`, target: t }))
+      : [{ id: a.id, label: a.id, target: a.target }]
+    out.set(stem(a.file), { aliases: [a.id], cells, styleRefs: Array.isArray(a.styleRefs) ? a.styleRefs : [] })
   }
   return out
 }
@@ -154,6 +188,11 @@ export const scanJobs = (cfg) => {
       const paintingInfo = painting ? revOf(join(cfg.paintedDir, painting)) : null
       const cells = info.cells.map((c) => ({ ...c, onDisk: existsSync(join(cfg.outDir, c.target)) }))
       const onDisk = cells.filter((c) => c.onDisk).length
+      // The document's Attach line wins (it is regenerated with the prompt);
+      // the index's copy is the fallback. A missing file is dropped and said.
+      const styleRefsAll = j.styleRefs?.length ? j.styleRefs : (info.styleRefs ?? [])
+      const styleRefs = styleRefsAll.filter((r) => existsSync(join(cfg.outDir, r)))
+      const styleMissing = styleRefsAll.filter((r) => !styleRefs.includes(r))
 
       let mark
       let state
@@ -199,6 +238,8 @@ export const scanJobs = (cfg) => {
         aspectWarning,
         cells,
         onDisk,
+        styleRefs,
+        styleMissing,
         brief: info.brief ?? null
       })
     }

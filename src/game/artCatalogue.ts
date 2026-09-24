@@ -142,7 +142,77 @@ export const ART_PATHS = {
   // Loading splash, run-end (crown / defeat) and Garrison report backdrops.
   'legion-splash-bg': 'images/legion/splash-bg',
   'legion-crown-bg': 'images/legion/crown-bg',
-  'legion-garrison-bg': 'images/legion/garrison-bg'
+  'legion-garrison-bg': 'images/legion/garrison-bg',
+  // ── Merge Legions icon sets (art-todo.md). Each family is ONE multi-panel
+  // sheet in the manifest (`legion-*` sets in artSheet.ts), sliced one panel
+  // per file, so the set comes back drawn by one hand. Until a file lands, the
+  // component keeps drawing its own SVG.
+  // League badges — LeagueEmblem (HUD badge, league tip, run end, leaderboard).
+  'league-bronze': 'images/legion/leagues/bronze',
+  'league-silver': 'images/legion/leagues/silver',
+  'league-gold': 'images/legion/leagues/gold',
+  'league-platinum': 'images/legion/leagues/platinum',
+  'league-diamond': 'images/legion/leagues/diamond',
+  'league-master': 'images/legion/leagues/master',
+  'league-grandmaster': 'images/legion/leagues/grandmaster',
+  'league-singularity': 'images/legion/leagues/singularity',
+  // Family glyphs — FamilyGlyph (trait chips, enemy chips, recap "why" row).
+  'family-ember': 'images/legion/families/ember',
+  'family-frost': 'images/legion/families/frost',
+  'family-stone': 'images/legion/families/stone',
+  'family-sky': 'images/legion/families/sky',
+  'family-void': 'images/legion/families/void',
+  'family-curio': 'images/legion/families/curio',
+  'family-tide': 'images/legion/families/tide',
+  'family-wild': 'images/legion/families/wild',
+  // HUD / recap icons.
+  'icon-heart': 'images/legion/icons/heart',
+  'icon-heart-broken': 'images/legion/icons/heart-broken',
+  'icon-sword': 'images/legion/icons/sword',
+  'icon-shield': 'images/legion/icons/shield',
+  'icon-heal': 'images/legion/icons/heal',
+  'icon-star': 'images/legion/icons/star',
+  'icon-skull': 'images/legion/icons/skull',
+  'icon-padlock': 'images/legion/icons/padlock',
+  // Result emblems (shown up to ~170 px: 256 px files).
+  'icon-crown': 'images/legion/icons/crown',
+  'icon-crossed-swords': 'images/legion/icons/crossed-swords',
+  'icon-shield-cracked': 'images/legion/icons/shield-cracked',
+  'icon-banner-broken': 'images/legion/icons/banner-broken',
+  // Meta / feature icons — MetaButtons + FeatureGlyph (run-end unlock cards).
+  'meta-codex': 'images/legion/meta/codex',
+  'meta-battle-pass': 'images/legion/meta/battle-pass',
+  'meta-daily-rewards': 'images/legion/meta/daily-rewards',
+  'meta-leaderboard': 'images/legion/meta/leaderboard',
+  'meta-garrison': 'images/legion/meta/garrison',
+  'meta-relics': 'images/legion/meta/relics',
+  // Battle status overlays + the melee slash (ArenaUnit / BattleView).
+  'status-flame': 'images/legion/status/flame',
+  'status-bubble': 'images/legion/status/bubble',
+  'status-ice': 'images/legion/status/ice',
+  'status-shield': 'images/legion/status/shield-bubble',
+  'status-stun': 'images/legion/status/stun-star',
+  'fx-slash': 'images/legion/status/slash',
+  // Ground decals under the fight (2:1): slam crack, meteor scorch, worm
+  // mound, slime-tower goo.
+  'decal-crack': 'images/legion/decals/crack',
+  'decal-scorch': 'images/legion/decals/scorch',
+  'decal-mound': 'images/legion/decals/mound',
+  'decal-goo': 'images/legion/decals/goo',
+  // New 3×3 VFX sheets (384 × 384, 9 frames, the impact-* convention).
+  // Tide flies and splashes water, not a tinted ice shard, once these land.
+  'proj-anim-water': 'images/attacks/animations/water-projectile-vfx-9-frames_384x384',
+  'impact-water': 'images/attacks/animations/water-splash-vfx-9-frames_384x384',
+  'vfx-heal-burst': 'images/attacks/animations/heal-burst-vfx-9-frames_384x384',
+  'vfx-regrow': 'images/attacks/animations/regrow-vfx-9-frames_384x384',
+  // The black hole: ONE front-on vortex (384 × 384) the arena squashes to a
+  // tilted disk and spins — a 3×3 loop came back half glowing gas, half
+  // flat stripes (the model repaints every frame; ANIMATE.md).
+  'vfx-black-hole': 'images/attacks/black-hole_384x384',
+  'vfx-frost-nova': 'images/attacks/animations/frost-nova-vfx-9-frames_384x384',
+  'vfx-revive': 'images/attacks/animations/revive-vfx-9-frames_384x384',
+  'vfx-summon': 'images/attacks/animations/legion-portal-vfx-9-frames_384x384',
+  'vfx-execute': 'images/attacks/animations/execute-vfx-9-frames_384x384'
 } as const
 
 export type ArtKey = keyof typeof ART_PATHS
@@ -159,13 +229,19 @@ export const ART_CATALOGUE: Record<string, readonly ArtKey[]> = {
   enemies: ART_KEYS.filter((k) => k.startsWith('enemy-')),
   bosses: ART_KEYS.filter((k) => k.startsWith('boss-')),
   projectiles: ART_KEYS.filter((k) => k.startsWith('proj-') && !k.startsWith('proj-anim-')),
-  vfx: ART_KEYS.filter((k) => k.startsWith('proj-anim-') || k.startsWith('impact-') || k === 'vfx-meteor'),
+  vfx: ART_KEYS.filter((k) => k.startsWith('proj-anim-') || k.startsWith('impact-') || k.startsWith('vfx-')),
   spells: [
     'meteor-button', 'spell-heal', 'spell-revive', 'spell-defender', 'revive-wings',
     'spell-warcry', 'spell-legion', 'spell-execute', 'spell-pact'
   ],
   world: ['arena-bg', 'scene-bg', 'gate', 'arena-portal', 'slot-frame', 'flying-chest'],
-  legion: ART_KEYS.filter((k) => k.startsWith('legion-'))
+  legion: ART_KEYS.filter((k) => k.startsWith('legion-')),
+  leagues: ART_KEYS.filter((k) => k.startsWith('league-')),
+  families: ART_KEYS.filter((k) => k.startsWith('family-')),
+  icons: ART_KEYS.filter((k) => k.startsWith('icon-')),
+  meta: ART_KEYS.filter((k) => k.startsWith('meta-')),
+  status: ART_KEYS.filter((k) => k.startsWith('status-') || k === 'fx-slash'),
+  decals: ART_KEYS.filter((k) => k.startsWith('decal-'))
 }
 
 /** The path under `public/`, extensionless, that the probe tries for `key`. */

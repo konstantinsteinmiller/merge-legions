@@ -16,6 +16,11 @@
  *
  * The anchor is the FEET: the parent translates this box's (0,0) to the unit's
  * ground point; `.au` offsets itself so 88% of its height sits on it.
+ *
+ * Status overlays draw their painting once it lands (the `legion-status-sprites`
+ * set: flame, poison bubble, ice frame, shield bubble, stun star) in the same
+ * boxes with the same transform / opacity animations; the CSS shapes stay the
+ * fallback. Only static filters — nothing animates a filter per frame here.
  */
 import { computed } from 'vue'
 import IngredientUnit from '@/components/organisms/IngredientUnit.vue'
@@ -50,6 +55,15 @@ const enemyKind = computed(() => (props.look.kind === 'walker' ? WALKER_FALLBACK
 const bossWaveNum = computed(() => (props.look.kind === 'boss' ? bossWave(props.look.boss) : 0))
 const wingsArt = computed(() => (props.battle ? artSrc('revive-wings') : null))
 const crestArt = computed(() => (props.battle ? artSrc('spell-defender') : null))
+const statusArt = computed(() => (props.battle
+  ? {
+      flame: artSrc('status-flame'),
+      bubble: artSrc('status-bubble'),
+      ice: artSrc('status-ice'),
+      shield: artSrc('status-shield'),
+      stun: artSrc('status-stun')
+    }
+  : null))
 
 /** Ring / pip colour: the family's, or a side colour for walkers & bosses. */
 const color = computed(() => {
@@ -94,17 +108,27 @@ const pipCount = computed(() => (props.pips && props.family ? Math.max(0, Math.m
             EnemyUnit(v-else :kind="enemyKind" :boss-wave="bossWaveNum")
       template(v-if="battle")
         div.au-burn
-          span.au-flame
-          span.au-flame
-          span.au-flame
+          template(v-if="statusArt?.flame")
+            img.au-flame.au-flame--art(v-for="i in 3" :key="i" :src="statusArt.flame" alt="" draggable="false")
+          template(v-else)
+            span.au-flame
+            span.au-flame
+            span.au-flame
         div.au-poison
-          span.au-bubble
-          span.au-bubble
-          span.au-bubble
-        div.au-ice
-        div.au-shield
+          template(v-if="statusArt?.bubble")
+            img.au-bubble.au-bubble--art(v-for="i in 3" :key="i" :src="statusArt.bubble" alt="" draggable="false")
+          template(v-else)
+            span.au-bubble
+            span.au-bubble
+            span.au-bubble
+        img.au-ice.au-ice--art(v-if="statusArt?.ice" :src="statusArt.ice" alt="" draggable="false")
+        div.au-ice(v-else)
+        img.au-shield.au-shield--art(v-if="statusArt?.shield" :src="statusArt.shield" alt="" draggable="false")
+        div.au-shield(v-else)
         div.au-stun
-          svg(viewBox="0 0 60 20")
+          span.au-stun-row(v-if="statusArt?.stun")
+            img(v-for="i in 3" :key="i" :src="statusArt.stun" alt="" draggable="false")
+          svg(v-else viewBox="0 0 60 20")
             path(v-for="i in 3" :key="i" :transform="`translate(${(i - 1) * 20 + 10} 10)`" d="M0 -8 L2.4 -2.4 L8 -2.4 L3.6 1.2 L5.2 7 L0 3.6 L-5.2 7 L-3.6 1.2 L-8 -2.4 L-2.4 -2.4 Z" fill="#ffe86a" stroke="#6a4a00" stroke-width="1.2")
         div.au-mark
           svg.au-mark-outer(viewBox="0 0 100 100")
@@ -327,6 +351,15 @@ const pipCount = computed(() => (props.pips && props.family ? Math.max(0, Math.m
     transform: scale(1.05, 1.15) translateY(-6%)
     opacity: 1
 
+// The painted flame: same box, same flicker; the painting carries its own
+// colour, so the gradient and the rounded clip go.
+.au-flame--art
+  background: none
+  border-radius: 0
+  object-fit: contain
+  object-position: 50% 100%
+  -webkit-user-drag: none
+
 // Poison — sickly bubbles rising.
 .au-poison
   position: absolute
@@ -359,6 +392,13 @@ const pipCount = computed(() => (props.pips && props.family ? Math.max(0, Math.m
     transform: translateY(-260%) scale(1.1)
     opacity: 0
 
+.au-bubble--art
+  border: 0
+  background: none
+  height: auto
+  object-fit: contain
+  -webkit-user-drag: none
+
 // Frozen — a translucent ice block with facets.
 .au-ice
   position: absolute
@@ -389,6 +429,22 @@ const pipCount = computed(() => (props.pips && props.family ? Math.max(0, Math.m
     transform: scale(1.3)
     opacity: 0
 
+// The painted ice: a FRAME of crystals with an empty middle (the unit shows
+// through it), drawn a little outside the body so it closes around it.
+.au-ice--art
+  inset: auto
+  left: -12%
+  top: -12%
+  width: 124%
+  height: 124%
+  border: 0
+  border-radius: 0
+  background: none
+  box-shadow: none
+  object-fit: contain
+  opacity: 0.95
+  -webkit-user-drag: none
+
 // Shield — a shimmering bubble.
 .au-shield
   position: absolute
@@ -410,6 +466,14 @@ const pipCount = computed(() => (props.pips && props.family ? Math.max(0, Math.m
     -webkit-mask-image: radial-gradient(circle, transparent 60%, #000 68%)
     animation: au-spin 2.6s linear infinite
 
+.au-shield--art
+  background: none
+  border-radius: 0
+  box-shadow: none
+  object-fit: contain
+  opacity: 0.9
+  -webkit-user-drag: none
+
 // Stunned — stars circling the head.
 .au-stun
   position: absolute
@@ -424,6 +488,19 @@ const pipCount = computed(() => (props.pips && props.family ? Math.max(0, Math.m
     overflow: visible
     animation: au-stars 0.9s linear infinite
     filter: drop-shadow(0 0 2px rgba(255, 230, 90, 0.9))
+// Painted: three stars in the SVG's three slots, turning the same way.
+.au-stun-row
+  display: flex
+  align-items: center
+  justify-content: space-around
+  width: 100%
+  height: 100%
+  animation: au-stars 0.9s linear infinite
+  img
+    height: 100%
+    aspect-ratio: 1
+    object-fit: contain
+    -webkit-user-drag: none
 @keyframes au-stars
   0%
     transform: rotateY(0deg) translateY(0)
@@ -544,6 +621,6 @@ const pipCount = computed(() => (props.pips && props.family ? Math.max(0, Math.m
 @media (prefers-reduced-motion: reduce)
   .au-bob
     animation: none
-  .au-shield::after, .au-mark-outer, .au-mark-inner, .au-slow-ring, .au-warcry, .au-wings, .au-stun svg
+  .au-shield::after, .au-mark-outer, .au-mark-inner, .au-slow-ring, .au-warcry, .au-wings, .au-stun svg, .au-stun-row
     animation: none
 </style>

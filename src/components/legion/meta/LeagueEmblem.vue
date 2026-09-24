@@ -3,10 +3,17 @@
  * The procedural league emblem — a faceted shield with a gem, coloured by the
  * league (`LEAGUES[i].color` / `colorDeep`), gaining ornaments as the leagues
  * climb (studs → wings → crown → halo). Pure SVG, no text, scales with its box.
- * Stands in until the eight painted league badges exist (plan §7).
+ * Stands in until the eight painted league badges exist (plan §7): once a
+ * painting lands at its `league-*` art key (the `legion-league-badges` set),
+ * that is drawn instead, in the same box, with the same dim treatment.
+ *
+ * Every colour is an inline attribute: the art bench serialises this SVG as
+ * the badge set's REFERENCE, and no stylesheet survives that.
  */
 import { computed } from 'vue'
 import { LEAGUES } from '@/game/legion/leagues'
+import { artSrc } from '@/use/useArtOverrides'
+import { LEAGUE_ART } from '@/game/legionArtKeys'
 
 const props = withDefaults(defineProps<{
   /** Index into LEAGUES (0 = Bronze … 7 = Singularity). */
@@ -18,10 +25,12 @@ const props = withDefaults(defineProps<{
 const uid = `lg${Math.floor(Math.random() * 1e9)}`
 const i = computed(() => Math.max(0, Math.min(LEAGUES.length - 1, Math.floor(props.league) || 0)))
 const def = computed(() => LEAGUES[i.value]!)
+const art = computed(() => artSrc(LEAGUE_ART[def.value.id]))
 </script>
 
 <template lang="pug">
-  svg.league-emblem(viewBox="0 0 64 64" aria-hidden="true" :class="{ 'is-dim': dim }")
+  img.league-emblem.league-emblem--art(v-if="art" :src="art" alt="" draggable="false" aria-hidden="true" :class="{ 'is-dim': dim }")
+  svg.league-emblem(v-else viewBox="0 0 64 64" aria-hidden="true" :class="{ 'is-dim': dim }")
     defs
       linearGradient(:id="uid + '-body'" x1="0" y1="0" x2="0" y2="1")
         stop(offset="0%" :stop-color="def.color")
@@ -75,4 +84,8 @@ const def = computed(() => LEAGUES[i.value]!)
   &.is-dim
     filter: grayscale(1) brightness(0.45)
     opacity: 0.8
+.league-emblem--art
+  display: block
+  object-fit: contain
+  -webkit-user-drag: none
 </style>

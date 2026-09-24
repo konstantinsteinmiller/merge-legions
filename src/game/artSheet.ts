@@ -27,8 +27,23 @@ import { INGREDIENTS, ELEMENTAL_FIRST_TIER, ELEMENTAL_LAST_TIER } from '@/game/i
 import en from '@/i18n/locales/en'
 
 export type ArtGroup = 'unit' | 'enemy' | 'boss' | 'projectile' | 'vfx' | 'spell' | 'world' | 'backdrop'
+  | 'icons' | 'status' | 'decal' | 'fx-sprite'
 export type PromptDoc = 'PROMPTS-UNITS.md' | 'PROMPTS-ENEMIES.md' | 'PROMPTS-VFX.md' | 'PROMPTS-WORLD.md'
-  | 'PROMPTS-LEGIONS-BACKGROUNDS.md'
+  | 'PROMPTS-LEGIONS-BACKGROUNDS.md' | 'PROMPTS-LEGIONS-ICONS.md' | 'PROMPTS-LEGIONS-VFX.md'
+
+/**
+ * One panel of a SET — a multi-panel sheet of DIFFERENT subjects (eight league
+ * badges, eight family glyphs …) painted in one generation so the family comes
+ * back drawn by one hand, and sliced one panel per file.
+ */
+export interface ArtPanel {
+  /** The catalogue key this panel is sliced into (its own file). */
+  key: ArtKey
+  /** Short name — the key sheet's caption and READ THE PANELS' label. */
+  name: string
+  /** What the reference panel DRAWS (never what the thing "is" besides). */
+  what: string
+}
 
 /**
  * Where the subject sits in ONE panel, as fractions of that panel, measured on
@@ -82,6 +97,39 @@ export interface ArtDrawable {
    *  Its reference is a block-in PLATE (`plateSvg`), and its prompt is the
    *  backdrop builder's, not the restyle one. */
   backdrop?: BackdropBrief
+  /**
+   * Where the bench takes the reference from. `shipped` (the default): the
+   * bitmap that ships, else the game's drawing. `drawing`: ALWAYS the game's
+   * own drawing, even once a painting ships — for every drawable whose
+   * prompt says "the reference is the game's placeholder drawing" (`fresh`).
+   * Without it, the first export after a slice swaps the reference for the
+   * painting itself, its revision changes, and PAINT-STATUS marks a fresh
+   * painting as REPAINT (it did exactly that to the four arena-skill icons).
+   */
+  refFrom?: 'shipped' | 'drawing'
+  /** A SET of different subjects, one per panel, each sliced to its own
+   *  file (`panels[i].key`); `keys` is those keys in panel order. */
+  panels?: readonly ArtPanel[]
+  /** What a set's panels are called in its prompt ("icons", "sprites" …). */
+  noun?: string
+  /** The subject lies ON the ground (decals, the summon portal): the prompt
+   *  must not forbid a ground it is made of. */
+  onGround?: boolean
+  /**
+   * FINISH references: shipped bitmaps (paths under `public/`) attached
+   * BEFORE the layout reference, which always goes LAST. They show how this
+   * game paints — the model matches their finish and copies nothing else. A
+   * flat placeholder attached alone comes back as a trace of itself: the
+   * first black-hole return was the reference's striped ring, repainted.
+   * The Art Desk attaches them in this order; the prompt document's
+   * **Attach** line names them for the manual loop. (Backdrops carry theirs
+   * on `backdrop.styleRefs`; `styleRefsOf` reads either.)
+   */
+  styleRefs?: readonly string[]
+  /** The shipped painting's LINE is the flaw this repaint fixes (art-style
+   *  §12): the style block's "match the reference's rendering" bullet must
+   *  not tell the painter to keep it. */
+  inkFix?: string
   /** OUTPUT: the pixels to ask for, and the ratio to set in the tool. */
   output: { w: number; h: number; ratio: string }
 }
@@ -265,6 +313,10 @@ const UNITS: ArtDrawable[] = Array.from({ length: ELEMENTAL_LAST_TIER }, (_, i) 
     bg: 'magenta',
     note: fresh ? `${FLOAT_NOTE} ${BADGE_NOTE}` : BADGE_NOTE,
     fresh,
+    refFrom: fresh ? 'drawing' : 'shipped',
+    // art-style §12: Frost Whirl ships with soft GREY linework, the one
+    // portrait without the black ink every other fighter wears.
+    ...(tier === 2 ? { inkFix: 'its soft GREY outline and grey inner lines' } : {}),
     output: SQUARE_OUT
   }
 })
@@ -345,10 +397,10 @@ const SPELLS: ArtDrawable[] = [
   single({ id: 'spell-defender', keys: ['spell-defender'], group: 'spell', doc: 'PROMPTS-VFX.md', title: 'Spell icon — Defender (shield crest)', blurb: 'an ornate shield crest: a carved dark-stone and gold frame topped by a lion\'s head, framing a swirling teal portal, with small chains at its sides', colour: 'dark slate stone, gold trim, teal glow', view: 'front-on, perfectly upright and symmetrical.', panel: { w: 256, h: 256 }, refScale: 2, note: 'Used as a button icon AND drawn over a promoted tank unit at 60% of its size, so it must read at both.' }),
   // Arena skills, slots 5–8. Their references are the procedural SkillIcon
   // drawings (no bitmap ships yet) — so each blurb describes that drawing.
-  single({ id: 'spell-warcry', keys: ['spell-warcry'], group: 'spell', doc: 'PROMPTS-VFX.md', title: 'Spell icon — Warcry of the Legion', blurb: 'a curved ivory war horn with two gold bands, its gold mouthpiece at the bottom-left and its flared dark bell at the upper-right, blasting three curved red-orange and amber shockwave arcs out of the bell, over a soft crimson glow', colour: 'ivory horn, gold bands, red-orange and amber shockwaves, a crimson glow', view: 'as the reference: the horn sweeps from the bottom-left up to the top-right, bell and shockwaves at the upper-right.', panel: { w: 128, h: 128 }, refScale: 2, note: 'A button icon, shown small: one clear symbol, bold, centred. It is the army\'s battle roar — loud, hot, red and gold.' }),
-  single({ id: 'spell-legion', keys: ['spell-legion'], group: 'spell', doc: 'PROMPTS-VFX.md', title: 'Spell icon — Legion Call', blurb: 'three ghostly pale-cyan crested warrior helmets with dark T-shaped visor slits and glowing eyes, rising out of a round cyan portal seen at a slant — the middle helmet larger and in front, the other two behind it to either side — with thin wisps of light drifting up', colour: 'pale cyan and white spectral glow, a deep teal portal with a bright cyan rim', view: 'front-on and symmetrical, the portal flat across the bottom.', panel: { w: 128, h: 128 }, refScale: 2, note: 'A button icon, shown small. The helmets are spirits, not metal: translucent light with dark visor slits.' }),
-  single({ id: 'spell-execute', keys: ['spell-execute'], group: 'spell', doc: 'PROMPTS-VFX.md', title: 'Spell icon — Executioner\'s Mark', blurb: 'a bone-white skull with glowing red eyes, centred inside a crimson targeting ring that has four inward tick marks and four small diamond runes between them, over a dark blood-red glow', colour: 'bone white, crimson red, a deep blood-red glow', view: 'front-on, perfectly upright and symmetrical.', panel: { w: 128, h: 128 }, refScale: 2, note: 'A button icon, shown small: a mark of death. The ring stays a clean circle; the skull reads first.' }),
-  single({ id: 'spell-pact', keys: ['spell-pact'], group: 'spell', doc: 'PROMPTS-VFX.md', title: 'Spell icon — Soul Pact', blurb: 'two tall soul flames leaning toward each other — a violet one on the left and a golden one on the right, each with a pale inner core — a white four-pointed spark where their tips meet, and a violet and a gold chain link joined together beneath them', colour: 'violet and lilac, amber gold, a white spark', view: 'front-on and mirror-symmetrical.', panel: { w: 128, h: 128 }, refScale: 2, note: 'A button icon, shown small: two souls bound into one — the pact that twins a champion by consuming another.' }),
+  single({ id: 'spell-warcry', refFrom: 'drawing', keys: ['spell-warcry'], group: 'spell', doc: 'PROMPTS-VFX.md', title: 'Spell icon — Warcry of the Legion', blurb: 'a curved ivory war horn with two gold bands, its gold mouthpiece at the bottom-left and its flared dark bell at the upper-right, blasting three curved red-orange and amber shockwave arcs out of the bell, over a soft crimson glow', colour: 'ivory horn, gold bands, red-orange and amber shockwaves, a crimson glow', view: 'as the reference: the horn sweeps from the bottom-left up to the top-right, bell and shockwaves at the upper-right.', panel: { w: 128, h: 128 }, refScale: 2, note: 'A button icon, shown small: one clear symbol, bold, centred. It is the army\'s battle roar — loud, hot, red and gold.' }),
+  single({ id: 'spell-legion', refFrom: 'drawing', keys: ['spell-legion'], group: 'spell', doc: 'PROMPTS-VFX.md', title: 'Spell icon — Legion Call', blurb: 'three ghostly pale-cyan crested warrior helmets with dark T-shaped visor slits and glowing eyes, rising out of a round cyan portal seen at a slant — the middle helmet larger and in front, the other two behind it to either side — with thin wisps of light drifting up', colour: 'pale cyan and white spectral glow, a deep teal portal with a bright cyan rim', view: 'front-on and symmetrical, the portal flat across the bottom.', panel: { w: 128, h: 128 }, refScale: 2, note: 'A button icon, shown small. The helmets are spirits, not metal: translucent light with dark visor slits.' }),
+  single({ id: 'spell-execute', refFrom: 'drawing', keys: ['spell-execute'], group: 'spell', doc: 'PROMPTS-VFX.md', title: 'Spell icon — Executioner\'s Mark', blurb: 'a bone-white skull with glowing red eyes, centred inside a crimson targeting ring that has four inward tick marks and four small diamond runes between them, over a dark blood-red glow', colour: 'bone white, crimson red, a deep blood-red glow', view: 'front-on, perfectly upright and symmetrical.', panel: { w: 128, h: 128 }, refScale: 2, note: 'A button icon, shown small: a mark of death. The ring stays a clean circle; the skull reads first.' }),
+  single({ id: 'spell-pact', refFrom: 'drawing', keys: ['spell-pact'], group: 'spell', doc: 'PROMPTS-VFX.md', title: 'Spell icon — Soul Pact', blurb: 'two tall soul flames leaning toward each other — a violet one on the left and a golden one on the right, each with a pale inner core — a white four-pointed spark where their tips meet, and a violet and a gold chain link joined together beneath them', colour: 'violet and lilac, amber gold, a white spark', view: 'front-on and mirror-symmetrical.', panel: { w: 128, h: 128 }, refScale: 2, note: 'A button icon, shown small: two souls bound into one — the pact that twins a champion by consuming another.' }),
   single({ id: 'prop-revive-wings', keys: ['revive-wings'], group: 'spell', doc: 'PROMPTS-VFX.md', title: 'Revive Guard — wings overlay', blurb: 'a pair of spread angel wings in golden-white feathers: the left and the right wing are separate, with an EMPTY gap between them', colour: 'warm white feathers, gold edges', view: 'front-on and mirror-symmetrical, wings spread level.', panel: { w: 260, h: 108 }, refScale: 2, exact: true, gridCheck: 'nominal', note: 'The game draws a unit IN that middle gap, behind which these wings sit — so the gap stays empty: no body, no halo, no emblem between the wings.', output: { w: 1040, h: 432, ratio: '12:5 (2.4:1, landscape)' } })
 ]
 
@@ -1002,12 +1054,303 @@ const LEGION_BACKDROPS: ArtDrawable[] = [
   })
 ]
 
-export const ART_DRAWABLES: readonly ArtDrawable[] = [...UNITS, ...ENEMIES, ...PROJECTILES, ...VFX, ...SPELLS, ...WORLD, ...LEGION_BACKDROPS]
+// ─── Merge Legions icon, status and decal SETS ──────────────────────────────
+//
+// Every family of small pictures the Legions UI draws as inline SVG / CSS
+// (art-todo.md) is ONE multi-panel sheet: eight league badges painted in one
+// generation come back as one set, where eight single generations come back
+// as eight styles. Each panel is sliced to its own file and registered on its
+// OWN measured box (the slicer's `cells` layout) — a set is not an animation,
+// so there is no cycle to keep steady, only each icon's size and centre.
+//
+// The references are the game's own drawings: LeagueEmblem / FamilyGlyph /
+// FeatureGlyph mounted on the bench's stage, and `legionIconArt.ts` for the
+// icons that live inline in component templates. `refFrom: 'drawing'`, so a
+// re-export after a slice still hands the painter the drawing, not the
+// painting.
+
+const SET_2x1_OUT = { w: 2048, h: 1024, ratio: '2:1' }
+const SET_3x2_OUT = { w: 1536, h: 1024, ratio: '3:2' }
+const SET_1x1_OUT = { w: 1536, h: 1536, ratio: '1:1' }
+
+const set = (d: Pick<ArtDrawable, 'id' | 'title' | 'blurb' | 'colour' | 'view' | 'panel' | 'cols' | 'rows' | 'refScale' | 'output'>
+  & Partial<Pick<ArtDrawable, 'group' | 'doc' | 'note' | 'noun' | 'onGround' | 'styleRefs'>> & { panels: readonly ArtPanel[] }): ArtDrawable => ({
+  group: 'icons',
+  doc: 'PROMPTS-LEGIONS-ICONS.md',
+  bg: 'magenta',
+  fresh: true,
+  refFrom: 'drawing',
+  noun: 'icons',
+  ...d,
+  keys: d.panels.map((p) => p.key)
+})
+
+const SETS: ArtDrawable[] = [
+  set({
+    id: 'legion-league-badges',
+    // Re-roll (2026-09-24): the first return drew panel borders and came back a
+    // near-flat trace. These accepted painted icons show the finish to match.
+    styleRefs: ['images/legion/icons/shield.webp', 'images/legion/icons/crown.webp', 'images/attacks/shield-crest_256x256.webp'],
+    title: 'League badges — the eight trophy leagues (4×2 set)',
+    blurb: 'the eight league badges of the trophy ladder, one per panel: a faceted heraldic shield in the league\'s own colour with a cut gem set in its middle and a pale bevel inside its rim, gaining one ornament per league as they climb — studs along the top rim, then a small wing at each side, a bigger gem, a small gold crown on the top point, a dashed halo ring behind — until the last one is dark with a black core in its gem',
+    colour: 'each badge in its league colour (listed per panel), a darker shade of it for the shadow side, near-black ink (#10131f) outlines, pale gold (#fff6c8) studs, gold (#ffd23a) crown',
+    view: 'front-on, perfectly upright and mirror-symmetrical, every badge the same way up.',
+    note: 'Shown from 30 px (the HUD) to about 90 px (the run end), and dimmed to a grey silhouette for a league not reached yet — so each must read by its SHAPE and ornaments alone, not only by its colour. No numbers, no letters, no ribbon with a name on it.',
+    panel: { w: 256, h: 256 },
+    cols: 4,
+    rows: 2,
+    refScale: 1,
+    output: SET_2x1_OUT,
+    panels: [
+      { key: 'league-bronze', name: 'Bronze', what: 'a warm bronze shield (#d08a4a, shadow #6a3a14) with a plain cut gem — no ornaments at all' },
+      { key: 'league-silver', name: 'Silver', what: 'a cool silver shield (#cfd8e3, shadow #5a6778), the gem, and ONE stud centred on the top rim' },
+      { key: 'league-gold', name: 'Gold', what: 'a gold shield (#ffd23a, shadow #8a5a05), the gem, and TWO studs on the top rim' },
+      { key: 'league-platinum', name: 'Platinum', what: 'a pale teal shield (#7fe8d8, shadow #1a6a60), the gem, THREE studs, and a small swept wing on each side' },
+      { key: 'league-diamond', name: 'Diamond', what: 'an ice-blue shield (#8fd4ff, shadow #1f4f8a), three studs, the wings, and a visibly BIGGER gem' },
+      { key: 'league-master', name: 'Master', what: 'a violet shield (#c77dff, shadow #4a1a7a), three studs, the wings, the big gem, and a small gold crown on the top point' },
+      { key: 'league-grandmaster', name: 'Grandmaster', what: 'a crimson-rose shield (#ff5a78, shadow #7a0a28) with everything the Master badge has, plus a thin dashed halo ring behind it' },
+      { key: 'league-singularity', name: 'Singularity', what: 'a near-black shield (#1a0c24) rimmed in amber gold (#ffb13b) with the halo, crown, wings and studs, and a black core ringed in amber at the heart of its gem, swallowing the light' }
+    ]
+  }),
+  set({
+    id: 'legion-family-glyphs',
+    title: 'Family glyphs — the eight elemental families (4×2 set)',
+    blurb: 'the eight family glyphs, one per panel: each a single solid symbol in its family colour with a dark outline — a flame, a snowflake, a boulder, a wing, an eye, a star, a water drop and a leaf',
+    colour: 'each glyph in its family colour (listed per panel), a darker shade of it for the shadow side, a near-black outline',
+    view: 'front-on and upright, as the reference draws each one.',
+    note: 'The game shows these as small as 16 px, so each is ONE bold symbol with a strong silhouette and no fine detail. No faces, no eyes except the void eye\'s own pupil, no letters. IT MUST READ AGAINST THE DISC IT SITS ON: in the trait chips that disc is a gradient of the glyph\'s OWN family colour, so the heavy dark outline and a pale lit side are what separate the two — a glyph in the same hue and value as the disc under it disappears into it, which is the one way this set can fail that looks fine on its own sheet.',
+    panel: { w: 128, h: 128 },
+    cols: 4,
+    rows: 2,
+    refScale: 2,
+    output: SET_2x1_OUT,
+    panels: [
+      { key: 'family-ember', name: 'Ember', what: 'a flame with one inner lick, molten orange (#ff6a1f) with a yellow-hot core' },
+      { key: 'family-frost', name: 'Frost', what: 'a six-armed snowflake with a small V at the tip of the upright arms, icy cyan (#8fd3ff)' },
+      { key: 'family-stone', name: 'Stone', what: 'a chunky faceted boulder with two crack lines, warm sandstone (#c8a97e)' },
+      { key: 'family-sky', name: 'Sky', what: 'a single swept wing with feathered steps along its lower edge, golden yellow (#ffcf2e)' },
+      { key: 'family-void', name: 'Void', what: 'an eye: a violet almond (#a66cff) with a large dark pupil and one white glint' },
+      { key: 'family-curio', name: 'Curio', what: 'a five-pointed star, teal (#3fd8c0)' },
+      { key: 'family-tide', name: 'Tide', what: 'a water drop with a curling highlight on its lower left, ocean blue (#2fa8f0)' },
+      { key: 'family-wild', name: 'Wild', what: 'a leaf with its stem and a centre vein, leaf green (#7fd66a)' }
+    ]
+  }),
+  set({
+    id: 'legion-hud-icons',
+    title: 'HUD icons — hearts, sword, shield, heal, star, skull, padlock (4×2 set)',
+    blurb: 'eight small game-interface icons, one per panel: a heart, a broken heart, a sword, a shield, a plus sign, a star, a skull and a padlock',
+    colour: 'the colours listed per panel; near-black or deep-shade outlines',
+    view: 'front-on and upright, each exactly as the reference angles it (the sword lies diagonally).',
+    note: 'Used from 15 px (the HUD hearts) to about 90 px (the round recap): bold, chunky, one clear silhouette each.',
+    panel: { w: 128, h: 128 },
+    cols: 4,
+    rows: 2,
+    refScale: 2,
+    output: SET_2x1_OUT,
+    panels: [
+      { key: 'icon-heart', name: 'Heart', what: 'a plump glossy red heart (#ff3d5e) with a dark red outline and one white gloss stroke on its upper left' },
+      { key: 'icon-heart-broken', name: 'Broken heart', what: 'a red heart (light #ff7a8a at the top to deep #c8102e at the point) split by ONE jagged crack running from its dip down to its point' },
+      { key: 'icon-sword', name: 'Sword', what: 'a short straight sword lying diagonally — pale steel blade (#f4f7ff) pointing to the top left, a gold crossguard (#ffcf2e) and a brown grip at the bottom right' },
+      { key: 'icon-shield', name: 'Shield', what: 'a kite shield in bright sky blue (#6fc3ff) with a deep blue rim (#0c3f6a) and a pale ridge down its middle' },
+      { key: 'icon-heal', name: 'Heal', what: 'a chunky green plus sign (#6dff9c) with a dark green outline' },
+      { key: 'icon-star', name: 'Star', what: 'a plump gold five-pointed star (#ffd23a) with an amber-brown outline' },
+      { key: 'icon-skull', name: 'Skull', what: 'a white skull (#f4f7ff) seen from the front: two dark eye sockets each with a small red glint, three tooth lines along its jaw' },
+      { key: 'icon-padlock', name: 'Padlock', what: 'a steel padlock (#cfd8e3): a rounded shackle over a squarish body with a keyhole' }
+    ]
+  }),
+  set({
+    id: 'legion-result-emblems',
+    title: 'Result emblems — crown, crossed swords, cracked shield, broken banner (2×2 set)',
+    blurb: 'the four emblems of a round\'s and a run\'s end, one per panel: a gold crown (victory), two crossed swords (a draw, and the FIGHT button), a cracked shield (a lost round) and a torn banner on a snapped pole (a lost run)',
+    colour: 'the colours listed per panel; near-black or deep-shade outlines',
+    view: 'front-on and upright, as the reference draws each one.',
+    note: 'Shown big — up to about 170 px — in the middle of the screen at the moment a fight or a run ends, and as small as 19 px in the HUD (the crown). The cracked shield\'s crack must run straight down its middle, from its top edge to its bottom point: the game splits the picture along that line and lets the halves fall apart.',
+    panel: { w: 256, h: 256 },
+    cols: 2,
+    rows: 2,
+    refScale: 2,
+    output: SET_1x1_OUT,
+    panels: [
+      { key: 'icon-crown', name: 'Crown', what: 'a gold crown (#fff6b0 to #ffd23a to #b8740a) with three points each tipped with a pale pearl, a band across its base, a big red gem in the middle and a teal and a pale-blue gem either side of it' },
+      { key: 'icon-crossed-swords', name: 'Crossed swords', what: 'two straight swords crossed in an X, pale steel blades (#dce8f5) pointing up, short brown hilts (#8a6a3a) at the bottom' },
+      { key: 'icon-shield-cracked', name: 'Cracked shield', what: 'a dark crimson shield (#6a1a22 and #541019) split down its middle by a jagged crack into two halves, a lighter red rim line along its left half' },
+      { key: 'icon-banner-broken', name: 'Broken banner', what: 'a torn crimson war banner (#b3202f to #5a0a14) hanging from a snapped wooden pole (#5c4a38) whose right end is bent down, the cloth in two ragged tongues, a small gold shield emblem (#d8b04a) on the left tongue with a crack through it' }
+    ]
+  }),
+  set({
+    id: 'legion-meta-icons',
+    // Re-roll (2026-09-24): the first return had a sketchy marker line and a
+    // flat clip-art finish unlike the other sets. Match these accepted icons.
+    styleRefs: ['images/legion/icons/crown.webp', 'images/legion/icons/heart.webp', 'images/legion/families/ember.webp'],
+    title: 'Meta icons — codex, battle pass, daily rewards, leaderboard, garrison, relics (3×2 set)',
+    blurb: 'six menu icons, one per panel: a book, three stacked rank chevrons, a calendar page, a podium, a castle wall and a gem',
+    colour: 'each in the colour listed per panel, near-black outlines',
+    view: 'front-on and upright, as the reference draws each one.',
+    note: 'Each sits on a round button about 46 px across and on the run end\'s unlock cards, so each is one bold object that reads at 26 px. No letters, no numbers on the calendar or the podium.',
+    panel: { w: 128, h: 128 },
+    cols: 3,
+    rows: 2,
+    refScale: 2,
+    output: SET_3x2_OUT,
+    panels: [
+      { key: 'meta-codex', name: 'Codex', what: 'a closed hardback book with its spine on the left, teal (#7fe8d8)' },
+      { key: 'meta-battle-pass', name: 'Battle pass', what: 'three stacked chevrons pointing up like a rank insignia, violet (#d8a6ff)' },
+      { key: 'meta-daily-rewards', name: 'Daily rewards', what: 'a calendar page with two binding rings on its top edge and a big tick in its middle, sky blue (#8fd4ff)' },
+      { key: 'meta-leaderboard', name: 'Leaderboard', what: 'a three-step podium — a short block, the tall middle block, a lower block — amber (#ffb13b)' },
+      { key: 'meta-garrison', name: 'Garrison', what: 'a castle wall with three battlement towers and an arched gate in its middle, sandstone (#c8a97e)' },
+      { key: 'meta-relics', name: 'Relics', what: 'a cut gem, flat on top and pointed at the bottom, with its facet lines, violet (#c77dff)' }
+    ]
+  }),
+  set({
+    id: 'legion-status-sprites',
+    group: 'status',
+    doc: 'PROMPTS-LEGIONS-VFX.md',
+    noun: 'sprites',
+    title: 'Battle status sprites — flame, poison bubble, ice frame, shield bubble, stun star, slash (3×2 set)',
+    blurb: 'six battle overlays, one per panel: a tongue of flame, a poison bubble, a frame of ice crystals, a round shield bubble, a stun star and a white slash',
+    colour: 'the colours listed per panel; dark-shade outlines',
+    view: 'front-on and upright, as the reference draws each one.',
+    note: 'The game lays these OVER a small fighting unit: three flames flicker at its feet when it burns, bubbles rise when it is poisoned, the ice frame closes around it when it is frozen, the bubble surrounds it while it is shielded, three stars circle its head when it is stunned, and the slash sweeps across it on every melee hit. The ICE FRAME and the SHIELD BUBBLE must leave their middle EMPTY — flat magenta inside the ring — because the unit has to show through them.',
+    panel: { w: 128, h: 128 },
+    cols: 3,
+    rows: 2,
+    refScale: 2,
+    output: SET_3x2_OUT,
+    panels: [
+      { key: 'status-flame', name: 'Burn flame', what: 'a single tongue of flame, point up: a white-hot yellow core, yellow, orange (#ff7a1f), a dark red rim' },
+      { key: 'status-bubble', name: 'Poison bubble', what: 'a round poison bubble, lime green (#8fe034) with a dark green rim and one white glint' },
+      { key: 'status-ice', name: 'Ice frame', what: 'an oval ring of jagged pale-blue ice crystals pointing outward, around an EMPTY middle' },
+      { key: 'status-shield', name: 'Shield bubble', what: 'a round magic shield bubble: a bright pale-cyan rim with two white glints on it, the inside EMPTY' },
+      { key: 'status-stun', name: 'Stun star', what: 'one plump yellow five-pointed star (#ffe86a) with a dark amber outline' },
+      { key: 'fx-slash', name: 'Slash', what: 'a white crescent sweep like a claw mark — thick in its middle, pointed at both ends — with a pale steel-blue edge' }
+    ]
+  }),
+  set({
+    id: 'legion-ground-decals',
+    // Re-roll (2026-09-24): the first return was a near-flat trace. Painted
+    // rock, molten edges and goo to match: a golem, a fire burst, an acid flask.
+    styleRefs: ['images/units/fighter-6.webp', 'images/attacks/animations/fire-splitter-vfx-9-frames_384x384.webp', 'images/units/fighter-26.webp'],
+    group: 'decal',
+    doc: 'PROMPTS-LEGIONS-VFX.md',
+    noun: 'ground marks',
+    onGround: true,
+    title: 'Ground decals — slam crack, scorch, burrow mound, slime goo (2×2 set of 2:1 panels)',
+    blurb: 'four marks a fight leaves on the ground, one per panel, each a wide flat patch seen from a low side view: cracked earth, a scorch mark, a heaped mound of soil and a puddle of green slime',
+    colour: 'the colours listed per panel; their edges are ragged dark-coloured contours, never a hard black ring',
+    view: 'a patch of ground seen from a low side view: every mark is a wide, flat ellipse about twice as wide as it is tall, lying on the ground — no depth, no walls, no horizon.',
+    note: 'The game lays these on the battle ground under the fighters for a second or two: the crack where a boss slams, the scorch where a meteor lands, the mound over a burrowing worm, the goo where the slime tower births a slime.',
+    panel: { w: 256, h: 128 },
+    cols: 2,
+    rows: 2,
+    refScale: 2,
+    output: SET_2x1_OUT,
+    panels: [
+      { key: 'decal-crack', name: 'Slam crack', what: 'cracked earth: a dark crater in the middle with jagged cracks radiating out across the ground' },
+      { key: 'decal-scorch', name: 'Scorch', what: 'a burnt scorch mark: black-brown charred ground with glowing orange embers along its ragged rim' },
+      { key: 'decal-mound', name: 'Burrow mound', what: 'a heaped mound of brown soil (#6a5038) with a few loose clods at its foot' },
+      { key: 'decal-goo', name: 'Slime goo', what: 'a puddle of glossy green slime (#78d860) with two small bubbles' }
+    ]
+  })
+]
+
+// ─── New 3×3 VFX sheets (painted from the procedural painters) ──────────────
+//
+// Same lattice and file shape as the shipped `impact-*` / `proj-anim-*`
+// sheets (384 × 384, 9 frames). None of these has a painting yet, and most
+// have no drawing either — the references are `src/game/vfxPainters.ts`,
+// written for the bench, and the prompt asks for the finish of the shipped
+// sheets (`fresh`).
+
+/**
+ * The shipped sheets the new effects may take their FINISH from — ONLY when a
+ * sheet is the effect's OWN element. A 3×3 sheet of another element gets its
+ * SUBJECT copied, not just its finish: the first water splash came back with
+ * the ice splitter's shards in panels 2–3. Otherwise the refs are single
+ * painted sprites (units, relic icons).
+ */
+const FX_REF = {
+  fireBurst: 'images/attacks/animations/fire-splitter-vfx-9-frames_384x384.webp',
+  iceBurst: 'images/attacks/animations/ice-splitter-vfx-9-frames_384x384.webp',
+  cosmicBurst: 'images/attacks/animations/cosmic-splitter-vfx-9-frames_384x384.webp',
+  shadowBurst: 'images/attacks/animations/shadow-splitter-vfx-9-frames_384x384.webp',
+  stoneBurst: 'images/attacks/animations/stone-splitter-vfx-9-frames_384x384.webp',
+  windBurst: 'images/attacks/animations/wind-impact-vfx-9-frames_384x384.webp',
+  cosmicFlight: 'images/attacks/animations/cosmic-projectile-vfx-9-frames_384x384.webp'
+} as const
+
+const fxGrid = (d: Omit<ArtDrawable, 'cols' | 'rows' | 'bg' | 'output' | 'panel' | 'refScale' | 'group' | 'doc' | 'fresh' | 'refFrom'>): ArtDrawable => ({
+  ...d, group: 'vfx', doc: 'PROMPTS-LEGIONS-VFX.md', cols: 3, rows: 3, bg: 'magenta',
+  panel: { w: 128, h: 128 }, refScale: 2, output: GRID_OUT, fresh: true, refFrom: 'drawing'
+})
+
+const BURST_TAIL = 'Read left to right along the top row, then the middle row, then the bottom.'
+
+const LEGION_VFX: ArtDrawable[] = [
+  fxGrid({ id: 'vfx-proj-anim-water', styleRefs: [FX_REF.cosmicFlight, FX_REF.iceBurst, 'images/units/fighter-5.webp'], keys: ['proj-anim-water'], title: 'Water projectile — flight loop (3×3), the Tide family', blurb: 'a glossy water orb in flight: a round drop of ocean blue with its point at the top, one white gloss highlight, a trail of three shrinking droplets below it and a few specks of spray circling it', colour: 'ocean blue (#2fa8f0) shading to deep sea blue (#0c3f6a), pale aqua highlights, white gloss', view: 'pointing straight UP (north) in every panel.', readPanels: FLIGHT_PANELS, note: 'The Tide family\'s healers throw this. Until it is painted they throw a blue-tinted ICE shard, so it must read as WATER at a glance: round, glossy, liquid — no facets, no crystal.' }),
+  fxGrid({ id: 'vfx-impact-water', styleRefs: ['images/units/fighter-5.webp', 'images/units/fighter-35.webp', 'images/attacks/ice-projectile_128x128.webp'], keys: ['impact-water'], title: 'Water impact splash (3×3), the Tide family', blurb: 'a water splash: the water orb lands, flattens into a crown of splash, throws droplets outward in a ring, and ends as a thin mist of specks', colour: 'ocean blue (#2fa8f0), deep sea blue (#0c3f6a), pale aqua spray, white foam', view: 'front-on; the splash spreads evenly from the panel centre.', readPanels: IMPACT_PANELS, gridCheck: 'nominal' }),
+  fxGrid({ id: 'vfx-heal-burst', styleRefs: ['images/attacks/heal_128x128.webp', 'images/units/fighter-45.webp', 'images/units/fighter-29.webp'], keys: ['vfx-heal-burst'], title: 'Heal burst (3×3) — the Heal relic, the dryad\'s pulse, Tide heals', blurb: 'a healing burst: a chunky green plus sign pops, a ring of green light spreads at its feet, small leaves and little plus signs fly out and upward, and gold sparkles are left hanging', colour: 'mint and heal green (#6dff9c, #6fe0a0), leaf green (#7fd66a), pale gold sparkles (#fff7b0), dark green outlines', view: 'front-on; the burst rises from the lower middle of the panel.', readPanels: `Panel 1: the plus sign pops, small. Panels 2 and 3: it is at full size and the first leaves and little plus signs fly out. Panels 4 to 6: it rises and SHRINKS, breaking into small plus signs, while the leaves spread and the green ring widens. Panels 7 and 8: only leaves and sparkles are left, fewer and smaller each panel. Panel 9 is a few tiny sparkles, almost empty — that near-empty last panel is correct, do NOT fill it. ${BURST_TAIL}`, gridCheck: 'nominal' }),
+  fxGrid({ id: 'vfx-regrow', styleRefs: ['images/units/fighter-27.webp', 'images/units/fighter-45.webp', 'images/units/fighter-18.webp'], keys: ['vfx-regrow'], title: 'Regrowth burst (3×3) — the Wild family springing back', blurb: 'a sprout bursting back to life: a small mound of earth, three green vines curling up out of it with leaves along them and a sparkle at their tips, then leaves tearing loose and spiralling up and away', colour: 'leaf green (#7fd66a), deep forest green (#1f5a1a), brown soil (#6a5038), pale gold sparkles', view: 'front-on; the vines grow up from the bottom middle of the panel.', readPanels: `Panel 1: a mound of earth with the first green tip. Panels 2 to 4: the vines grow up and curl, leaves unfolding along them. Panels 5 and 6: fully grown, the first leaves tear loose. Panels 7 and 8: the vines BREAK APART into loose leaves and shrink back into the mound while the leaves spiral up — fewer, smaller pieces each panel. Panel 9 is a few leaves, almost empty — do NOT fill it. ${BURST_TAIL}`, gridCheck: 'nominal' }),
+  fxGrid({ id: 'vfx-frost-nova', styleRefs: [FX_REF.iceBurst, 'images/units/fighter-4.webp'], keys: ['vfx-frost-nova'], title: 'Frost nova (3×3) — ice bursts and the frost dragon', blurb: 'a frost nova: a white-blue flash bursts, a ring of faceted ice shards flies outward with a racing ring of frost, and snowflake specks are left hanging', colour: 'white, pale ice blue (#bfe6ff), icy cyan (#8fd3ff), deep ice-blue outlines (#1f5a8a)', view: 'front-on; the burst spreads evenly from the panel centre.', readPanels: `Panel 1: a bright white-blue flash, the shards just forming around it. Panels 2 and 3: the shards fly out in a ring. Panels 4 to 6: the ring of shards is at its widest, a ring of frost racing out with it. Panels 7 and 8: the shards shrink and fade, snowflakes hang in the air. Panel 9 is a few faint snowflakes, almost empty — do NOT fill it. ${BURST_TAIL}`, gridCheck: 'nominal' }),
+  fxGrid({ id: 'vfx-revive', styleRefs: ['images/attacks/revive_128x128.webp', 'images/units/fighter-16.webp', 'images/units/fighter-10.webp'], keys: ['vfx-revive'], title: 'Revive burst (3×3) — Revive Guard and the Wild sprout', blurb: 'a golden revive: a bright four-point spark, hard-edged golden rays, two wings of solid golden feathers spreading wide, a golden halo above them, then drifting feathers and sparkles. The light is ONLY the spark and its hard rays: behind and between the wings there is bare background — no glowing disc, no soft light, no rose or pink tint anywhere', colour: 'warm gold (#ffd23a, #ffe27a), cream white light (#fff0b4), amber-brown outlines', view: 'front-on and mirror-symmetrical; the burst spreads from the panel centre.', readPanels: `Panel 1: a small bright spark. Panels 2 and 3: rays flare and the two light wings spread. Panels 4 and 5: the wings fully open, the halo above them. Panels 6 and 7: the wings BREAK UP into drifting golden feathers — fewer and smaller each panel, every feather solid gold. Panels 8 and 9: a few sparkles, the last one almost empty — do NOT fill it. ${BURST_TAIL}`, gridCheck: 'nominal' }),
+  fxGrid({ id: 'vfx-summon', styleRefs: ['images/arena/portal.webp', 'images/attacks/legion-call_128x128.webp'], onGround: true, keys: ['vfx-summon'], title: 'Legion Call portal (3×3) — spectral warriors rising', blurb: 'a spectral portal opening flat on the ground: a glowing cyan ellipse whose dark teal CENTRE holds a swirl of light (no heart shape, no symbol, no object inside it), pale wisps of light rising out of it while it is open', colour: 'deep teal (#021a2a, #0b5f86) centre, bright cyan (#3fd8ff) rim, pale cyan-white (#b8f6ff) light and wisps', view: 'a low side view: the portal lies FLAT on the ground as a wide ellipse, low in the panel, in every panel.', readPanels: `Panel 1: a small slit of light on the ground. Panels 2 and 3: the portal opens wide. Panels 4 to 6: fully open, wisps of light rising out of it. Panels 7 and 8: it closes. Panel 9 is a thin fading line, almost empty — do NOT fill it. ${BURST_TAIL}`, gridCheck: 'nominal' }),
+  fxGrid({ id: 'vfx-execute', styleRefs: ['images/attacks/executioners-mark_128x128.webp', FX_REF.shadowBurst, 'images/units/fighter-8.webp'], keys: ['vfx-execute'], title: 'Execute strike (3×3) — the Executioner\'s Mark', blurb: 'an execution strike: a crimson dashed target ring snaps shut, then two white-hot slashes with red edges cross in an X, a white flash where they cross, and red shards burst out', colour: 'crimson (#ff2d4a), white-hot cores, deep blood-red outlines (#4a0010)', view: 'front-on; the strike is centred in the panel.', readPanels: `Panel 1: the red target ring, wide, a small white glint in its middle. Panel 2: the ring tightens and the first slash starts, top left to bottom right. Panel 3: the first slash complete. Panels 4 and 5: the second slash crosses it and the X flashes white. Panels 6 and 7: red shards burst out. Panels 8 and 9: the shards fall and fade, the last one almost empty — do NOT fill it. ${BURST_TAIL}`, gridCheck: 'nominal' })
+]
+
+// ─── Effects that need IDENTITY from frame to frame: ONE sprite + code motion ─
+//
+// Round two painted the black hole as a 3×3 loop and it came back with frames
+// that disagree — half glowing gas, half flat stripes. The model repaints every
+// panel (ANIMATE.md), so it is ONE painting the game moves: the vortex spins
+// inside a squashed wrapper. (The water flight's loop came back consistent on
+// its retry and ships as a 3×3 sheet.)
+
+const LEGION_FX_SPRITES: ArtDrawable[] = [
+  single({
+    id: 'sprite-black-hole',
+    keys: ['vfx-black-hole'],
+    group: 'fx-sprite',
+    doc: 'PROMPTS-LEGIONS-VFX.md',
+    fresh: true,
+    refFrom: 'drawing',
+    styleRefs: ['images/units/fighter-50.webp', 'images/units/fighter-49.webp', FX_REF.shadowBurst],
+    title: 'Black hole vortex — ONE sprite the game spins (the Void family\'s artillery)',
+    blurb: 'a black hole seen straight from the front: a perfectly black round core with a thin, bright lilac-white rim, four spiral arms of glowing, streaming gas curling around it — pale lilac-white where they leave the core, blue-violet, then deep indigo at their tails — inside a dark indigo disc of gas, and small pale specks being drawn inward along the arms',
+    colour: 'a pure black core; blue-leaning violet (#6a4cff), lilac (#a898ff) and pale lilac-white (#e6e0ff) gas; deep indigo (#35258a, #1a1050) at the edges. NO pink, rose or magenta-leaning purple anywhere: the background key removes anything close to magenta, and a pinkish violet comes back half transparent',
+    view: 'straight from the FRONT, perfectly circular — a round vortex, not a tilted disk. The game squashes it into a tilted disk itself.',
+    note: 'THE GAME SPINS THIS PICTURE — about one full turn every 1.8 seconds, squashed to half its height. So it must be ROTATIONALLY BALANCED: the four arms evenly spaced and the same size, no light coming from one side, no highlight, shadow, lettering or feature that would visibly go round and round with it. The reference draws the arms as flat single-colour bands: that is notation for where they go — paint them as streaming, glowing gas with bright knots and streaks flowing inward. The core stays a perfectly black, flat, round disc with a thin bright rim.',
+    panel: { w: 384, h: 384 },
+    refScale: 2,
+    // A 384 px file: above the slicer's 256 px default cap, so kept as shipped.
+    exact: true
+  })
+]
+
+export const ART_DRAWABLES: readonly ArtDrawable[] = [
+  ...UNITS, ...ENEMIES, ...PROJECTILES, ...VFX, ...SPELLS, ...WORLD, ...LEGION_BACKDROPS, ...SETS, ...LEGION_VFX, ...LEGION_FX_SPRITES
+]
 
 // ─── Geometry ───────────────────────────────────────────────────────────────
 
-/** The file the pipeline writes (and the renderer probes) for a drawable. */
+/** The file the pipeline writes (and the renderer probes) for a drawable —
+ *  for a SET, its first panel's file (`targetsOf` has them all). */
 export const targetOf = (d: ArtDrawable): string => `${ART_PATHS[d.keys[0]!]}.webp`
+
+/** Every file a drawable writes: one per panel for a set, else its one file. */
+export const targetsOf = (d: ArtDrawable): string[] =>
+  d.panels ? d.panels.map((p) => `${ART_PATHS[p.key]}.webp`) : [targetOf(d)]
+
+/**
+ * What the prompt heading names as the return's destination (the Art Desk
+ * parses it out of `(<reference>.png → <target>)`). A set writes one file per
+ * panel, so it names their folder — without parentheses, which would end the
+ * heading's contract early.
+ */
+export const headingTarget = (d: ArtDrawable): string => {
+  if (!d.panels) return targetOf(d)
+  const t = targetsOf(d)
+  const dir = t[0]!.slice(0, t[0]!.lastIndexOf('/'))
+  return t.every((x) => x.startsWith(`${dir}/`)) ? `${dir}/*.webp ×${t.length}` : `${t.length} files`
+}
 
 /** Reference image name in art-sheets/. */
 export const referenceFile = (d: ArtDrawable): string => `${d.id}.png`
@@ -1019,7 +1362,7 @@ export const referenceSize = (d: ArtDrawable): { w: number; h: number } => ({
 })
 
 /** Every target the manifest can write. */
-export const manifestTargets = (): Set<string> => new Set(ART_DRAWABLES.map(targetOf))
+export const manifestTargets = (): Set<string> => new Set(ART_DRAWABLES.flatMap(targetsOf))
 
 /**
  * The `sheet-index.json` document the slicer reads.
@@ -1028,10 +1371,12 @@ export const manifestTargets = (): Set<string> => new Set(ART_DRAWABLES.map(targ
  * of ONE thing, never trimmed, keyed, and registered onto the box the bench
  * measured, then composed back into the file the game loads. A single sprite is
  * a one-panel walk; a 3×3 VFX sheet composes back into a 3×3 GRID
- * (`layout: 'grid'`), not a strip. Opaque backdrops are `scenery`: written at
- * their declared shape, no key.
+ * (`layout: 'grid'`), not a strip. A SET is `layout: 'cells'`: every panel is
+ * registered on its OWN measured box (`panelFits`) and written to its own
+ * file (`targets`). Opaque backdrops are `scenery`: written at their declared
+ * shape, no key.
  */
-export const buildIndex = (fits: Record<string, Fit> = {}) => ({
+export const buildIndex = (fits: Record<string, Fit> = {}, panelFits: Record<string, (Fit | null)[]> = {}) => ({
   generator: 'src/game/artSheet.ts',
   sheets: [],
   walks: ART_DRAWABLES.filter((d) => d.bg === 'magenta').map((d) => {
@@ -1042,15 +1387,17 @@ export const buildIndex = (fits: Record<string, Fit> = {}) => ({
       title: d.title,
       file: referenceFile(d),
       // The catalogue keys, so a return saved as `fighter-10.png` still lands.
-      aliases: [...d.keys],
+      // Not for a set: `icon-heart.png` is one panel's name, never the sheet's.
+      aliases: d.panels ? [] : [...d.keys],
       target: targetOf(d),
+      ...(d.panels ? { targets: targetsOf(d), names: d.panels.map((p) => p.name) } : {}),
       width: ref.w,
       height: ref.h,
       panel: { w: d.panel.w * d.refScale, h: d.panel.h * d.refScale },
       cols: d.cols,
       rows: d.rows,
       frames: d.cols * d.rows,
-      layout: d.cols * d.rows > 1 ? 'grid' : 'strip',
+      layout: d.panels ? 'cells' : d.cols * d.rows > 1 ? 'grid' : 'strip',
       gridCheck: d.gridCheck ?? 'measure',
       anchor: 'centre',
       tight: d.tight === true,
@@ -1058,7 +1405,10 @@ export const buildIndex = (fits: Record<string, Fit> = {}) => ({
       // slicer lowers the 256 default to it, or keeps it outright when `exact`.
       maxEdge: d.panel.h,
       exact: d.exact === true,
-      fit: fits[d.id] ?? null
+      fit: fits[d.id] ?? null,
+      ...(d.panels ? { panelFits: panelFits[d.id] ?? null } : {}),
+      // Finish references the desk attaches BEFORE the reference (public/-relative).
+      ...(styleRefsOf(d).length ? { styleRefs: [...styleRefsOf(d)] } : {})
     }
   }),
   scenery: ART_DRAWABLES.filter((d) => d.bg === 'opaque').map((d) => ({
@@ -1069,7 +1419,8 @@ export const buildIndex = (fits: Record<string, Fit> = {}) => ({
     target: targetOf(d),
     width: d.panel.w,
     height: d.panel.h,
-    bg: 'opaque'
+    bg: 'opaque',
+    ...(styleRefsOf(d).length ? { styleRefs: [...styleRefsOf(d)] } : {})
   }))
 })
 
@@ -1095,6 +1446,104 @@ const STYLE_FRESH = STYLE.map((line) => line.startsWith('· Match the reference\
   ? '· The attached reference is a flat PLACEHOLDER drawn by the game. It fixes the DESIGN: the silhouette, every part and where it sits, the colours, the size. Keep all of that. It does not fix the FINISH: give it the full painted finish of this game\'s other fighters — soft cel shading, one crisp glossy highlight, a material that reads true to its element, a lively expressive cartoon face — without adding a part the reference does not draw.'
   : line)
 
+/**
+ * The clauses every faceless set and effect shares (PROMPT-ANATOMY §8: the
+ * style block only grips where it has something to hold). Hoisted, so the
+ * icon builder and the effect builder cannot drift apart — the weakest copy
+ * is the one that produces the bad batch.
+ */
+const INK_MEASURED = '· The ink is MEASURED, not an adjective: the outer outline is at its heaviest about 2% of a panel\'s shorter side — the weight of a brush pen, not of a technical pen — with lighter inner lines. Hold the finished sheet at thumbnail size: if an outline has thinned to a hairline there, it is several times too thin.'
+const NO_FACE_EXCEPTION = '· A SUBJECT WITH NO FACE IS NOT AN EXCEPTION TO ANY OF THIS. Most of this game\'s art is creatures, so on an object or an effect it is easy to read "flat colour" as the whole brief and hand back vector clip-art. These are painted to exactly the same standard as the creatures: the same ink, the same light, the same shine. And give nothing a face or eyes the reference does not draw.'
+
+const PAINTED_CARTOON = '· Vibrant stylized cartoon, PAINTED: bold, clean BLACK ink outlines, flat saturated colour with soft cel shading in two or three steps and one crisp glossy highlight.'
+const paintedLead = (line: string): string => (line.startsWith('· Vibrant stylized vector cartoon') ? PAINTED_CARTOON : line)
+
+/** STYLE for a SET painted from the game's own placeholder drawings. */
+const STYLE_SET = STYLE.map(paintedLead).flatMap((line) => line.startsWith('· Match the reference\'s own rendering')
+  ? [
+      '· The attached reference is a flat PLACEHOLDER drawn by the game. It fixes the DESIGN of every panel: the silhouette, every part and where it sits, the colours, the size in its panel. Keep all of that. It does not fix the FINISH: paint each one like this game\'s painted relic and skill icons — a heavy black ink outline, soft cel shading in two or three steps, one crisp glossy highlight, materials that read true (gold, steel, gem, cloth, stone, water, fire) — without adding a part the reference does not draw.',
+      INK_MEASURED,
+      NO_FACE_EXCEPTION
+    ]
+  : [line])
+
+/** STYLE for a NEW effect sheet painted from the game's procedural painter.
+ *  The first pilot (the black hole) came back as a clean trace of the flat
+ *  placeholder — same striped ring, no glow, nine identical panels — so this
+ *  block says in so many words what the placeholder's shapes MEAN and what
+ *  each one must become. Never shared with the sets' block (STYLE_SET). */
+const FX_LEAD = '· Vibrant stylized cartoon effects, PAINTED: luminous, saturated energy and matter with soft cel shading and crisp highlights, outlined in brush-pen ink in a dark shade of the element\'s own colour.'
+const STYLE_FX = [
+  ...STYLE.flatMap((line) => {
+    if (line.startsWith('· Vibrant stylized vector cartoon')) return [FX_LEAD]
+    // An effect's glow IS a gradient: the ban is on shapeless haze, not on light.
+    if (line.startsWith('· photographic texture')) return ['· photographic texture, painterly brush noise, 3D-render gloss, a soft airbrushed haze with no shape inside it']
+    if (!line.startsWith('· Match the reference\'s own rendering')) return [line]
+    return [
+      '· The LAYOUT reference is a flat PLACEHOLDER drawn by the game. It fixes the DESIGN: what is in each panel, where it sits, how big it is, its colours, and which panels are nearly empty. It does NOT fix the FINISH. Its flat bands, stripes, dashes, dotted rings and hard single-colour shapes are NOTATION for where things go — never a look to copy. A sheet that comes back as the same flat bands and stripes, neatly repainted, is a trace of the placeholder, and it is unusable.',
+      '· FINISH — every shape becomes a painted VOLUME of energy or matter: an inner glow running from a hot white core through the element\'s colour ramp to a deep shade at its edge; soft cel steps, two or three of them; crisp highlights; energy streaks, wisps, sparks and flecks that carry MOTION, stretched and tapered along the way they travel; and brush-pen ink contours in a DARK SHADE OF THE ELEMENT\'S OWN COLOUR (deep violet for void, deep sea blue for water, deep green for nature, deep crimson for the execute), heavier on the outer edge and thinner inside — not a uniform black cartoon line. The finish references are never subjects: no panel may show a shard, flame, rock or creature taken from them.',
+      '· The glow lives INSIDE each shape\'s own outline: bright cores and luminous edges painted into the shape itself, never a haze spilling out onto the background (the magenta rule below stands).',
+      '· NOTHING IS EVER SEE-THROUGH. A fading thing SHRINKS, breaks into fewer and smaller pieces, or is simply gone in the next panel — it is never painted half-transparent or ghostly, because translucent paint over the magenta ground comes back PINK and grey after the key. Every piece that is present is painted at full, solid colour; light is painted as solid shapes (hard-edged rays, solid rim bands), never as a soft bloom around a shape.',
+      '· MOTION BETWEEN PANELS: every panel is a visibly different moment. In a loop each panel advances the rotation or the flow — the streaks, knots and sparks sit somewhere new every time. Hold a thumbnail of panel 1 against a thumbnail of panel 5: if they look alike, the effect will stand still in the game.',
+      INK_MEASURED,
+      NO_FACE_EXCEPTION
+    ]
+  }),
+  '· flat single-colour bands, stripes, dashes or evenly spaced dots traced from the placeholder, and nine near-identical panels'
+]
+
+/** STYLE for marks that lie on the ground: the same finish, but a mark frays
+ *  into the floor, so its contour is a dark shade of its own colour — a clean
+ *  black ring would read as a hole cut in the stage. */
+const STYLE_GROUND = STYLE_SET.map((line) => (line === PAINTED_CARTOON
+  ? '· Vibrant stylized cartoon, PAINTED: bold simple shapes, saturated colour with soft cel shading in two or three steps and one crisp highlight where a surface is wet or glowing. Outlines are dark COLOURED contours (a deep shade of the mark\'s own colour), ragged where the mark frays into the ground — never a clean black ring.'
+  : line.replace('a heavy black ink outline, ', 'a dark coloured contour, ')))
+
+/** STYLE for a repaint whose reference is right in every way but its LINE:
+ *  one bullet, in place of "match its rendering", so the block does not say
+ *  both "keep the reference's outline" and "change it" (PROMPT-ANATOMY §8). */
+const styleInkFix = (flaw: string): string[] => STYLE.map((line) => (line.startsWith('· Match the reference\'s own rendering')
+  ? `· Match the reference's shading depth, its amount of detail and its colours — but NOT its line: ${flaw} are the one flaw this repaint exists to fix. Give it the same clean, heavy BLACK ink outline every other fighter in the game wears (about 3–5 px at 256 px on the outer silhouette, lighter inside). A grey, soft or broken line here is the wrong answer however good the rest is.`
+  : line))
+
+/** STYLE_FX for ONE effect sprite the game moves: the same finish, with the
+ *  panel wording and the between-panels motion rule taken out (its motion is
+ *  code — the note says how). */
+const STYLE_FX_SPRITE = STYLE_FX.flatMap((line) => {
+  if (line.startsWith('· MOTION BETWEEN PANELS')) return []
+  if (line.startsWith('· FINISH')) return [line.replace('no panel may show', 'nothing in the picture may show')]
+  if (line.startsWith('· The LAYOUT reference')) {
+    return ['· The LAYOUT reference is a flat PLACEHOLDER drawn by the game. It fixes the DESIGN: the silhouette, every part and where it sits, how big it is, its colours. It does NOT fix the FINISH. Its flat bands, stripes and hard single-colour shapes are NOTATION for where things go — never a look to copy. A picture that comes back as the same flat bands, neatly repainted, is a trace of the placeholder, and it is unusable.']
+  }
+  if (line === INK_MEASURED) return [INK_MEASURED.replace('a panel\'s shorter side', 'the image\'s shorter side').replace('the finished sheet', 'the finished picture')]
+  if (line.startsWith('· flat single-colour bands')) return ['· flat single-colour bands, stripes, dashes or evenly spaced dots traced from the placeholder']
+  return [line]
+})
+
+const styleFor = (d: ArtDrawable): string[] => {
+  if (d.inkFix) return styleInkFix(d.inkFix)
+  if (d.panels) return d.onGround ? STYLE_GROUND : STYLE_SET
+  if (d.fresh && d.cols * d.rows > 1) return STYLE_FX
+  if (d.fresh && d.styleRefs?.length) return STYLE_FX_SPRITE
+  return d.fresh ? STYLE_FRESH : STYLE
+}
+
+/** The canvas's shape in words, for the lead clause. */
+const shapeWords = (d: ArtDrawable): string => {
+  const r = d.output.w / d.output.h
+  if (Math.abs(r - 1) < 0.01) return 'One square image'
+  if (Math.abs(r - 2) < 0.01) return 'One landscape image, twice as wide as it is tall —'
+  if (Math.abs(r - 1.5) < 0.01) return 'One landscape image, half again as wide as it is tall —'
+  return `One ${r > 1 ? 'landscape' : 'portrait'} image`
+}
+
+/** The wrong panel counts worth naming (PROMPT-ANATOMY §1). The 3×3 sheets
+ *  keep the wording they were first painted with. */
+const wrongCounts = (n: number): string => {
+  const [a, b] = n === 9 ? [4, 16] : n === 8 ? [6, 16] : n === 6 ? [4, 9] : n === 4 ? [6, 9] : [Math.max(2, n - 2), n * 2]
+  return `Not 1, not ${a}, not ${b}.`
+}
+
 const BACKGROUND = [
   'BACKGROUND — read this before anything else. It matters more than the style.',
   'Fill every pixel that is not the subject with solid, flat, pure magenta #FF00FF. Treat it as a green-screen: one flat chroma-key colour, edge to edge.',
@@ -1119,12 +1568,22 @@ const shapeLine = (d: ArtDrawable): string[] => {
       `One ${d.output.w} x ${d.output.h} image (${d.output.ratio}), the same composition as the attached reference, repainted.`
     ]
   }
+  if (d.panels) {
+    const n = d.panels.length
+    const noun = d.noun ?? 'icons'
+    return [
+      `WHAT COMES BACK IS A SHEET OF ${n} SEPARATE ${noun.toUpperCase()}, NOT ONE PICTURE.`,
+      `${shapeWords(d)} ${d.output.w} x ${d.output.h} pixels (${d.output.ratio}) — holding ${n} SEPARATE ${noun} laid out ${d.cols} across and ${d.rows} down, one per panel, on exactly the grid of the attached reference, read left to right along the top row and then the next.`,
+      `· ${n} panels. ${wrongCounts(n)} Exactly ${d.rows} rows of ${d.cols} — do not add a row or a column.`,
+      `· ONE big drawing filling the canvas is the wrong answer however well it is painted${d.output.w !== d.output.h ? ', and so is a square canvas' : ''}.`
+    ]
+  }
   if (d.cols * d.rows > 1) {
     const n = d.cols * d.rows
     return [
       'WHAT COMES BACK IS A SPRITE SHEET, NOT ONE PICTURE.',
-      `One square image, ${d.output.w} x ${d.output.h} pixels, holding ${n} SEPARATE small drawings laid out ${d.cols} across and ${d.rows} down, on exactly the grid of the attached reference.`,
-      `· ${n} panels. Not 1, not 4, not 16. Exactly ${d.rows} rows of ${d.cols} — do not add a row or a column.`,
+      `${shapeWords(d)}, ${d.output.w} x ${d.output.h} pixels, holding ${n} SEPARATE small drawings laid out ${d.cols} across and ${d.rows} down, on exactly the grid of the attached reference.`,
+      `· ${n} panels. ${wrongCounts(n)} Exactly ${d.rows} rows of ${d.cols} — do not add a row or a column.`,
       '· ONE big drawing filling the canvas is the wrong answer however well it is painted.'
     ]
   }
@@ -1145,10 +1604,22 @@ const notLine = (d: ArtDrawable): string[] => {
       '· Keep the reference\'s layout: every wall, circle and feature stays where it is.'
     ]
   }
+  if (d.panels) {
+    return [
+      `THIS IS A SET OF ${d.panels.length} SEPARATE ${(d.noun ?? 'icons').toUpperCase()} — the reference settles every argument about what belongs in each panel.`,
+      '· Draw ONLY what each reference panel shows, and nothing else, in the same panel.',
+      d.onGround
+        ? '· Each mark IS the ground it lies on, and nothing more: no horizon, no walls, no grass, no rocks or scenery around it, no card, frame or background plate behind it, no UI, no text, no numbers, no letters.'
+        : '· NO ground, no floor, no cast shadow, no scenery, no card, disc, badge, frame or background plate behind any of them, no UI, no text, no numbers, no letters.',
+      '· If it is not in the reference, it is not in the picture.'
+    ]
+  }
   return [
     `THIS IS ${d.cols * d.rows > 1 ? 'ONE EFFECT' : 'ONE SUBJECT'} ALONE — the reference settles every argument about what belongs.`,
     '· Draw ONLY what the reference shows, and nothing else.',
-    '· NO ground, no floor, no cast shadow, no scenery, no second character, no frame, no UI, no text.',
+    d.onGround
+      ? '· It lies flat on a ground that is NOT drawn: no floor texture, no scenery, no second character, no frame, no UI, no text.'
+      : '· NO ground, no floor, no cast shadow, no scenery, no second character, no frame, no UI, no text.',
     '· If it is not in the reference, it is not in the picture.'
   ]
 }
@@ -1156,7 +1627,9 @@ const notLine = (d: ArtDrawable): string[] => {
 /** The grid clauses — independent of whether a fit has been measured yet. */
 const gridLines = (d: ArtDrawable): string[] => d.cols * d.rows > 1
   ? [
-      'WHERE it sits in its panel is not a composition choice: every panel is centred on the same point, the spot the effect is played at. Do not re-centre panels on their own outlines, do not tidy the spacing.',
+      d.panels
+        ? 'WHERE each one sits is not a composition choice: every one is centred in its OWN panel, exactly where the reference puts it. Do not move one toward its neighbours, do not line them up along a baseline, do not tidy the spacing.'
+        : 'WHERE it sits in its panel is not a composition choice: every panel is centred on the same point, the spot the effect is played at. Do not re-centre panels on their own outlines, do not tidy the spacing.',
       'Do NOT draw the panel edges: no boxes, borders, gutters, guides or numbers, in any colour, magenta included. Leave a clear band of magenta between neighbouring panels — no drawing touches its neighbour.'
     ]
   : []
@@ -1168,6 +1641,14 @@ const sizeLine = (d: ArtDrawable, fit: Fit | undefined): string[] => {
     return [
       `SIZE — keep the subject exactly as big as it is in the reference, in the same place in ${where}.`,
       'Bigger is not better here: the game shows this file scaled into a fixed box, and a bigger subject reads as a different, bigger thing next to the others.',
+      ...gridLines(d)
+    ]
+  }
+  if (d.panels) {
+    return [
+      `SIZE — measure each one against its own PANEL, not against the whole sheet. In the reference every one sits centred in its panel at the size READ THE PANELS gives it; the biggest spans ${pct(fit.w)} of a panel's width and ${pct(fit.h)} of its height, and none reaches its panel's edge.`,
+      `Keep each one that size and in that place — the same margin of magenta around it. If one reaches much further than ${pct(Math.max(fit.w, fit.h) + 0.1)} of its panel, it is too big.`,
+      'Bigger is not clearer here: the game shows each file scaled into a fixed box, and an icon painted bigger than its drawing reads as a different, bigger thing next to the others.',
       ...gridLines(d)
     ]
   }
@@ -1190,7 +1671,12 @@ const checkLine = (d: ArtDrawable): string[] => {
     lines.push(`· The canvas is ${d.output.ratio}.`)
     return lines
   }
-  if (d.cols * d.rows > 1) {
+  if (d.panels) {
+    lines.push(`· ${d.cols} panels across, ${d.rows} down, ${d.panels.length} in all.`)
+    lines.push(`· Every panel holds exactly one of the ${d.noun ?? 'icons'} — the one READ THE PANELS names for it, in that order.`)
+    lines.push('· All of them share one outline weight, one light from the upper left and one level of detail.')
+    lines.push('· No panel edges, numbers, labels or guides are drawn.')
+  } else if (d.cols * d.rows > 1) {
     lines.push(`· ${d.cols} panels across, ${d.rows} down, ${d.cols * d.rows} in all.`)
     lines.push('· Every panel shows the same effect, at the same size, in the same colours.')
     lines.push('· No panel edges, numbers or guides are drawn.')
@@ -1258,30 +1744,87 @@ const backdropBody = (d: ArtDrawable, b: BackdropBrief): string[] => [
   [`OUTPUT: one image, ${d.output.w} x ${d.output.h} pixels (${d.output.ratio}). If your tool has an aspect-ratio control, set it to ${d.output.ratio.split(' ')[0]}. PNG if you can choose. No labels, captions, numbers or watermarks.`]
 ].map((lines) => lines.join('\n'))
 
+/** Every finish reference a drawable carries (a backdrop's live on its brief). */
+export const styleRefsOf = (d: ArtDrawable): readonly string[] => d.styleRefs ?? d.backdrop?.styleRefs ?? []
+
+/** What a finish reference IS, in words — the model is told what it is
+ *  looking at, so a sheet is not mistaken for a subject to reproduce. */
+const refKind = (r: string): string => r.includes('/animations/') ? 'an effect sheet'
+  : r.startsWith('images/units/') ? 'a fighter'
+    : r.startsWith('images/arena/') ? 'an arena prop'
+      : 'an icon'
+const refKinds = (refs: readonly string[]): string => {
+  const words = refs.map(refKind)
+  return words.length === 1 ? words[0]! : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`
+}
+
+/** The clause that tells the model which attached image is which, for a
+ *  drawable with FINISH references (the backdrop builder has its own). */
+const attachedLine = (d: ArtDrawable): string[] => {
+  const n = d.styleRefs?.length ?? 0
+  if (!n) return []
+  return [
+    `READ THE ATTACHED IMAGES — ${n + 1} of them, in this order:`,
+    `· The first ${n === 1 ? 'one is a FINISH reference' : `${n} are FINISH references`}: ${refKinds(d.styleRefs!)} this game already ships, painted. Match HOW they are painted: the ink, the glow held inside each shape, the cel steps, the crisp highlights, the energy and the motion. Take nothing else from them — do NOT copy their subjects, shapes, faces, colours or layout into the ${d.cols * d.rows > 1 ? 'panels, and do not add a panel for them' : 'picture'}.`,
+    d.cols * d.rows > 1
+      ? '· The LAST image is the LAYOUT reference, drawn by the game: it fixes the grid, what is in each panel, where it sits, how big it is and its colours. It is a flat placeholder — STYLE says how to read it.'
+      : '· The LAST image is the LAYOUT reference, drawn by the game: it fixes the shape, every part and where it sits, how big it is and its colours. It is a flat placeholder — STYLE says how to read it.'
+  ]
+}
+
+/** READ THE PANELS for a set: what each panel draws, in order — plus, once
+ *  the bench has measured them, how big each one is in its own panel. */
+const panelsLine = (d: ArtDrawable, panelFits?: readonly (Fit | null)[] | null): string[] => {
+  if (!d.panels) return []
+  return [
+    `READ THE PANELS — ${d.panels.length} different ${d.noun ?? 'icons'}, in this order, left to right along the top row and then the next:`,
+    ...d.panels.map((p, i) => {
+      const f = panelFits?.[i]
+      const size = f ? ` It spans about ${pct(f.w)} of its panel's width and ${pct(f.h)} of its height.` : ''
+      return `· Panel ${i + 1} — ${p.name}: ${p.what}.${size}`
+    })
+  ]
+}
+
 /** The prompt, as "# <heading>\n\n<body>" — the heading names the reference
  *  and the target in its last parenthesis (the Art Desk's contract). */
-export const promptFor = (d: ArtDrawable, fit?: Fit): string => {
+export const promptFor = (d: ArtDrawable, fit?: Fit, panelFits?: readonly (Fit | null)[] | null): string => {
   if (d.backdrop) return `# ${d.title}  (${referenceFile(d)} → ${targetOf(d)})\n\n${backdropBody(d, d.backdrop).join('\n\n')}`
   const body: string[] = []
   const para = (lines: string[]): void => { if (lines.length) body.push(lines.join('\n')) }
-  para(shapeLine(d))
-  para(notLine(d))
+  para(d.styleRefs?.length
+    ? shapeLine(d).map((l) => l
+      .replace('on exactly the grid of the attached reference.', 'on exactly the grid of the LAST attached image (the layout reference).')
+      .replace('on exactly the grid of the attached reference, read', 'on exactly the grid of the LAST attached image (the layout reference), read')
+      .replace('the new one drawn in the attached reference', 'the new one drawn in the LAST attached image (the layout reference)'))
+    : shapeLine(d))
+  // With finish references attached, "the reference" is ambiguous: it is the LAST one.
+  para(d.styleRefs?.length
+    ? notLine(d).map((l) => l.replace('— the reference settles', '— the LAYOUT reference (the last image) settles'))
+    : notLine(d))
+  para(attachedLine(d))
   para([`WHAT IT IS: ${d.blurb}.`, ...(d.note ? [d.note] : [])])
   if (d.readPanels) para([`READ THE PANELS: ${d.readPanels}`])
+  para(panelsLine(d, panelFits))
   para([`COLOUR IDENTITY (keep the HUE — it is how a player tells this one from the others): ${d.colour}.`])
-  para([`THE VIEW: ${d.view}`, '· No dramatic perspective, no tilt, no ground plane.'])
-  if (d.cols * d.rows > 1) {
+  para([`THE VIEW: ${d.view}`, d.onGround ? '· No dramatic perspective, no tilt, no horizon.' : '· No dramatic perspective, no tilt, no ground plane.'])
+  if (d.panels) {
+    para([
+      `ONE SET: all ${d.panels.length} ${d.noun ?? 'icons'} are drawn by the same hand for the same game screen — identical outline weight, identical light from the upper left, identical depth of shading, identical gloss. Each keeps its own colours and its own shape (READ THE PANELS).`,
+      '· A sheet whose line weight or rendering changes from panel to panel is several different sets side by side, and the result is unusable.'
+    ])
+  } else if (d.cols * d.rows > 1) {
     para([
       `ONE EFFECT: all ${d.cols * d.rows} panels are the same effect at a different moment. Identical colours, identical materials, identical line weight in every panel — only the moment changes.`,
       '· Effects that change colour or style between panels are several different effects side by side, and the result is unusable.'
     ])
   }
-  para(d.fresh ? STYLE_FRESH : STYLE)
+  para(styleFor(d))
   para(sizeLine(d, fit))
   para(d.bg === 'opaque' ? FULL_BLEED : BACKGROUND)
   para(checkLine(d))
   para([`OUTPUT: one image, ${d.output.w} x ${d.output.h} pixels (${d.output.ratio}). If your tool has an aspect-ratio control, set it to ${d.output.ratio.split(' ')[0]}${d.cols * d.rows > 1 ? ' — a return with a different ratio crushes the grid and cannot be cut' : ''}. PNG if you can choose. No labels, captions, numbers or watermarks.`])
-  const heading = `${d.title}  (${referenceFile(d)} → ${targetOf(d)})`
+  const heading = `${d.title}  (${referenceFile(d)} → ${headingTarget(d)})`
   return `# ${heading}\n\n${body.join('\n\n')}`
 }
 
@@ -1315,7 +1858,9 @@ const DOC_TITLES: Record<PromptDoc, string> = {
   'PROMPTS-ENEMIES.md': 'enemies and bosses',
   'PROMPTS-VFX.md': 'projectiles, VFX sheets and spell icons',
   'PROMPTS-WORLD.md': 'the arena, the grid and the rewards',
-  'PROMPTS-LEGIONS-BACKGROUNDS.md': 'the Merge Legions backgrounds'
+  'PROMPTS-LEGIONS-BACKGROUNDS.md': 'the Merge Legions backgrounds',
+  'PROMPTS-LEGIONS-ICONS.md': 'the Merge Legions icon sets (league badges, family glyphs, HUD, results, meta)',
+  'PROMPTS-LEGIONS-VFX.md': 'the Merge Legions battle sprites, ground decals and new 3×3 VFX sheets'
 }
 
 const DEFAULT_INTRO = [
@@ -1366,7 +1911,32 @@ const LEGION_INTRO = [
   ''
 ]
 
-const DOC_INTROS: Partial<Record<PromptDoc, string[]>> = { 'PROMPTS-LEGIONS-BACKGROUNDS.md': LEGION_INTRO }
+/**
+ * The operator's manual for the sets and the new effect sheets. No `## ` line
+ * and no fence in here (the Art Desk reads `## ` as a prompt heading and a
+ * bare fence as a block's end).
+ */
+const SET_INTRO = [
+  'A block titled "(N×M set)" is ONE generation that comes back as N×M DIFFERENT pictures — the whole family painted by one hand. The slicer cuts every panel to its own file and registers each on its own measured box. A "(3×3)" block is a 9-frame effect sheet, cut back into one 384 × 384 file. The game keeps drawing its own SVG / CSS for every file that is not there yet, so any of these can be painted and dropped in at any time.',
+  '',
+  'For each block: attach the reference named in the heading\'s parenthesis (from `art-sheets/`), then paste the text inside the fence. The heading is for you, not the model — copy only what is inside the fence. Save the return into `art-sheets/painted/` under the reference\'s name (any extension), then `pnpm art:slice`. The numbered key sheet `art-sheets/<name>-key.png` (never sent) names every panel.',
+  '',
+  'Accept a set only if every panel holds the subject its key names, in that order; all panels share one outline weight and one light; the ice frame and the shield bubble keep an EMPTY magenta middle; nothing has grown a face; and there is no text anywhere.',
+  ''
+]
+
+/** The effects document: the sets' manual, plus the finish-reference rule. */
+const FX_INTRO = [
+  ...SET_INTRO,
+  'A block with an **Attach, in this order** line under its heading takes several images: attach the FINISH references it names first (from `public/`, in that order), then the layout reference LAST — the Art Desk attaches them the same way. The prompt tells the model which is which; a return that copies a finish reference\'s subject into a panel is a re-roll.',
+  ''
+]
+
+const DOC_INTROS: Partial<Record<PromptDoc, string[]>> = {
+  'PROMPTS-LEGIONS-BACKGROUNDS.md': LEGION_INTRO,
+  'PROMPTS-LEGIONS-ICONS.md': SET_INTRO,
+  'PROMPTS-LEGIONS-VFX.md': FX_INTRO
+}
 
 /** The operator's line under a backdrop's heading — outside the fence, so it
  *  is never copied into the model; the Art Desk's parser skips it. */
@@ -1375,14 +1945,22 @@ const attachLine = (d: ArtDrawable, b: BackdropBrief): string =>
   + `**Save the return as:** \`art-sheets/painted/${referenceFile(d)}\` · **Ships as:** \`public/${targetOf(d)}\`, ${d.panel.w}×${d.panel.h} · `
   + `**Check it against:** \`art-sheets/${d.id}-key.png\``
 
-const docBlock = (d: ArtDrawable, fit: Fit | undefined): string => {
-  const text = block(promptFor(d, fit))
-  if (!d.backdrop) return text
+/** The operator's line under a sheet with FINISH references: which images to
+ *  attach, in which order. Outside the fence; the Art Desk reads the same
+ *  line to attach them itself (`parsePromptDoc` → `styleRefs`). */
+const attachRefsLine = (d: ArtDrawable, refs: readonly string[]): string =>
+  `**Attach, in this order:** ${refs.map((r) => `\`public/${r}\``).join(', ')} (finish), then the layout reference \`art-sheets/${referenceFile(d)}\` LAST · `
+  + `**Save the return as:** \`art-sheets/painted/${referenceFile(d)}\``
+
+const docBlock = (d: ArtDrawable, fit: Fit | undefined, panelFits?: readonly (Fit | null)[] | null): string => {
+  const text = block(promptFor(d, fit, panelFits))
+  const line = d.backdrop ? attachLine(d, d.backdrop) : d.styleRefs?.length ? attachRefsLine(d, d.styleRefs) : null
+  if (!line) return text
   const cut = text.indexOf('\n')
-  return `${text.slice(0, cut)}\n\n${attachLine(d, d.backdrop)}${text.slice(cut)}`
+  return `${text.slice(0, cut)}\n\n${line}${text.slice(cut)}`
 }
 
-export const promptDocs = (fits: Record<string, Fit> = {}): Record<PromptDoc, string> => {
+export const promptDocs = (fits: Record<string, Fit> = {}, panelFits: Record<string, (Fit | null)[]> = {}): Record<PromptDoc, string> => {
   const out = {} as Record<PromptDoc, string>
   for (const doc of Object.keys(DOC_TITLES) as PromptDoc[]) {
     const items = ART_DRAWABLES.filter((d) => d.doc === doc)
@@ -1392,7 +1970,7 @@ export const promptDocs = (fits: Record<string, Fit> = {}): Record<PromptDoc, st
       'Generated from `src/game/artSheet.ts` by `pnpm art:prompts` (or the `/#/art-sheets` bench export). Do not edit by hand — edit the manifest and regenerate.',
       '',
       ...(DOC_INTROS[doc] ?? DEFAULT_INTRO),
-      ...items.flatMap((d) => [docBlock(d, fits[d.id]), ''])
+      ...items.flatMap((d) => [docBlock(d, fits[d.id], panelFits[d.id]), ''])
     ].join('\n')
   }
   return out

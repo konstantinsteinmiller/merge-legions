@@ -164,6 +164,10 @@ const onDouble = async (): Promise<void> => {
 }
 
 const bgArt = computed(() => artSrc('legion-garrison-bg'))
+/** A won defence wears the painted shield, a lost one the cracked shield
+ *  (drained) — once they land; the SVG shields until then. */
+const shieldArt = computed(() => artSrc('icon-shield'))
+const crackedArt = computed(() => artSrc('icon-shield-cracked'))
 
 onMounted(() => {
   checkSplash()
@@ -202,7 +206,8 @@ onUnmounted(() => {
               b.garrison__num.garrison__num--won {{ displayed.won }}
         div.garrison__shields(role="img" :aria-label="t('legionMeta.garrison.result', { defended: shown.defended, won: shown.won })")
           span.garrison__shield(v-for="(s, k) in shields" :key="k" :class="{ 'is-won': s.won, 'is-shown': s.shown }")
-            svg(viewBox="0 0 20 22" aria-hidden="true")
+            img.garrison__shield-art(v-if="s.won ? shieldArt : crackedArt" :src="(s.won ? shieldArt : crackedArt) ?? ''" alt="" draggable="false")
+            svg(v-else viewBox="0 0 20 22" aria-hidden="true")
               path(d="M10 1 L18 4 C18 12 15 17 10 21 C5 17 2 12 2 4 Z")
               path.crack(v-if="!s.won" d="M10 3 L8.5 9 L11.5 12 L9 19")
       div.garrison__right
@@ -361,6 +366,16 @@ onUnmounted(() => {
 
   &.is-won path:first-child
     fill: #ffd23a
+    filter: drop-shadow(0 0 3px rgba(255, 210, 58, 0.7))
+
+  .garrison__shield-art
+    width: 100%
+    height: 100%
+    object-fit: contain
+    -webkit-user-drag: none
+    // A lost defence: the cracked shield, drained (static).
+    filter: grayscale(1) brightness(0.75)
+  &.is-won .garrison__shield-art
     filter: drop-shadow(0 0 3px rgba(255, 210, 58, 0.7))
 
 .garrison__gold

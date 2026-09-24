@@ -276,14 +276,37 @@ const WHAT_IT_IS = [
   'flash — and the Phoenix Sovereign they became is bursting out of that flash,',
   'wings flung wide, diving talons-first at the Silver Dragon boss, an instant',
   'before the hit lands. Its fire meets the dragon\'s frost breath in a burst of',
-  'sparks, embers and ice shards. Its legion charges in behind it.'
+  'sparks, embers and ice shards.'
 ]
 
-/** Named AND shown: the plate's identity holds for the subject the prompt talks
- *  about most and loosens over the extras, which come back as creatures that are
- *  in no sprite folder unless they are described as well. */
-const CAST = [
-  'THE CAST — these exact characters from the game, and no others',
+/**
+ * Named AND shown: the plate's identity holds for the subject the prompt talks
+ * about most and loosens over the extras, which come back as creatures that are
+ * in no sprite folder unless they are described as well.
+ *
+ * Built from the aspect's OWN layers. Describing the legion to a plate that has
+ * none reads as an invitation: the first square came back with a Boulder
+ * Brute, an owl, a goblin and TWO Frostfire Wisps, "only where the plate has
+ * them" notwithstanding. A character the plate leaves out is not mentioned.
+ */
+const CAST = (a: CoverAspect): string[] => {
+  const has = (src: string): boolean => a.layers.some((l) => l.src === src)
+  const legion = [
+    has(BRUTE) && 'Boulder Brute — a big grey-brown boulder with a furious face and stubby stone fists',
+    has(WISP) && 'Frostfire Wisp — ONE pale ice-blue flame spirit with snowflakes around it and angry eyes',
+    has(OWL) && 'Star Owl — a navy-blue owl with gold star-speckled feathers and golden eyes'
+  ].filter((s): s is string => !!s)
+  const count = 1 + (has(BOSS) ? 1 : 0) + 2 + legion.length + (has(GOBLIN) ? 1 : 0)
+  return [
+    `THE CAST — exactly ${count} characters from the game, each ONCE, and nobody else`,
+    ...CAST_CORE,
+    ...(legion.length ? ['· THE LEGION, charging the same way the hero is:', ...legion.map((s) => `  – ${s}`)] : []),
+    ...(has(GOBLIN) ? ['· ONE GOBLIN: a squat olive-green goblin with long pointed ears, an enemy grunt', '  ducking away from the blast.'] : []),
+    ...(legion.length ? [] : ['· NO allies, no minions, no crowd: nobody but the characters above is in this image.'])
+  ]
+}
+
+const CAST_CORE = [
   '· THE HERO, Phoenix Sovereign: a plump, round fire-bird built from layered',
   '  flame-shaped feathers in orange, scarlet and gold, a flame crest, a short',
   '  hooked golden beak, fierce narrowed amber eyes under heavy flaming brows,',
@@ -296,14 +319,7 @@ const CAST = [
   '· TWO MAGMA MOTES: small round balls of cracked molten rock glowing orange',
   '  through the cracks, wrapped in flame, with angry slanted eyes — shown fusing',
   '  into the white-gold merge flash under the hero, their fire trails spiralling',
-  '  up into it.',
-  '· THE LEGION (only where the plate has them): Boulder Brute — a big grey-brown',
-  '  boulder with a furious face and stubby stone fists; Frostfire Wisp — a pale',
-  '  ice-blue flame spirit with snowflakes around it and angry eyes; Star Owl — a',
-  '  navy-blue owl with gold star-speckled feathers and golden eyes. All charging',
-  '  the same way the hero is.',
-  '· THE GOBLIN (only where the plate has it): a squat olive-green goblin with long',
-  '  pointed ears, an enemy grunt ducking away from the blast.'
+  '  up into it.'
 ]
 
 const READ_THE_PLATE = [
@@ -313,8 +329,8 @@ const READ_THE_PLATE = [
   'belongs. Take from it, exactly:',
   '· WHO IS IN IT — these creatures, these silhouettes, these colours. A player has',
   '  spent hours looking at them; different creatures are a different game.',
-  '· WHERE THINGS ARE — the hero, the dragon and the legion stay roughly where the',
-  '  plate puts them, at roughly the size it gives them. The hero stays CENTRED.',
+  '· WHERE THINGS ARE — every character in the plate stays roughly where the plate',
+  '  puts it, at roughly the size it gives it. The hero stays CENTRED.',
   '· THE WORLD — a stone battle plaza at dusk under a castle wall with banners.',
   'Change everything else. The plate is stiff, flat, evenly lit, every creature',
   'is a front-facing icon and nothing is happening — fixing that is the job. Pose',
@@ -347,7 +363,7 @@ const CLICKABLE = [
   '  blue frost and a deep indigo night: the brightest, most saturated meeting of',
   '  colours in the whole image is at the hero and the clash, and nowhere else.',
   '· EVERYTHING POINTS AT IT. Radial light rays from the merge flash, speed lines,',
-  '  sparks and embers flung outward, the legion leaning into the same charge —',
+  '  sparks and embers flung outward, every body leaning into the same charge —',
   '  every line in the picture leads to the hero.',
   '· THREE PLANES OF DEPTH. Something large, sharp and cropped by the frame in the',
   '  foreground; the hero and the dragon crisp in the middle; a softer, slightly',
@@ -408,10 +424,11 @@ export const promptForCover = (a: CoverAspect): string => [
   ...EXCLUSIONS,
   '',
   ...WHAT_IT_IS,
+  ...(a.layers.some((l) => l.src === BRUTE || l.src === WISP || l.src === OWL) ? ['Its legion charges in behind it.'] : []),
   '',
   ...a.shot,
   '',
-  ...CAST,
+  ...CAST(a),
   '',
   ...READ_THE_PLATE,
   '',

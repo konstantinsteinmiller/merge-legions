@@ -148,6 +148,20 @@ export const projectileArt = (element: ElementKind): ProjArt => {
   }
 }
 
+/**
+ * An element's OWN painted sheets, for the elements that borrow a sibling's
+ * today (water rides the tinted ice shard). The renderer asks for these first
+ * and falls back to `projectileArt` / `impactArt` while they are missing —
+ * so the borrowed look stays until the painting lands, and nothing changes
+ * for the elements that already have their own.
+ */
+const OWN_ART: Readonly<Partial<Record<ElementKind, { flight: ArtKey; impact: ArtKey }>>> = {
+  water: { flight: 'proj-anim-water', impact: 'impact-water' }
+}
+
+export const ownProjectileArt = (element: ElementKind): ArtKey | null => OWN_ART[element]?.flight ?? null
+export const ownImpactArt = (element: ElementKind): ArtKey | null => OWN_ART[element]?.impact ?? null
+
 export const impactArt = (element: ElementKind): { key: ArtKey | null; tint: string | null } => {
   const borrow = BORROWED_ART[element]
   return {

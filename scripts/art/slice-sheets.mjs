@@ -22,7 +22,13 @@
  *     (the game's 3×3 VFX sheets) instead of one horizontal strip;
  *   · `gridCheck: 'nominal'` cuts the nominal grid without refusing a measured
  *     mismatch — an impact sheet's last panels are near-empty BY DESIGN, and
- *     would otherwise read as a different grid and be refused.
+ *     would otherwise read as a different grid and be refused;
+ *   · `layout: 'cells'` is a SET — N DIFFERENT subjects painted in one
+ *     generation (eight league badges, eight family glyphs). Each panel is
+ *     keyed like a walk frame, then registered on ITS OWN measured box
+ *     (`panelFits[i]`, not the sheet's union: a set is not an animation, so
+ *     there is no cycle to hold steady, only each icon's size and centre) and
+ *     written to its own file (`targets[i]`).
  *
  * WHY IT DRIVES A BROWSER
  *
@@ -300,6 +306,9 @@ const TARGETS = [
     maxEdge: a.maxEdge,
     exact: a.exact === true,
     target: a.target,
+    // A set: one file per panel, each registered on its own measured box.
+    targets: Array.isArray(a.targets) ? a.targets : null,
+    panelFits: Array.isArray(a.panelFits) ? a.panelFits : null,
     cells: Array.from({ length: a.frames }, (_, i) => ({
       id: `${a.id}#${i}`,
       label: a.id,
@@ -307,7 +316,7 @@ const TARGETS = [
       x: (i % a.cols) * a.panel.w,
       y: Math.floor(i / a.cols) * a.panel.h,
       w: a.panel.w, h: a.panel.h,
-      target: a.target,
+      target: Array.isArray(a.targets) ? a.targets[i] ?? a.target : a.target,
       frame: i
     }))
   }))
@@ -809,7 +818,7 @@ try {
           x: (i % sheet.cols) * pw,
           y: Math.floor(i / sheet.cols) * ph,
           w: pw, h: ph,
-          target: sheet.target,
+          target: sheet.targets ? sheet.targets[i] ?? sheet.target : sheet.target,
           frame: i
         }))
       }
@@ -902,6 +911,8 @@ try {
         const ANCHOR_REF = ${JSON.stringify(sheet.anchor ?? 'feet')};
         // merge-legions: compose a multi-panel sheet back into its lattice.
         const LAYOUT = ${JSON.stringify(sheet.layout === 'grid' ? { cols: sheet.cols, rows: sheet.rows } : null)};
+        // merge-legions: a SET — every panel its own file, on its own box.
+        const CELLS = ${JSON.stringify(sheet.layout === 'cells' && sheet.targets ? { targets: sheet.targets, fits: NO_FIT ? null : (sheet.panelFits ?? null) } : null)};
         const out = [];
         // Walk-cycle panels, held back so they can be composed into one strip.
         const strip = [];
@@ -1406,12 +1417,74 @@ try {
             dataUrl: dst.toDataURL('image/webp', q)
           });
         }
+        // ── A SET: every panel to its own file, registered on its own box ──
+        //
+        // The reference measured each panel's drawing separately (panelFits),
+        // so each painted icon is scaled by the geometric mean of its two axes
+        // (the box's AREA, as for a fixture) and centred where its drawing's
+        // centre was. Per panel, deliberately: the jitter rule that forbids
+        // per-frame fitting is about a cycle, and a set has none.
+        if (strip.length && CELLS) {
+          const bboxFillOf = (cv) => {
+            const W = cv.width, H = cv.height;
+            const q = cv.getContext('2d').getImageData(0, 0, W, H).data;
+            let x0 = W, y0 = H, x1 = -1, y1 = -1, on = 0;
+            for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+              if (q[(y * W + x) * 4 + 3] < 8) continue;
+              on++;
+              if (x < x0) x0 = x; if (x > x1) x1 = x;
+              if (y < y0) y0 = y; if (y > y1) y1 = y;
+            }
+            return x1 < 0 ? 0 : on / ((x1 - x0 + 1) * (y1 - y0 + 1));
+          };
+          const setId = ((plan.find((x) => x.frame !== undefined) || {}).id || 'set').split('#')[0];
+          for (const f of strip.sort((a2, b2) => a2.frame - b2.frame)) {
+            const target = CELLS.targets[f.frame];
+            if (f.empty || !target) { out.push({ id: setId + '#' + (f.frame + 1), empty: true }); continue; }
+            const fw = f.cv.width, fh = f.cv.height;
+            const FITC = CELLS.fits ? CELLS.fits[f.frame] : null;
+            let cellFit = null;
+            let cv = f.cv;
+            if (FITC && FITC.h > 0) {
+              const gotW = f.box.x1 - f.box.x0, gotH = f.box.y1 - f.box.y0;
+              const kH = gotH > 0.01 ? FITC.h / gotH : 1;
+              const kW = FITC.w > 0 && gotW > 0.01 ? FITC.w / gotW : kH;
+              const k = Math.sqrt(kH * kW);
+              const gotCx = (f.box.x0 + f.box.x1) / 2, gotCy = (f.box.y0 + f.box.y1) / 2;
+              const toCx = FITC.cx, toCy = typeof FITC.cy === 'number' ? FITC.cy : 0.5;
+              if (k > 0.25 && k < 4 && (Math.abs(k - 1) > 0.04 || Math.abs(gotCx - toCx) > 0.02 || Math.abs(gotCy - toCy) > 0.02)) {
+                const to = document.createElement('canvas');
+                to.width = fw; to.height = fh;
+                const g2 = to.getContext('2d');
+                g2.translate(toCx * fw, toCy * fh);
+                g2.scale(k, k);
+                g2.translate(-gotCx * fw, -gotCy * fh);
+                g2.drawImage(f.cv, 0, 0);
+                cv = to;
+                cellFit = { k: +k.toFixed(3), dx: +(toCx - gotCx).toFixed(3), dy: +(toCy - gotCy).toFixed(3) };
+              } else if (!(k > 0.25 && k < 4)) {
+                cellFit = { refused: +k.toFixed(3) };
+              }
+            }
+            out.push({
+              id: setId + '#' + (f.frame + 1),
+              target,
+              keyed: f.keyed,
+              srcArea: f.srcArea,
+              cellFit,
+              bboxFill: bboxFillOf(cv),
+              w: cv.width, h: cv.height,
+              coverage: f.coverage,
+              dataUrl: cv.toDataURL('image/webp', q)
+            });
+          }
+        }
         // ── Compose the walk cycle ──
         //
         // One image, frames left to right in cycle order, every panel the same
         // size. The runtime divides the width by the frame box's aspect to get
         // the frame count back, so the panels must be uniform and in order.
-        if (strip.length) {
+        else if (strip.length) {
           const walkId = ((plan.find((x) => x.frame !== undefined) || {}).id || 'walk')
             .split('#')[0];
           strip.sort((a2, b2) => a2.frame - b2.frame);
@@ -1592,6 +1665,16 @@ try {
         console.warn(`    ! ${r.id} is an ANIMATED character. This still replaces its`)
         console.warn('      whole 16-frame walk cycle with one frozen pose.')
         console.warn(`      A walk-cycle sheet (art-sheets/walk-*.png) restyles it instead.`)
+      }
+
+      if (r.cellFit) {
+        if (r.cellFit.refused !== undefined) {
+          console.warn(`    ! ${r.id} came back ${r.cellFit.refused}x off its drawing's size — too far`
+            + ' to be a measurement error, so it was NOT normalised. Check it at /#/playground.')
+        } else {
+          console.log(`    · ${r.id} registered on its own drawing: scaled to ${(r.cellFit.k * 100).toFixed(0)}%,`
+            + ` moved ${(r.cellFit.dx * 100).toFixed(0)}% / ${(r.cellFit.dy * 100).toFixed(0)}% of a panel.`)
+        }
       }
 
       // ── Walk-cycle sanity ──

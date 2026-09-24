@@ -16,6 +16,7 @@ import { COIN_MODE_COST } from '@/use/useLegionMeta'
 import { updateLegionStats } from '@/use/useLegionStats'
 import { WINS_TO_CROWN } from '@/game/legion/constants'
 import useSounds from '@/use/useSound'
+import { artSrc } from '@/use/useArtOverrides'
 
 const emit = defineEmits<{ (e: 'granted'): void }>()
 
@@ -25,6 +26,8 @@ const legion = useLegionRun()
 const { rewardAvailable, redeem } = useReward()
 
 const busy = ref(false)
+/** The broken heart, painted (`icon-heart-broken`) once it lands. */
+const heartArt = computed(() => artSrc('icon-heart-broken'))
 const healed = ref(false)
 
 const eligible = computed(() => {
@@ -58,7 +61,8 @@ const onRedeem = async (): Promise<void> => {
   Transition(name="sc-pop" appear)
     div.second-chance(v-if="eligible && rewardAvailable" :class="{ 'is-healed': healed }")
       div.second-chance__heart(aria-hidden="true")
-        svg(viewBox="0 0 48 44")
+        img.second-chance__art(v-if="heartArt" :src="heartArt" alt="" draggable="false")
+        svg(v-else viewBox="0 0 48 44")
           defs
             linearGradient#sc-heart(x1="0" y1="0" x2="0" y2="1")
               stop(offset="0%" stop-color="#ff7a8a")
@@ -94,11 +98,14 @@ const onRedeem = async (): Promise<void> => {
   flex: 0 0 auto
   animation: sc-beat 1.1s ease-in-out infinite
 
-  svg
+  svg, .second-chance__art
     width: 100%
     height: 100%
     overflow: visible
     filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5))
+  .second-chance__art
+    object-fit: contain
+    -webkit-user-drag: none
 
 .second-chance__plus
   position: absolute

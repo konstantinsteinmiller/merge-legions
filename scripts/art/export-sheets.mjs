@@ -12,6 +12,21 @@
  *
  * Own profile, own port — never the shared debugging profile, which belongs
  * to whatever the user has open; two clients on one profile deadlock.
+ *
+ * WHY IT USED TO "HANG AT Rendering references…"
+ *
+ * It never hung: the PAGE RELOADED under it. Vite reloads the page whenever it
+ * re-optimises a dependency the first visit to a route discovers, when a file
+ * under `public/` is added (the drop-in manifest's watcher) and on any HMR it
+ * cannot apply — an Art Desk slice or an edit in another terminal during an
+ * export does it. The reloaded bench comes back idle with an EMPTY status, and
+ * this script only ever printed a status that was non-empty and new, and only
+ * stopped on "wrote" or "FAILED" — so it sat there showing the last line it had
+ * seen until its 20-minute timeout. Now: it waits for the bench's own
+ * `data-ready` before clicking, tags the page so a reload is detected on the
+ * next poll (and the export re-clicked, up to 3 times), prints a heartbeat,
+ * and fails with the status text when nothing has moved for 3 minutes — the
+ * bench's status names the drawable it is on.
  */
 import { spawn } from 'node:child_process'
 import { mkdtempSync, rmSync, existsSync } from 'node:fs'
@@ -91,15 +106,25 @@ try {
   await send('Runtime.enable')
   await send('Page.enable')
 
-  // The splash sits in front of every route for a couple of seconds; the bench
-  // mounts behind it and its bar is what we wait for.
-  for (let i = 0; i < 90; i++) {
-    const ready = await evaluate("!!document.querySelector('.art-sheets .bar button')")
-    if (ready) break
-    await sleep(1000)
+  /** Wait for the bench to finish its own mount-time render (`data-ready`).
+   *  The splash sits in front of every route for a couple of seconds, and a
+   *  first visit can trigger Vite's dependency re-optimisation reload — both
+   *  are over by the time the bench says it is ready and stays ready. */
+  const waitForBench = async () => {
+    let stable = 0
+    for (let i = 0; i < 180; i++) {
+      const ok = await evaluate("document.querySelector('.art-sheets')?.dataset.ready === 'yes'")
+      stable = ok ? stable + 1 : 0
+      if (stable >= 2) return
+      await sleep(1000)
+    }
+    throw new Error('the bench never reported ready (.art-sheets[data-ready="yes"]) — is this the art bench?')
   }
+
+  await waitForBench()
   const heading = await evaluate("document.querySelector('.art-sheets h1')?.textContent ?? ''")
-  console.log(`page: ${await evaluate('document.title')} / ${heading}`)
+  const title = await evaluate('document.title')
+  console.log(`page: ${title} / ${heading}`)
   if (!heading.includes('Art sheets')) throw new Error('not the art bench')
 
   if (SINGLES) {
@@ -111,29 +136,62 @@ try {
     console.log('singles: on')
   }
 
-  const label = await evaluate(`(() => {
+  /** Click Export, tagging the page: a reload drops the tag, which is how the
+   *  poll below tells "reloaded under us" from "still exporting". */
+  const clickExport = async (run) => evaluate(`(() => {
+    window.__artExportRun = ${JSON.stringify(run)};
     const b = [...document.querySelectorAll('.art-sheets .bar button')].find((x) => /Export all/i.test(x.textContent));
     if (!b) return null;
     b.click();
     return b.textContent.trim();
   })()`)
+
+  let attempt = 1
+  let run = `run-${Date.now()}-${attempt}`
+  const label = await clickExport(run)
   if (label === null) throw new Error('no export button')
   console.log('clicked:', label)
 
   // Poll for the STATUS string, not just the button re-enabling: a page that
-  // reloads mid-export resets `busy` and looks like success having written nothing.
+  // reloads mid-export resets `busy` and looks like success having written
+  // nothing — and it comes back with an EMPTY status, which must not be read
+  // as "still working" either.
   let last = ''
+  let lastChange = Date.now()
+  let lastBeat = Date.now()
   const started = Date.now()
+  const STALL_MS = 3 * 60 * 1000
   for (;;) {
     await sleep(1500)
-    const st = await evaluate(`(() => {
-      const s = document.querySelector('.art-sheets .bar .status');
-      const b = document.querySelector('.art-sheets .bar button');
-      return JSON.stringify({ status: s ? s.textContent.trim() : '', busy: b ? b.disabled : false });
-    })()`)
-    const { status, busy } = JSON.parse(st)
-    if (status && status !== last) { console.log('  ·', status); last = status }
+    let st
+    try {
+      st = await evaluate(`(() => {
+        const s = document.querySelector('.art-sheets .bar .status');
+        const b = document.querySelector('.art-sheets .bar button');
+        return JSON.stringify({ run: window.__artExportRun ?? null, status: s ? s.textContent.trim() : '', busy: b ? b.disabled : false });
+      })()`)
+    } catch {
+      st = JSON.stringify({ run: null, status: '', busy: false }) // mid-navigation
+    }
+    const { run: seen, status, busy } = JSON.parse(st ?? '{}')
+    if (seen !== run) {
+      if (attempt >= 3) throw new Error(`the page reloaded mid-export ${attempt} times — last status "${last}". Stop whatever keeps touching src/ or public/ and re-run.`)
+      attempt++
+      console.warn(`  ! the page RELOADED mid-export (last status "${last}") — Vite re-optimised a dependency, a file under public/ changed, or an HMR fell back to a reload. Waiting for the bench and exporting again (attempt ${attempt}/3).`)
+      await waitForBench()
+      run = `run-${Date.now()}-${attempt}`
+      if ((await clickExport(run)) === null) throw new Error('no export button after the reload')
+      last = ''
+      lastChange = Date.now()
+      continue
+    }
+    if (status && status !== last) { console.log('  ·', status); last = status; lastChange = Date.now() }
     if (!busy && /wrote|FAILED/.test(status)) { console.log('DONE:', status); break }
+    if (Date.now() - lastBeat > 15000) {
+      console.log(`  … ${Math.round((Date.now() - started) / 1000)} s — ${status || '(no status)'}`)
+      lastBeat = Date.now()
+    }
+    if (Date.now() - lastChange > STALL_MS) throw new Error(`no progress for ${STALL_MS / 60000} min — stuck at "${last}"`)
     if (Date.now() - started > 20 * 60 * 1000) throw new Error('timed out')
   }
   if (/FAILED/i.test(last)) { console.error('EXPORT FAILED:', last); process.exitCode = 1 }

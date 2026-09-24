@@ -34,7 +34,8 @@ import { acquireModalOpen } from '@/use/useModalState'
 import { spawnCoinExplosion } from '@/use/useCoinExplosion'
 import { leaderboardEnabled } from '@/use/useLeaderboard'
 import { featureVisible } from '@/use/useFeatureReveal'
-import { artSrc } from '@/use/useArtOverrides'
+import { artSrc, shippedSrc } from '@/use/useArtOverrides'
+import { SHIPPED_ICON } from '@/game/legionArtKeys'
 import { leagueFor, LEAGUES } from '@/game/legion/leagues'
 import { FAMILIES, type FamilyId } from '@/game/legion/families'
 import { RELIC_DEFS } from '@/game/legion/relics'
@@ -279,6 +280,11 @@ const delta = computed(() => (view.value ? view.value.trophiesAfter - view.value
 const nextLeague = computed(() => LEAGUES[displayStanding.value.index + 1] ?? null)
 const toNext = computed(() => (displayStanding.value.next === null ? 0 : displayStanding.value.next - displayTrophies.value))
 const bgArt = computed(() => artSrc('legion-crown-bg'))
+/** The moment's hero: the painted crown / broken banner once they land
+ *  (`legion-result-emblems`), the SVG until then. The trophy ships. */
+const crownArt = computed(() => artSrc('icon-crown'))
+const bannerArt = computed(() => artSrc('icon-banner-broken'))
+const trophyArt = shippedSrc(SHIPPED_ICON.trophy)
 const showRank = computed(() => leaderboardEnabled && featureVisible('leaderboard') && rankedTrophies.value > 0)
 const confetti = Array.from({ length: 26 }, (_, i) => ({
   left: (i * 37) % 100,
@@ -330,7 +336,8 @@ onUnmounted(() => {
           //- ── The moment ──
           section.run-end__moment(@click="skipMoment")
             div.run-end__hero(aria-hidden="true")
-              svg.run-end__crown(v-if="crowned" viewBox="0 0 120 96")
+              img.run-end__crown.run-end__art(v-if="crowned && crownArt" :src="crownArt" alt="" draggable="false")
+              svg.run-end__crown(v-else-if="crowned" viewBox="0 0 120 96")
                 defs
                   linearGradient#re-gold(x1="0" y1="0" x2="0" y2="1")
                     stop(offset="0%" stop-color="#fff6b0")
@@ -345,6 +352,7 @@ onUnmounted(() => {
                 circle(cx="60" cy="8" r="6" fill="#fff6b0" stroke="#3a2404" stroke-width="2.5")
                 circle(cx="116" cy="22" r="5" fill="#fff6b0" stroke="#3a2404" stroke-width="2.5")
                 path(d="M20 30 L26 70" stroke="#fff" stroke-width="3" opacity="0.45" stroke-linecap="round")
+              img.run-end__banner.run-end__art(v-else-if="bannerArt" :src="bannerArt" alt="" draggable="false")
               svg.run-end__banner(v-else viewBox="0 0 120 120")
                 defs
                   linearGradient#re-cloth(x1="0" y1="0" x2="0" y2="1")
@@ -383,7 +391,8 @@ onUnmounted(() => {
                       span.re-league__name.game-text {{ t(`legionMeta.leagues.${displayStanding.league.id}`) }}
                       span.re-league__promo.game-text(v-if="promoted") {{ t('legionMeta.runEnd.promoted') }}
                     div.re-league__row
-                      svg.re-league__trophy(viewBox="0 0 24 24" aria-hidden="true")
+                      img.re-league__trophy(v-if="trophyArt" :src="trophyArt" alt="" draggable="false")
+                      svg.re-league__trophy(v-else viewBox="0 0 24 24" aria-hidden="true")
                         path(d="M6 3h12v2h3v3a5 5 0 0 1-4.6 5A6 6 0 0 1 13 16.9V19h3.5v2h-9v-2H11v-2.1a6 6 0 0 1-3.4-3.9A5 5 0 0 1 3 8V5h3V3Zm0 4H5v1a3 3 0 0 0 1.6 2.7A8 8 0 0 1 6 8V7Zm12 0v1a8 8 0 0 1-.6 2.7A3 3 0 0 0 19 8V7h-1Z" fill="currentColor")
                       span.re-league__count.game-text {{ displayTrophies }}
                       span.re-league__delta.game-text(:class="{ 'is-neg': delta < 0 }") {{ delta >= 0 ? '+' + delta : delta }}
@@ -582,6 +591,15 @@ onUnmounted(() => {
   filter: drop-shadow(0 0 18px rgba(255, 210, 58, 0.75)) drop-shadow(0 6px 6px rgba(0, 0, 0, 0.5))
   animation: re-crown 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) both, re-bob 3.2s ease-in-out 0.9s infinite
 
+// A painted hero is a square file with its subject centred. The crown keeps
+// the SVG's 5:4 box (`cover` crops only the file's empty top and bottom).
+.run-end__art
+  aspect-ratio: 1
+  object-fit: contain
+  -webkit-user-drag: none
+img.run-end__crown
+  aspect-ratio: 1.25
+  object-fit: cover
 .run-end__banner
   width: 90%
   filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.6))
@@ -722,6 +740,8 @@ onUnmounted(() => {
   width: 1.2rem
   height: 1.2rem
   color: #ffd23a
+img.re-league__trophy
+  object-fit: contain
 
 .re-league__count
   font-size: 1.35rem

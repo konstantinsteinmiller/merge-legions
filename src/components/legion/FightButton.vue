@@ -17,6 +17,7 @@ import useSounds from '@/use/useSound'
 import { haptic } from '@/use/useHaptics'
 import { denyShake } from '@/use/useLegionFx'
 import { isBossRound } from '@/game/legion/constants'
+import { artSrc } from '@/use/useArtOverrides'
 
 const { t } = useI18n()
 const legion = useLegionRun()
@@ -30,6 +31,11 @@ const phase = computed(() => legion.phase.value)
 const ready = computed(() => legion.canFight.value || pressing.value)
 const boss = computed(() => isBossRound(legion.round.value))
 const quiet = computed(() => phase.value !== 'shop')
+/** Painted icons once they land (`legion-result-emblems` / `legion-hud-icons`):
+ *  the crossed swords, the boss skull, and one sword for the quiet blades. */
+const swordsArt = computed(() => artSrc('icon-crossed-swords'))
+const skullArt = computed(() => artSrc('icon-skull'))
+const swordArt = computed(() => artSrc('icon-sword'))
 
 const onPress = async (): Promise<void> => {
   if (quiet.value || pressing.value) return
@@ -69,7 +75,9 @@ const onPress = async (): Promise<void> => {
       span.fight-btn__base
       span.fight-btn__face
         span.fight-btn__shine
-        svg.fight-btn__icon(v-if="!boss" viewBox="0 0 32 32" aria-hidden="true")
+        img.fight-btn__icon.fight-btn__art(v-if="!boss && swordsArt" :src="swordsArt" alt="" draggable="false")
+        img.fight-btn__icon.fight-btn__art(v-else-if="boss && skullArt" :src="skullArt" alt="" draggable="false")
+        svg.fight-btn__icon(v-else-if="!boss" viewBox="0 0 32 32" aria-hidden="true")
           g(stroke="#0f1a30" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round")
             path(d="M5 5 L18 18 L20.5 15.5 L8 3 L4 3 Z" fill="#f4f7ff")
             path(d="M27 5 L14 18 L11.5 15.5 L24 3 L28 3 Z" fill="#f4f7ff")
@@ -86,10 +94,13 @@ const onPress = async (): Promise<void> => {
         span.fight-btn__label.game-text {{ t('legion.fight') }}
     //- Battle: a quiet indicator.
     span.fight-btn__quiet(v-else aria-hidden="true")
-      svg.quiet-blade.quiet-blade--l(viewBox="0 0 24 24")
+      template(v-if="swordArt")
+        img.quiet-blade.quiet-blade--l.quiet-blade--art(:src="swordArt" alt="" draggable="false")
+        img.quiet-blade.quiet-blade--r.quiet-blade--art.quiet-blade--mirror(:src="swordArt" alt="" draggable="false")
+      svg.quiet-blade.quiet-blade--l(v-if="!swordArt" viewBox="0 0 24 24")
         path(d="M3 3 L15 15 L17 13 L6 2 L3 2 Z" fill="#cfd8ff" stroke="#0b1022" stroke-width="1.6" stroke-linejoin="round")
         path(d="M14 17 L17 20 L20 17 L17 14 Z" fill="#ffcf2e" stroke="#0b1022" stroke-width="1.4")
-      svg.quiet-blade.quiet-blade--r(viewBox="0 0 24 24")
+      svg.quiet-blade.quiet-blade--r(v-if="!swordArt" viewBox="0 0 24 24")
         path(d="M21 3 L9 15 L7 13 L18 2 L21 2 Z" fill="#cfd8ff" stroke="#0b1022" stroke-width="1.6" stroke-linejoin="round")
         path(d="M10 17 L7 20 L4 17 L7 14 Z" fill="#ffcf2e" stroke="#0b1022" stroke-width="1.4")
       span.quiet-spark
@@ -144,6 +155,13 @@ const onPress = async (): Promise<void> => {
   height: 62%
   aspect-ratio: 1 / 1
   filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.3))
+.fight-btn__art, .quiet-blade--art
+  object-fit: contain
+  -webkit-user-drag: none
+// The painted sword points top-left: the right blade is its mirror (`scale`,
+// so the blade's transform animation still composes on top).
+.quiet-blade--mirror
+  scale: -1 1
 .fight-btn__label
   position: relative
   color: #fff

@@ -12,9 +12,12 @@ import { useI18n } from 'vue-i18n'
 import useLegionRun from '@/use/useLegionRun'
 import { onLegionEvent } from '@/game/legion/events'
 import { WINS_TO_CROWN } from '@/game/legion/constants'
+import { artSrc } from '@/use/useArtOverrides'
 
 const { t } = useI18n()
 const legion = useLegionRun()
+const heartArt = computed(() => artSrc('icon-heart'))
+const crownArt = computed(() => artSrc('icon-crown'))
 
 const shown = ref(false)
 let timer = 0
@@ -56,11 +59,13 @@ const wins = computed(() => legion.wins.value)
         path(d="M12 5 A7 7 0 1 1 5.6 9" fill="none" stroke="#bfe8ff" stroke-width="2.6" stroke-linecap="round")
         path(d="M3 5.5 L5.8 10 L10 7.4 Z" fill="#bfe8ff")
       span.resume-part
-        svg(viewBox="0 0 24 24" aria-hidden="true")
+        img(v-if="heartArt" :src="heartArt" alt="" draggable="false")
+        svg(v-else viewBox="0 0 24 24" aria-hidden="true")
           path(d="M12 21 C12 21 3 14.6 3 8.6 C3 5.6 5.3 3.5 8 3.5 C9.8 3.5 11.2 4.5 12 5.9 C12.8 4.5 14.2 3.5 16 3.5 C18.7 3.5 21 5.6 21 8.6 C21 14.6 12 21 12 21 Z" fill="#ff3d5e" stroke="#5a0616" stroke-width="1.6")
         span.game-text {{ lives }}
       span.resume-part
-        svg(viewBox="0 0 24 18" aria-hidden="true")
+        img(v-if="crownArt" :src="crownArt" alt="" draggable="false")
+        svg(v-else viewBox="0 0 24 18" aria-hidden="true")
           path(d="M2 16 L3.4 5 L8.4 10 L12 2.5 L15.6 10 L20.6 5 L22 16 Z" fill="#ffd23a" stroke="#6a3a00" stroke-width="1.6" stroke-linejoin="round")
         span.game-text {{ wins }}
         span.resume-of /{{ WINS_TO_CROWN }}
@@ -91,9 +96,11 @@ const wins = computed(() => legion.wins.value)
   font-weight: 900
   font-size: 18px
   line-height: 1
-  svg
+  svg, img
     width: 22px
     height: 22px
+  img
+    object-fit: contain
 .resume-of
   color: rgba(255, 255, 255, 0.55)
   font-size: 13px

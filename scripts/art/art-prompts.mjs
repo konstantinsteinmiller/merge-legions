@@ -32,21 +32,26 @@ const CHECK = process.argv.includes('--check')
 
 const manifest = await import(pathToFileURL(join(ROOT, 'src', 'game', 'artSheet.ts')).href)
 
-/** The fits the bench measured last time it exported, if it has. */
+/** The fits the bench measured last time it exported, if it has — the union
+ *  box per drawable, and a set's box per panel (its READ THE PANELS sizes). */
 const fitsFromIndex = () => {
-  if (!existsSync(INDEX)) return undefined
+  if (!existsSync(INDEX)) return {}
   try {
     const index = JSON.parse(readFileSync(INDEX, 'utf-8'))
     const fits = {}
-    for (const w of index.walks ?? []) if (w.fit) fits[w.id] = w.fit
-    return Object.keys(fits).length ? fits : undefined
+    const panelFits = {}
+    for (const w of index.walks ?? []) {
+      if (w.fit) fits[w.id] = w.fit
+      if (Array.isArray(w.panelFits)) panelFits[w.id] = w.panelFits
+    }
+    return { fits: Object.keys(fits).length ? fits : undefined, panelFits }
   } catch {
-    return undefined
+    return {}
   }
 }
 
-const fits = fitsFromIndex()
-const docs = manifest.promptDocs(fits)
+const { fits, panelFits } = fitsFromIndex()
+const docs = manifest.promptDocs(fits, panelFits)
 mkdirSync(OUT, { recursive: true })
 
 let stale = 0
@@ -96,11 +101,12 @@ const quarantined = existsSync(join(PAINTED, 'stale'))
 const stemOf = (f) => basename(f).replace(/\.[^.]+$/, '')
 // Exact stem first; a bare catalogue key (`fighter-10.png`) as the fallback —
 // the slicer accepts both, and the longest match wins so `fighter-1` never
-// claims `fighter-10`.
+// claims `fighter-10`. Not for a set: `icon-heart.png` names one of its panels,
+// never the sheet (the slicer has no alias for it either).
 const paintingFor = (d) => paintings.find((f) => stemOf(f) === d.id)
-  ?? paintings
+  ?? (d.panels ? undefined : paintings
     .filter((f) => d.keys.some((k) => stemOf(f).toLowerCase() === k.toLowerCase()))
-    .sort((a, b) => b.length - a.length)[0]
+    .sort((a, b) => b.length - a.length)[0])
 
 const stateOf = (d) => {
   const rev = revOf(join(OUT, `${d.id}.png`))
@@ -122,11 +128,17 @@ const stateOf = (d) => {
   return { mark: '✓', state: `sliced ${String(seen.at).slice(0, 10)}`, painting, rev }
 }
 
-const rows = manifest.ART_DRAWABLES.map((d) => ({
-  id: d.id, title: d.title, doc: d.doc, target: manifest.targetOf(d),
-  shipped: existsSync(join(ROOT, 'public', manifest.targetOf(d))),
-  ...stateOf(d)
-}))
+const rows = manifest.ART_DRAWABLES.map((d) => {
+  const targets = manifest.targetsOf(d)
+  const onDisk = targets.filter((t) => existsSync(join(ROOT, 'public', t))).length
+  return {
+    id: d.id, title: d.title, doc: d.doc,
+    target: targets.length > 1 ? manifest.headingTarget(d) : targets[0],
+    shipped: onDisk === targets.length,
+    partial: onDisk > 0 && onDisk < targets.length ? `${onDisk}/${targets.length}` : null,
+    ...stateOf(d)
+  }
+})
 
 const tally = { '✓': 0, '!': 0, '?': 0, '·': 0 }
 for (const r of rows) tally[r.mark]++
@@ -138,14 +150,16 @@ const status = [
   'slicer\'s receipt at the moment it was written. Re-run `pnpm art:prompts`',
   'after painting or slicing anything.',
   '',
-  'Every slot in this game already SHIPS a painting (the "Shipped" column), so',
-  '`·` here means "no repaint through the pipeline yet", not "still procedural".',
+  'Most slots already SHIP a painting (the "Shipped" column); for those `·`',
+  'means "no repaint through the pipeline yet". Where "Shipped" is `—` the game',
+  'still draws its SVG / CSS fallback: those are the ones still TO PAINT (the',
+  'Merge Legions sets and the new 3×3 effect sheets — see art-todo.md).',
   '',
   `**${tally['✓']} sliced · ${tally['!']} need a repaint · ${tally['?']} painted, unreceipted · ${tally['·']} not repainted**`,
   '',
   '| | Drawable | Prompt block in | Reference | Shipped | State |',
   '| --- | --- | --- | --- | --- | --- |',
-  ...rows.map((r) => `| ${r.mark} | **${r.title}** | \`${r.doc}\` | \`${r.id}.png\`${r.rev ? ` (rev \`${r.rev}\`)` : ' — *missing, run `pnpm art:export`*'} | ${r.shipped ? '✓' : '—'} \`${r.target}\` | ${r.state} |`),
+  ...rows.map((r) => `| ${r.mark} | **${r.title}** | \`${r.doc}\` | \`${r.id}.png\`${r.rev ? ` (rev \`${r.rev}\`)` : ' — *missing, run `pnpm art:export`*'} | ${r.shipped ? '✓' : r.partial ?? '—'} \`${r.target}\` | ${r.state} |`),
   '',
   '## What the marks mean',
   '',

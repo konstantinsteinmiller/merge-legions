@@ -12,6 +12,7 @@
 import { computed } from 'vue'
 import IngredientUnit from '@/components/organisms/IngredientUnit.vue'
 import { FAMILIES, maxRank, portraitTier } from '@/game/legion/families'
+import { artSrc } from '@/use/useArtOverrides'
 import type { FamilyId } from '@/game/legion/types'
 
 const props = withDefaults(defineProps<{
@@ -30,6 +31,8 @@ const props = withDefaults(defineProps<{
 const fam = computed(() => FAMILIES[props.family])
 const tier = computed(() => portraitTier(props.family, props.rank))
 const capstone = computed(() => props.rank >= maxRank(props.family))
+/** The capstone's crown: the painted one (`icon-crown`) once it lands. */
+const crownArt = computed(() => (capstone.value ? artSrc('icon-crown') : null))
 const pipCount = computed(() => Math.max(1, Math.min(8, Math.floor(props.rank))))
 
 const style = computed(() => ({
@@ -50,7 +53,8 @@ const style = computed(() => ({
       IngredientUnit(:tier="tier" :still="still" :bare="true")
     div.ut-pips(v-if="!noPips" aria-hidden="true")
       span.ut-pip(v-for="i in pipCount" :key="i")
-    svg.ut-crown(v-if="capstone && !noPips" viewBox="0 0 24 16" aria-hidden="true")
+    img.ut-crown.ut-crown--art(v-if="capstone && !noPips && crownArt" :src="crownArt" alt="" draggable="false")
+    svg.ut-crown(v-else-if="capstone && !noPips" viewBox="0 0 24 16" aria-hidden="true")
       path(d="M2 14 L3.5 4 L8.5 9 L12 2 L15.5 9 L20.5 4 L22 14 Z" fill="#ffd23a" stroke="#5a3a00" stroke-width="1.6" stroke-linejoin="round")
 </template>
 
@@ -124,4 +128,9 @@ const style = computed(() => ({
   width: 30cqw
   translate: -50% 0
   filter: drop-shadow(0 0 4px rgba(255, 210, 60, 0.9))
+// The SVG's 3:2 box; `cover` crops only the square file's empty top/bottom.
+.ut-crown--art
+  aspect-ratio: 3 / 2
+  object-fit: cover
+  -webkit-user-drag: none
 </style>

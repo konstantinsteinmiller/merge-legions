@@ -1,0 +1,9 @@
+{
+  "gemini": {
+    "dailyCap": 120,
+    "gapSeconds": 90,
+    "jitterSeconds": 60,
+    "retries": 1,
+    "maxConsecutiveFailures": 3
+  }
+}

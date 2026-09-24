@@ -6,7 +6,7 @@ import type { UnitLook } from '@/game/legion/types'
 import type { ElementKind } from '@/game/ingredients'
 import {
   WALKER_ART, WALKER_FALLBACK, BOSS_ORDER, bossArt, bossWave, bossForRound, lookArtKey, fighterLook,
-  nativeFacing, isMirrored, lookVariant, projectileArt, impactArt, RELIC_ART, hitVariant, fmtAmount,
+  nativeFacing, isMirrored, lookVariant, projectileArt, impactArt, ownProjectileArt, ownImpactArt, RELIC_ART, hitVariant, fmtAmount,
   introProgress, INTRO_SECS, introRate
 } from '@/components/legion/arena/arenaLook'
 
@@ -80,10 +80,20 @@ describe('projectile / impact art', () => {
     expect(projectileArt('gold').anim).toBe('proj-anim-wind')
   })
 
+  it('gives water its OWN painted sheets to wear once they land — the borrow is only the fallback', () => {
+    expect(ownProjectileArt('water')).toBe('proj-anim-water')
+    expect(ownImpactArt('water')).toBe('impact-water')
+    // The elements that already have their own art are left alone.
+    for (const el of ['fire', 'ice', 'wind', 'stone', 'cosmic', 'shadow'] as ElementKind[]) {
+      expect(ownProjectileArt(el)).toBeNull()
+      expect(ownImpactArt(el)).toBeNull()
+    }
+  })
+
   it('never names an art key that does not exist', () => {
     for (const el of ELEMENTS) {
       const p = projectileArt(el)
-      for (const k of [p.anim, p.still, impactArt(el).key]) if (k) expect(ART_PATHS[k]).toBeTruthy()
+      for (const k of [p.anim, p.still, impactArt(el).key, ownProjectileArt(el), ownImpactArt(el)]) if (k) expect(ART_PATHS[k]).toBeTruthy()
       expect(p.glow).toMatch(/^#/)
     }
   })

@@ -1,12 +1,34 @@
 <script setup lang="ts">
-/** One solid glyph per progressive-reveal feature (run-end unlock cards). */
+/**
+ * One solid glyph per progressive-reveal feature (run-end unlock cards).
+ *
+ * A painted icon wins where one exists: the `legion-meta-icons` set (codex,
+ * battle pass, daily rewards, leaderboard, garrison, relics), the painted
+ * Bronze badge for the league, and the trophy / coin bitmaps that already
+ * ship for achievements / sell. Reroll, freeze and speed stay flat UI glyphs
+ * (art-style §7). This SVG is the meta set's reference on the art bench,
+ * drawn in the colour of each feature's meta button.
+ */
+import { computed } from 'vue'
 import type { FeatureId } from '@/game/legion/types'
+import { artSrc, shippedSrc } from '@/use/useArtOverrides'
+import { FEATURE_ART, FEATURE_SHIPPED, LEAGUE_ART } from '@/game/legionArtKeys'
 
-defineProps<{ feature: FeatureId | string }>()
+const props = defineProps<{ feature: FeatureId | string }>()
+
+const art = computed<string | null>(() => {
+  const f = props.feature as FeatureId
+  const painted = FEATURE_ART[f]
+  if (painted) return artSrc(painted.key)
+  if (f === 'league') return artSrc(LEAGUE_ART.bronze)
+  const shipped = FEATURE_SHIPPED[f]
+  return shipped ? shippedSrc(shipped) : null
+})
 </script>
 
 <template lang="pug">
-  svg.feature-glyph(viewBox="0 0 24 24" aria-hidden="true")
+  img.feature-glyph.feature-glyph--art(v-if="art" :src="art" alt="" draggable="false" aria-hidden="true")
+  svg.feature-glyph(v-else viewBox="0 0 24 24" aria-hidden="true")
     template(v-if="feature === 'codex'")
       path(d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5a1.5 1.5 0 0 0 0 3H20v1H6.5A2.5 2.5 0 0 1 4 19.5Z" fill="currentColor")
     template(v-else-if="feature === 'league'")
@@ -47,4 +69,8 @@ defineProps<{ feature: FeatureId | string }>()
 .feature-glyph
   width: 100%
   height: 100%
+.feature-glyph--art
+  display: block
+  object-fit: contain
+  -webkit-user-drag: none
 </style>

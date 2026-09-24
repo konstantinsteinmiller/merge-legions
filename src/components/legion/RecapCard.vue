@@ -15,6 +15,10 @@
  *   6. `SecondChanceOffer` (meta, self-gated to 0 hearts), and one big
  *      Continue → `closeRecap()`.
  * After a reload `lastResult` is gone (in-memory only): 4 simply shows less.
+ *
+ * Every icon here draws its painting once it lands (the `legion-hud-icons` and
+ * `legion-result-emblems` sets, the shield bubble from the status sprites) and
+ * keeps its SVG until then; the heart's crack stays drawn over the painting.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import useLegionRun from '@/use/useLegionRun'
@@ -30,6 +34,7 @@ import { emitConfetti, emitSparkle } from '@/use/usePrismParticles'
 import { elRect, centerOf, reducedMotion } from '@/use/useLegionFx'
 import { haptic } from '@/use/useHaptics'
 import { prependBaseUrl } from '@/utils/function'
+import { artSrc } from '@/use/useArtOverrides'
 import type { FamilyId, RelicId, Side } from '@/game/legion/types'
 
 const legion = useLegionRun()
@@ -43,6 +48,19 @@ const boss = computed(() => !!record.value?.bossRound)
 const forgiven = computed(() => outcome.value === 'loss' && !record.value?.lifeLost && !boss.value)
 
 const trophySrc = prependBaseUrl('images/icons/trophy_128x128.webp')
+
+/** The paintings standing in for this card's SVG icons (null → the SVG). */
+const art = computed(() => ({
+  crown: artSrc('icon-crown'),
+  heart: artSrc('icon-heart'),
+  swords: artSrc('icon-crossed-swords'),
+  skull: artSrc('icon-skull'),
+  star: artSrc('icon-star'),
+  sword: artSrc('icon-sword'),
+  shield: artSrc('icon-shield'),
+  heal: artSrc('icon-heal'),
+  bubble: artSrc('status-shield')
+}))
 
 // ── Hearts / wins, counted from where they were ──
 const livesNow = computed(() => legion.lives.value)
@@ -160,7 +178,8 @@ const onContinue = (): void => {
       div.recap-hero(ref="heroEl")
         div.hero-rays(v-if="outcome === 'win'")
         //- Crown (win)
-        svg.hero-icon.hero-crown(v-if="outcome === 'win'" viewBox="0 0 48 36" aria-hidden="true")
+        img.hero-icon.hero-crown.hero-art(v-if="outcome === 'win' && art.crown" :src="art.crown" alt="" draggable="false")
+        svg.hero-icon.hero-crown(v-else-if="outcome === 'win'" viewBox="0 0 48 36" aria-hidden="true")
           path(d="M4 32 L6.5 10 L16.5 20 L24 5 L31.5 20 L41.5 10 L44 32 Z" fill="#ffd23a" stroke="#6a3a00" stroke-width="2.6" stroke-linejoin="round")
           path(d="M6 32 H42" stroke="#6a3a00" stroke-width="2.6")
           circle(cx="24" cy="5" r="3" fill="#fff4b0" stroke="#6a3a00" stroke-width="2")
@@ -169,12 +188,15 @@ const onContinue = (): void => {
           path(d="M12 27 H36" stroke="rgba(255,255,255,0.7)" stroke-width="2" stroke-linecap="round")
         //- Heart (loss): cracks; heals when forgiven; shielded on a boss round.
         div.hero-heart(v-else-if="outcome === 'loss'")
-          svg.hero-icon(viewBox="0 0 24 24" aria-hidden="true")
-            path.hh-fill(d="M12 21 C12 21 3 14.6 3 8.6 C3 5.6 5.3 3.5 8 3.5 C9.8 3.5 11.2 4.5 12 5.9 C12.8 4.5 14.2 3.5 16 3.5 C18.7 3.5 21 5.6 21 8.6 C21 14.6 12 21 12 21 Z")
+          img.hero-icon.hero-art(v-if="art.heart" :src="art.heart" alt="" draggable="false")
+          svg.hero-icon(:class="{ 'hero-heart__over': art.heart }" viewBox="0 0 24 24" aria-hidden="true")
+            path.hh-fill(v-if="!art.heart" d="M12 21 C12 21 3 14.6 3 8.6 C3 5.6 5.3 3.5 8 3.5 C9.8 3.5 11.2 4.5 12 5.9 C12.8 4.5 14.2 3.5 16 3.5 C18.7 3.5 21 5.6 21 8.6 C21 14.6 12 21 12 21 Z")
             path.hh-crack(v-if="!boss" d="M12 6 L10.6 9.6 L13 11.6 L10.8 14.4 L12.4 16.8 L12 20.5" fill="none")
-          svg.hero-shield(v-if="boss" viewBox="0 0 24 24" aria-hidden="true")
+          img.hero-shield.hero-art(v-if="boss && art.bubble" :src="art.bubble" alt="" draggable="false")
+          svg.hero-shield(v-else-if="boss" viewBox="0 0 24 24" aria-hidden="true")
             path(d="M12 2.5 L20 5.5 V11.5 C20 16.5 16.5 20 12 21.5 C7.5 20 4 16.5 4 11.5 V5.5 Z" fill="rgba(120,200,255,0.35)" stroke="#bfe8ff" stroke-width="1.8" stroke-linejoin="round")
         //- Draw: crossed blades.
+        img.hero-icon.hero-draw.hero-art(v-else-if="art.swords" :src="art.swords" alt="" draggable="false")
         svg.hero-icon.hero-draw(v-else viewBox="0 0 32 32" aria-hidden="true")
           g(stroke="#0f1a30" stroke-width="2.2" stroke-linejoin="round")
             path(d="M5 5 L18 18 L20.5 15.5 L8 3 L4 3 Z" fill="#cfd8ff")
@@ -189,6 +211,7 @@ const onContinue = (): void => {
           svg(v-if="oppSource === 'ghost'" viewBox="0 0 24 24")
             circle(cx="12" cy="8" r="4.2" fill="currentColor")
             path(d="M4 21 C4 16 7.6 13.5 12 13.5 C16.4 13.5 20 16 20 21 Z" fill="currentColor")
+          img(v-else-if="oppSource === 'boss' && art.skull" :src="art.skull" alt="" draggable="false")
           svg(v-else-if="oppSource === 'boss'" viewBox="0 0 24 24")
             path(d="M12 3 C7 3 4 6.5 4 10.5 C4 13 5.3 14.7 7 15.4 V19 H17 V15.4 C18.7 14.7 20 13 20 10.5 C20 6.5 17 3 12 3 Z" fill="currentColor")
             circle(cx="9" cy="11" r="2" fill="#1a0610")
@@ -206,12 +229,14 @@ const onContinue = (): void => {
       //- ── 3. Hearts & wins ──
       div.recap-stats
         div.stat.stat--hearts(:class="{ 'is-tick': tickLives, 'is-down': record?.lifeLost }" role="img" :aria-label="t('legion.aria.hearts', { n: livesNow, max: legion.run.value.maxLives })")
-          svg.stat__icon(viewBox="0 0 24 24" aria-hidden="true")
+          img.stat__icon(v-if="art.heart" :src="art.heart" alt="" draggable="false")
+          svg.stat__icon(v-else viewBox="0 0 24 24" aria-hidden="true")
             path(d="M12 21 C12 21 3 14.6 3 8.6 C3 5.6 5.3 3.5 8 3.5 C9.8 3.5 11.2 4.5 12 5.9 C12.8 4.5 14.2 3.5 16 3.5 C18.7 3.5 21 5.6 21 8.6 C21 14.6 12 21 12 21 Z" fill="#ff3d5e" stroke="#5a0616" stroke-width="1.6")
           span.stat__num.game-text {{ shownLives }}
           span.stat__delta.stat__delta--bad(v-if="record?.lifeLost") −1
         div.stat.stat--wins(:class="{ 'is-tick': tickWins, 'is-up': outcome === 'win' }" role="img" :aria-label="t('legion.aria.wins', { n: winsNow, max: WINS_TO_CROWN })")
-          svg.stat__icon(viewBox="0 0 24 18" aria-hidden="true")
+          img.stat__icon(v-if="art.crown" :src="art.crown" alt="" draggable="false")
+          svg.stat__icon(v-else viewBox="0 0 24 18" aria-hidden="true")
             path(d="M2 16 L3.4 5 L8.4 10 L12 2.5 L15.6 10 L20.6 5 L22 16 Z" fill="#ffd23a" stroke="#6a3a00" stroke-width="1.6" stroke-linejoin="round")
           span.stat__num.game-text {{ shownWins }}
           span.stat__of /{{ WINS_TO_CROWN }}
@@ -222,10 +247,12 @@ const onContinue = (): void => {
         div.mvp(v-if="mvp" role="img" :aria-label="t('legion.aria.mvp', { n: mvp.damage })")
           div.mvp__token
             UnitToken(:family="mvp.family" :rank="mvp.rank" :still="true")
-            svg.mvp__star(viewBox="0 0 24 24" aria-hidden="true")
+            img.mvp__star(v-if="art.star" :src="art.star" alt="" draggable="false")
+            svg.mvp__star(v-else viewBox="0 0 24 24" aria-hidden="true")
               path(d="M12 2 L14.6 9.1 L22 9.4 L16.2 14 L18.2 21.3 L12 17.1 L5.8 21.3 L7.8 14 L2 9.4 L9.4 9.1 Z" fill="#ffd23a" stroke="#6a3a00" stroke-width="1.6" stroke-linejoin="round")
           span.mvp__dmg
-            svg(viewBox="0 0 24 24" aria-hidden="true")
+            img(v-if="art.sword" :src="art.sword" alt="" draggable="false")
+            svg(v-else viewBox="0 0 24 24" aria-hidden="true")
               path(d="M3 3 L6.5 3 L17 13.5 L13.5 17 L3 6.5 Z" fill="#f4f7ff" stroke="#0f1a30" stroke-width="1.6" stroke-linejoin="round")
               path(d="M12 18.5 L18.5 12 L20 13.5 L13.5 20 Z" fill="#ffcf2e" stroke="#0f1a30" stroke-width="1.4" stroke-linejoin="round")
               path(d="M16.2 17.2 L19.5 20.5" stroke="#0f1a30" stroke-width="3.2" stroke-linecap="round")
@@ -242,12 +269,14 @@ const onContinue = (): void => {
                 FamilyGlyph.why-trait__glyph(:family="w.family")
               span.why-level(v-if="w.level") {{ w.level === 4 ? '④' : '②' }}
             template(v-else-if="w.kind === 'shield'")
-              svg.why-icon(viewBox="0 0 24 24" aria-hidden="true")
+              img.why-icon(v-if="art.shield" :src="art.shield" alt="" draggable="false")
+              svg.why-icon(v-else viewBox="0 0 24 24" aria-hidden="true")
                 path(d="M12 2.5 L20 5.5 V11.5 C20 16.5 16.5 20 12 21.5 C7.5 20 4 16.5 4 11.5 V5.5 Z" fill="#6fc3ff" stroke="#0c3f6a" stroke-width="1.8" stroke-linejoin="round")
                 path(d="M12 5.5 V18.5" stroke="rgba(255,255,255,0.7)" stroke-width="1.6")
               span.why-num.game-text {{ fmt(w.value || 0) }}
             template(v-else-if="w.kind === 'heal'")
-              svg.why-icon(viewBox="0 0 24 24" aria-hidden="true")
+              img.why-icon(v-if="art.heal" :src="art.heal" alt="" draggable="false")
+              svg.why-icon(v-else viewBox="0 0 24 24" aria-hidden="true")
                 path(d="M9 3 H15 V9 H21 V15 H15 V21 H9 V15 H3 V9 H9 Z" fill="#6dff9c" stroke="#0c5a2a" stroke-width="1.8" stroke-linejoin="round")
               span.why-num.game-text {{ fmt(w.value || 0) }}
             template(v-else-if="w.kind === 'relic' && w.relic")
@@ -329,6 +358,16 @@ const onContinue = (): void => {
   aspect-ratio: 1 / 1
   overflow: visible
   filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.5))
+// A painting is a square file with its subject centred: `contain` keeps it
+// whole, and the crown's 4:3 box crops only the file's empty top and bottom.
+.hero-art
+  object-fit: contain
+  -webkit-user-drag: none
+img.hero-crown
+  object-fit: cover
+.hero-heart__over
+  position: absolute
+  inset: 0
 .hero-crown
   aspect-ratio: 48 / 36
   animation: crown-slam 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) 0.1s both
@@ -468,9 +507,11 @@ const onContinue = (): void => {
   flex-shrink: 0
   color: #fff
   background: #3a4570
-  svg
+  svg, img
     width: 72%
     height: 72%
+  img
+    object-fit: contain
 .opp-source--ghost
   background: #9a1f3a
   box-shadow: 0 0 0 1.5px #ff6a86
@@ -513,6 +554,8 @@ const onContinue = (): void => {
 .stat__icon
   width: clamp(18px, 6cqh, 28px)
   height: clamp(18px, 6cqh, 28px)
+img.stat__icon, img.mvp__star, img.why-icon
+  object-fit: contain
 .stat__num
   color: #fff
   font-weight: 900
@@ -592,10 +635,12 @@ const onContinue = (): void => {
   color: #fff
   font-weight: 900
   font-size: clamp(13px, 4.4cqh, 20px)
-  svg
+  svg, img
     width: 1.25em
     height: 1.25em
     filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.4))
+  img
+    object-fit: contain
 .why
   display: flex
   align-items: center

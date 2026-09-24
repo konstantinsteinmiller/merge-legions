@@ -33,7 +33,7 @@ import { dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node
 import { fileURLToPath } from 'node:url'
 import { spawn } from 'node:child_process'
 import { loadConfig } from './config.mjs'
-import { IMAGE_EXT, imageSize, scanJobs } from './jobs.mjs'
+import { IMAGE_EXT, attachmentsFor, imageSize, scanJobs } from './jobs.mjs'
 import { processReturn, sliceAndCompress } from './pipeline.mjs'
 import { countGeneration, usedToday } from './usage.mjs'
 
@@ -243,7 +243,13 @@ const runQueue = async () => {
       try {
         const g = await driver()
         const t0 = Date.now()
+        // Finish references FIRST, the layout reference LAST (jobs.mjs).
+        const files = attachmentsFor(job, { sheetsRel: relative(cfg.root, cfg.sheetsDir), outRel: relative(cfg.root, cfg.outDir) })
+          .map((a) => resolve(cfg.root, a.path))
+        if (files.length > 1) log(`attaching ${files.length - 1} finish reference(s) first: ${job.styleRefs.join(', ')}`, 'out', stem)
+        if (job.styleMissing?.length) log(`finish reference(s) not on disk, skipped: ${job.styleMissing.join(', ')}`, 'err', stem)
         const got = await g.paint({
+          files,
           refFile: join(cfg.sheetsDir, job.ref),
           prompt: job.prompt,
           timeoutMs: cfg.gemini.timeoutSeconds * 1000,

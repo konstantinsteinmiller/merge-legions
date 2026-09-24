@@ -2,10 +2,14 @@
 /**
  * The shop area turning into a coin zone (the sell lesson): a warm gold floor,
  * a marching dashed rim and a large faint coin breathing in the middle — the
- * place a unit can be dropped for gold, shown without a word.
+ * place a unit can be dropped for gold, shown without a word. The coin is the
+ * game's own painted coin (it ships); the CSS disc stands in on a build
+ * without it.
  */
 import { computed } from 'vue'
 import type { Box } from '@/use/lessons/geometry'
+import { shippedSrc } from '@/use/useArtOverrides'
+import { SHIPPED_ICON } from '@/game/legionArtKeys'
 
 const props = defineProps<{ box: Box; reduced?: boolean }>()
 
@@ -18,6 +22,7 @@ const style = computed(() => ({
   borderRadius: `${r.value}px`
 }))
 const coin = computed(() => Math.max(34, Math.min(86, Math.min(props.box.w, props.box.h) * 0.62)))
+const coinArt = shippedSrc(SHIPPED_ICON.coin)
 </script>
 
 <template lang="pug">
@@ -26,7 +31,8 @@ const coin = computed(() => Math.max(34, Math.min(86, Math.min(props.box.w, prop
     svg.lsn-zone-rim(:viewBox="`0 0 ${box.w} ${box.h}`" preserveAspectRatio="none")
       rect(x="2" y="2" :width="Math.max(0, box.w - 4)" :height="Math.max(0, box.h - 4)" :rx="r" :ry="r" fill="none" stroke="#ffd34d" stroke-width="2.5" stroke-dasharray="12 9" stroke-linecap="round")
     div.lsn-zone-coin(:style="{ width: coin + 'px', height: coin + 'px' }")
-      div.lsn-zone-coin-face
+      img.lsn-zone-coin-art(v-if="coinArt" :src="coinArt" alt="" draggable="false")
+      div.lsn-zone-coin-face(v-else)
 </template>
 
 <style scoped lang="sass">
@@ -65,6 +71,16 @@ const coin = computed(() => Math.max(34, Math.min(86, Math.min(props.box.w, prop
   // The embossed inner ring.
   -webkit-mask: radial-gradient(circle, #000 0 52%, transparent 53% 60%, #000 61%)
   mask: radial-gradient(circle, #000 0 52%, transparent 53% 60%, #000 61%)
+// The painted coin: as faint as the CSS disc was, with the same warm glow
+// (a static filter).
+.lsn-zone-coin-art
+  display: block
+  width: 100%
+  height: 100%
+  object-fit: contain
+  opacity: 0.55
+  filter: drop-shadow(0 0 10px rgba(255, 196, 64, 0.6))
+  -webkit-user-drag: none
 
 .lsn-zone--reduced
   .lsn-zone-floor, .lsn-zone-rim rect, .lsn-zone-coin

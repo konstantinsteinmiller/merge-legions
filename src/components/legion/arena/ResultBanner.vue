@@ -3,12 +3,18 @@
  * The fight's verdict — icon-led, one short word. VICTORY: a crown bursting
  * out of turning gold rays. DEFEAT: a shield cracking apart. DRAW: two
  * crossed blades. (The confetti / embers come from the arena's particles.)
+ * Each draws its painting once it lands (`legion-result-emblems`); the cracked
+ * shield's painting is split down its middle and its halves fall apart exactly
+ * as the SVG's do.
  */
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { BattleOutcome } from '@/game/legion/types'
+import { artSrc } from '@/use/useArtOverrides'
 
-defineProps<{ outcome: BattleOutcome }>()
+const props = defineProps<{ outcome: BattleOutcome }>()
 const { t } = useI18n()
+const art = computed(() => artSrc(props.outcome === 'win' ? 'icon-crown' : props.outcome === 'loss' ? 'icon-shield-cracked' : 'icon-crossed-swords'))
 const WORD: Record<BattleOutcome, string> = { win: 'legionArena.victory', loss: 'legionArena.defeat', draw: 'legionArena.draw' }
 </script>
 
@@ -16,8 +22,14 @@ const WORD: Record<BattleOutcome, string> = { win: 'legionArena.victory', loss: 
   div.rb(:class="'rb-' + outcome" role="status" aria-live="assertive")
     div.rb-rays(v-if="outcome === 'win'")
     div.rb-icon
+      //- Painted: the crown / the split shield / the blades.
+      img.rb-art.rb-art--crown(v-if="art && outcome === 'win'" :src="art" alt="" draggable="false")
+      div.rb-art.rb-art--split(v-else-if="art && outcome === 'loss'")
+        img.rb-half-l(:src="art" alt="" draggable="false")
+        img.rb-half-r(:src="art" alt="" draggable="false")
+      img.rb-art(v-else-if="art" :src="art" alt="" draggable="false")
       //- Crown
-      svg(v-if="outcome === 'win'" viewBox="0 0 64 48" aria-hidden="true")
+      svg(v-else-if="outcome === 'win'" viewBox="0 0 64 48" aria-hidden="true")
         defs
           linearGradient#rb-gold(x1="0" y1="0" x2="0" y2="1")
             stop(offset="0" stop-color="#fff6b0")
@@ -66,6 +78,30 @@ const WORD: Record<BattleOutcome, string> = { win: 'legionArena.victory', loss: 
     height: auto
     overflow: visible
     display: block
+.rb-art
+  display: block
+  width: 100%
+  aspect-ratio: 1
+  object-fit: contain
+  -webkit-user-drag: none
+// The crown's box keeps the SVG's 4:3, so the word below does not move;
+// `cover` crops only the square file's empty top and bottom.
+.rb-art--crown
+  aspect-ratio: 4 / 3
+  object-fit: cover
+.rb-art--split
+  position: relative
+  img
+    position: absolute
+    inset: 0
+    width: 100%
+    height: 100%
+    object-fit: contain
+    -webkit-user-drag: none
+  img.rb-half-l
+    clip-path: inset(0 50% 0 0)
+  img.rb-half-r
+    clip-path: inset(0 0 0 50%)
 .rb-word
   margin-top: clamp(2px, 1cqmin, 8px)
   font-weight: 900

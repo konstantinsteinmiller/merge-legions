@@ -175,9 +175,20 @@ streaks), cosmic (violet/teal stars and rings), shadow (violet-black wisps).
   heart, crest, meteor, rune), black ink outline, cel shading, a bright element-coloured core or
   emission (e.g. the warcry horn's red sound arcs). Readable at **40 px** on the relic strip.
 - **UI glyphs** (buttons, HUD): flat SVG, `#f4f7ff` / gold fills with a `#0f1a30` stroke of ~2.4 on
-  a 32-unit viewBox, rounded joins — the "sticker" version of the painted icons.
-- **League badges** (to paint): a gem-set shield per league in its colour (§4), black ink, one gloss
-  highlight, no text; Singularity dark with a gold corona.
+  a 32-unit viewBox, rounded joins — the "sticker" version of the painted icons. This stays the look
+  for pure UI marks (reroll / freeze / speed arrows, continue, check marks) and is the FALLBACK for
+  everything below until its painting lands.
+- **Painted icon SETS** (`art-todo.md`): every family of small pictures is painted as ONE multi-panel
+  sheet so it comes back drawn by one hand — league badges, family glyphs, HUD icons (heart, broken
+  heart, sword, shield, heal, star, skull, padlock), result emblems (crown, crossed swords, cracked
+  shield, broken banner), meta icons, battle status sprites and ground decals. Same rules as skill
+  icons: black ink (~2% of a panel's shorter side), cel shading, one gloss highlight, no faces on
+  objects, no text. Decals take dark *coloured* ragged contours instead of black.
+- **League badges**: a gem-set shield per league in its colour (§4), black ink, one gloss
+  highlight, no text; ornaments climb with the league (studs → wings → bigger gem → crown → halo);
+  Singularity dark with an amber corona.
+- **Shipped UI bitmaps** are used wherever the Legions UI would otherwise draw its own: settings gears
+  (HUD gear), sound horn (HUD mute; muted = drained + red slash), trophy, coin.
 
 ## 8. UI
 
@@ -228,6 +239,9 @@ favicon is a separate simplified mark (split ice | fire hex shield + gold "M"). 
 | Projectile | 128 × 128 | transparent | `public/images/attacks/*-projectile_128x128.webp` |
 | Impact / animated flight | 384 × 384, 3×3 frames | transparent | `public/images/attacks/animations/` |
 | Skill / relic icon | 128 × 128 (meteor, crest 256) | transparent | `public/images/attacks/` |
+| Icon sets (HUD, family, meta, status) | 128 × 128 per panel (4×2 / 3×2 sheets) | transparent | `public/images/legion/{icons,families,meta,status}/` |
+| League badges, result emblems | 256 × 256 per panel | transparent | `public/images/legion/{leagues,icons}/` |
+| Ground decals | 256 × 128 per panel | transparent | `public/images/legion/decals/` |
 | Arena ground | 3:2 (e.g. 1536 × 1024) | full-bleed | `public/images/legion/arena-*.webp` |
 | Scene / splash / crown / Garrison | 9:16 · 16:9 · 9:16 · 2:1 | full-bleed | `public/images/legion/*.webp` |
 | Logo | 1024 master → 512 / 256 / 192 | transparent | `public/images/logo/`, `src/assets/art/logo/` |
@@ -255,11 +269,34 @@ favicon is a separate simplified mark (split ice | fire hex shield + gold "M"). 
       no halo baked onto the key.
 - [ ] Backdrop: empty stage, calm where units / UI sit, horizon where the layout expects it.
 
-## 12. Known deviations (fix when touched)
+## 12. Effect-painting rules learned the hard way (2026-09-24 art pass)
 
-- `fighter-2` (Frost Whirl) uses soft grey linework instead of black ink — repaint to match.
-- `fighter-36` ships at 205 × 205 against the 256 grid (the one failing art test).
+- **Loops that must hold identity are ONE painting + code motion.** A 3×3 painted loop comes back
+  with nine subtly different subjects (the black hole mixed glowing-gas and striped frames; a water
+  drop doubled in size). Bursts are fine as sheets — every frame is a different moment anyway.
+- **Finish references teach finish, not subject.** A 3×3 sheet of a DIFFERENT element attached as a
+  reference gets its subject copied (ice shards appeared inside the water splash; a heart-shaped
+  unit became the portal's centre). Use same-element sheets, or single painted sprites.
+- **Nothing is see-through.** Translucent paint over the magenta key comes back pink/grey. Fading
+  means shrinking, breaking into fewer pieces, or being gone next frame; light is hard-edged rays.
+- **The placeholder is notation.** Flat bands, stripes and dashes in a reference must be repainted
+  as volumes — say so in the brief, or the return is a neat trace of the placeholder.
+
+## 13. Known deviations (fix when touched)
+
+- `fighter-2` (Frost Whirl) uses soft grey linework instead of black ink — repaint to match (its prompt
+  block now carries an ink-fix clause in place of "match the reference's rendering").
+- ~~`fighter-36` ships at 205 × 205~~ — fixed: it ships 256 × 256 (sliced 2026-09-23).
+- The ten `legion-*` backdrops ship at ~1 megapixel (768 × 1365, 1365 × 768, 1264 × 843) against
+  their declared 1080 × 1920 / 1920 × 1080 / 1536 × 1024 lattice — the art test "matches the shape of
+  the file that ships" fails on `legion-bg-portrait` for that reason.
+- `public/images/arena/scene-bg.webp` (MIW's `scene-bg` slot) holds the **crown-bg** painting: a slice
+  run before the index knew the Legions backdrops matched `legion-*-bg.png` to `arena-scene-bg` by
+  shape. The original is in commit `cacfaae`; the receipt lines for `legion-bg-portrait.png` /
+  `legion-crown-bg.png` still name `arena-scene-bg`, so PAINT-STATUS marks both REPAINT (falsely).
 - `legion-arena-ember` and `legion-arena-stone` put the horizon at ~50%; the renderer scales them
   1.5× and anchors them low (`ArenaBackdrop.vue` fit table) — retune it if they are repainted.
 - `legion-crown-bg` is painted as a victory; the defeat screen darkens it in CSS.
-- League badges, heart/crown icons and Tide/Wild water & nature VFX sheets are still code-drawn.
+- League badges, the HUD / result / meta icons, status sprites, decals and the new VFX sheets (Tide
+  water, heal, regrowth, black hole, frost nova, revive, Legion Call portal, execute) are wired and
+  briefed but still code-drawn until painted — `art-todo.md`, `art-sheets/PROMPTS-LEGIONS-*.md`.

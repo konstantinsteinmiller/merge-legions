@@ -3,14 +3,22 @@
  * A family's glyph — flame, snowflake, boulder, wing, void eye, star, droplet,
  * leaf — drawn solid in `currentColor` with a dark outline so it reads on the
  * family disc at 16 px. Used by the trait chips and the recap's "why" row.
+ * The painted glyph (`family-*`, the `legion-family-glyphs` set) replaces the
+ * drawing once it lands; this SVG is also that set's reference on the art
+ * bench, which draws it in the family colour.
  */
+import { computed } from 'vue'
 import type { FamilyId } from '@/game/legion/types'
+import { artSrc } from '@/use/useArtOverrides'
+import { FAMILY_ART } from '@/game/legionArtKeys'
 
-defineProps<{ family: FamilyId }>()
+const props = defineProps<{ family: FamilyId }>()
+const art = computed(() => artSrc(FAMILY_ART[props.family]))
 </script>
 
 <template lang="pug">
-  svg.family-glyph(viewBox="0 0 24 24" aria-hidden="true")
+  img.family-glyph.family-glyph--art(v-if="art" :src="art" alt="" draggable="false" aria-hidden="true")
+  svg.family-glyph(v-else viewBox="0 0 24 24" aria-hidden="true")
     g(fill="currentColor" stroke="rgba(0,0,0,0.55)" stroke-width="1.3" stroke-linejoin="round")
       path(v-if="family === 'ember'" d="M12 2.5 C13.5 6.5 18.5 8.5 18.5 14 C18.5 18 15.6 21.5 12 21.5 C8.4 21.5 5.5 18.6 5.5 15 C5.5 11.5 8 10 8.5 7 C10 8.5 10.5 10 10.5 11.5 C11.8 9.8 12.6 6.5 12 2.5 Z")
       g(v-else-if="family === 'frost'" stroke-linecap="round")
@@ -31,4 +39,7 @@ defineProps<{ family: FamilyId }>()
 .family-glyph
   display: block
   filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.35))
+.family-glyph--art
+  object-fit: contain
+  -webkit-user-drag: none
 </style>

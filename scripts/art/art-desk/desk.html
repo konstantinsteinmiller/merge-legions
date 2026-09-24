@@ -289,6 +289,9 @@ const renderDetail = async () => {
         : 'Drop the returned image here, or paste it (<kbd>Ctrl</kbd>+<kbd>V</kbd>). Copying from this job also watches your Downloads folder for it.'}</span>
       ${armed ? '<button data-act="latest">Use newest download</button><button data-act="disarm">Stop watching</button>' : `<button data-act="arm" ${j.ref ? '' : 'disabled'}>Watch Downloads</button>`}
     </div>
+    ${j.styleRefs?.length ? `<h3>Attach these FIRST (finish), the reference LAST — the queue does the same</h3><div class="sprites">${j.styleRefs.map((r, i) => `
+      <div class="sprite" title="public/${esc(r)}"><img src="${file(`${S.outRel}/${r}`)}" alt=""><span>${i + 1}. ${esc(r.split('/').pop())}</span></div>`).join('')}</div>` : ''}
+    ${j.styleMissing?.length ? `<div class="alert">Finish reference(s) not on disk, skipped: ${j.styleMissing.map(esc).join(', ')}</div>` : ''}
     <div class="tabs">${tabBtn('ref', 'Reference')}${tabBtn('key', 'Key')}${tabBtn('painted', 'Painted')}${tabBtn('both', 'Side by side')}</div>
     <div class="view${tab === 'both' ? ' two' : ''}">${views[tab] ?? views.ref}</div>
     ${j.cells.length ? `<h3>Sprites on disk — ${j.onDisk}/${j.cells.length}</h3><div class="sprites">${j.cells.map((c) => `

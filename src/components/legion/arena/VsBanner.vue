@@ -8,7 +8,8 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import IngredientUnit from '@/components/organisms/IngredientUnit.vue'
-import { artSrc } from '@/use/useArtOverrides'
+import { artSrc, shippedSrc } from '@/use/useArtOverrides'
+import { SHIPPED_ICON } from '@/game/legionArtKeys'
 import type { ArenaOpponent } from '@/components/legion/arena/arenaTypes'
 import { bossArt, WALKER_ART } from '@/components/legion/arena/arenaLook'
 
@@ -27,6 +28,7 @@ const portrait = computed(() => {
   return { tier: 0, art: artSrc(WALKER_ART[b.walker]) }
 })
 const trophies = computed(() => Math.max(0, Math.round(props.opponent.trophies)))
+const trophyArt = shippedSrc(SHIPPED_ICON.trophy)
 </script>
 
 <template lang="pug">
@@ -41,7 +43,8 @@ const trophies = computed(() => Math.max(0, Math.round(props.opponent.trophies))
         span.vs-name.game-text {{ opponent.name }}
         span.vs-boss-tag(v-if="tone === 'boss'") {{ t('legionArena.boss') }}
         span.vs-trophies(v-else :aria-label="t('legionArena.trophies', { n: trophies })")
-          svg(viewBox="0 0 24 24" aria-hidden="true")
+          img(v-if="trophyArt" :src="trophyArt" alt="" draggable="false")
+          svg(v-else viewBox="0 0 24 24" aria-hidden="true")
             path(d="M7 3h10v2h3v3a4.5 4.5 0 0 1-4.1 4.5A5 5 0 0 1 13 15.9V18h3v3H8v-3h3v-2.1a5 5 0 0 1-2.9-3.4A4.5 4.5 0 0 1 4 8V5h3V3zm0 4H6v1a2.5 2.5 0 0 0 1.3 2.2A5 5 0 0 1 7 9V7zm10 0v2c0 .4 0 .8-.1 1.2A2.5 2.5 0 0 0 18 8V7h-1z" fill="#ffd23c" stroke="#5a3a00" stroke-width="0.8")
           span.game-text {{ trophies }}
 </template>
@@ -134,9 +137,11 @@ const trophies = computed(() => Math.max(0, Math.round(props.opponent.trophies))
   font-weight: 900
   font-size: clamp(10px, 3.3cqmin, 16px)
   color: #ffe9a0
-  svg
+  svg, img
     width: 1.1em
     height: 1.1em
+  img
+    object-fit: contain
 .vs-boss-tag
   margin-top: 1px
   padding: 0 0.45em

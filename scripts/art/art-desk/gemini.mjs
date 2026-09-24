@@ -40,8 +40,11 @@ import { spawn } from 'node:child_process'
 import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readlinkSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
-import { basename, join } from 'node:path'
+import { basename, extname, join } from 'node:path'
 import { imageSize } from './jobs.mjs'
+
+/** The File type Gemini is handed: the finish references ship as WebP. */
+const MIME_OF = { '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg' }
 
 const CHROME_CANDIDATES = [
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -80,7 +83,7 @@ const SEL = {
 const QUOTA = /\b(limit|limits|quota|kontingent)\b|too many|zu viele|try again (later|tomorrow)|später (erneut|noch einmal)|morgen (wieder|erneut)|come back tomorrow/i
 const SIGNED_OUT = /signed out|sign in to|melde dich an|abgemeldet/i
 
-const NUDGE = 'Generate the image now: one image, exactly as described above, using the attached reference as the layout.'
+const NUDGE = 'Generate the image now: one image, exactly as described above, using the LAST attached image as the layout.'
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const fail = (code, message, extra = {}) => Object.assign(new Error(message), { code, ...extra })
@@ -252,12 +255,16 @@ export class Gemini {
   }
 
   /**
-   * One generation: new chat, reference, prompt, send, wait, download.
+   * One generation: new chat, images, prompt, send, wait, download.
+   * `files` is every image to attach, IN ORDER — finish references first, the
+   * layout reference last (the prompt says the last one fixes the grid);
+   * `refFile` alone is the one-image form every older caller uses.
    * Resolves with the image bytes; rejects with `err.code` one of
    * BROWSER · SIGNED_OUT · CONSENT · QUOTA · NO_IMAGE · TIMEOUT, and `err.counted` when
    * the attempt used up a generation.
    */
-  async paint({ refFile, prompt, timeoutMs = 420_000, onPhase = () => {} }) {
+  async paint({ files, refFile, prompt, timeoutMs = 420_000, onPhase = () => {} }) {
+    const images = files?.length ? files : [refFile]
     try {
       const page = await this.page()
       onPhase('opening a new chat')
@@ -273,8 +280,17 @@ export class Gemini {
         throw fail('SIGNED_OUT', 'the Gemini window is signed out — press "Sign in", sign in to Google in the window that opens, close it, then start again')
       }
 
-      onPhase('attaching the reference')
-      await this.attach(page, refFile)
+      for (let i = 0; i < images.length; i++) {
+        const last = i === images.length - 1
+        onPhase(images.length > 1
+          ? `attaching ${last ? 'the layout reference' : `finish reference ${i + 1}/${images.length - 1}`} (${basename(images[i])})`
+          : 'attaching the reference')
+        await this.attach(page, images[i])
+      }
+      const chips = await page.locator(SEL.attachment).count()
+      if (chips < images.length) {
+        throw fail('BROWSER', `only ${chips} of ${images.length} images show as attached — Gemini may cap attachments per message`)
+      }
 
       onPhase('pasting the prompt')
       await this.type(page, prompt)
@@ -312,15 +328,20 @@ export class Gemini {
     }
   }
 
+  /** Attach ONE image and wait until it has uploaded. Called once per image,
+   *  in order: it waits for the chip COUNT to grow, so a second attachment is
+   *  never mistaken for the first one having landed. */
   async attach(page, refFile) {
     const b64 = readFileSync(refFile).toString('base64')
     const name = basename(refFile)
+    const type = MIME_OF[extname(name).toLowerCase()] ?? 'image/png'
     const already = () => page.locator(SEL.attachment).count()
+    const before = await already()
     for (const how of ['paste', 'drop']) {
-      await page.evaluate(({ b64, name, how, s }) => {
+      await page.evaluate(({ b64, name, type, how, s }) => {
         const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))
         const dt = new DataTransfer()
-        dt.items.add(new File([bytes], name, { type: 'image/png' }))
+        dt.items.add(new File([bytes], name, { type }))
         const ed = document.querySelector(s.editor)
         ed.focus()
         if (how === 'paste') {
@@ -331,9 +352,9 @@ export class Gemini {
             zone.dispatchEvent(new DragEvent(type, { dataTransfer: dt, bubbles: true, cancelable: true }))
           }
         }
-      }, { b64, name, how, s: SEL })
+      }, { b64, name, type, how, s: SEL })
       await this.acceptNotice(page)
-      const landed = await page.waitForFunction((s) => !!document.querySelector(s.attachment), SEL, { timeout: 10_000 })
+      const landed = await page.waitForFunction(({ s, n }) => document.querySelectorAll(s.attachment).length > n, { s: SEL, n: before }, { timeout: 10_000 })
         .then(() => true, () => false)
       if (!landed) continue
       await page.waitForFunction((s) => [...document.querySelectorAll(s.attachmentImg)].some((i) => i.complete && i.naturalWidth > 0), SEL, { timeout: 30_000 })
@@ -344,10 +365,10 @@ export class Gemini {
       if (!uploaded) {
         throw fail('BROWSER', 'the reference never finished uploading — the spinner on the attachment kept turning for 90 s. Is the Gemini window signed in?')
       }
-      if ((await already()) > 1) this.log(`${await already()} attachments landed — the reference is attached more than once, which is harmless`, 'err')
+      if ((await already()) > before + 1) this.log(`${(await already()) - before} copies of ${name} landed — attached more than once, which is harmless`, 'err')
       return
     }
-    throw fail('BROWSER', 'could not attach the reference — Gemini accepted neither a paste nor a drop')
+    throw fail('BROWSER', `could not attach ${name} — Gemini accepted neither a paste nor a drop`)
   }
 
   /**

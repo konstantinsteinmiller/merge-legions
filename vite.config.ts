@@ -1,6 +1,6 @@
 import { fileURLToPath, URL } from 'node:url'
 import { resolve, dirname } from 'node:path'
-import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs'
+import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, renameSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 
 import { defineConfig, loadEnv, type Plugin } from 'vite'
@@ -343,8 +343,33 @@ const artBenchPlugin = (): Plugin => ({
       }
       mkdirSync(ART_SHEETS_DIR, { recursive: true })
       const written: string[] = []
+      const indexFile = resolve(ART_SHEETS_DIR, 'sheet-index.json')
       if (body.index && typeof body.index === 'object') {
-        writeFileSync(resolve(ART_SHEETS_DIR, 'sheet-index.json'), JSON.stringify(body.index, null, 2) + '\n', 'utf-8')
+        let index = body.index as { walks?: { id: string; fit?: unknown; panelFits?: unknown }[]; scenery?: { id: string }[] }
+        // `only`: a partial export. Every drawable NOT listed keeps the fit it
+        // was measured with last time (so its prompt cannot move under a
+        // painting in progress); entries the manifest no longer has go.
+        const only = Array.isArray((body as { only?: unknown }).only) ? (body as { only: string[] }).only : null
+        if (only && existsSync(indexFile)) {
+          try {
+            const old = JSON.parse(readFileSync(indexFile, 'utf-8')) as typeof index
+            const oldWalk = new Map((old.walks ?? []).map((w) => [w.id, w]))
+            index = {
+              ...index,
+              walks: (index.walks ?? []).map((w) => {
+                const prev = oldWalk.get(w.id)
+                if (only.includes(w.id) || !prev) return w
+                return { ...w, fit: prev.fit ?? w.fit, ...(w.panelFits !== undefined ? { panelFits: prev.panelFits ?? w.panelFits } : {}) }
+              })
+            }
+          } catch (e) {
+            return refuse(res, 500, `could not merge the index: ${(e as Error).message}`)
+          }
+        }
+        // Atomically: the slicer and the Art Desk read this file while it is written.
+        const tmp = `${indexFile}.tmp`
+        writeFileSync(tmp, JSON.stringify(index, null, 2) + '\n', 'utf-8')
+        renameSync(tmp, indexFile)
         written.push('sheet-index.json')
       }
       for (const [name, text] of Object.entries(body.docs ?? {})) {

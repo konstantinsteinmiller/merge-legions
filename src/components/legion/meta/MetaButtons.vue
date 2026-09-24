@@ -28,6 +28,8 @@ import { featureVisible, featureFresh, markFeatureSeen } from '@/use/useFeatureR
 import { FAMILIES, familyOfTier } from '@/game/legion/families'
 import type { FeatureId } from '@/game/legion/types'
 import useSounds from '@/use/useSound'
+import { artSrc, shippedSrc } from '@/use/useArtOverrides'
+import { FEATURE_ART, SHIPPED_ICON } from '@/game/legionArtKeys'
 
 const props = withDefaults(defineProps<{
   /** Stack direction (the scene picks per layout). */
@@ -44,6 +46,16 @@ const { pendingClaimCount } = useBattlePass()
 
 type MetaKey = 'codex' | 'achievements' | 'battlePass' | 'dailyRewards' | 'leaderboard'
 const open = ref<MetaKey | null>(null)
+
+/** The painted icon for a button, once one exists (the `legion-meta-icons`
+ *  set); achievements wears the trophy bitmap that already ships. Null → the
+ *  button keeps its SVG glyph. */
+const TROPHY = shippedSrc(SHIPPED_ICON.trophy)
+const glyphArt = (key: MetaKey): string | null => {
+  if (key === 'achievements') return TROPHY
+  const painted = FEATURE_ART[key]
+  return painted ? artSrc(painted.key) : null
+}
 
 const codexOpen = computed({ get: () => open.value === 'codex', set: (v: boolean) => { open.value = v ? 'codex' : null } })
 const achOpen = computed({ get: () => open.value === 'achievements', set: (v: boolean) => { open.value = v ? 'achievements' : null } })
@@ -117,10 +129,13 @@ const isRow = computed(() => props.direction === 'row')
           template(v-if="b.key === 'codex'")
             span.meta-btn__tease(v-if="tease !== null" :style="{ '--tc': teaseColor }")
               IngredientUnit(:tier="tease" :still="true" :bare="true")
+            img.meta-btn__glyph.meta-btn__glyph--art(v-else-if="glyphArt('codex')" :src="glyphArt('codex') ?? ''" alt="" draggable="false")
             svg.meta-btn__glyph(v-else viewBox="0 0 24 24" aria-hidden="true")
               path(d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5a1.5 1.5 0 0 0 0 3H20v1H6.5A2.5 2.5 0 0 1 4 19.5Z" fill="currentColor")
-            svg.meta-btn__corner(viewBox="0 0 24 24" aria-hidden="true")
+            img.meta-btn__corner.meta-btn__corner--art(v-if="glyphArt('codex')" :src="glyphArt('codex') ?? ''" alt="" draggable="false")
+            svg.meta-btn__corner(v-else viewBox="0 0 24 24" aria-hidden="true")
               path(d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5a1.5 1.5 0 0 0 0 3H20v1H6.5A2.5 2.5 0 0 1 4 19.5Z" fill="currentColor")
+          img.meta-btn__glyph.meta-btn__glyph--art(v-else-if="glyphArt(b.key)" :src="glyphArt(b.key) ?? ''" alt="" draggable="false")
           svg.meta-btn__glyph(v-else-if="b.key === 'achievements'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true")
             path(d="M7 4 h10 v3 a5 5 0 0 1 -10 0 Z" fill="currentColor" fill-opacity="0.25")
             path(d="M7 5 H4 v1 a3 3 0 0 0 3 3")
@@ -147,10 +162,12 @@ const isRow = computed(() => props.direction === 'row')
 
     Transition(name="meta-toast")
       div.meta-toast(v-if="toast" :key="toast.nonce" :class="[`meta-toast--${toast.kind}`, `meta-toast--${toastSide}`]" role="status")
-        svg.meta-toast__icon(v-if="toast.kind === 'ach'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true")
+        img.meta-toast__icon.meta-toast__icon--art(v-if="toast.kind === 'ach' && TROPHY" :src="TROPHY" alt="" draggable="false")
+        svg.meta-toast__icon(v-else-if="toast.kind === 'ach'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true")
           path(d="M7 4 h10 v3 a5 5 0 0 1 -10 0 Z" fill="currentColor")
           path(d="M12 12 v4")
           path(d="M9 20 h6 l-1 -4 h-4 Z")
+        img.meta-toast__icon.meta-toast__icon--art(v-else-if="glyphArt('battlePass')" :src="glyphArt('battlePass') ?? ''" alt="" draggable="false")
         svg.meta-toast__icon(v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true")
           path(d="M5 12 L12 7 L19 12")
           path(d="M5 17 L12 12 L19 17")
@@ -245,6 +262,13 @@ const isRow = computed(() => props.direction === 'row')
   width: 56%
   height: 56%
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6))
+// A painted icon carries its own margin and outline: a touch bigger.
+.meta-btn__glyph--art, .meta-btn__corner--art, .meta-toast__icon--art
+  object-fit: contain
+  -webkit-user-drag: none
+.meta-btn__glyph--art
+  width: 66%
+  height: 66%
 
 .meta-btn__tease
   position: absolute

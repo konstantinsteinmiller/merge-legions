@@ -18,6 +18,14 @@
  * sizes, because that CSS is scoped inside BattleArena and its impact player
  * is not exported. If they drift, this section lies — extracting them into a
  * shared stylesheet would make it rule-1 too.
+ *
+ * MERGE LEGIONS SETS (art-todo.md): the league badges, family glyphs and meta
+ * icons are the game's own components (LeagueEmblem / FamilyGlyph /
+ * FeatureGlyph), so they flip exactly as the game does. The HUD / result icons,
+ * status sprites and decals live inline in their components, so this shows
+ * the painting at its key, or the reference drawing the bench serialises —
+ * labelled. The new 3×3 sheets step the painting, or the procedural painter's
+ * bake (what Tide flies until its water is painted).
  */
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import IngredientUnit from '@/components/organisms/IngredientUnit.vue'
@@ -28,6 +36,16 @@ import {
 } from '@/use/useArtOverrides'
 import { ART_KEYS } from '@/game/artCatalogue'
 import { ENEMY_DEFS, type EnemyKind } from '@/game/units'
+import LeagueEmblem from '@/components/legion/meta/LeagueEmblem.vue'
+import FamilyGlyph from '@/components/legion/FamilyGlyph.vue'
+import FeatureGlyph from '@/components/legion/meta/FeatureGlyph.vue'
+import { LEAGUES } from '@/game/legion/leagues'
+import { FAMILIES, FAMILY_ORDER } from '@/game/legion/families'
+import { FEATURE_ART } from '@/game/legionArtKeys'
+import { ART_DRAWABLES } from '@/game/artSheet'
+import { iconSvg } from '@/game/legionIconArt'
+import { isVfxSprite, paintVfxSheet, paintVfxSprite } from '@/game/vfxPainters'
+import type { FeatureId } from '@/game/legion/types'
 
 onMounted(() => probeArtOverrides())
 
@@ -67,6 +85,33 @@ onMounted(() => { impactTimer = window.setInterval(() => { impactCycle.value++ }
 onUnmounted(() => window.clearInterval(impactTimer))
 
 const key = (k: string): ArtKey => k as ArtKey
+
+// ── Merge Legions sets ──
+const META_FEATURES = Object.keys(FEATURE_ART) as FeatureId[]
+/** Inline-icon / sprite / decal panels: every set panel with a copied drawing. */
+const INLINE_PANELS = ART_DRAWABLES.filter((d) => d.panels)
+  .flatMap((d) => d.panels!.map((p) => ({ key: p.key, name: p.name, wide: d.panel.w > d.panel.h })))
+  .filter((p) => !!iconSvg(p.key, 8))
+const drawnIcon = (k: ArtKey, wide: boolean): string => iconSvg(k, wide ? 128 : 64, 64) ?? ''
+/** The new 3×3 sheets and the two effect sprites the game moves: the
+ *  painting, else the painter's bake (data: URL). */
+const NEW_FX = ART_DRAWABLES.filter((d) => d.doc === 'PROMPTS-LEGIONS-VFX.md' && !d.panels)
+const NEW_SHEETS = NEW_FX.filter((d) => d.cols * d.rows > 1).map((d) => d.keys[0]!)
+const NEW_SPRITES = NEW_FX.filter((d) => d.cols * d.rows === 1).map((d) => d.keys[0]!)
+const bakes = new Map<ArtKey, string>()
+const bake = (k: ArtKey): string => {
+  let url = bakes.get(k)
+  if (url === undefined) {
+    const sprite = isVfxSprite(k)
+    const cv = document.createElement('canvas')
+    cv.width = cv.height = sprite ? 256 : 384
+    const g = cv.getContext('2d')
+    url = g && (sprite ? paintVfxSprite(g, k, 256) : paintVfxSheet(g, k, 128)) ? cv.toDataURL('image/png') : ''
+    bakes.set(k, url)
+  }
+  return url
+}
+const sheetSrc = (k: ArtKey): string => artSrc(k) ?? bake(k)
 </script>
 
 <template lang="pug">
@@ -159,6 +204,48 @@ const key = (k: string): ArtKey => k as ArtKey
             div.sheet.impact(v-if="artSrc(key('impact-' + f))" :key="impactCycle" :style="{ backgroundImage: 'url(' + artSrc(key('impact-' + f)) + ')' }")
             span.fallback(v-else) sparkle
           span.cap impact {{ f }}
+
+    section
+      h2 Legions — league badges (LeagueEmblem), family glyphs on their chips (FamilyGlyph), meta icons (FeatureGlyph)
+      div.row
+        div.cell(v-for="(l, i) in LEAGUES" :key="l.id")
+          div.box(style="width: 56px; height: 56px")
+            LeagueEmblem(:league="i")
+          span.cap {{ l.id }}
+      div.row
+        div.cell(v-for="f in FAMILY_ORDER" :key="f")
+          div.box.chip(:style="{ background: `radial-gradient(circle at 40% 30%, #fff 0%, ${FAMILIES[f].color} 38%, ${FAMILIES[f].colorDeep} 100%)` }")
+            FamilyGlyph.chip-glyph(:family="f" style="color: #fff")
+          span.cap {{ f }}
+        div.cell(v-for="f in META_FEATURES" :key="f")
+          div.box.meta-disc
+            FeatureGlyph(:feature="f" :style="{ color: FEATURE_ART[f]?.color }")
+          span.cap {{ f }}
+
+    section
+      h2 Legions — HUD / result icons, status sprites, decals (painting, or the reference drawing — labelled)
+      div.row
+        div.cell(v-for="p in INLINE_PANELS" :key="p.key")
+          div.box(:style="{ width: (p.wide ? 112 : 56) + 'px', height: '56px' }")
+            img.fit(v-if="artSrc(p.key)" :src="artSrc(p.key) ?? ''" alt="")
+            span.drawn(v-else v-html="drawnIcon(p.key, p.wide)")
+          span.cap {{ artSrc(p.key) ? '' : '(drawn) ' }}{{ p.name }}
+
+    section
+      h2 Legions — new 3×3 sheets (painting, or the procedural painter's bake)
+      div.row
+        div.cell(v-for="k in NEW_SHEETS" :key="k")
+          div.box.sheet-box
+            div.sheet.impact(:key="impactCycle" :style="{ backgroundImage: 'url(' + sheetSrc(k) + ')' }")
+          span.cap {{ artSrc(k) ? '' : '(drawn) ' }}{{ k }}
+        //- The sprites move as the arena moves them: the vortex squashed and
+        //- spun (BattleView's .bh-tilt / .bh-spin), the water orb pointing up.
+        div.cell(v-for="k in NEW_SPRITES" :key="k")
+          div.box.sheet-box
+            div.fx-tilt(v-if="k === 'vfx-black-hole'")
+              div.fx-spin(:style="{ backgroundImage: 'url(' + sheetSrc(k) + ')' }")
+            img.fit(v-else :src="sheetSrc(k)" alt="")
+          span.cap {{ artSrc(k) ? '' : '(drawn) ' }}{{ k }}
 
     section
       h2 World
@@ -324,6 +411,38 @@ h2
   bottom: 0
   width: 60%
   transform: translate(-50%, 0)
+// ── Legions effect sprites (a copy of BattleView's .bh-tilt / .bh-spin) ──
+.fx-tilt
+  width: 100%
+  height: 100%
+  transform: scaleY(0.5)
+.fx-spin
+  width: 100%
+  height: 100%
+  background: center / contain no-repeat
+  animation: pg-spin 1.8s linear infinite
+
+// ── Legions sets ──
+.chip, .meta-disc
+  width: 44px
+  height: 44px
+  border-radius: 50%
+  display: grid
+  place-items: center
+.chip-glyph
+  width: 62%
+  height: 62%
+.meta-disc
+  border: 2px solid #ffd23a
+  background: radial-gradient(circle at 35% 30%, #3a5496 0%, #141f3d 75%)
+  > *
+    width: 66%
+    height: 66%
+.drawn
+  display: flex
+  :deep(svg)
+    display: block
+
 // ── VFX sheets: a COPY of BattleArena's sizes + keyframes (see the header) ──
 .sheet-box
   width: 64px

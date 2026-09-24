@@ -14,6 +14,7 @@ import { FAMILIES, FAMILY_ORDER, ALL_FORM_TIERS, familyOfTier, type FamilyId } f
 import { FAMILY_UNLOCK_RULES } from '@/game/legion/profile'
 import { familyName, formName, traitLine } from '@/components/legion/meta/metaText'
 import useSounds from '@/use/useSound'
+import { artSrc } from '@/use/useArtOverrides'
 
 const props = defineProps<{ modelValue: boolean }>()
 const emit = defineEmits<{ (e: 'update:modelValue', v: boolean): void }>()
@@ -21,6 +22,8 @@ const emit = defineEmits<{ (e: 'update:modelValue', v: boolean): void }>()
 const i18n = useI18n()
 const { t } = i18n
 const { playSound } = useSounds()
+/** The painted padlock (`icon-padlock`) once it lands; the SVG until then. */
+const lockArt = computed(() => artSrc('icon-padlock'))
 const legion = useLegionRun()
 
 const isOpen = computed({
@@ -119,7 +122,8 @@ const pick = (tier: number): void => {
           span.codex__family-name.game-text {{ row.name }}
           span.codex__family-count.game-text {{ row.count }}/{{ row.forms.length }}
           span.codex__lock.game-text(v-if="!row.unlocked")
-            svg(viewBox="0 0 24 24" aria-hidden="true")
+            img.codex__lock-art(v-if="lockArt" :src="lockArt" alt="" draggable="false")
+            svg(v-else viewBox="0 0 24 24" aria-hidden="true")
               path(d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h1Zm2 0h6V7a3 3 0 0 0-6 0v3Z" fill="currentColor")
             | {{ row.hint }}
         div.codex__traits(v-if="row.l2 || row.l4")
@@ -270,9 +274,11 @@ const pick = (tier: number): void => {
   font-size: 0.65rem
   opacity: 0.85
 
-  svg
+  svg, .codex__lock-art
     width: 0.9rem
     height: 0.9rem
+  .codex__lock-art
+    object-fit: contain
 
 .codex__traits
   display: flex

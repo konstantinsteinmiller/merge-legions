@@ -12,6 +12,12 @@
  *     counter, gaining glints it.
  * Pips of wins earned in boss rounds carry a gem; while the CURRENT round is a
  * boss round the next pip smoulders crimson.
+ *
+ * Painted art (art-todo.md): the heart and the crown draw their painting once
+ * `icon-heart` / `icon-crown` land (an empty heart and an unearned crown are
+ * the same painting, dimmed by a STATIC filter); the gear and the mute button
+ * wear the settings / sound bitmaps that already ship. Every SVG stays as the
+ * fallback.
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -26,6 +32,8 @@ import { emitSparkle, emitConfetti } from '@/use/usePrismParticles'
 import { flyToken, elRect, centerOf, reducedMotion } from '@/use/useLegionFx'
 import { haptic } from '@/use/useHaptics'
 import { isCrazyWeb, isCompactHud, isRoomyHud } from '@/use/useUser'
+import { artSrc, shippedSrc } from '@/use/useArtOverrides'
+import { SHIPPED_ICON } from '@/game/legionArtKeys'
 
 defineProps<{ stacked: boolean }>()
 const emit = defineEmits<{ (e: 'settings'): void }>()
@@ -191,6 +199,9 @@ onMounted(() => { shownWins.value = wins.value; shownGold.value = gold.value })
 onBeforeUnmount(() => { off(); cancelAnimationFrame(goldRaf) })
 
 const HEART = 'M12 21 C12 21 3 14.6 3 8.6 C3 5.6 5.3 3.5 8 3.5 C9.8 3.5 11.2 4.5 12 5.9 C12.8 4.5 14.2 3.5 16 3.5 C18.7 3.5 21 5.6 21 8.6 C21 14.6 12 21 12 21 Z'
+const heartArt = computed(() => artSrc('icon-heart'))
+const crownArt = computed(() => artSrc('icon-crown'))
+const gearArt = shippedSrc(SHIPPED_ICON.settings)
 
 const sizeTier = computed(() => (isRoomyHud.value ? 'roomy' : isCompactHud.value ? 'compact' : 'normal'))
 defineExpose({ goldEl })
@@ -207,17 +218,23 @@ defineExpose({ goldEl })
           :ref="(el) => setHeartEl(i - 1, el)"
           :class="{ 'is-full': i - 1 < lives, 'is-breaking': breaking[i - 1], 'is-forgiving': forgiving[i - 1] }"
         )
+          img.heart__img(v-if="heartArt" :src="heartArt" alt="" draggable="false")
           svg.heart__svg(viewBox="0 0 24 24")
-            path.heart__back(:d="HEART")
-            path.heart__fill(:d="HEART")
-            path.heart__gloss(d="M7 6.5 C5.8 7 5.2 8 5.3 9.4" fill="none")
+            template(v-if="!heartArt")
+              path.heart__back(:d="HEART")
+              path.heart__fill(:d="HEART")
+              path.heart__gloss(d="M7 6.5 C5.8 7 5.2 8 5.3 9.4" fill="none")
             path.heart__crack(d="M12 6 L10.6 9.6 L13 11.6 L10.8 14.4 L12.4 16.8 L12 20.5" fill="none")
           //- Break: two halves fall apart + shards.
           template(v-if="breaking[i - 1]")
-            svg.heart__half.heart__half--l(viewBox="0 0 24 24" :key="'l' + breaking[i - 1]")
-              path(:d="HEART")
-            svg.heart__half.heart__half--r(viewBox="0 0 24 24" :key="'r' + breaking[i - 1]")
-              path(:d="HEART")
+            template(v-if="heartArt")
+              img.heart__half.heart__half--l(:key="'l' + breaking[i - 1]" :src="heartArt" alt="" draggable="false")
+              img.heart__half.heart__half--r(:key="'r' + breaking[i - 1]" :src="heartArt" alt="" draggable="false")
+            template(v-else)
+              svg.heart__half.heart__half--l(viewBox="0 0 24 24" :key="'l' + breaking[i - 1]")
+                path(:d="HEART")
+              svg.heart__half.heart__half--r(viewBox="0 0 24 24" :key="'r' + breaking[i - 1]")
+                path(:d="HEART")
             span.heart__shard(v-for="s in 4" :key="'s' + s" :class="'heart__shard--' + s")
       div.hud-pips(data-lesson="wins" role="img" :aria-label="t('legion.aria.wins', { n: wins, max: WINS_TO_CROWN })")
         span.pip(
@@ -232,7 +249,8 @@ defineExpose({ goldEl })
           }"
         )
         span.crown(ref="crownEl" :class="{ 'is-crowned': crowned }")
-          svg(viewBox="0 0 24 18" aria-hidden="true")
+          img.crown__img(v-if="crownArt" :src="crownArt" alt="" draggable="false")
+          svg(v-else viewBox="0 0 24 18" aria-hidden="true")
             path(d="M2 16 L3.4 5 L8.4 10 L12 2.5 L15.6 10 L20.6 5 L22 16 Z" stroke-linejoin="round")
             circle(cx="12" cy="2.5" r="1.6")
     //- ── Right: league · gold · mute · settings ──
@@ -248,9 +266,10 @@ defineExpose({ goldEl })
           :style="{ '--dx': c.dx + 'px', '--rot': c.rot + 'deg', animationDelay: c.delay + 'ms' }"
         )
           IconCoin.hud-gold__chip-img
-      FMuteButton.hud-mute(v-if="!isCrazyWeb")
+      FMuteButton.hud-mute(v-if="!isCrazyWeb" painted)
       button.hud-gear(type="button" :aria-label="t('options.title')" @click="emit('settings')")
-        svg(viewBox="0 0 24 24" aria-hidden="true")
+        img.hud-gear__img(v-if="gearArt" :src="gearArt" alt="" draggable="false")
+        svg(v-else viewBox="0 0 24 24" aria-hidden="true")
           path(fill="currentColor" d="M12 4 a1 1 0 0 1 1 1 v1.6 a6 6 0 0 1 1.8 0.7 l1.1 -1.1 a1 1 0 0 1 1.4 1.4 l -1.1 1.1 a6 6 0 0 1 0.7 1.8 H18 a1 1 0 1 1 0 2 h-1.6 a6 6 0 0 1 -0.7 1.8 l1.1 1.1 a1 1 0 0 1 -1.4 1.4 l-1.1 -1.1 a6 6 0 0 1 -1.8 0.7 V18 a1 1 0 1 1 -2 0 v -1.6 a6 6 0 0 1 -1.8 -0.7 l-1.1 1.1 a1 1 0 0 1 -1.4 -1.4 l1.1 -1.1 a6 6 0 0 1 -0.7 -1.8 H6 a1 1 0 1 1 0 -2 h1.6 a6 6 0 0 1 0.7 -1.8 L7.2 7.6 a1 1 0 0 1 1.4 -1.4 l1.1 1.1 a6 6 0 0 1 1.8 -0.7 V5 a1 1 0 0 1 1 -1 Z M12 9 a3 3 0 1 0 0 6 a3 3 0 0 0 0 -6 Z")
 </template>
 
@@ -310,12 +329,26 @@ defineExpose({ goldEl })
   position: relative
   width: var(--heart)
   height: var(--heart)
-.heart__svg, .heart__half
+.heart__svg, .heart__half, .heart__img
   position: absolute
   inset: 0
   width: 100%
   height: 100%
   overflow: visible
+img.heart__half, .heart__img
+  object-fit: contain
+  -webkit-user-drag: none
+// The painted heart: an EMPTY heart is the same painting as a dark, drained
+// socket — a static filter, never animated (PERF-LEDGER).
+.heart__img
+  filter: grayscale(1) brightness(0.35)
+  opacity: 0.7
+  transition: opacity 0.2s ease
+.is-full .heart__img
+  filter: none
+  opacity: 1
+.is-forgiving .heart__img
+  animation: heart-heal 1.9s ease-in-out
 .heart__back
   fill: rgba(10, 14, 28, 0.75)
   stroke: rgba(255, 255, 255, 0.35)
@@ -488,9 +521,27 @@ defineExpose({ goldEl })
     scale: 1
     filter: brightness(1)
 .crown
+  position: relative
   width: var(--crown)
   height: calc(var(--crown) * 0.75)
   margin-left: 2px
+// The painted crown is a square file with the crown in its middle: a square
+// box centred on the 4:3 slot, so it draws at the size the SVG did.
+.crown__img
+  position: absolute
+  left: 0
+  top: 50%
+  width: 100%
+  aspect-ratio: 1
+  transform: translateY(-50%)
+  object-fit: contain
+  filter: grayscale(1) brightness(0.45)
+  opacity: 0.85
+  -webkit-user-drag: none
+.crown.is-crowned .crown__img
+  filter: drop-shadow(0 0 6px rgba(255, 210, 60, 0.95))
+  opacity: 1
+  animation: crown-glow 1.2s ease-in-out infinite alternate
   svg
     width: 100%
     height: 100%
@@ -587,6 +638,11 @@ defineExpose({ goldEl })
     height: 62%
   &:active
     transform: scale(0.9)
+.hud-gear__img
+  width: 74%
+  height: 74%
+  object-fit: contain
+  -webkit-user-drag: none
   &:hover
     background: rgba(0, 0, 0, 0.42)
 .hud-mute :deep(button)
@@ -594,6 +650,6 @@ defineExpose({ goldEl })
   height: var(--btn) !important
 
 @media (prefers-reduced-motion: reduce)
-  .heart__half--l, .heart__half--r, .heart__shard, .is-breaking, .is-forgiving, .is-forgiving .heart__crack, .is-forgiving .heart__fill, .pip, .crown svg, .hud-gold__chip, .hud-gold__glint
+  .heart__half--l, .heart__half--r, .heart__shard, .is-breaking, .is-forgiving, .is-forgiving .heart__crack, .is-forgiving .heart__fill, .is-forgiving .heart__img, .pip, .crown svg, .crown__img, .hud-gold__chip, .hud-gold__glint
     animation: none !important
 </style>

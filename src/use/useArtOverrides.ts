@@ -72,6 +72,15 @@ export const setArtOverrides = (on: boolean): void => {
 export const artSrc = (key: ArtKey): string | null =>
   artOverridesEnabled.value ? (resolved[key] ?? null) : null
 
+/**
+ * A plain UI bitmap that SHIPS in `public/` (the trophy, the settings gears,
+ * the sound horn, the coin) — not a catalogue slot, not behind the art flag,
+ * never probed — or `null` when this build does not carry it, so the caller
+ * keeps its SVG. The build-time manifest answers; no request is made.
+ */
+export const shippedSrc = (path: string): string | null =>
+  publicAssetExists(path) ? prependBaseUrl(path) : null
+
 /** Cache-buster generation — bumped by `refreshArtOverrides` so a re-sliced
  *  file with the SAME name is not served back from the browser cache. */
 let generation = 0
