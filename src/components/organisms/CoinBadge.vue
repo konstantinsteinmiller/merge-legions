@@ -97,7 +97,7 @@ const showChordCount = computed(() => adChordTapCount.value >= AD_CHORD_HINT_AT)
         IconWarChest.coin-badge__chest(v-if="isChest")
         IconCoin(
           v-else
-          class="text-yellow-100 drop-shadow"
+          class="drop-shadow"
           :class="isCompactHud ? 'w-3.5 h-3.5' : 'w-5 h-5 sm:w-6 sm:h-6'"
         )
       span.game-text.coin-badge__value {{ display }}
@@ -110,9 +110,14 @@ const showChordCount = computed(() => adChordTapCount.value >= AD_CHORD_HINT_AT)
 </template>
 
 <style scoped lang="sass">
+@use '@/assets/css/rune-kit' as *
+
 .coin-badge
-  background: linear-gradient(135deg, #50aaff 0%, #2266ff 50%, #1b3e95 100%)
-  border: 2px solid #fcd34d
+  // the kit's slate chip in a bronze ring (the coin is its own painted disc)
+  background: linear-gradient(180deg, #2f4262 0%, #1a2436 100%)
+  border: 2px solid var(--rk-bronze)
+  box-shadow: 0 0 0 1px var(--rk-ink), inset 0 0 0 1px var(--rk-bronze-deep), inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 2px 0 rgba(3, 6, 12, 0.55)
+  overflow: hidden
 
   // Thinner frame + tighter tracking on tiny viewports — 2px of border on all
   // four sides is a visible slice of a 20px-tall badge.
@@ -122,34 +127,30 @@ const showChordCount = computed(() => adChordTapCount.value >= AD_CHORD_HINT_AT)
 
     .coin-badge__value
       letter-spacing: 0
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 4px 10px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.25), inset 0 -2px 4px rgba(0, 0, 0, 0.4)
-  overflow: hidden
 
   &::before
     content: ''
     position: absolute
     inset: 0
-    background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.35) 50%, transparent 65%)
+    background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.22) 50%, transparent 65%)
     background-size: 250% 100%
     animation: coin-shine 3.5s linear infinite
+    animation-play-state: var(--rk-idle)
     pointer-events: none
 
   &__icon
-    background: radial-gradient(circle at 30% 30%, #fff7b0 0%, #fcd34d 35%, #b8860b 100%)
-    box-shadow: 0 0 8px rgba(252, 211, 77, 0.7), inset 0 -2px 3px rgba(0, 0, 0, 0.35), inset 0 1px 2px rgba(255, 255, 255, 0.6)
-    border: 1px solid #78350f
+    background: none
 
   &__value
-    color: #fff7d6
-    text-shadow: 0 1px 0 #000, 0 0 6px rgba(252, 211, 77, 0.7)
-    letter-spacing: 0.5px
     position: relative
+    +rk-display
+    color: var(--rk-gold-hi)
+    letter-spacing: 0.5px
 
-// ── War chest (Merge Legions): royal violet plate, the painted chest ──
+// ── War chest (Merge Legions): the royal violet plate, set in bronze ──
 .coin-badge--chest
-  background: linear-gradient(135deg, #8a4fe0 0%, #5b2aa8 50%, #2a0f52 100%)
-  border-color: #e0bdff
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 4px 10px rgba(0, 0, 0, 0.5), 0 0 10px rgba(199, 125, 255, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 -2px 4px rgba(0, 0, 0, 0.4)
+  background: linear-gradient(180deg, #8a5ae8 0%, #5b2aa8 55%, #2e1260 100%)
+  box-shadow: 0 0 0 1px var(--rk-ink), inset 0 0 0 1px var(--rk-bronze-deep), inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 2px 0 rgba(3, 6, 12, 0.55), 0 0 10px rgba(185, 140, 255, 0.4)
   // No disc behind the chest: a round, glowing, radially shaded medallion IS the
   // coin's silhouette whatever its colour, and it read as "a coin behind the
   // chest". The painted chest stands on the violet plate on its own.
@@ -160,7 +161,6 @@ const showChordCount = computed(() => adChordTapCount.value >= AD_CHORD_HINT_AT)
     box-shadow: none
   .coin-badge__value
     color: #f6ecff
-    text-shadow: 0 1px 0 #000, 0 0 6px rgba(199, 125, 255, 0.85)
   &.is-gain
     animation: chest-gain 0.7s cubic-bezier(0.3, 1.5, 0.5, 1)
 .coin-badge__chest
@@ -173,7 +173,7 @@ const showChordCount = computed(() => adChordTapCount.value >= AD_CHORD_HINT_AT)
   inset: 0
   border-radius: 999px
   pointer-events: none
-  box-shadow: inset 0 0 0 2px #fff, inset 0 0 12px 4px #c77dff
+  box-shadow: inset 0 0 0 2px var(--rk-gold-hi), inset 0 0 12px 4px var(--rk-violet)
   animation: chest-ring 0.8s ease-out forwards
 @keyframes chest-gain
   0%

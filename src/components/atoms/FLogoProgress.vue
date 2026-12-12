@@ -43,7 +43,7 @@
 
       //- Loading Text
       div.absolute.-bottom-8(class="mt-0 flex flex-col items-center gap-1")
-        span(class="percentage-text text-shadow font-mono text-amber-500") {{ Math.round(progress) }}%
+        span(class="percentage-text") {{ Math.round(progress) }}%
 
       div.stuck-hint.mt-4(v-if="showStuckHint") {{ t('loading.tooLong') }}
 </template>
@@ -323,9 +323,14 @@ watch(done, (isDone) => {
   &, & *
     -webkit-user-drag: none
 
+// The kit's amber display numerals with the ink ring (Rune Forge).
 .percentage-text
-  font-size: 1.2rem
-  font-weight: bold
+  font-family: var(--rk-font-display)
+  font-size: 1.25rem
+  font-weight: 700
+  font-variant-numeric: tabular-nums
+  color: var(--rk-gold)
+  text-shadow: 1.5px 0 0 var(--rk-ink), -1.5px 0 0 var(--rk-ink), 0 1.5px 0 var(--rk-ink), 0 -1.5px 0 var(--rk-ink), 1px 1px 0 var(--rk-ink), -1px 1px 0 var(--rk-ink), 1px -1px 0 var(--rk-ink), -1px -1px 0 var(--rk-ink), 0 2.5px 0 var(--rk-gold-lip)
 
 // The two fades below are the former `splash-fade` / `logo-fade` <Transition>
 // leaves, re-expressed as state classes. Same durations, same easing, same
@@ -354,7 +359,7 @@ watch(done, (isDone) => {
   pointer-events: none
 
 .stuck-hint
-  color: rgba(255, 200, 0, 0.85)
+  color: var(--rk-bronze-hi)
   font-size: 0.9rem
   text-align: center
   max-width: 80vw

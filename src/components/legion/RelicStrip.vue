@@ -64,16 +64,18 @@ const onTap = (id: RelicId | null, ev: Event): void => {
 </template>
 
 <style scoped lang="sass">
+@use '@/assets/css/rune-kit' as *
+
 .relic-strip
   display: flex
   gap: clamp(3px, 1vw, 6px)
   padding: 3px
   border-radius: 999px
-  background: rgba(6, 9, 20, 0.55)
-  box-shadow: inset 0 0 0 1px rgba(255, 210, 90, 0.25)
+  background: linear-gradient(180deg, rgba(20, 29, 44, 0.85), rgba(11, 17, 27, 0.85))
+  box-shadow: inset 0 0 0 1.5px var(--rk-bronze-deep), 0 0 0 1px var(--rk-ink)
   transition: box-shadow 0.15s ease, background 0.15s ease
   &.is-target
-    box-shadow: inset 0 0 0 2px rgba(255, 214, 90, 0.9), 0 0 12px rgba(255, 200, 60, 0.5)
+    box-shadow: inset 0 0 0 2px var(--rk-gold), 0 0 12px rgba(255, 200, 70, 0.5)
   &.is-hover
     background: rgba(60, 40, 6, 0.75)
     box-shadow: inset 0 0 0 2.5px #fff4b0, 0 0 18px rgba(255, 210, 60, 0.85)
@@ -86,12 +88,14 @@ const onTap = (id: RelicId | null, ev: Event): void => {
   border: 0
   border-radius: 50%
   cursor: pointer
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0.35))
-  box-shadow: inset 0 0 0 1.5px rgba(255, 220, 140, 0.28)
+  // the bench's painted socket (round), or a drawn hollow
+  +rk-art-whole(socket)
+  background: var(--rk-socket-clear, radial-gradient(circle, #1f2c42, #0b111b))
+  box-shadow: var(--rk-socket-clear, inset 0 0 0 1.5px var(--rk-bronze-deep), inset 0 2px 3px rgba(0, 0, 0, 0.5))
   -webkit-tap-highlight-color: transparent
   &.is-filled
-    background: radial-gradient(circle at 45% 35%, rgba(255, 220, 120, 0.45), rgba(40, 24, 4, 0.9) 75%)
-    box-shadow: inset 0 0 0 1.5px #ffd23a, 0 0 8px rgba(255, 200, 60, 0.45)
+    background: radial-gradient(circle at 45% 35%, rgba(255, 215, 90, 0.4), transparent 72%), var(--rk-socket-clear, radial-gradient(circle, #1f2c42, #0b111b))
+    filter: drop-shadow(0 0 4px rgba(255, 200, 70, 0.5))
   &.is-arrived
     animation: relic-arrive 0.7s cubic-bezier(0.3, 1.5, 0.5, 1)
 

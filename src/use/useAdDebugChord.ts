@@ -32,18 +32,21 @@
 // portal SDK rate-limits on, where it is swallowed silently.
 
 import { ref, type Ref } from 'vue'
-import { adProviderName, showMidgameAd } from '@/use/useAds'
+import { adProviderName, showMidgameAd, showRewardedAd } from '@/use/useAds'
 import { isAdShowing } from '@/use/useGamePause'
 import { noteExternalInterstitial } from '@/use/useBreakInterstitial'
 
 /** Taps that must land inside the window to fire. Exported so the on-screen
  *  `N/20` readout and the tests stay in lockstep with the gate. */
-export const AD_CHORD_TAP_THRESHOLD = 20
+export const AD_CHORD_TAP_THRESHOLD = 10
 /** Rolling window the taps must fall inside. */
 export const AD_CHORD_WINDOW_MS = 30_000
 /** The counter stays hidden below this, so an idle double-tap on the badge
  *  never puts a mystery number on a player's HUD. */
-export const AD_CHORD_HINT_AT = 5
+export const AD_CHORD_HINT_AT = 4
+/** If all threshold taps land inside this span, the chord requests a REWARDED
+ *  ad instead of an interstitial. */
+export const AD_CHORD_FAST_MS = 5_000
 
 // Coalesce window: one physical touch fires pointerdown AND touchstart AND
 // click within ~30-50 ms, and the badge listens for all three (cross-WebView
@@ -117,6 +120,22 @@ export const fireDebugInterstitial = async (): Promise<void> => {
   }
 }
 
+/** Request a rewarded ad through the normal path (debug: reward not granted). */
+export const fireDebugRewarded = async (): Promise<void> => {
+  if (isAdChordFiring.value) return
+  isAdChordFiring.value = true
+  console.info(`[ads/chord] ▶ debug rewarded requested (provider=${adProviderName})`)
+  try {
+    const ok = await showRewardedAd()
+    console.info(`[ads/chord] ⏹ debug rewarded done (completed=${ok})`)
+  } catch (err) {
+    console.info('[ads/chord] debug rewarded failed', err)
+  } finally {
+    isAdChordFiring.value = false
+    noteExternalInterstitial()
+  }
+}
+
 /**
  * Register a tap on the chord trigger (the gold badge). Returns true when this
  * tap reached the threshold and requested the ad.
@@ -138,8 +157,9 @@ export const registerAdChordTap = (): boolean => {
 
   // Reset BEFORE firing: the ad holds the call stack for its whole lifetime,
   // and a chord left armed would re-trigger on the first tap after it closes.
+  const fast = now - recentTaps[recentTaps.length - AD_CHORD_TAP_THRESHOLD]! <= AD_CHORD_FAST_MS
   resetChord()
-  void fireDebugInterstitial()
+  void (fast ? fireDebugRewarded() : fireDebugInterstitial())
   return true
 }
 

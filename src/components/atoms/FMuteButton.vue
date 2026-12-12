@@ -14,6 +14,9 @@ import { shippedSrc } from '@/use/useArtOverrides'
  */
 const props = withDefaults(defineProps<{ painted?: boolean }>(), { painted: false })
 const soundArt = props.painted ? shippedSrc('images/icons/sound-icon_128x128.webp') : null
+// Muted = the SAME horn, drained, with a slate bar across it: one image for
+// both states, so the horn never jumps (the painted horn-off.webp is cropped
+// differently and moved the horn on every toggle).
 // The painted horn has no text, so the button carries its own accessible name.
 const { t } = useI18n()
 </script>
@@ -24,9 +27,9 @@ const { t } = useI18n()
   //- button here would push the grid's cell narrower than it needs to be.
   div.flex.flex-col.items-end.gap-1
     //- Desktop: volume-based mute (Web Audio gain works here).
-    button.rounded-full.backdrop-blur-sm.transition-all.cursor-pointer.flex.items-center.justify-center(
+    button.f-mute.cursor-pointer.flex.items-center.justify-center(
       v-if="!mobileCheck()"
-      class="w-9 h-9 sm:w-11 sm:h-11 bg-black/20 hover:bg-black/40 active:scale-95 pointer-events-auto"
+      class="w-9 h-9 sm:w-11 sm:h-11 pointer-events-auto"
       :aria-label="isMuted ? t('options.unmute') : t('options.mute')"
       :aria-pressed="isMuted"
       @click="toggleMute"
@@ -37,9 +40,9 @@ const { t } = useI18n()
     //- Mobile: hard silence toggle. The OS volume rocker owns the device level,
     //- so this suspends all engine audio + blocks new music/SFX instead of
     //- changing volume — letting players run their own music app.
-    button.rounded-full.backdrop-blur-sm.transition-all.cursor-pointer.flex.items-center.justify-center(
+    button.f-mute.cursor-pointer.flex.items-center.justify-center(
       v-else-if="isMobilePortrait || isMobileLandscape"
-      class="w-9 h-9 sm:w-11 sm:h-11 bg-black/20 hover:bg-black/40 active:scale-95 pointer-events-auto"
+      class="w-9 h-9 sm:w-11 sm:h-11 pointer-events-auto"
       :aria-label="isMobileAudioMuted ? t('options.unmute') : t('options.mute')"
       :aria-pressed="isMobileAudioMuted"
       @click="toggleMobileAudioMute"
@@ -50,6 +53,18 @@ const { t } = useI18n()
 </template>
 
 <style scoped lang="sass">
+@use '@/assets/css/rune-kit' as *
+
+// The round slate gem in its bronze ring (painted `btn-round`, or drawn).
+.f-mute
+  position: relative
+  border-radius: 50%
+  +rk-art-whole(btn-round)
+  background: var(--rk-btn-round-clear, radial-gradient(circle at 50% 38%, #3e5170, #1a2436 72%))
+  box-shadow: var(--rk-btn-round-clear, inset 0 0 0 0.12em var(--rk-bronze), inset 0 0 0 0.2em var(--rk-bronze-deep), 0 0 0 0.08em var(--rk-ink), var(--rk-depth-1))
+  +rk-press(1.08, 0.9)
+  +rk-focus
+
 .f-mute__art
   position: relative
   width: 72%
@@ -73,7 +88,7 @@ const { t } = useI18n()
     width: 108%
     height: 12%
     border-radius: 999px
-    background: #ff3d5e
-    box-shadow: 0 0 0 1.5px #1a0610
+    background: linear-gradient(180deg, #3e5170, #1a2436)
+    box-shadow: 0 0 0 1.5px var(--rk-bronze), 0 0 0 2.5px var(--rk-ink)
     transform: translateY(-50%) rotate(-45deg)
 </style>

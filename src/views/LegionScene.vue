@@ -27,19 +27,20 @@
  * TierRevealFx, the FX layer (ghost, flights, tips), LessonLayer, RunEndModal,
  * GarrisonReportModal, MetaButtons and the Options modal.
  */
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import useLegionRun from '@/use/useLegionRun'
 import useLegionDrag from '@/use/useLegionDrag'
+import { installLegionAnalytics } from '@/use/useLegionAnalytics'
 import useLegionText from '@/use/useLegionText'
 import { useMusic } from '@/use/useSound'
 import useScreenshake from '@/use/useScreenshake'
-import { artSrc } from '@/use/useArtOverrides'
 import { showTip } from '@/use/useLegionFx'
 import { sourceFromKey } from '@/use/legionDragIntent'
 import { FAMILIES } from '@/game/legion/families'
 import { RELIC_OFFER_FROM_ROUND, RELIC_SLOTS, unitOffersForRound } from '@/game/legion/constants'
 import { featureVisible } from '@/use/useFeatureReveal'
 import { windowWidth, windowHeight, androidNavBarPx, isRoomyHud } from '@/use/useUser'
+import { isAwaitingPlayer } from '@/use/useGamePause'
 
 import LegionHud from '@/components/legion/LegionHud.vue'
 import LegionArena from '@/components/legion/LegionArena.vue'
@@ -62,6 +63,8 @@ import TierRevealFx from '@/components/organisms/TierRevealFx.vue'
 import OptionsModal from '@/components/organisms/OptionsModal.vue'
 
 const legion = useLegionRun()
+// Poki fit-test events: here, so it hears the boot events (they go out a microtask after setup).
+if (import.meta.env.VITE_APP_POKI === 'true') installLegionAnalytics()
 const { unitName, familyName, relicName, relicDesc } = useLegionText()
 const { startBattleMusic, stopBattleMusic } = useMusic()
 const { shakeStyle } = useScreenshake()
@@ -73,6 +76,26 @@ const showOptions = ref(false)
 const phase = computed(() => legion.phase.value)
 const inBattle = computed(() => phase.value === 'battle')
 const showRecap = computed(() => phase.value === 'recap' && !!legion.lastRound.value)
+// Poki playtest recorder (utils/pokiRecording.ts): its DOM snapshots freeze the main thread for a second or more, so they are
+// taken while the game waits for the player — the shop or the recap, and no press for AWAIT_QUIET_MS (never mid-drag).
+const AWAIT_QUIET_MS = 2500
+let lastPressAt = 0
+let awaitTimer = 0
+const onAnyPress = (): void => { lastPressAt = performance.now(); isAwaitingPlayer.value = false }
+const updateAwaiting = (): void => {
+  isAwaitingPlayer.value = phase.value !== 'battle' && performance.now() - lastPressAt >= AWAIT_QUIET_MS
+}
+if (import.meta.env.VITE_APP_POKI === 'true') {
+  watch(phase, updateAwaiting, { immediate: true })
+  onMounted(() => {
+    window.addEventListener('pointerdown', onAnyPress, true)
+    awaitTimer = window.setInterval(updateAwaiting, 500)
+  })
+  onBeforeUnmount(() => {
+    window.removeEventListener('pointerdown', onAnyPress, true)
+    window.clearInterval(awaitTimer)
+  })
+}
 
 // ─── Drag / tap pipeline + long-press tips ──────────────────────────────────
 useLegionDrag(rootEl, {
@@ -311,16 +334,19 @@ const padStyle = computed(() => ({
   paddingRight: 'calc(8px + env(safe-area-inset-right, 0px))'
 }))
 
+// ─── Rune Forge UI kit (roadmap #1, Phase B): painted parts as CSS variables ──
+
 // ─── Backdrop ───────────────────────────────────────────────────────────────
-const bgStyle = computed<Record<string, string>>(() => {
-  const art = artSrc(sideBySide.value ? 'legion-bg-landscape' : 'legion-bg-portrait')
-  const style: Record<string, string> = {}
-  if (art) Object.assign(style, { backgroundImage: `url(${art})`, backgroundSize: 'cover', backgroundPosition: 'center' })
-  return style
-})
+// No painted backdrop: the arena, the bench and the shop cover nearly all of
+// it, so a 1080×1920 / 1920×1080 painting was a big download and a full-screen
+// layer for a few visible pixels. The scene draws a cheap slate gradient in
+// CSS instead (the paintings stay on disk for the promotion art).
+const bgStyle = computed<Record<string, string>>(() => ({}))
 
 onMounted(() => {
   startBattleMusic()
+  // DEV only: `window.__video`, the gameplay-video pipeline's scripting seam.
+  if (import.meta.env.DEV) void import('@/dev/videoSeam')
   measure()
   if (typeof ResizeObserver !== 'undefined' && stageEl.value) {
     ro = new ResizeObserver(measure)
@@ -398,10 +424,10 @@ onBeforeUnmount(() => {
   user-select: none
   -webkit-user-select: none
   -webkit-touch-callout: none
-  background-color: #070a14
-  // A war camp at dusk: warm ember glow low-left, cold frost high-right, a
-  // violet void haze at the centre line, a vignette over all of it.
-  background-image: radial-gradient(ellipse 70% 45% at 12% 88%, rgba(255, 110, 40, 0.28) 0%, rgba(255, 110, 40, 0) 70%), radial-gradient(ellipse 60% 40% at 92% 10%, rgba(90, 170, 255, 0.24) 0%, rgba(90, 170, 255, 0) 70%), radial-gradient(ellipse 80% 50% at 50% 42%, rgba(150, 90, 255, 0.16) 0%, rgba(150, 90, 255, 0) 70%), linear-gradient(180deg, #111a33 0%, #0b1024 45%, #080b18 100%)
+  background-color: #0b111b
+  // Rune Forge slate: a deep blue-black stone with a faint warm forge glow
+  // low and a cold rune glow high (cheap gradients, no painting to load).
+  background-image: radial-gradient(ellipse 70% 45% at 15% 92%, rgba(224, 164, 86, 0.14) 0%, rgba(224, 164, 86, 0) 70%), radial-gradient(ellipse 60% 40% at 88% 8%, rgba(95, 230, 255, 0.1) 0%, rgba(95, 230, 255, 0) 70%), linear-gradient(180deg, #1a2436 0%, #121a28 50%, #0b111b 100%)
   img
     -webkit-user-drag: none
     user-select: none
@@ -458,11 +484,23 @@ onBeforeUnmount(() => {
 .arena-comp
   width: 100%
   height: 100%
-.arena-top
+// Rune Forge frame over the arena edge (roadmap #1, Phase B): bronze rim, gem
+// corners, cyan runes. Drawn over the picture, never catching a tap.
+.arena-wrap::after
+  content: ''
   position: absolute
-  left: 6px
-  right: 6px
-  top: 6px
+  inset: -3px
+  z-index: 4
+  pointer-events: none
+  border: 0 solid transparent
+  border-image: var(--rk-panel) 13% / clamp(14px, 3.6vmin, 24px) stretch
+.arena-top
+  // inside the painted frame's rim, never on its corner gems
+  --arena-rim: clamp(14px, 3.6vmin, 24px)
+  position: absolute
+  left: calc(var(--arena-rim) + 2px)
+  right: calc(var(--arena-rim) + 2px)
+  top: calc(var(--arena-rim) + 2px)
   display: flex
   align-items: flex-start
   justify-content: space-between
@@ -484,8 +522,8 @@ onBeforeUnmount(() => {
     transform: scale(0.78)
 .arena-meta
   position: absolute
-  right: 6px
-  top: calc(6px + 44px)
+  right: calc(clamp(14px, 3.6vmin, 24px) + 2px)
+  top: calc(clamp(14px, 3.6vmin, 24px) + 46px)
   z-index: 6
 .arena-banner
   position: absolute
@@ -518,6 +556,12 @@ onBeforeUnmount(() => {
 .has-art.is-sbs .controls
   background: linear-gradient(180deg, rgba(14, 18, 38, 0.12) 0%, rgba(10, 14, 30, 0.3) 45%, rgba(6, 9, 20, 0.55) 100%)
   box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.09), 0 10px 30px rgba(0, 0, 0, 0.25)
+// Rune Forge console panel (roadmap #1, Phase B): the painted slate panel,
+// stretched; the glass above stays the fallback without the art.
+.is-sbs .controls
+  border: 0 solid transparent
+  border-image: var(--rk-panel) 13% fill / clamp(16px, 3.6vmin, 26px) stretch
+  padding: clamp(14px, 3vmin, 22px)
 
 .bench-box
   position: relative

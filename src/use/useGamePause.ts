@@ -60,6 +60,10 @@ export const isVisibilityHidden = ref(
   && document.visibilityState === 'hidden'
 )
 
+/** True while the game waits for the player (the shop, the recap card): nothing moves on its own. Read by the Poki playtest
+ *  recorder (`utils/pokiRecording.ts`), whose DOM snapshots freeze the main thread and so cost no play only then. Set by LegionScene. */
+export const isAwaitingPlayer = ref(false)
+
 /** True while the embedding portal (GamePix, etc.) has asked the game
  *  to pause via its SDK callback. Flipped by `pauseGame()` /
  *  `resumeGame()` from the platform plugin. */

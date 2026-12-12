@@ -48,12 +48,10 @@ describe('arena looks', () => {
     // Portraits face right: the player keeps them, the enemy mirrors them.
     expect(isMirrored(fighter, 1)).toBe(false)
     expect(isMirrored(fighter, -1)).toBe(true)
-    // MIW walkers / bosses marched LEFT — already facing the player…
-    expect(isMirrored({ kind: 'walker', walker: 'goblin' }, -1)).toBe(false)
-    expect(isMirrored({ kind: 'boss', boss: 'orc' }, -1)).toBe(false)
-    // …except the centaur, painted facing right.
+    // The repainted walkers / bosses face right too: the enemy side mirrors them.
+    expect(isMirrored({ kind: 'walker', walker: 'goblin' }, -1)).toBe(true)
+    expect(isMirrored({ kind: 'boss', boss: 'orc' }, -1)).toBe(true)
     expect(nativeFacing({ kind: 'walker', walker: 'centaur' })).toBe(1)
-    expect(isMirrored({ kind: 'walker', walker: 'centaur' }, -1)).toBe(true)
   })
 
   it('gives enemy fighters the evil variant (bots) or the crimson ghost rim (players)', () => {

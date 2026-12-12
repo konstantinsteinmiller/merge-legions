@@ -725,9 +725,11 @@ const zIndex = 71
   margin-top: 1px
   padding: 1px 7px
   border-radius: 999px
-  border: 1.5px solid var(--c-glow)
-  background: rgba(8, 12, 26, 0.85)
-  color: #fff
+  // the kit's slate chip in bronze; the tier colour glows round it
+  border: 1.5px solid var(--rk-bronze)
+  background: linear-gradient(180deg, #2f4262, #1a2436)
+  box-shadow: 0 0 0 1px var(--rk-ink), 0 0 8px var(--c-glow)
+  color: var(--rk-cream)
   font-weight: 900
   font-size: clamp(9px, calc(var(--r) * 0.24), 12px)
   line-height: 1.3
@@ -748,8 +750,8 @@ const zIndex = 71
   padding: calc(var(--pip) * 0.34) calc(var(--pip) * 0.6)
   border-radius: 999px
 .trf-pips__row
-  background: rgba(6, 9, 20, 0.92)
-  box-shadow: 0 0 0 1.5px var(--pc), 0 2px 4px rgba(0, 0, 0, 0.6)
+  background: var(--rk-ink)
+  box-shadow: 0 0 0 1.5px var(--rk-bronze-deep), 0 0 6px color-mix(in srgb, var(--pc) 60%, transparent), 0 2px 0 rgba(3, 6, 12, 0.6)
   animation: trf-pips-row 5s ease-out both
   animation-delay: var(--t0, 0ms)
 .trf-pip

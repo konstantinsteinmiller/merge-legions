@@ -23,6 +23,9 @@ import { useI18n } from 'vue-i18n'
 import ArenaFilters from '@/components/legion/arena/ArenaFilters.vue'
 import ArenaBackdrop from '@/components/legion/arena/ArenaBackdrop.vue'
 import LineView from '@/components/legion/arena/LineView.vue'
+import EnemyPreview from '@/components/legion/arena/EnemyPreview.vue'
+import RivalBanner from '@/components/legion/RivalBanner.vue'
+import MergeHint from '@/components/legion/MergeHint.vue'
 import BattleView from '@/components/legion/arena/BattleView.vue'
 import { createBattleFn, useLegionRunFn } from '@/components/legion/arena/arenaSources'
 import type { ArenaBattle, ArenaBattleInit, ArenaOpponent, PortalState } from '@/components/legion/arena/arenaTypes'
@@ -52,7 +55,10 @@ const mergeTargets = computed(() => runApi?.mergeTargets?.value ?? null)
 const trophies = computed(() => runApi?.profile.value.trophies ?? 0)
 const bossRound = computed(() => isBossRound(round.value))
 const artKey = computed(() => arenaArtKey(leagueFor(trophies.value).index, bossRound.value))
-const silhouette = computed<BossId | null>(() => (bossRound.value && phase.value === 'shop' ? bossForRound(round.value) : null))
+// The boss now stands in front of the portal during the shop (EnemyPreview); the
+// silhouette inside the rift stays only as the fallback when no preview shows.
+const showPreview = computed(() => phase.value === 'shop')
+const silhouette = computed<BossId | null>(() => (bossRound.value && phase.value === 'shop' && !showPreview.value ? bossForRound(round.value) : null))
 
 const opponent = computed<ArenaOpponent | null>(() => {
   const o = runApi?.run.value.opponent
@@ -167,7 +173,13 @@ defineExpose({ rootEl })
   div.legion-arena(ref="rootEl" :class="'legion-arena--' + view")
     ArenaFilters
     ArenaBackdrop(:art-key="artKey" :portal="portal" :boss="bossRound" :boss-silhouette="silhouette")
-    LineView(v-if="view === 'line'" :line="line" :merge-targets="mergeTargets")
+    template(v-if="view === 'line'")
+      EnemyPreview(v-if="showPreview" :key="'ep-' + round")
+      LineView(:line="line" :merge-targets="mergeTargets")
+      div.arena-rival(v-if="showPreview")
+        RivalBanner(:key="'rb-' + round")
+      div.arena-hint(v-if="showPreview")
+        MergeHint
     BattleView(
       v-else-if="battle"
       ref="battleView"
@@ -209,4 +221,20 @@ defineExpose({ rootEl })
   background: #070a14
   // One unit's box edge (the battle view mirrors it in JS).
   --u: clamp(36px, min(17.5cqw, 21cqh), 120px)
+.arena-hint
+  position: absolute
+  // Clear of the scene's painted arena frame (clamp(14px, 3.6vmin, 24px)).
+  bottom: calc(clamp(14px, 3.6vmin, 24px) + 4px)
+  left: 50%
+  transform: translateX(-50%)
+  z-index: 5
+  pointer-events: none
+.arena-rival
+  position: absolute
+  top: calc(clamp(14px, 3.6vmin, 24px) + 2px)
+  left: 50%
+  transform: translateX(-50%)
+  z-index: 5
+  max-width: 64cqw
+  pointer-events: none
 </style>

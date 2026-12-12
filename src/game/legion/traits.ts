@@ -49,7 +49,7 @@ export interface TraitDefs {
   }
   /** 2: back-row allies' hits heal the weakest ally. 4: every ally's hits poison. */
   tide: {
-    l2: { healFrac: number; backFromSlot: number }
+    l2: { healFrac: number }
     l4: { poisonFrac: number; poisonStacks: number }
   }
   /** 2: every ally regrows HP. 4: the first Wild to fall sprouts back. */
@@ -68,8 +68,8 @@ export const TRAIT_DEFS: Readonly<TraitDefs> = {
     l4: { explodeFrac: 0.22, explodeRadius: 13 }
   },
   frost: {
-    l2: { slowSecs: 7 },
-    l4: { at: 3, radius: 26, freezeSecs: 1.5, dmgFrac: 0.5 }
+    l2: { slowSecs: 8 },
+    l4: { at: 3, radius: 26, freezeSecs: 1.8, dmgFrac: 0.6 }
   },
   stone: {
     // The line lends its front its strength: a full line's front gets far more
@@ -91,7 +91,7 @@ export const TRAIT_DEFS: Readonly<TraitDefs> = {
     l4: { jumps: 3, radius: 22, stunSecs: 0.15 }
   },
   tide: {
-    l2: { healFrac: 0.06, backFromSlot: 2 },
+    l2: { healFrac: 0.09 }, // "back row" = ROWS (constants.ts)
     l4: { poisonFrac: 0.08, poisonStacks: 3 }
   },
   wild: {

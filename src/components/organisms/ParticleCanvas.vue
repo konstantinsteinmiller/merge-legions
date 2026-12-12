@@ -86,7 +86,8 @@ onUnmounted(() => {
 </script>
 
 <template lang="pug">
-  canvas.particle-canvas.pointer-events-none.fixed.inset-0(ref="canvasRef" class="z-[60]")
+  //- data-rec-layer: composited into the Poki recording source (utils/pokiRecording.ts); data-poki-no-playtest: never the recorder's own pick
+  canvas.particle-canvas.pointer-events-none.fixed.inset-0(ref="canvasRef" class="z-[60]" data-rec-layer data-poki-no-playtest="true")
 </template>
 
 <style scoped lang="sass">

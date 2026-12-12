@@ -351,6 +351,11 @@ export default {
   // only inside your own namespace; every key must later reach all 21 locales.
   // Scene UI — shop, bench, line, HUD, recap card. Owner: scene-ui.
   'legion': {
+    // Roadmap #1 (Phase B/C): HUD labels, rival banner, merge hint, row tags.
+    'hud': { 'lives': 'Lives', 'wins': 'Wins {n}/{max}' },
+    'rival': { 'unknown': 'Rival legion', 'round': 'Round {n}', 'aria': 'Next opponent: {name}, round {n}' },
+    'hint': { 'merge': 'Two alike make one stronger!' },
+    'rows': { 'front': 'Front +20% HP', 'back': 'Back +20% DMG' },
     // The one word on the thumb-zone button.
     'fight': 'Fight',
     'recap': {

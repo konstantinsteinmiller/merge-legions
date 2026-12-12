@@ -48,84 +48,126 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
 </script>
 
 <template lang="pug">
-  div(class="relative w-full font-black" ref="dropdownRef")
-    //- Label (Optional)
-    div(v-if="label" class="label-text mb-1 ml-1 text-white uppercase italic text-lg tracking-wider") {{ label }}
+  div.f-select(ref="dropdownRef")
+    div.f-select__label(v-if="label") {{ label }}
 
-    //- The Trigger (Styled like FButton)
-    button(
+    //- The trigger: the painted dropdown plate (or a drawn slate plate)
+    button.f-select__trigger(
       type="button"
+      :aria-expanded="isOpen"
+      aria-haspopup="listbox"
       @click="toggle"
-      class="group relative w-full inline-block cursor-pointer select-none transition-all duration-75 active:scale-[0.98] hover:scale-[1.02] touch-manipulation focus:outline-none"
     )
-      //- 3D Shadow
-      span(class="absolute inset-0 translate-y-[4px] rounded-2xl bg-[#1a2b4b]")
-
-      //- Main Button Body
-      span(class="relative flex items-center justify-between min-w-[140px] rounded-2xl border-[3px] border-[#0f1a30] px-4 py-3 bg-gradient-to-b from-[#ffcd00] to-[#f7a000]")
-        //- Inner Top Shine
-        span(class="absolute inset-x-0 top-0 h-1/2 rounded-t-xl bg-white/25")
-
-        //- Selected Text
-        span(class="text relative block text-sm md:text-lg tracking-wide text-white uppercase truncate mr-2") {{ selectedLabel }}
-
-        //- Arrow Icon
-        span(
-          class="relative transition-transform duration-200"
-          :class="{ 'rotate-180': isOpen }"
-        )
-          svg(width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" class="text-white drop-shadow-[2px_2px_0px_rgba(0,0,0,1)]")
-            path(d="m6 9 6 6 6-6")
-
-    //- The Dropdown Menu
-    transition(name="pop")
-      div(
-        v-if="isOpen"
-        class="absolute z-1 left-0 right-0 mt-3 rounded-2xl border-[3px] border-[#0f1a30] bg-[#1a2b4b] shadow-2xl overflow-hidden"
+      span.f-select__value {{ selectedLabel }}
+      svg.f-select__chev(
+        :class="{ 'is-open': isOpen }"
+        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
       )
-        //- Scrollable Area
-        div(
-          class="custom-scrollbar overflow-y-auto p-2"
-          :style="{ maxHeight: maxHeight }"
-        )
-          div(
+        path(d="m6 9 6 6 6-6")
+
+    transition(name="pop")
+      div.f-select__menu(v-if="isOpen" role="listbox")
+        div.f-select__scroll(:style="{ maxHeight: maxHeight }")
+          button.f-select__option(
             v-for="option in options"
             :key="option.value"
+            type="button"
+            role="option"
+            :aria-selected="modelValue === option.value"
+            :class="{ 'is-on': modelValue === option.value }"
             @click="selectOption(option.value)"
-            class="group/item relative mb-1 last:mb-0 cursor-pointer p-3 rounded-xl transition-all duration-75 active:scale-[0.97]"
-            :class="modelValue === option.value ? 'bg-[#50aaff]' : 'hover:bg-[#2266ff]'"
-          )
-            //- Option Shine (only for selected/hover)
-            span(class="absolute inset-x-0 top-0 h-1/2 rounded-t-xl bg-white/10")
-
-            span(class="text relative block text-white uppercase text-md tracking-wide") {{ option.label }}
+          ) {{ option.label }}
 </template>
 
 <style scoped lang="sass">
-.text, .label-text
-  text-shadow: 3px 3px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000
+@use '@/assets/css/rune-kit' as *
 
-/* Custom Scrollbar for that game feel */
-.custom-scrollbar
-  &::-webkit-scrollbar
-    width: 12px
+.f-select
+  position: relative
+  width: 100%
 
-  &::-webkit-scrollbar-track
-    background: #0a1425
-    border-radius: 10px
-    margin: 8px
+.f-select__label
+  margin: 0 0 0.3rem 0.2rem
+  +rk-label
 
-  &::-webkit-scrollbar-thumb
-    background: #50aaff
-    border: 3px solid #0f1a30
-    border-radius: 10px
+.f-select__trigger
+  position: relative
+  width: 100%
+  min-height: var(--rk-touch)
+  display: flex
+  align-items: center
+  justify-content: space-between
+  gap: 0.5em
+  padding: 0.2em 0 0.2em 0.3em
+  cursor: pointer
+  font-size: var(--rk-t-md)
+  // the painted chevron lives in the right cap: a wide right slice keeps it whole
+  +rk-art(dropdown, 30% 24% 30% 6%, 0.6em 2.4em 0.6em 0.5em)
+  border-radius: var(--rk-r-md)
+  background: var(--rk-dropdown-clear, var(--rk-grad-stone))
+  box-shadow: var(--rk-dropdown-clear, var(--rk-rim-thin), var(--rk-depth-1))
+  +rk-press(1.02, 0.96)
+  +rk-focus
 
+.f-select__value
+  +rk-display
+  text-transform: uppercase
+  white-space: nowrap
+  overflow: hidden
+  text-overflow: ellipsis
+
+// The painted plate carries its own chevron; the drawn one shows this one.
+.f-select__chev
+  flex: none
+  width: 1.2em
+  height: 1.2em
+  color: var(--rk-bronze-hi)
+  display: var(--rk-dropdown-clear, block)
+  transition: transform var(--rk-dur-2) var(--rk-ease-out)
+  &.is-open
+    transform: rotate(180deg)
+
+.f-select__menu
+  position: absolute
+  z-index: 5
+  left: 0
+  right: 0
+  margin-top: 0.5rem
+  padding: 0.3rem
+  +rk-panel
+  overflow: hidden
+
+.f-select__scroll
+  +rk-scroll
+  padding: 0.2rem
+
+.f-select__option
+  display: block
+  width: 100%
+  min-height: 2.5rem
+  margin-bottom: 0.25rem
+  padding: 0.5rem 0.8rem
+  text-align: start
+  cursor: pointer
+  border: 0
+  border-radius: var(--rk-r-sm)
+  background: transparent
+  +rk-display(var(--rk-t-sm))
+  color: #dfe8f6
+  transition: background var(--rk-dur-1)
+  &:last-child
+    margin-bottom: 0
+  @media (hover: hover)
     &:hover
-      background: #2266ff
+      background: rgba(95, 230, 255, 0.12)
+  &.is-on
+    background: var(--rk-grad-rune)
+    color: #fff
+    box-shadow: inset 0 0 0 0.1em var(--rk-bronze)
+    text-shadow: rk-outline(0.08em, #0a3a52), 0 0.1em 0 #0a3a52
 
-/* Transition Animations */
 .pop-enter-active, .pop-leave-active
-  transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.1s
+  transition: transform 0.2s var(--rk-ease-spring), opacity 0.1s
 
 .pop-enter-from, .pop-leave-to
   opacity: 0

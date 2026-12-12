@@ -244,6 +244,11 @@ export default {
   // ═══ Merge Legions ════════════════════════════════════════════════════════
   // Scene UI — shop, bench, line, HUD, recap card.
   'legion': {
+    // Roadmap #1 (Phase B/C): HUD labels, rival banner, merge hint, row tags.
+    'hud': { 'lives': 'Nyawa', 'wins': 'Menang {n}/{max}' },
+    'rival': { 'unknown': 'Legiun saingan', 'round': 'Ronde {n}', 'aria': 'Lawan berikutnya: {name}, ronde {n}' },
+    'hint': { 'merge': 'Dua yang sama jadi satu yang lebih kuat!' },
+    'rows': { 'front': 'Depan +20% HP', 'back': 'Belakang +20% DMG' },
     'fight': 'Tempur',
     'recap': {
       'win': 'Menang!',

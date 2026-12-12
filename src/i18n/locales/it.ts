@@ -328,6 +328,11 @@ export default {
   // ═══ Merge Legions ════════════════════════════════════════════════════════
   // Scene UI — shop, bench, line, HUD, recap card. Owner: scene-ui.
   'legion': {
+    // Roadmap #1 (Phase B/C): HUD labels, rival banner, merge hint, row tags.
+    'hud': { 'lives': 'Vite', 'wins': 'Vittorie {n}/{max}' },
+    'rival': { 'unknown': 'Legione rivale', 'round': 'Round {n}', 'aria': 'Prossimo avversario: {name}, round {n}' },
+    'hint': { 'merge': 'Due uguali ne fanno uno più forte!' },
+    'rows': { 'front': 'Avanti +20% PS', 'back': 'Dietro +20% DAN' },
     // The one word on the thumb-zone button.
     'fight': 'Combatti',
     'recap': {

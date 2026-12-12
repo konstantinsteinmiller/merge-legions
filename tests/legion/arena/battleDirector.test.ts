@@ -2,8 +2,8 @@ import { describe, it, expect, vi } from 'vitest'
 import { createBattle, simulateBattle } from '@/game/legion/battle'
 import type { BattleEvent, BattleInput, BattleResult } from '@/game/legion/types'
 import type { ArenaBattle, ArenaBattleInit } from '@/components/legion/arena/arenaTypes'
-import { BattleDirector, BANNER_DELAY_SECS, isKnockout } from '@/components/legion/arena/battleDirector'
-import { INTRO_SECS, END_HOLD_SECS, SLOWMO_SECS } from '@/components/legion/arena/arenaLook'
+import { BattleDirector, BANNER_DELAY_SECS, isKnockout, isPlayerKo } from '@/components/legion/arena/battleDirector'
+import { INTRO_SECS, END_HOLD_SECS, SLOWMO_SECS, SLOWMO_RATE, SLOWMO_WIN_SECS, SLOWMO_WIN_RATE } from '@/components/legion/arena/arenaLook'
 
 const DT = 1 / 30
 const result = (over: Partial<BattleResult> = {}): BattleResult => ({
@@ -145,5 +145,23 @@ describe('BattleDirector with the real sim', () => {
     expect(seen[0]).toBe('start')
     expect(seen.filter((t) => t === 'end').length).toBe(1)
     expect(seen[seen.length - 1]).toBe('end')
+  })
+})
+
+describe('the killing blow: a win is the longer, deeper bullet time (roadmap #1, Phase C)', () => {
+  it('flags a player win and slows harder and longer than a loss', () => {
+    const win = result()
+    const loss = result({ outcome: 'loss', survivors: { player: 0, enemy: 2 }, hpFrac: { player: 0, enemy: 0.5 } })
+    expect(isPlayerKo(win)).toBe(true)
+    expect(isPlayerKo(loss)).toBe(false)
+    for (const [res, isWin] of [[win, true], [loss, false]] as const) {
+      const onSlowmo = vi.fn()
+      const d = new BattleDirector(fakeBattle(30, res), { onSlowmo })
+      run(d, INTRO_SECS + 1.2)
+      expect(onSlowmo).toHaveBeenCalledWith(isWin)
+      expect(d.slowmoRate).toBe(isWin ? SLOWMO_WIN_RATE : SLOWMO_RATE)
+    }
+    expect(SLOWMO_WIN_SECS * SLOWMO_WIN_RATE).toBeGreaterThan(SLOWMO_SECS * SLOWMO_RATE)
+    expect(SLOWMO_WIN_RATE).toBeLessThan(SLOWMO_RATE)
   })
 })

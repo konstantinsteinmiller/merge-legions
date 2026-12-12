@@ -10,6 +10,7 @@
  */
 import { ref } from 'vue'
 import { toggleDebug } from '@/use/useMatch'
+import { fireDebugInterstitial, fireDebugRewarded } from '@/use/useAdDebugChord'
 
 // `cheat` stays a top-level localStorage flag — it's an explicit dev toggle
 // that gates the whole keyboard-shortcut module, so we don't want it living
@@ -46,7 +47,7 @@ let debugUnlockInstalled = false
 export const installDebugUnlock = (): void => {
   if (typeof window === 'undefined' || debugUnlockInstalled) return
   debugUnlockInstalled = true
-  const target = 'cmarc'
+  const MAXLEN = 5
   let buf = ''
   const isTypingTarget = (el: EventTarget | null): boolean => {
     if (!(el instanceof HTMLElement)) return false
@@ -61,8 +62,14 @@ export const installDebugUnlock = (): void => {
     // outright — they just don't extend it — so the cheat survives a stray
     // modifier press. Anything else of length 1 gets appended.
     if (k.length !== 1) return
-    buf = (buf + k).slice(-target.length)
-    if (buf === target) {
+    buf = (buf + k).slice(-MAXLEN)
+    if (buf === 'cmunc') {
+      buf = ''
+      void fireDebugInterstitial()
+    } else if (buf === 'cminc') {
+      buf = ''
+      void fireDebugRewarded()
+    } else if (buf === 'cmarc') {
       buf = ''
       toggleDebug()
       toggleCheat()

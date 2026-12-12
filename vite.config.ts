@@ -507,6 +507,8 @@ export default defineConfig(({ mode, command }) => {
           /node_modules/,
           /router\/index\.ts$/,
           /main\.ts$/,
+          // the analytics bridge's `import('@/utils/pokiPlugin')` must stay a literal
+          /pokiAnalytics\.ts$/,
           // i18n loader uses `import.meta.glob` for per-locale code
           // splitting — the obfuscator's stringArray rewrites those
           // dynamic paths so rollup can no longer produce separate

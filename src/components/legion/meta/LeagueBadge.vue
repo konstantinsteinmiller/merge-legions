@@ -141,6 +141,8 @@ onUnmounted(() => {
 </template>
 
 <style scoped lang="sass">
+@use '@/assets/css/rune-kit' as *
+
 .league-badge-wrap
   position: relative
   display: inline-flex
@@ -154,9 +156,10 @@ onUnmounted(() => {
   min-width: 44px
   padding: 0.15em 0.55em 0.15em 0.2em
   border-radius: 999px
-  border: 2px solid var(--lg)
-  background: linear-gradient(180deg, rgba(10, 16, 34, 0.92), rgba(24, 34, 62, 0.88))
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.4), 0 0 10px color-mix(in srgb, var(--lg) 35%, transparent)
+  // the kit's slate chip in bronze; the league's colour glows under it
+  border: 2px solid var(--rk-bronze)
+  background: linear-gradient(180deg, #2f4262, #1a2436)
+  box-shadow: inset 0 0 0 1px var(--rk-bronze-deep), 0 0 0 1px var(--rk-ink), 0 2px 0 rgba(3, 6, 12, 0.55), 0 0 10px color-mix(in srgb, var(--lg) 35%, transparent)
   color: #fff
   font-size: clamp(12px, 3.6vw, 17px)
   cursor: pointer
@@ -205,9 +208,9 @@ onUnmounted(() => {
   visibility: hidden
   padding: 0.6rem 0.7rem 0.55rem
   border-radius: 0.9rem
-  border: 2px solid rgba(255, 210, 58, 0.7)
-  background: linear-gradient(180deg, rgba(12, 18, 38, 0.97), rgba(26, 38, 70, 0.96))
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55)
+  border: 2px solid var(--rk-bronze)
+  background: var(--rk-grad-panel)
+  box-shadow: var(--rk-rim-thin), var(--rk-depth-2)
   color: #fff
   font-size: 0.8rem
 
@@ -226,9 +229,9 @@ onUnmounted(() => {
     width: 12px
     height: 12px
     transform: translateX(-50%) rotate(45deg)
-    background: rgba(12, 18, 38, 0.97)
-    border-left: 2px solid rgba(255, 210, 58, 0.7)
-    border-top: 2px solid rgba(255, 210, 58, 0.7)
+    background: #24334c
+    border-left: 2px solid var(--rk-bronze)
+    border-top: 2px solid var(--rk-bronze)
   &.is-above::before
     top: auto
     bottom: -7px
@@ -259,11 +262,8 @@ onUnmounted(() => {
 
 .league-tip__bar
   margin-top: 0.45rem
-  height: 0.55rem
-  border-radius: 999px
-  background: rgba(0, 0, 0, 0.45)
-  border: 1px solid rgba(255, 255, 255, 0.18)
-  overflow: hidden
+  height: 0.6rem
+  +rk-well
 
 .league-tip__fill
   height: 100%

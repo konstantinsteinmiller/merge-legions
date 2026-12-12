@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { runeIconSrc } from '@/use/useRuneKit'
 /**
  * The run-end screen (GDD §7 / §10, plan §3.5). Self-shows on `phase === 'ended'`.
  *
@@ -47,6 +48,8 @@ import useSounds from '@/use/useSound'
 const i18n = useI18n()
 const { t } = i18n
 const { playSound } = useSounds()
+// The painted gold play glyph (kit sheet 12).
+const playArt = runeIconSrc('play')
 const meta = useLegionMeta()
 const { redeem } = useReward()
 
@@ -463,11 +466,14 @@ onUnmounted(() => {
               div.run-end__cta
                 button.re-btn.re-btn--next(v-if="claimed" type="button" @click="onNext")
                   span.game-text {{ t('legionMeta.runEnd.next') }}
-                  svg(viewBox="0 0 24 24" aria-hidden="true")
+                  img.re-btn__play(v-if="playArt" :src="playArt" alt="" draggable="false")
+                  svg(v-else viewBox="0 0 24 24" aria-hidden="true")
                     path(d="M8 5 L19 12 L8 19 Z" fill="currentColor")
 </template>
 
 <style scoped lang="sass">
+@use '@/assets/css/rune-kit' as *
+
 .run-end-blocker
   position: fixed
   inset: 0
@@ -623,12 +629,15 @@ img.run-end__crown
   animation: re-title 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.15s both
 
 .run-end.is-crowned .run-end__title
-  color: #ffe27a
-  text-shadow: 0 3px 0 #6a3a04, 0 0 18px rgba(255, 200, 60, 0.7), 2px 2px 0 #000, -1px -1px 0 #000
+  +rk-display-gold
+  font-size: clamp(1.7rem, 8.5vw, 2.8rem)
+  text-shadow: rk-outline(0.06em, var(--rk-ink)), 0 0.08em 0 var(--rk-gold-lip), 0 0 18px rgba(255, 200, 70, 0.65)
 
 .run-end.is-defeat .run-end__title
-  color: #ffb3bd
-  text-shadow: 0 3px 0 #3a0610, 2px 2px 0 #000, -1px -1px 0 #000
+  +rk-display
+  font-size: clamp(1.7rem, 8.5vw, 2.8rem)
+  color: #ffc2b8
+  text-shadow: rk-outline(0.06em, var(--rk-ink)), 0 0.08em 0 var(--rk-threat-deep)
 
 .run-end__pips
   display: flex
@@ -636,19 +645,29 @@ img.run-end__crown
   align-items: center
 
 .run-end__pip
+  position: relative
   width: clamp(14px, 4.4vw, 20px)
   height: clamp(14px, 4.4vw, 20px)
   transform: rotate(45deg) scale(0.8)
   border-radius: 3px
-  border: 2px solid rgba(255, 255, 255, 0.35)
-  background: rgba(0, 0, 0, 0.45)
+  // the HUD's painted pips (pip-off / pip-on), or the drawn diamonds
+  border: 2px solid var(--rk-pip-off-clear, var(--rk-bronze-deep))
+  background: var(--rk-pip-off-clear, var(--rk-night-0))
   transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s ease, box-shadow 0.2s ease
+  &::before
+    content: ''
+    position: absolute
+    inset: -24%
+    rotate: -45deg
+    +rk-art-whole(pip-off)
 
   &.is-won
     transform: rotate(45deg) scale(1)
-    border-color: #fff6b0
-    background: linear-gradient(135deg, #fff6b0, #ffd23a 50%, #c07a08)
-    box-shadow: 0 0 8px rgba(255, 210, 58, 0.8)
+    border-color: var(--rk-pip-on-clear, var(--rk-gold-hi))
+    background: var(--rk-pip-on-clear, linear-gradient(135deg, #fff6b0, #ffd75a 50%, #c07a08))
+    box-shadow: 0 0 8px rgba(255, 210, 90, 0.8)
+    &::before
+      border-image-source: var(--rk-pip-on)
 
   &.is-crown
     width: clamp(18px, 5.5vw, 25px)
@@ -656,7 +675,8 @@ img.run-end__crown
 
 .run-end__sub
   font-size: clamp(0.8rem, 3.4vw, 1rem)
-  opacity: 0.9
+  +rk-body
+  opacity: 0.92
 
 .run-end__panel
   flex: 0 1 auto
@@ -665,14 +685,11 @@ img.run-end__crown
   width: 100%
   display: flex
   flex-direction: column
-  border-radius: 1.2rem
-  border: 2px solid rgba(255, 210, 58, 0.55)
-  background: linear-gradient(180deg, rgba(20, 28, 56, 0.93), rgba(10, 14, 30, 0.95))
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.12)
+  +rk-window
   overflow: hidden
 
 .run-end.is-defeat .run-end__panel
-  border-color: rgba(255, 140, 150, 0.45)
+  filter: saturate(0.85)
 
 .run-end__scroll
   flex: 1 1 auto
@@ -723,18 +740,18 @@ img.run-end__crown
   gap: 0.4rem
 
 .re-league__name
-  font-weight: 900
-  font-size: 1.05rem
+  +rk-display(1.05rem)
   text-transform: uppercase
-  color: var(--lg)
+  color: color-mix(in srgb, var(--lg) 70%, #fff)
 
 .re-league__promo
   font-size: 0.7rem
-  font-weight: 900
-  padding: 0.1rem 0.45rem
+  padding: 0.12rem 0.5rem
   border-radius: 999px
-  background: linear-gradient(180deg, #ffe27a, #f59e0b)
-  color: #3a2404
+  background: var(--rk-grad-gold)
+  box-shadow: inset 0 0 0 1px var(--rk-bronze-deep), 0 0 0 1px var(--rk-ink)
+  color: var(--rk-gold-lip)
+  font-weight: 900
   text-shadow: none
   animation: re-title 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both
 
@@ -746,34 +763,34 @@ img.re-league__trophy
   object-fit: contain
 
 .re-league__count
-  font-size: 1.35rem
-  font-weight: 900
+  +rk-display-gold(1.35rem)
   font-variant-numeric: tabular-nums
 
 .re-league__delta
-  font-size: 0.85rem
-  font-weight: 900
-  color: #7fe89a
+  +rk-display(0.85rem)
+  color: var(--rk-moss)
 
   &.is-neg
-    color: #ff8a9a
+    color: var(--rk-ember)
 
 .re-league__bar
-  height: 0.55rem
-  border-radius: 999px
-  background: rgba(0, 0, 0, 0.5)
-  border: 1px solid rgba(255, 255, 255, 0.18)
-  overflow: hidden
+  height: 0.95rem
+  +rk-bar-well
+  display: flex
+  align-items: center
 
 .re-league__fill
-  height: 100%
-  border-radius: 999px
-  background: linear-gradient(90deg, color-mix(in srgb, var(--lg) 70%, #000), var(--lg))
-  box-shadow: 0 0 8px var(--lg)
+  height: 0.38rem
+  margin: 0 0.12rem
+  +rk-bar-fill
+  --g-hi: color-mix(in srgb, var(--lg) 55%, #fff)
+  --g-mid: var(--lg)
+  --g-rim: color-mix(in srgb, var(--lg) 60%, #000)
 
 .re-league__next
   font-size: 0.7rem
-  opacity: 0.8
+  +rk-body
+  opacity: 0.85
 
 // War chest — royal violet, the persistent wallet (art-style §4), never the
 // round-gold yellow.
@@ -782,9 +799,9 @@ img.re-league__trophy
   flex-direction: column
   gap: 0.45rem
   padding: 0.6rem 0.7rem
-  border-radius: 0.9rem
-  background: linear-gradient(180deg, rgba(58, 20, 112, 0.45), rgba(0, 0, 0, 0.3))
-  border: 1px solid rgba(199, 125, 255, 0.55)
+  +rk-panel(0.9rem)
+  // the war chest's violet as a wash under the slate
+  background: radial-gradient(120% 80% at 50% 0%, rgba(150, 90, 240, 0.32), transparent 70%), var(--rk-grad-panel)
 
 .re-gold__head
   display: flex
@@ -793,19 +810,17 @@ img.re-league__trophy
   gap: 0.5rem
 
 .re-gold__label
+  +rk-label
   font-size: 0.8rem
-  font-weight: 900
   text-transform: uppercase
-  letter-spacing: 0.04em
-  color: #e0bdff
+  color: #e0c8ff
 
 .re-gold__amount
   display: flex
   align-items: center
   justify-content: center
   gap: 0.4rem
-  font-size: clamp(1.6rem, 7.5vw, 2.2rem)
-  font-weight: 900
+  +rk-display(clamp(1.6rem, 7.5vw, 2.2rem))
   color: #f6ecff
   transition: opacity 0.3s ease
 
@@ -825,7 +840,8 @@ img.re-league__trophy
   font-size: 0.6em
   padding: 0.05em 0.4em
   border-radius: 0.4em
-  background: #10a35a
+  background: var(--rk-grad-moss)
+  box-shadow: inset 0 0 0 1px var(--rk-bronze), 0 0 0 1px var(--rk-ink)
   transform: rotate(-8deg)
 
 .re-gold__actions
@@ -836,23 +852,20 @@ img.re-league__trophy
 
 // Buttons
 .re-btn
+  position: relative
   display: inline-flex
   align-items: center
   justify-content: center
   gap: 0.35rem
   min-height: 44px
-  padding: 0.45rem 1.1rem
-  border-radius: 0.9rem
-  border: 2px solid #0f1a30
-  font-weight: 900
-  color: #fff
+  padding: 0.45rem 1.1rem 0.55rem
   cursor: pointer
   -webkit-tap-highlight-color: transparent
   touch-action: manipulation
-  transition: transform 0.12s ease
-
-  &:active:not(:disabled)
-    transform: translateY(2px) scale(0.97)
+  +rk-candy(0.9rem)
+  +rk-display
+  +rk-press
+  +rk-focus
 
   &:disabled
     opacity: 0.5
@@ -861,17 +874,20 @@ img.re-league__trophy
     text-transform: uppercase
 
 .re-btn--claim
-  background: linear-gradient(180deg, #ffcd00, #f7a000)
-  box-shadow: 0 4px 0 #7a4a04
   min-width: 7rem
+  border-image: var(--rk-btn-primary) 26% 19% fill / 0.55em 1.1em stretch
+  background: var(--rk-btn-primary-clear, var(--rk-grad-gold))
+  box-shadow: var(--rk-btn-primary-clear, inset 0 0 0 0.12em #c2700e, inset 0 -0.2em 0 #c2700e, 0 0.16em 0 var(--rk-ink), 0 0.3em 0 rgba(3, 6, 12, 0.3))
+  color: #fff8e0
+  text-shadow: rk-outline(0.08em, #6a2e04), 0 0.1em 0 #4a1e02
 
 .re-btn--buy
   flex: 0 0 auto
-  padding: 0.3rem 0.7rem
-  // Paid from the war chest: its violet, not the round-gold yellow.
-  background: linear-gradient(180deg, #9a5cf0, #5b2aa8)
-  border-color: #1e0a3a
-  box-shadow: 0 3px 0 #2a0f52, 0 0 0 1.5px #e0bdff inset
+  padding: 0.3rem 0.7rem 0.4rem
+  // Paid from the war chest: its violet gem, set in bronze.
+  --rk-fill: var(--rk-grad-violet)
+  --rk-lip: #5a2eaa
+  box-shadow: inset 0 0 0 0.1em var(--rk-bronze), inset 0 -0.2em 0 #5a2eaa, 0 0.16em 0 var(--rk-ink), 0 0.3em 0 rgba(3, 6, 12, 0.3)
 
 .re-btn__coin
   width: 1.3rem
@@ -880,11 +896,15 @@ img.re-league__trophy
 .re-btn--next
   width: 100%
   font-size: 1.15rem
-  padding: 0.65rem 1rem
-  background: linear-gradient(180deg, #50aaff, #2266ff 60%, #1b3e95)
-  border-color: #cfe6ff
-  box-shadow: 0 5px 0 #0d1f55, 0 0 18px rgba(80, 170, 255, 0.45)
+  padding: 0.65rem 1rem 0.75rem
+  // the big "next" — the painted amber slab, the one action of the screen
+  border-image: var(--rk-btn-primary) 26% 19% fill / 0.7em 1.4em stretch
+  background: var(--rk-btn-primary-clear, var(--rk-grad-gold))
+  box-shadow: var(--rk-btn-primary-clear, inset 0 0 0 0.12em #c2700e, inset 0 -0.2em 0 #c2700e, 0 0.16em 0 var(--rk-ink), 0 0.3em 0 rgba(3, 6, 12, 0.3))
+  color: #fff8e0
+  text-shadow: rk-outline(0.08em, #6a2e04), 0 0.1em 0 #4a1e02
   animation: re-next 1.6s ease-in-out infinite
+  animation-play-state: var(--rk-idle)
 
   svg
     width: 1.1rem
@@ -902,11 +922,9 @@ img.re-league__trophy
   flex-direction: column
   align-items: center
   gap: 0.2rem
-  padding: 0.45rem 0.3rem 0.5rem
-  border-radius: 0.8rem
-  border: 2px solid var(--cc)
-  background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--cc) 40%, transparent), rgba(0, 0, 0, 0.45) 75%)
-  box-shadow: 0 0 12px color-mix(in srgb, var(--cc) 35%, transparent)
+  padding: 0.5rem 0.35rem 0.55rem
+  +rk-tile(0.8rem)
+  background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--cc) 34%, transparent), transparent 72%), var(--rk-reward-tile-clear, var(--rk-grad-stone))
   opacity: 0
   transform: rotateY(90deg) scale(0.8)
   transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease
@@ -930,14 +948,13 @@ img.re-league__trophy
 
 .re-card__title
   font-size: 0.6rem
-  font-weight: 900
+  +rk-label
   text-transform: uppercase
-  color: var(--cc)
+  color: color-mix(in srgb, var(--cc) 65%, #fff)
   text-align: center
 
 .re-card__label
-  font-size: 0.75rem
-  font-weight: 900
+  +rk-display(0.75rem)
   text-align: center
   line-height: 1.1
 
@@ -952,13 +969,12 @@ img.re-league__trophy
   align-items: center
   gap: 0.55rem
   padding: 0.4rem 0.5rem
-  border-radius: 0.8rem
-  border: 1.5px dashed color-mix(in srgb, var(--cc) 70%, transparent)
-  background: rgba(0, 0, 0, 0.3)
+  +rk-row
+  opacity: 0.9
 
   &.is-bought
-    border-style: solid
-    background: color-mix(in srgb, var(--cc) 20%, rgba(0, 0, 0, 0.3))
+    opacity: 1
+    filter: drop-shadow(0 0 0.35rem color-mix(in srgb, var(--cc) 60%, transparent))
 
 .re-offer__art
   width: 2.3rem
@@ -973,8 +989,7 @@ img.re-league__trophy
 
 .re-offer__text
   flex: 1
-  font-size: 0.8rem
-  font-weight: 900
+  +rk-display(0.8rem)
   line-height: 1.15
 
 .re-rank
@@ -982,8 +997,6 @@ img.re-league__trophy
   justify-content: center
 
   :deep(.rank-badge)
-    border-top: 1.5px solid rgba(255, 210, 58, 0.8)
-    border-radius: 0.7em
     font-size: 14px
 
 .run-end__cta
@@ -1166,4 +1179,9 @@ img.re-league__trophy
 @media (prefers-reduced-motion: reduce)
   .run-end__rays, .run-end__confetti i, .run-end__embers i, .run-end__crown, .run-end__cloth2, .re-btn--next
     animation: none !important
+.re-btn__play
+  width: 1.1em
+  height: 1.1em
+  object-fit: contain
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6))
 </style>

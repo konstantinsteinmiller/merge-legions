@@ -193,6 +193,41 @@ export const resolveBotOpponent = (run: RunState, profile: LegionProfile): Oppon
 }
 
 /**
+ * What the SHOP may show of the coming opponent (the rival banner and the
+ * legion waiting by the portal), before FIGHT rolls and tunes it.
+ *
+ * Tuning (`tuneSide`) only scales a side's power, never its units, so the
+ * composition and the name are already fixed by (run, profile) — except on a
+ * round that may bring a real player's ghost, which is unknown until FIGHT:
+ * there `units` and `name` are null (the scene shows a hooded rival).
+ */
+export interface OpponentPreview {
+  plan: OpponentPlan
+  /** Commander name, or a boss name i18n key (`nameIsKey`); null = unknown. */
+  name: string | null
+  nameIsKey: boolean
+  units: readonly (BattleUnitSpec | null)[] | null
+}
+
+export const previewOpponent = (run: RunState, profile: LegionProfile): OpponentPreview => {
+  const plan = opponentPlan(run)
+  if (plan === 'ghostOrBot' && ghostProvider) return { plan, name: null, nameIsKey: false, units: null }
+  const seed = opponentSeed(run)
+  const families = profile.unlockedFamilies
+  const relicPool = profile.unlockedRelics
+  let o: OpponentInfo
+  if (plan === 'boss') {
+    o = bossOpponent(bossSide({ runIndex: run.runIndex, round: run.round, leagueIndex: leagueFor(profile.trophies).index }))
+  } else if (plan === 'scripted') {
+    o = botOpponent('scripted', seed, scriptedSide(run.round, seed, families)!, profile.trophies)
+  } else {
+    const skill = plan === 'warmup' ? 0.3 : botSkill(run, profile.trophies)
+    o = botOpponent('bot', seed, botSide({ seed, round: run.round, skill, families, relicPool }), profile.trophies)
+  }
+  return { plan, name: o.name, nameIsKey: !!o.nameIsKey, units: o.side.units }
+}
+
+/**
  * Roll the opponent of the current round. Ghosts only from GHOST_FROM_ROUND,
  * never on boss rounds, never tuned; a missing / slow / broken ghost service
  * falls back to a bot within GHOST_TIMEOUT_MS.

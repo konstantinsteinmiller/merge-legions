@@ -229,6 +229,8 @@ onUnmounted(() => {
 </template>
 
 <style scoped lang="sass">
+@use '@/assets/css/rune-kit' as *
+
 .garrison
   display: flex
   flex-direction: column
@@ -311,24 +313,24 @@ onUnmounted(() => {
 .garrison__lead
   margin: 0
   font-size: 0.8rem
-  opacity: 0.85
+  +rk-body
+  opacity: 0.9
 
 .garrison__result
   margin: 0
-  font-size: clamp(1rem, 4.4vw, 1.25rem)
-  font-weight: 900
+  +rk-display(clamp(1rem, 4.4vw, 1.25rem))
   text-align: center
   line-height: 1.25
 
 .garrison__num
   display: inline-block
   min-width: 1.4em
-  color: #fff7d6
+  color: var(--rk-cream)
   font-size: 1.25em
   font-variant-numeric: tabular-nums
 
   &--won
-    color: #ffd23a
+    color: var(--rk-gold)
 
 .garrison__shields
   display: flex
@@ -354,8 +356,8 @@ onUnmounted(() => {
     overflow: visible
 
   path
-    fill: #4a5268
-    stroke: #10131f
+    fill: #3e5170
+    stroke: var(--rk-ink)
     stroke-width: 1.4
     stroke-linejoin: round
 
@@ -365,7 +367,7 @@ onUnmounted(() => {
     stroke-width: 1.3
 
   &.is-won path:first-child
-    fill: #ffd23a
+    fill: var(--rk-gold)
     filter: drop-shadow(0 0 3px rgba(255, 210, 58, 0.7))
 
   .garrison__shield-art
@@ -389,11 +391,10 @@ onUnmounted(() => {
   display: flex
   align-items: center
   gap: 0.35rem
-  font-size: clamp(1.5rem, 7vw, 2rem)
-  font-weight: 900
+  +rk-display(clamp(1.5rem, 7vw, 2rem))
   // War-chest gold (art-style §4): the chest and its violet-white, not yellow.
   color: #f6ecff
-  text-shadow: 0 2px 0 #000, 0 0 8px rgba(199, 125, 255, 0.7)
+  text-shadow: rk-outline(0.06em, var(--rk-ink)), 0 0.08em 0 #3c1a78, 0 0 8px rgba(185, 140, 255, 0.6)
   transition: opacity 0.3s ease
 
   &.is-claimed
@@ -410,20 +411,21 @@ onUnmounted(() => {
   flex-wrap: wrap
 
 .garrison__claim
+  position: relative
   min-height: 44px
   min-width: 7rem
-  padding: 0.45rem 1.1rem
-  border-radius: 0.9rem
-  border: 2px solid #0f1a30
-  background: linear-gradient(180deg, #ffcd00, #f7a000)
-  box-shadow: 0 4px 0 #7a4a04
-  color: #fff
-  font-weight: 900
+  padding: 0.45rem 1.1rem 0.55rem
   cursor: pointer
   touch-action: manipulation
-
-  &:active:not(:disabled)
-    transform: translateY(2px) scale(0.97)
+  +rk-candy(0.9rem)
+  border-image: var(--rk-btn-primary) 26% 19% fill / 0.55em 1.1em stretch
+  background: var(--rk-btn-primary-clear, var(--rk-grad-gold))
+  box-shadow: var(--rk-btn-primary-clear, inset 0 0 0 0.12em #c2700e, inset 0 -0.2em 0 #c2700e, 0 0.16em 0 var(--rk-ink), 0 0.3em 0 rgba(3, 6, 12, 0.3))
+  +rk-display
+  color: #fff8e0
+  text-shadow: rk-outline(0.08em, #6a2e04), 0 0.1em 0 #4a1e02
+  +rk-press
+  +rk-focus
 
   &:disabled
     opacity: 0.5

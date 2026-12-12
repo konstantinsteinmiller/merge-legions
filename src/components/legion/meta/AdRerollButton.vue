@@ -17,6 +17,7 @@ import useReward from '@/use/useReward'
 import { COIN_MODE_COST } from '@/use/useLegionMeta'
 import { featureVisible } from '@/use/useFeatureReveal'
 import { adRerollEligible } from '@/game/legion/run'
+import { runeKitSrc } from '@/use/useRuneKit'
 
 const { t } = useI18n()
 const legion = useLegionRun()
@@ -38,6 +39,8 @@ const onRedeem = async (): Promise<void> => {
     busy.value = false
   }
 }
+/** The painted Rune Forge refresh rune; the SVG arrows are the fallback. */
+const rerollArt = runeKitSrc('reroll')
 </script>
 
 <template lang="pug">
@@ -54,11 +57,17 @@ const onRedeem = async (): Promise<void> => {
       )
         //- Coin mode: the reroll arrows over the war-chest price.
         template(#glyph)
-          svg(viewBox="0 0 24 24")
+          img.ad-reroll__rune(v-if="rerollArt" :src="rerollArt" alt="" draggable="false")
+          svg(v-else viewBox="0 0 24 24")
             path(d="M20 11a8 8 0 0 0-14.3-4.9L4 4.5V10h5.5L7.6 8.1A5.5 5.5 0 0 1 17.4 11ZM4 13a8 8 0 0 0 14.3 4.9L20 19.5V14h-5.5l1.9 1.9A5.5 5.5 0 0 1 6.6 13Z" fill="#fff" stroke="#0f1a30" stroke-width="1.2" stroke-linejoin="round")
 </template>
 
 <style scoped lang="sass">
+.ad-reroll__rune
+  width: 100%
+  height: 100%
+  object-fit: contain
+
 .ad-reroll
   display: inline-flex
   max-width: 100%

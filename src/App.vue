@@ -17,6 +17,7 @@ import { useCrazyMuteSync } from '@/use/useCrazyMuteSync'
 import { installModalGameplayGate } from '@/use/useModalGameplayGate'
 import { installPortalGameplayBracket } from '@/use/usePortalGameplay'
 import { installDebugUnlock } from '@/use/useDebugUnlock'
+import { installRuneKit } from '@/use/useRuneKit'
 import { isCrazyWeb, isWaveDash, isItch, isGlitch, isGameDistribution, isPlaygama, isGamepix, isGameMonetize, isYandex, isPoki, isNative, orientation } from '@/use/useUser'
 import { glitchLicenseStatus } from '@/use/useGlitchLicense'
 import { resolveCapabilities } from '@/platforms/capabilities'
@@ -45,6 +46,8 @@ installPortalGameplayBracket()
 // so typing it anywhere flips debug mode — the lazy game scene used to be the
 // only importer, which tree-shook the listener out of production builds.
 installDebugUnlock()
+// The painted Rune Forge parts, on :root so teleported menus find them too.
+installRuneKit()
 // (The predecessor game's cheat shortcuts — `useCheats()`: wave jumps, spell
 // charges, item boxes — are no longer mounted: they drive Merge Idle War's
 // dormant engine and would load it into every Merge Legions session.)

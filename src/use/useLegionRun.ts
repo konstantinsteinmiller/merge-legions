@@ -606,6 +606,15 @@ const api = {
   lastRunEnd: lastRunEnd as Readonly<Ref<P.RunEndSummary | null>>
 }
 
+// DEV only (statically dropped from platform builds): the gameplay-video seam
+// (`src/dev/videoSeam.ts`) stages a run at an exact state through this.
+if (import.meta.env.DEV) {
+  (api as Record<string, unknown>).__devSetRun = (s: RunState): void => {
+    setRun(s)
+    lastResult.value = null
+  }
+}
+
 export type LegionRunApi = typeof api
 
 export default function useLegionRun (): LegionRunApi {

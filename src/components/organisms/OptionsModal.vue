@@ -112,8 +112,8 @@ const musicTrackList = computed(() => [
             :model-value="userDifficulty"
             @update:model-value="setSettingValue('difficulty', $event)"
           )
-          p.text-white.game-text.opacity-70.leading-tight.px-1(class="text-[10px] md:text-xs") {{ difficultyHint }}
-        hr(v-if="!isMobileLandscape" class="border-slate-600 my-1 md:my-2 pt-0")
+          p.opt-hint.px-1(class="text-[10px] md:text-xs") {{ difficultyHint }}
+        hr.opt-rule(v-if="!isMobileLandscape")
         FSlider.px-4(class="!py-1 !pb-3 !max-w-[300px]" :model-value="userSoundVolume" @update:modelValue="setSettingValue('sound', $event)" :label="t('options.soundEffects')" :min="0" :max="1" :step="0.01")
         FSlider.px-4(class="!py-1 !pb-2 !max-w-[300px]" :model-value="userMusicVolume" @update:modelValue="setSettingValue('music', $event)" :label="t('options.music')" :min="0" :max="1" :step="0.01")
         div(class="z-[5] flex flex-col gap-1" :class="{ 'scale-80 sm:scale-100': !isMobileLandscape }")
@@ -143,6 +143,18 @@ const musicTrackList = computed(() => [
 </template>
 
 <style lang="sass" scoped>
-span
-  text-shadow: 2px 2px 0 #000
+@use '@/assets/css/rune-kit' as *
+
+// A bronze rule with a rune-cyan heart (the kit's divider).
+.opt-rule
+  height: 0.5rem
+  margin: 0.2rem 0.4rem
+  border: 0
+  background: radial-gradient(circle at 50% 50%, var(--rk-rune) 0 0.12rem, var(--rk-bronze) 0.14rem 0.24rem, transparent 0.26rem), linear-gradient(90deg, transparent, var(--rk-bronze-deep) 12%, var(--rk-bronze) 50%, var(--rk-bronze-deep) 88%, transparent) center / 100% 2px no-repeat
+
+.opt-hint
+  margin: 0
+  +rk-body
+  opacity: 0.8
+  line-height: 1.2
 </style>

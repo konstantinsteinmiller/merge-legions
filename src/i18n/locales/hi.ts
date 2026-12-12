@@ -244,6 +244,11 @@ export default {
   // ═══ Merge Legions ════════════════════════════════════════════════════════
   // Scene UI — shop, bench, line, HUD, recap card.
   'legion': {
+    // Roadmap #1 (Phase B/C): HUD labels, rival banner, merge hint, row tags.
+    'hud': { 'lives': 'जान', 'wins': 'जीत {n}/{max}' },
+    'rival': { 'unknown': 'प्रतिद्वंदी सेना', 'round': 'राउंड {n}', 'aria': 'अगला प्रतिद्वंदी: {name}, राउंड {n}' },
+    'hint': { 'merge': 'दो एक जैसे मिलकर एक मज़बूत बनते हैं!' },
+    'rows': { 'front': 'आगे +20% HP', 'back': 'पीछे +20% नुकसान' },
     'fight': 'लड़ें',
     'recap': {
       'win': 'जीत!',

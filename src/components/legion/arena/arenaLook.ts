@@ -63,14 +63,11 @@ export const fighterLook = (family: FamilyId, rank: number): UnitLook =>
 
 /**
  * Which way the painting faces as painted. The 50 portraits are frontal or
- * look right (they marched right in MIW); MIW's walkers and bosses were painted
- * marching LEFT toward the gate — except the centaur, which faces right.
+ * look right (they marched right in MIW). The walkers and bosses were
+ * repainted for Merge Legions (roadmap #1, Rune Forge pass) facing RIGHT or
+ * frontal, like the fighters; the arena mirrors the enemy side to face left.
  */
-export const nativeFacing = (look: UnitLook): 1 | -1 => {
-  if (look.kind === 'fighter') return 1
-  if (look.kind === 'walker' && look.walker === 'centaur') return 1
-  return -1
-}
+export const nativeFacing = (_look: UnitLook): 1 | -1 => 1
 
 /** Mirror the painting so it faces `facing`. */
 export const isMirrored = (look: UnitLook, facing: 1 | -1): boolean => nativeFacing(look) !== facing
@@ -241,6 +238,10 @@ export const END_HOLD_SECS = 1.3
 /** The killing blow's bullet time. */
 export const SLOWMO_SECS = 0.6
 export const SLOWMO_RATE = 0.35
+/** A WIN's killing blow is the moment the game sells (roadmap #1, Phase C):
+ *  ~3× the sim time of a loss's beat, deeper, with a push-in on the last foe. */
+export const SLOWMO_WIN_SECS = 1.2
+export const SLOWMO_WIN_RATE = 0.22
 /** Shop return: survivors walk back to their slots. */
 export const WALK_BACK_SECS = 0.7
 

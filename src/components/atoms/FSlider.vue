@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { runeKitSrc } from '@/use/useRuneKit'
+import useSounds from '@/use/useSound'
 
 interface Props {
   modelValue: number
@@ -17,9 +19,9 @@ const props = withDefaults(defineProps<Props>(), {
   min: 0,
   max: 100,
   step: 1,
-  colorFrom: '#ffcd00', // Brawl Yellow
-  colorTo: '#f7a000',
-  trackColor: '#1a2b4b' // Dark Blue depth
+  colorFrom: '#ffe27a', // the amber gem
+  colorTo: '#f5a524',
+  trackColor: '#141d2c'
 })
 
 const emit = defineEmits(['update:modelValue'])
@@ -28,82 +30,127 @@ const progress = computed(() => {
   return ((props.modelValue - props.min) / (props.max - props.min)) * 100
 })
 
+const knobArt = runeKitSrc('knob')
+const { playSound } = useSounds()
+let lastTick = 0
 const updateValue = (event: Event) => {
   const target = event.target as HTMLInputElement
   emit('update:modelValue', Number(target.value))
+  // A soft tick on drag, its pitch following the value (at most every 70 ms).
+  const now = performance.now()
+  if (now - lastTick > 70) {
+    lastTick = now
+    playSound('ui-tap', 0.02, 0.8 + 0.5 * (progress.value / 100))
+  }
 }
 </script>
 
 <template lang="pug">
-  div(class="f-slider-container w-full py-4")
-    //- Label (Optional)
-    div(v-if="label" class="slider-label mb-2 text-white font-black uppercase italic text-lg tracking-wider") {{ label }}
+  div.f-slider
+    div.f-slider__label(v-if="label") {{ label }}
 
-    div(class="relative flex items-center h-8")
-      //- Custom Track Background (The 3D "Well")
-      div(
-        class="absolute inset-0 h-6 my-auto rounded-full border-[3px] border-[#0f1a30] overflow-hidden bg-[#0a1425]"
-      )
-        //- Progress Fill
-        div(
-          class="h-full transition-all duration-75 relative"
-          :style="{ \
-            width: `${progress}%`, \
-            backgroundImage: `linear-gradient(to bottom, ${colorFrom}, ${colorTo})` \
-          }"
-        )
-          //- Inner Shine for the fill
-          span(class="absolute inset-x-0 top-0 h-1/2 bg-white/20")
+    div.f-slider__rail
+      //- The painted well (or the drawn groove) and the amber gem fill
+      div.f-slider__well
+        div.f-slider__fill(:style="{ width: `${progress}%`, '--g-hi': colorFrom, '--g-mid': colorTo }")
 
-      //- Native Input (Invisible but functional)
+      //- Native input: invisible, does the work, keeps keyboard + a11y
       input(
         type="range"
         :min="min"
         :max="max"
         :step="step"
         :value="modelValue"
+        :aria-label="label"
         @input="updateValue"
-        class="absolute inset-0 w-full h-8 opacity-0 cursor-pointer z-10 touch-manipulation"
       )
 
-      //- Custom Thumb (Visual Only)
-      div(
-        class="thumb-visual pointer-events-none absolute h-10 w-10 flex items-center justify-center transition-transform active:scale-90"
-        :style="{ left: `calc(${progress}% - 20px)` }"
-      )
-        //- The "3D Shadow" of the thumb
-        span(class="absolute inset-0 translate-y-[3px] bg-[#102e7a] rounded-xl border-[3px] border-[#0f1a30]")
-        //- The Main Thumb Body
-        span(class="relative block inset-0 w-full h-full bg-[#50aaff] rounded-xl border-[3px] border-[#0f1a30] overflow-hidden")
-          //- Thumb Shine
-          span(class="absolute inset-x-0 top-0 h-1/2 bg-white/30")
-          //- Little Detail (Vertical Line)
-          span(class="absolute inset-0 flex items-center justify-center")
-            span(class="w-1.5 h-4 bg-white/50 rounded-full")
+      //- The knob: painted bronze knob with a cyan gem, or the drawn one
+      div.f-slider__knob(:style="{ left: `${progress}%` }" aria-hidden="true")
+        img(v-if="knobArt" :src="knobArt" alt="" draggable="false")
+        span(v-else)
 </template>
 
 <style scoped lang="sass">
-.slider-label
-  text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000
+@use '@/assets/css/rune-kit' as *
 
-.f-slider-container
+.f-slider
+  width: 100%
+  padding: 0.6rem 0
   -webkit-tap-highlight-color: transparent
 
-/* Ensure the native range covers the whole area for better hitboxes */
+.f-slider__label
+  margin-bottom: 0.4rem
+  +rk-label
+
+.f-slider__rail
+  position: relative
+  height: 2.6rem
+  display: flex
+  align-items: center
+  // the knob overhangs the ends by half its width
+  margin: 0 1.1rem
+
+.f-slider__well
+  position: absolute
+  left: -0.7rem
+  right: -0.7rem
+  height: 1.5rem
+  +rk-bar-well
+  display: flex
+  align-items: center
+
+.f-slider__fill
+  height: 0.62rem
+  margin-left: 0.15rem
+  min-width: 0.62rem
+  +rk-bar-fill
+  transition: width 60ms linear
+
 input[type="range"]
+  position: absolute
+  inset: 0 -1.1rem
+  width: calc(100% + 2.2rem)
+  height: 100%
+  margin: 0
+  opacity: 0
+  cursor: pointer
+  z-index: 2
+  touch-action: manipulation
   -webkit-appearance: none
   background: transparent
-
   &::-webkit-slider-thumb
     -webkit-appearance: none
-    width: 40px
-    height: 40px
-    cursor: pointer
-
+    width: 44px
+    height: 44px
   &::-moz-range-thumb
-    width: 40px
-    height: 40px
-    cursor: pointer
+    width: 44px
+    height: 44px
     border: none
     background: transparent
+  &:focus-visible + .f-slider__knob
+    outline: 0.18em solid var(--rk-rune)
+    outline-offset: 0.12em
+    border-radius: 50%
+
+.f-slider__knob
+  position: absolute
+  top: 50%
+  width: 2.3rem
+  height: 2.3rem
+  translate: -50% -50%
+  pointer-events: none
+  z-index: 1
+  > img
+    width: 100%
+    height: 100%
+    display: block
+    filter: drop-shadow(0 0.12em 0 rgba(3, 6, 12, 0.6))
+  > span
+    display: block
+    width: 100%
+    height: 100%
+    border-radius: 50%
+    background: radial-gradient(circle at 50% 50%, #8af0ff 0 26%, #1aa6d0 34%, transparent 36%), var(--rk-grad-bronze)
+    box-shadow: inset 0 0 0 0.1em var(--rk-bronze-deep), 0 0 0 0.08em var(--rk-ink), var(--rk-depth-1)
 </style>

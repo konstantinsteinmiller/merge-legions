@@ -244,6 +244,11 @@ export default {
   // ═══ Merge Legions ════════════════════════════════════════════════════════
   // Scene UI — shop, bench, line, HUD, recap card.
   'legion': {
+    // Roadmap #1 (Phase B/C): HUD labels, rival banner, merge hint, row tags.
+    'hud': { 'lives': 'Өмір', 'wins': 'Жеңіс {n}/{max}' },
+    'rival': { 'unknown': 'Қарсылас легионы', 'round': '{n}-раунд', 'aria': 'Келесі қарсылас: {name}, {n}-раунд' },
+    'hint': { 'merge': 'Екі бірдей бір күштірек болады!' },
+    'rows': { 'front': 'Алдыңғы +20% ДС', 'back': 'Артқы +20% ЗАҚЫМ' },
     'fight': 'Шайқас',
     'recap': {
       'win': 'Жеңіс!',

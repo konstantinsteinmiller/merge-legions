@@ -17,6 +17,7 @@
     "build:gamepix": "vite build --mode gamepix --base=./ && cd dist && tar -a -cf ../merge-legions-gamepix.zip * && cd .. && move merge-legions-gamepix.zip dist\\",
     "build:gamemonetize": "vite build --mode gamemonetize --base=./ && cd dist && tar -a -cf ../merge-legions-gamemonetize.zip * && cd .. && move merge-legions-gamemonetize.zip dist\\",
     "build:yandex": "vite build --mode yandex --base=./ && cd dist && tar -a -cf ../merge-legions-yandex.zip * && cd .. && move merge-legions-yandex.zip dist\\",
+    "poki:rec-probe": "node tools/poki-recorder/probe.mjs",
     "build:poki": "vite build --mode poki --base=./ && cd dist && tar -a -cf ../merge-legions-poki.zip * && cd .. && move merge-legions-poki.zip dist\\",
     "build:poki-playtest": "vite build --mode poki-playtest --base=./ && cd dist && tar -a -cf ../merge-legions-poki-playtest.zip * && cd .. && move merge-legions-poki-playtest.zip dist\\",
     "build-github-main": "vite build --base=/merge-legions/ --outDir=dist",

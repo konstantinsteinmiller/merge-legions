@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { runeIconSrc } from '@/use/useRuneKit'
 /**
  * Daily rewards — a 7-day war-chest streak. Two ways to mount it:
  *   • default — its own HUD button + the modal;
@@ -82,6 +83,9 @@ const onCardClick = (event: MouseEvent, idx: number) => {
   if (idx !== state.value.currentDay) return
   claim(event.currentTarget as HTMLElement)
 }
+// The painted tick on a claimed day (kit sheet 4).
+const checkArt = runeIconSrc('check')
+const checkStyle = checkArt ? { '--dr-check': `url("${checkArt}")` } : undefined
 </script>
 
 <template lang="pug">
@@ -122,13 +126,13 @@ const onCardClick = (event: MouseEvent, idx: number) => {
   )
     div.flex.flex-col.gap-3.p-3
       div.flex.items-center.justify-between.gap-2
-        p.text-left.text-white.game-text(class="text-sm sm:text-base") {{ t('dailyRewards.subtitle') }}
+        p.daily-lead(class="text-sm sm:text-base") {{ t('dailyRewards.subtitle') }}
         CoinBadge(ref="walletRef" :variant="warChest ? 'chest' : 'coin'")
-      div.grid.grid-cols-7.gap-1(class="sm:gap-2")
+      div.grid.grid-cols-7.gap-1(class="sm:gap-2" :style="checkStyle")
         div(
           v-for="(reward, idx) in DAILY_REWARDS"
           :key="idx"
-          class="daily-card relative rounded-lg border-2 px-1 py-2 flex flex-col items-center justify-center text-center"
+          class="daily-card relative px-1 py-2 flex flex-col items-center justify-center text-center"
           :class="{\
             'is-claimed': idx < state.currentDay,\
             'is-today': idx === state.currentDay && isCollectableToday,\
@@ -136,13 +140,15 @@ const onCardClick = (event: MouseEvent, idx: number) => {
           }"
           @click="onCardClick($event, idx)"
         )
-          span.font-black.game-text.text-white(class="text-[10px] sm:text-xs") {{ t('dailyRewards.day', { n: idx + 1 }) }}
+          span.daily-card__day(class="text-[10px] sm:text-xs") {{ t('dailyRewards.day', { n: idx + 1 }) }}
           IconWarChest(v-if="warChest" class="w-6 h-6 sm:w-7 sm:h-7 my-1")
           IconCoin(v-else class="w-5 h-5 sm:w-6 sm:h-6 text-yellow-300 my-1")
-          span.font-black.game-text.text-yellow-100(class="text-[10px] sm:text-xs") +{{ reward }}
+          span.daily-card__amount(class="text-[10px] sm:text-xs") +{{ reward }}
 </template>
 
 <style scoped lang="sass">
+@use '@/assets/css/rune-kit' as *
+
 .pulse-collect
   animation: pulse-glow 1.6s ease-in-out infinite
 
@@ -152,27 +158,40 @@ const onCardClick = (event: MouseEvent, idx: number) => {
   50%
     filter: drop-shadow(0 0 8px rgba(255, 200, 0, 0.7))
 
+.daily-lead
+  margin: 0
+  text-align: start
+  +rk-body
+
 .daily-card
-  background: rgba(0, 0, 0, 0.35)
-  border-color: rgba(255, 255, 255, 0.18)
   cursor: not-allowed
-  transition: all 0.2s ease
+  +rk-tile(0.55rem)
+  transition: opacity 0.2s ease, filter 0.2s ease
 
   &.is-claimed
-    background: rgba(80, 170, 80, 0.4)
-    border-color: rgba(120, 220, 120, 0.6)
     opacity: 0.55
-
+    filter: saturate(0.4)
+    &::after
+      content: ''
+      position: absolute
+      inset: 20%
+      background: var(--dr-check) center / contain no-repeat
   &.is-today
-    background: linear-gradient(180deg, #ffcd00, #f7a000)
-    border-color: #fff7d6
-    box-shadow: 0 0 12px rgba(255, 200, 0, 0.6)
     cursor: pointer
+    background: radial-gradient(circle at 50% 45%, rgba(255, 215, 90, 0.55), transparent 72%), var(--rk-reward-tile-clear, var(--rk-grad-stone))
+    filter: drop-shadow(0 0 0.45rem rgba(255, 210, 90, 0.75))
     animation: today-bounce 1s ease-in-out infinite alternate
-
+    animation-play-state: var(--rk-idle)
   &.is-locked
-    background: rgba(0, 0, 0, 0.45)
-    opacity: 0.7
+    opacity: 0.72
+
+.daily-card__day
+  +rk-display
+  color: var(--rk-bronze-hi)
+
+.daily-card__amount
+  +rk-display
+  color: var(--rk-gold-hi)
 
 @keyframes today-bounce
   from

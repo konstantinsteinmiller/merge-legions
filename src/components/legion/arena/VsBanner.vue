@@ -50,6 +50,8 @@ const trophyArt = shippedSrc(SHIPPED_ICON.trophy)
 </template>
 
 <style scoped lang="sass">
+@use '@/assets/css/rune-kit' as *
+
 .vs
   position: absolute
   left: 50%
@@ -96,9 +98,10 @@ const trophyArt = shippedSrc(SHIPPED_ICON.trophy)
   gap: clamp(4px, 1.4cqw, 10px)
   padding: clamp(3px, 1cqmin, 8px) clamp(8px, 2.4cqw, 16px) clamp(3px, 1cqmin, 8px) clamp(3px, 1cqmin, 6px)
   border-radius: 9999px
-  background: linear-gradient(180deg, color-mix(in srgb, var(--tone) 40%, #121628) 0%, #0d1020 100%)
-  border: 2px solid color-mix(in srgb, var(--tone) 80%, #fff)
-  box-shadow: 0 0 16px color-mix(in srgb, var(--tone) 60%, transparent), 0 6px 16px rgba(0, 0, 0, 0.6)
+  // the kit's slate plate in bronze; the side's tone as wash and glow
+  background: radial-gradient(120% 140% at 0% 50%, color-mix(in srgb, var(--tone) 34%, transparent), transparent 70%), linear-gradient(180deg, #2a3a52 0%, #141d2c 100%)
+  border: 2px solid var(--rk-bronze)
+  box-shadow: inset 0 0 0 1px var(--rk-bronze-deep), 0 0 0 1px var(--rk-ink), 0 0 16px color-mix(in srgb, var(--tone) 50%, transparent), 0 4px 0 rgba(3, 6, 12, 0.5)
   animation: vs-card 0.45s 0.1s cubic-bezier(0.2, 1.3, 0.4, 1) both
   max-width: 62cqw
 
@@ -146,8 +149,8 @@ const trophyArt = shippedSrc(SHIPPED_ICON.trophy)
   margin-top: 1px
   padding: 0 0.45em
   border-radius: 9999px
-  background: linear-gradient(180deg, #ff5a3c, #9a1010)
-  border: 1px solid #ffb09a
+  background: var(--rk-grad-threat)
+  border: 1px solid var(--rk-bronze)
   font-weight: 900
   font-size: clamp(8px, 2.6cqmin, 13px)
   letter-spacing: 0.08em

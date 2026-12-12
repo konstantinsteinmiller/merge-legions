@@ -81,15 +81,17 @@ const onRedeem = async (): Promise<void> => {
 </template>
 
 <style scoped lang="sass">
+@use '@/assets/css/rune-kit' as *
+
 .second-chance
   display: flex
   align-items: center
   justify-content: center
   gap: 0.6rem
-  padding: 0.4rem 0.6rem
-  border-radius: 1rem
-  border: 1.5px solid rgba(255, 122, 138, 0.55)
-  background: radial-gradient(ellipse at 20% 50%, rgba(255, 60, 90, 0.28), rgba(10, 14, 28, 0.6) 70%)
+  padding: 0.45rem 0.7rem
+  +rk-panel(1rem)
+  // a life at stake: the threat red as a wash under the slate
+  background: radial-gradient(ellipse at 18% 50%, rgba(255, 59, 46, 0.26), transparent 66%), var(--rk-grad-panel)
 
 .second-chance__heart
   position: relative
@@ -111,9 +113,8 @@ const onRedeem = async (): Promise<void> => {
   position: absolute
   right: -0.35rem
   top: -0.3rem
-  font-weight: 900
-  font-size: 0.85rem
-  color: #b6ffd9
+  +rk-display(0.85rem)
+  color: var(--rk-moss)
 
 .second-chance.is-healed
   .second-chance__crack

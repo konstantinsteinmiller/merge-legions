@@ -35,6 +35,7 @@ import { elRect, centerOf, reducedMotion } from '@/use/useLegionFx'
 import { haptic } from '@/use/useHaptics'
 import { prependBaseUrl } from '@/utils/function'
 import { artSrc } from '@/use/useArtOverrides'
+import { runeIconSrc } from '@/use/useRuneKit'
 import type { FamilyId, RelicId, Side } from '@/game/legion/types'
 
 const legion = useLegionRun()
@@ -50,6 +51,8 @@ const forgiven = computed(() => outcome.value === 'loss' && !record.value?.lifeL
 const trophySrc = prependBaseUrl('images/icons/trophy_128x128.webp')
 
 /** The paintings standing in for this card's SVG icons (null → the SVG). */
+// The painted gold play glyph (kit sheet 12).
+const playArt = runeIconSrc('play')
 const art = computed(() => ({
   crown: artSrc('icon-crown'),
   heart: artSrc('icon-heart'),
@@ -297,7 +300,8 @@ const onContinue = (): void => {
         span.recap-continue__base
         span.recap-continue__face
           span.game-text {{ t('continue') }}
-          svg(viewBox="0 0 24 24" aria-hidden="true")
+          img.recap-continue__play(v-if="playArt" :src="playArt" alt="" draggable="false")
+          svg(v-else viewBox="0 0 24 24" aria-hidden="true")
             path(d="M8 4 L18 12 L8 20 Z" fill="#fff" stroke="#0f1a30" stroke-width="2" stroke-linejoin="round")
 </template>
 
@@ -307,10 +311,23 @@ const onContinue = (): void => {
   inset: 0
   z-index: 30
   display: flex
-  align-items: flex-end
+  // the card stands in the middle of the scrimmed zone
+  align-items: center
   justify-content: center
   pointer-events: none
   container-type: size
+  // A slate scrim over the whole zone: the next shop waits underneath, and a
+  // bench row peeking out above the card read as an unfinished layout.
+  &::before
+    content: ''
+    position: absolute
+    inset: 0
+    border-radius: clamp(10px, 2.4vmin, 18px)
+    background: rgba(13, 20, 31, 0.96)
+    animation: recap-scrim 0.3s ease-out both
+@keyframes recap-scrim
+  from
+    opacity: 0
 
 .recap-card
   pointer-events: auto
@@ -496,9 +513,11 @@ img.hero-crown
   align-items: center
   gap: 6px
   max-width: 100%
-  padding: 3px 10px 3px 4px
+  padding: 3px 14px 3px 8px
   border-radius: 999px
-  background: rgba(0, 0, 0, 0.35)
+  background: var(--rk-chip-clear, rgba(0, 0, 0, 0.35))
+  border: 0 solid transparent
+  border-image: var(--rk-chip) 0 25% fill / 0 clamp(14px, 4cqh, 20px) stretch
 .opp-source
   width: clamp(20px, 5.5cqh, 26px)
   height: clamp(20px, 5.5cqh, 26px)
@@ -548,10 +567,12 @@ img.hero-crown
   display: flex
   align-items: center
   gap: 5px
-  padding: 4px 12px 4px 8px
+  padding: 4px 16px 4px 12px
   border-radius: 999px
-  background: rgba(0, 0, 0, 0.38)
-  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.12)
+  background: var(--rk-chip-clear, rgba(0, 0, 0, 0.38))
+  box-shadow: var(--rk-chip-clear, inset 0 0 0 1.5px rgba(255, 255, 255, 0.12))
+  border: 0 solid transparent
+  border-image: var(--rk-chip) 0 25% fill / 0 clamp(18px, 5.5cqh, 26px) stretch
 .stat__icon
   width: clamp(18px, 6cqh, 28px)
   height: clamp(18px, 6cqh, 28px)
@@ -770,11 +791,35 @@ img.stat__icon, img.mvp__star, img.why-icon
   letter-spacing: 0.05em
   font-size: clamp(16px, 5cqh, 22px)
   transition: transform 0.08s ease
-  svg
+  svg, img
     width: 1.1em
     height: 1.1em
+  img
+    object-fit: contain
+    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6))
 .recap-continue:active .recap-continue__face
   transform: translateY(4px)
+
+// ── Rune Forge kit (roadmap #1, Phase B): the painted panel frames the card
+// and Continue wears the amber gem slab FIGHT wears. Without the art the CSS
+// above stays. The tinted gradients stay underneath (win gold, loss red).
+.recap-card
+  border: clamp(12px, 3.2cqmin, 20px) solid transparent
+  border-image: var(--rk-panel) 13% / clamp(12px, 3.2cqmin, 20px) stretch
+  border-radius: 0
+  background-clip: padding-box
+.recap-continue__base
+  display: var(--rk-btn-base, block)
+.recap-continue__face
+  background: var(--rk-btn-face-bg, linear-gradient(180deg, #6ab8ff 0%, #2e7dff 55%, #1f56d6 100%))
+  box-shadow: var(--rk-btn-face-bg, inset 0 2px 0 rgba(255, 255, 255, 0.45))
+  border-image: var(--rk-btn-primary) 26% 19% fill / 12px 26px stretch
+  color: #fffaf0
+  -webkit-text-stroke: 1.5px #5a2a00
+  paint-order: stroke fill
+  text-shadow: 0 2px 0 #7a3a00, 0 0 10px rgba(255, 230, 150, 0.55)
+.recap-continue:hover .recap-continue__face
+  filter: brightness(1.08)
 
 @media (prefers-reduced-motion: reduce)
   .recap-card, .hero-crown, .hero-rays, .hero-heart, .hero-title, .why-item, .recap-reward__icon, .recap-reward__rays, .recap-continue, .stat__delta

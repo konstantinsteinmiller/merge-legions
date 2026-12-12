@@ -27,6 +27,8 @@ import type { LegionUnit } from '@/game/legion/types'
 import { dragActive, dragUnit, dragRelic, dragFrom, hoverDrop, hoverIntent } from '@/use/useLegionDragState'
 import { incomingKeys, landedKeys } from '@/use/useLegionFx'
 import { fighterLook, familyColor } from '@/components/legion/arena/arenaLook'
+import { isFrontSlot } from '@/game/legion/constants'
+import { runeKitSrc } from '@/use/useRuneKit'
 
 const props = withDefaults(defineProps<{
   line: readonly (LegionUnit | null)[]
@@ -49,14 +51,24 @@ const canMergeWith = (u: LegionUnit | null): boolean => {
   return !!(d && u && d.family === u.family && d.rank === u.rank && u.rank < maxRank(u.family))
 }
 
+/** Row tags (ROWS) appear while a unit is carried: where it lands matters then. */
+const showRows = computed(() => dragActive.value && !!dragUnit.value)
+const rowFrontArt = runeKitSrc('row-front')
+const rowBackArt = runeKitSrc('row-back')
+const FRONT_TAG = { x: 30, y: 95 }
+const BACK_TAG = { x: 15, y: 85 }
+
 const slotClass = (key: string, u: LegionUnit | null): Record<string, boolean> => {
   const dragging = dragActive.value
   const isSrc = dragging && dragFrom.value === key
   const hovered = dragging && hoverDrop.value === key
   const intent = hovered ? hoverIntent.value : null
   const pactDrag = dragging && dragRelic.value === 'soulPact'
+  const slot = Number(key.slice(5))
   return {
     'lv-occupied': !!u,
+    'lv-row-front': isFrontSlot(slot),
+    'lv-row-back': !isFrontSlot(slot),
     'is-drag-src': isSrc,
     'hl-merge': intent === 'merge',
     'hl-place': intent === 'place' || intent === 'move',
@@ -167,6 +179,15 @@ onUnmounted(() => {
             path(d="M6 8 H36 L30 3 M6 8" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round")
             path(d="M42 16 H12 L18 21 M42 16" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round")
         div.lv-burst
+    //- Row tags (front: +health, back: +damage, takes more) while carrying a unit.
+    Transition(name="lv-tag")
+      div.lv-tags(v-if="showRows")
+        span.lv-tag.lv-tag--front.game-text(:style="{ left: FRONT_TAG.x + '%', top: FRONT_TAG.y + '%' }")
+          img.lv-tag__icon(v-if="rowFrontArt" :src="rowFrontArt" alt="" draggable="false")
+          | {{ t('legion.rows.front') }}
+        span.lv-tag.lv-tag--back.game-text(:style="{ left: BACK_TAG.x + '%', top: BACK_TAG.y + '%' }")
+          img.lv-tag__icon(v-if="rowBackArt" :src="rowBackArt" alt="" draggable="false")
+          | {{ t('legion.rows.back') }}
 </template>
 
 <style scoped lang="sass">
@@ -237,6 +258,53 @@ onUnmounted(() => {
   background: linear-gradient(0deg, rgba(150, 205, 255, 0.28) 0%, rgba(150, 205, 255, 0.08) 55%, transparent 100%)
   border-radius: 40% 40% 0 0
   animation: lv-beam 2.8s ease-in-out infinite
+// Rows (ROWS): front pads glow amber, back pads cyan.
+.lv-row-front
+  .lv-sigil svg
+    filter: drop-shadow(0 0 4px rgba(255, 196, 90, 0.85))
+  .lv-sigil-outer
+    fill: rgba(255, 190, 80, 0.12)
+    stroke: rgba(255, 214, 140, 0.9)
+  .lv-sigil-inner, .lv-sigil-rune
+    stroke: rgba(255, 220, 150, 0.6)
+  .lv-sigil-rune
+    fill: rgba(255, 220, 150, 0.35)
+  .lv-sigil-beam
+    background: linear-gradient(0deg, rgba(255, 200, 110, 0.3) 0%, rgba(255, 200, 110, 0.08) 55%, transparent 100%)
+.lv-tags
+  position: absolute
+  inset: 0
+  pointer-events: none
+  z-index: 900
+.lv-tag
+  position: absolute
+  transform: translate(-50%, -50%)
+  display: inline-flex
+  align-items: center
+  gap: 0.3em
+  height: 1.9em
+  padding: 0 0.9em 0 0.6em
+  border-radius: 6px
+  white-space: nowrap
+  font-size: clamp(9px, 2.8cqmin, 13px)
+  background: var(--rk-chip-clear, rgba(14, 20, 34, 0.86))
+  box-shadow: var(--rk-chip-clear, inset 0 0 0 1.5px currentColor)
+  // The painted chip (~2.2:1): its round caps are ~25 % of its width, about
+  // half a plate-height — so the cap is drawn 0.55 × the tag's height wide.
+  border: 0 solid transparent
+  border-image: var(--rk-chip) 0 25% fill / 0 1.05em stretch
+.lv-tag__icon
+  height: 1.5em
+  width: auto
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.5))
+.lv-tag--front
+  color: #ffd68a
+.lv-tag--back
+  color: #8fe6ff
+.lv-tag-enter-active, .lv-tag-leave-active
+  transition: opacity 0.2s ease
+.lv-tag-enter-from, .lv-tag-leave-to
+  opacity: 0
 @keyframes lv-sigil
   0%, 100%
     opacity: 0.6

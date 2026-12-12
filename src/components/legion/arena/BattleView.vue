@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { runeIconSrc } from '@/use/useRuneKit'
 /**
  * BattleView — plays ONE deterministic legion battle (plan §3.1 / §3.2c).
  *
@@ -55,7 +56,7 @@ import { FOURTH_DOWN, FOURTH_UP } from '@/use/legionSfxPitch'
 import { publishBattleEvents } from '@/use/lessons/battleTap'
 import type { ArenaBattle, ArenaOpponent, CreateBattleFn, PortalState } from '@/components/legion/arena/arenaTypes'
 import {
-  PORTAL_POS, SLOWMO_SECS, SLOWMO_RATE, WALK_BACK_SECS, RELIC_ART, RELIC_ACCENT,
+  PORTAL_POS, SLOWMO_SECS, SLOWMO_RATE, SLOWMO_WIN_SECS, SLOWMO_WIN_RATE, WALK_BACK_SECS, RELIC_ART, RELIC_ACCENT,
   ELEMENT_GLOW, familyColor, projectileArt, impactArt, ownProjectileArt, ownImpactArt, hitVariant, fmtAmount, introProgress,
   easeOutCubic, easeOutBack, easeInOutCubic, clamp01, type NumVariant
 } from '@/components/legion/arena/arenaLook'
@@ -126,6 +127,9 @@ const fightPop = ref(false)
 const sdBanner = ref(false)
 const suddenDeath = ref(false)
 const slowmo = ref(false)
+/** A WIN's bullet time: the camera pushes in on the last foe (`--zo-x/y`). */
+const slowmoWin = ref(false)
+const zoomOrigin = ref({ x: 50, y: 55 })
 const returning = ref(false)
 const warcrySide = ref<Record<Side, boolean>>({ player: false, enemy: false })
 let started = false
@@ -133,7 +137,7 @@ let started = false
 const director = new BattleDirector(props.battle, {
   onFight: () => onFight(),
   onEvents: (evs) => handleEvents(evs),
-  onSlowmo: () => onSlowmo(),
+  onSlowmo: (win) => onSlowmo(win),
   onOver: () => onOver(),
   onBanner: (r) => onBanner(r),
   onFinish: (r) => onFinish(r)
@@ -1340,15 +1344,47 @@ const onFight = (): void => {
 }
 
 let slowmoTimer = 0
-const onSlowmo = (): void => {
+/** The foe the killing blow lands on: the weakest one still standing (the
+ *  look-ahead arms the bullet time just BEFORE the knockout), else the middle
+ *  of the enemy side (the fallback arms it after). Arena %. */
+const lastFoe = (): { x: number; y: number } => {
+  let best: EntView | null = null
+  let sx = 0, sy = 0, n = 0
+  for (const v of views.values()) {
+    if (v.e.side !== 'enemy') continue
+    sx += v.dx; sy += v.dy; n++
+    if (v.e.alive && (!best || v.e.hp < best.e.hp)) best = v
+  }
+  if (best) return { x: best.dx, y: best.dy - rise(best.e.scale) }
+  return n ? { x: sx / n, y: sy / n } : { x: 50, y: 55 }
+}
+
+const onSlowmo = (win: boolean): void => {
   slowmo.value = true
-  setAnimRate(SLOWMO_RATE)
-  sfx.once('slowmo', 0.03)
+  slowmoWin.value = win
+  setAnimRate(win ? SLOWMO_WIN_RATE : SLOWMO_RATE)
+  sfx.once('slowmo', win ? 0.045 : 0.03, win ? 0.8 : 1)
+  if (win) {
+    const f = lastFoe()
+    zoomOrigin.value = { x: Math.max(15, Math.min(85, f.x)), y: Math.max(20, Math.min(80, f.y)) }
+    // Effect time runs at the bullet-time rate, i.e. with the sim: the blow
+    // lands SLOWMO_LEAD_SECS (0.13 s) in — a gold ring and a white flash on the
+    // foe, then a wide shockwave as the world catches its breath.
+    clock.after(130, () => {
+      ringFx(f.x, f.y, 10, '#ffe27a', 'lgx-flash-ring', 620)
+      spawnFx('lgx-ko-flash', f.x, f.y, 520, { width: px(uPx * 2.6), height: px(uPx * 2.6) })
+      particles.burst('spark', X(f.x), Y(f.y), '#ffe27a', { count: 26, speed: 2.4 })
+      shake('strong')
+    })
+    clock.after(210, () => ringFx(f.x, f.y + rise(1) * 0.6, 26, '#fff4c2', 'lgx-flash-ring', 760))
+  }
+  const secs = win ? SLOWMO_WIN_SECS : SLOWMO_SECS
   window.clearTimeout(slowmoTimer)
   slowmoTimer = window.setTimeout(() => {
     slowmo.value = false
+    slowmoWin.value = false
     setAnimRate(1)
-  }, SLOWMO_SECS * 1000 + 40)
+  }, secs * 1000 + 40)
 }
 
 const onOver = (): void => {
@@ -1707,15 +1743,21 @@ const rootStyle = computed<Record<string, string>>(() => {
   return style
 })
 const bossName = computed(() => (props.opponent?.boss ? props.opponent.name : ''))
+// Army bar portraits: the hero frame wears the player's shield, the boss frame
+// a skull (the painted HUD icons; the frames themselves are kit parts).
+const heroIconArt = computed(() => artSrc('icon-shield'))
+const bossIconArt = computed(() => artSrc('icon-skull'))
+// The painted lightning of the kit (sheet 7) on the 2× toggle.
+const speedArt = runeIconSrc('speed')
 </script>
 
 <template lang="pug">
   div.bv(
     ref="rootEl"
-    :class="{ 'bv-sd': suddenDeath, 'bv-slowmo': slowmo, 'bv-returning': returning, 'bv-warcry-p': warcrySide.player, 'bv-warcry-e': warcrySide.enemy, 'bv-reduced': reduced }"
+    :class="{ 'bv-sd': suddenDeath, 'bv-slowmo': slowmo, 'bv-slowmo-win': slowmoWin, 'bv-returning': returning, 'bv-warcry-p': warcrySide.player, 'bv-warcry-e': warcrySide.enemy, 'bv-reduced': reduced }"
     :style="rootStyle"
   )
-    div.bv-zoom
+    div.bv-zoom(:style="{ '--zo-x': zoomOrigin.x + '%', '--zo-y': zoomOrigin.y + '%' }")
       div.bv-world(ref="worldEl")
         div.bv-decals(ref="decalEl")
         //- ── Entities (direct-DOM hot path; Vue only mounts them) ──
@@ -1755,18 +1797,29 @@ const bossName = computed(() => (props.opponent?.boss ? props.opponent.name : ''
     //- Side HP bars + trait chips
     div.bv-top(v-if="hud")
       div.bv-side.bv-side-p
-        div.bv-bar(:aria-label="t('legionArena.yourArmy')" role="img")
-          div.bv-bar-trail(ref="barPTrail")
-          div.bv-bar-fill(ref="barPFill")
+        div.bv-army
+          span.bv-face.bv-face--hero(aria-hidden="true")
+            img(v-if="heroIconArt" :src="heroIconArt" alt="" draggable="false")
+          div.bv-bar(:aria-label="t('legionArena.yourArmy')" role="img")
+            div.bv-bar-groove
+              div.bv-bar-trail(ref="barPTrail")
+              div.bv-bar-fill(ref="barPFill")
+              span.bv-bar-marks
+
       div.bv-top-mid
         img(v-if="swordsArt" :src="swordsArt" alt="" draggable="false")
         svg(v-else viewBox="0 0 24 24" aria-hidden="true")
           path(d="M4 3 L13 12 L11.5 13.5 L2.5 4.5 V3 Z M20 3 L11 12 L12.5 13.5 L21.5 4.5 V3 Z M9 14 L5 18 M15 14 L19 18 M3.5 19.5 L6.5 16.5 M20.5 19.5 L17.5 16.5" fill="#dfe8f5" stroke="#10182a" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round")
       div.bv-side.bv-side-e
         span.bv-boss-name.game-text(v-if="bossName") {{ bossName }}
-        div.bv-bar(:aria-label="t('legionArena.enemyArmy')" role="img")
-          div.bv-bar-trail(ref="barETrail")
-          div.bv-bar-fill(ref="barEFill")
+        div.bv-army
+          div.bv-bar(:aria-label="t('legionArena.enemyArmy')" role="img")
+            div.bv-bar-groove
+              div.bv-bar-trail(ref="barETrail")
+              div.bv-bar-fill(ref="barEFill")
+              span.bv-bar-marks
+          span.bv-face.bv-face--boss(aria-hidden="true")
+            img(v-if="bossIconArt" :src="bossIconArt" alt="" draggable="false")
         div.bv-chips
           TransitionGroup(name="chip")
             div.bv-chip(v-for="c in chipsFor('enemy')" :key="c.id" :style="{ '--fc': familyColor(c.family) }")
@@ -1793,7 +1846,8 @@ const bossName = computed(() => (props.opponent?.boss ? props.opponent.name : ''
         :aria-label="t('legionArena.speed', { n: speed })"
         @click="emit('toggleSpeed')"
       )
-        svg(viewBox="0 0 24 24" aria-hidden="true")
+        img.bv-speed__bolt(v-if="speedArt" :src="speedArt" alt="" draggable="false")
+        svg(v-else viewBox="0 0 24 24" aria-hidden="true")
           path(d="M4 5 L12 12 L4 19 Z" fill="currentColor")
           path(v-if="speed > 1" d="M12 5 L20 12 L12 19 Z" fill="currentColor")
         span.game-text {{ t('legionArena.speedValue', { n: speed }) }}
@@ -1847,6 +1901,11 @@ const bossName = computed(() => (props.opponent?.boss ? props.opponent.name : ''
   transform-origin: 50% 55%
 .bv-slowmo .bv-zoom
   transform: scale(1.045)
+// A win's push-in: deeper, centred on the last foe, eased in fast and out slow.
+.bv-slowmo-win .bv-zoom
+  transform-origin: var(--zo-x, 50%) var(--zo-y, 55%)
+  transform: scale(1.16)
+  transition: transform 0.28s cubic-bezier(0.2, 0.9, 0.3, 1)
 .bv-reduced.bv-slowmo .bv-zoom
   transform: none
 .bv-world
@@ -2123,6 +2182,10 @@ const bossName = computed(() => (props.opponent?.boss ? props.opponent.name : ''
 .bv-slowmo .bv-vignette-slowmo
   opacity: 1
   transition-duration: 0.12s
+// A win's vignette is warm, not grey: the moment reads as triumph.
+.bv-slowmo-win .bv-vignette-slowmo
+  background: radial-gradient(ellipse at var(--zo-x, 50%) var(--zo-y, 55%), rgba(255, 220, 120, 0) 35%, rgba(60, 30, 0, 0.55) 100%)
+  backdrop-filter: saturate(1.15)
 .bv-vignette-warcry
   z-index: 1174
   background: radial-gradient(ellipse at 25% 55%, rgba(255, 70, 30, 0) 50%, rgba(255, 50, 20, 0.26) 100%)
@@ -2157,14 +2220,66 @@ const bossName = computed(() => (props.opponent?.boss ? props.opponent.name : ''
 .bv-side-e
   position: relative
   align-items: flex-end
-.bv-bar
-  position: relative
+// A bar row: [portrait][framed bar] for the player, mirrored for the foe.
+.bv-army
+  display: flex
+  align-items: center
   width: 100%
-  height: clamp(6px, 2.2cqmin, 12px)
+  min-width: 0
+.bv-side-e .bv-army
+  justify-content: flex-end
+// Commander portraits: the painted hero / boss frames, or a drawn bronze /
+// spiked-iron ring; they overlap the bar's end cap a little.
+.bv-face
+  --face: clamp(22px, 7.2cqmin, 40px)
+  position: relative
+  flex: none
+  width: var(--face)
+  height: var(--face)
+  display: grid
+  place-items: center
+  z-index: 1
+  border-radius: 50%
+  img
+    width: 58%
+    height: 58%
+    object-fit: contain
+    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.7))
+.bv-face--hero
+  margin-right: calc(var(--face) * -0.18)
+  border-image: var(--rk-frame-hero) 50% fill / 50% stretch
+  background: var(--rk-frame-hero-clear, radial-gradient(circle, #1a2436 55%, transparent 56%))
+  box-shadow: var(--rk-frame-hero-clear, 0 0 0 2px var(--rk-bronze), 0 0 0 3.5px var(--rk-ink), inset 0 0 0 1px var(--rk-bronze-deep))
+.bv-face--boss
+  margin-left: calc(var(--face) * -0.18)
+  border-image: var(--rk-frame-boss) 50% fill / 50% stretch
+  background: var(--rk-frame-boss-clear, radial-gradient(circle, #241018 55%, transparent 56%))
+  box-shadow: var(--rk-frame-boss-clear, 0 0 0 2px #5a5f6e, 0 0 0 3.5px var(--rk-ink), 0 0 8px rgba(255, 60, 60, 0.45))
+// The bar: a bronze frame (painted, or drawn) around a dark groove; the red
+// gem fill and the trail run inside the groove; 25 / 50 / 75 % notches sit on
+// top of the fill.
+.bv-bar
+  // the groove's height; the painted frame (624×100: a 25 % rim, 10 % caps)
+  // adds half of it above and below and a gem cap at each end
+  --bar-h: clamp(8px, 2.6cqmin, 14px)
+  position: relative
+  flex: 1
+  min-width: 0
+  height: var(--bar-h)
+  border: 0 solid transparent
+  border-width: calc(var(--bar-h) * 0.5) calc(var(--bar-h) * 1.1)
+  border-image: var(--rk-hpbar-frame) 25% 10% fill / calc(var(--bar-h) * 0.5) calc(var(--bar-h) * 1.1) stretch
   border-radius: 9999px
-  background: rgba(6, 8, 18, 0.78)
-  box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.7), inset 0 1px 2px rgba(0, 0, 0, 0.6)
+  background: var(--rk-hpbar-frame-clear, linear-gradient(180deg, var(--rk-bronze-hi), var(--rk-bronze) 45%, var(--rk-bronze-deep)))
+  box-shadow: var(--rk-hpbar-frame-clear, 0 0 0 1.5px var(--rk-ink), 0 2px 3px rgba(0, 0, 0, 0.55))
+  box-sizing: content-box
+.bv-bar-groove
+  position: absolute
+  inset: 0
+  border-radius: 9999px
   overflow: hidden
+  background: linear-gradient(180deg, #06080f, #1a1320)
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.8)
 .bv-bar-fill, .bv-bar-trail
   position: absolute
   inset: 0
@@ -2176,10 +2291,22 @@ const bossName = computed(() => (props.opponent?.boss ? props.opponent.name : ''
 .bv-bar-trail
   background: #fff3c0
   opacity: 0.8
-.bv-side-p .bv-bar-fill
-  background: linear-gradient(180deg, #a6ffb4 0%, #3fd46a 45%, #1f8f45 100%)
+// Red gem for both armies (the portraits say whose is whose): the painted
+// fill, or a drawn glossy crimson; the foe's runs a shade deeper.
+.bv-bar-fill
+  background: var(--rk-hp-fill, none) center / 100% 100%, var(--rk-hp-fill-clear, linear-gradient(180deg, #ffb3a6 0%, #ff4d4d 38%, #c41e2a 72%, #7a0f1c 100%))
 .bv-side-e .bv-bar-fill
-  background: linear-gradient(180deg, #ffb0a0 0%, #ff4b4b 45%, #a81c1c 100%)
+  filter: saturate(1.15) brightness(0.86)
+.bv-bar-marks
+  position: absolute
+  inset: 0
+  pointer-events: none
+  background: linear-gradient(90deg, transparent calc(25% - 1px), rgba(12, 8, 14, 0.85) calc(25% - 1px) calc(25% + 1px), transparent calc(25% + 1px) calc(50% - 1.5px), rgba(12, 8, 14, 0.9) calc(50% - 1.5px) calc(50% + 1.5px), transparent calc(50% + 1.5px) calc(75% - 1px), rgba(12, 8, 14, 0.85) calc(75% - 1px) calc(75% + 1px), transparent calc(75% + 1px))
+  &::after
+    content: ''
+    position: absolute
+    inset: 0 0 50% 0
+    background: linear-gradient(90deg, transparent calc(25% - 1px), rgba(255, 220, 160, 0.35) calc(25% - 1px) calc(25% + 1px), transparent calc(25% + 1px) calc(50% - 1.5px), rgba(255, 220, 160, 0.4) calc(50% - 1.5px) calc(50% + 1.5px), transparent calc(50% + 1.5px) calc(75% - 1px), rgba(255, 220, 160, 0.35) calc(75% - 1px) calc(75% + 1px), transparent calc(75% + 1px))
 .bv-sd .bv-bar-fill
   animation: bv-bar-sd 0.5s ease-in-out infinite alternate
 @keyframes bv-bar-sd
@@ -2308,25 +2435,33 @@ const bossName = computed(() => (props.opponent?.boss ? props.opponent.name : ''
   justify-content: center
   gap: 2px
   border-radius: 9999px
-  background: linear-gradient(180deg, rgba(40, 52, 90, 0.92), rgba(16, 20, 38, 0.92))
-  border: 2px solid rgba(160, 190, 255, 0.55)
-  color: #e6eeff
+  // the kit's slate chip in bronze (Rune Forge)
+  background: linear-gradient(180deg, #2f4262, #1a2436)
+  border: 2px solid var(--rk-bronze)
+  color: var(--rk-cream)
   font-weight: 900
   font-size: 15px
   cursor: pointer
   pointer-events: auto
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5)
+  box-shadow: inset 0 0 0 1px var(--rk-bronze-deep), 0 0 0 1px var(--rk-ink), 0 3px 0 rgba(3, 6, 12, 0.5)
   transition: transform 0.1s ease, border-color 0.2s ease
   -webkit-tap-highlight-color: transparent
   svg
     width: 16px
     height: 16px
+  .bv-speed__bolt
+    width: 20px
+    height: 20px
+    object-fit: contain
+    filter: grayscale(0.7) brightness(0.85)
   &:active
     transform: scale(0.92)
 .bv-speed.is-fast
-  border-color: #ffd23c
-  color: #ffe68a
-  box-shadow: 0 0 12px rgba(255, 200, 60, 0.55), 0 3px 8px rgba(0, 0, 0, 0.5)
+  border-color: var(--rk-gold)
+  color: var(--rk-gold-hi)
+  box-shadow: inset 0 0 0 1px var(--rk-bronze-deep), 0 0 0 1px var(--rk-ink), 0 0 12px rgba(255, 200, 70, 0.55), 0 3px 0 rgba(3, 6, 12, 0.5)
+  .bv-speed__bolt
+    filter: none
 
 .bv-meteor
   position: absolute
@@ -2572,6 +2707,17 @@ const bossName = computed(() => (props.opponent?.boss ? props.opponent.name : ''
   border: 3px solid var(--c)
   box-shadow: 0 0 16px 4px var(--c)
   animation: lgx-ring 0.55s ease-out forwards
+.lgx-ko-flash
+  border-radius: 50%
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(255, 230, 140, 0.6) 30%, rgba(255, 200, 80, 0) 70%)
+  animation: lgx-ko 0.5s ease-out forwards
+@keyframes lgx-ko
+  0%
+    transform: translate(-50%, -50%) scale(0.3)
+    opacity: 1
+  100%
+    transform: translate(-50%, -50%) scale(1.5)
+    opacity: 0
 .lgx-traitring
   border-radius: 50%
   border: 2px solid var(--c)

@@ -13,6 +13,7 @@ import { haptic } from '@/use/useHaptics'
 import { denyShake } from '@/use/useLegionFx'
 import { featureVisible, featureFresh, markFeatureSeen } from '@/use/useFeatureReveal'
 import { REROLL_COST } from '@/game/legion/constants'
+import { runeKitSrc } from '@/use/useRuneKit'
 
 const { t } = useI18n()
 const legion = useLegionRun()
@@ -20,6 +21,8 @@ const { playSound } = useSounds()
 
 const el = ref<HTMLElement | null>(null)
 const spin = ref(0)
+/** The painted bronze refresh rune (Rune Forge); the SVG is the fallback. */
+const rerollArt = runeKitSrc('reroll')
 const canPay = computed(() => legion.gold.value >= REROLL_COST)
 const visible = computed(() => featureVisible('reroll') && legion.phase.value === 'shop')
 
@@ -49,7 +52,8 @@ const onReroll = (): void => {
   )
     span.reroll-btn__base
     span.reroll-btn__face
-      svg.reroll-btn__icon(:key="spin" viewBox="0 0 24 24" aria-hidden="true")
+      img.reroll-btn__icon(v-if="rerollArt" :key="'a' + spin" :src="rerollArt" alt="" draggable="false")
+      svg.reroll-btn__icon(v-else :key="spin" viewBox="0 0 24 24" aria-hidden="true")
         path(d="M19 8 A8 8 0 1 0 20 13" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round")
         path(d="M20.5 3.5 L20 9 L14.6 8.2 Z" fill="#fff" stroke="#fff" stroke-width="1.5" stroke-linejoin="round")
       span.reroll-btn__cost
@@ -110,6 +114,17 @@ const onReroll = (): void => {
 .reroll-btn__coin
   width: 12px
   height: 12px
+// ── Rune Forge (roadmap #1, Phase B): the painted blue-slate gem button with
+// the bronze refresh rune; the CSS button above is the fallback.
+.reroll-btn__base
+  display: var(--rk-btn-secondary-clear, block)
+.reroll-btn__face
+  background: var(--rk-btn-secondary-clear, linear-gradient(180deg, #6ab8ff 0%, #2e7dff 55%, #1f56d6 100%))
+  box-shadow: var(--rk-btn-secondary-clear, inset 0 2px 0 rgba(255, 255, 255, 0.4))
+  border-image: var(--rk-btn-secondary) 30% 24% fill / 12px 16px stretch
+img.reroll-btn__icon
+  object-fit: contain
+  max-width: 34px
 .is-poor
   filter: saturate(0.3) brightness(0.8)
 @media (prefers-reduced-motion: reduce)

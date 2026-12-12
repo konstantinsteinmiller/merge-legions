@@ -1,0 +1,149 @@
+// ─── Rune Forge design tokens (roadmap #1, the full UI pass) ───────────────
+//
+// One palette for every surface, lifted from the picked painted kit
+// (public/images/legion/ui/): deep BLUE-SLATE stone, POLISHED BRONZE frames,
+// RUNE CYAN for magic / info / progress, the AMBER GEM for the one action
+// that matters on a screen, a BLUE GEM for secondary actions, MOSS for
+// success, EMBER for danger, and a THREAT red only enemies, bosses and lost
+// lives may use.
+//
+// Same token names as Trials of Faith's Rune & Gold kit (the donor F-component
+// set), so a component ported from there reads them unchanged. The painted
+// parts themselves arrive as `--rk-<part>: url(…)` on :root (useRuneKit.ts);
+// those names never collide with the tokens below (`--rk-panel` is the art,
+// `--rk-grad-panel` the CSS fallback).
+
+:root
+  // Stone surfaces, darkest first. --rk-night-0 is the page colour.
+  --rk-night-0: #0b111b
+  --rk-night-1: #121a28
+  --rk-night-2: #1a2436
+  --rk-night-3: #22304a
+  --rk-night-4: #2a3a52
+  // The outline every piece is inked with (blue-black, never pure black).
+  --rk-ink: #0b111c
+  --rk-ink-deep: #05080e
+  // Parchment (the light reveal plate, scroll copy).
+  --rk-parch-0: #fff6e2
+  --rk-parch-1: #f2dfb6
+  --rk-parch-ink: #4a2e10
+
+  // Bronze: every frame, rim and plate edge.
+  --rk-bronze-hi: #f6cd8c
+  --rk-bronze: #e0a456
+  --rk-bronze-mid: #b47632
+  --rk-bronze-deep: #6a4418
+
+  // Accents
+  --rk-gold-hi: #fff1a8
+  --rk-gold: #ffd75a
+  --rk-gold-mid: #f5a524
+  --rk-gold-deep: #e07a10
+  --rk-gold-lip: #7a3e06
+  --rk-cream: #fff4dc
+  --rk-rune: #5fe6ff
+  --rk-rune-deep: #1aa6d0
+  --rk-sky: #7fd0ff
+  --rk-azure: #3a8cff
+  --rk-moss: #8fdc4a
+  --rk-moss-deep: #3f9a26
+  --rk-ember: #ff8a2a
+  --rk-ember-deep: #c64a08
+  --rk-violet: #b98cff
+  // Red is RESERVED for threats: enemies, bosses, lost lives.
+  --rk-threat: #ff3b2e
+  --rk-threat-deep: #9e1010
+
+  // Gem gradients: a flat saturated body, lighter at the top, deeper at the
+  // bottom; the light is drawn as separate points (+rk-light-points).
+  --rk-grad-gold: linear-gradient(180deg, #ffe07a 0%, #f8b12a 58%, #e88a14 100%)
+  --rk-grad-gem: linear-gradient(180deg, #6fb4ff 0%, #2f78e8 58%, #1f5cc8 100%)
+  --rk-grad-rune: linear-gradient(180deg, #8af0ff 0%, #2fc6ec 58%, #1aa6d0 100%)
+  --rk-grad-sky: linear-gradient(180deg, #7fcbff 0%, #3e9cf2 62%, #2f86e0 100%)
+  --rk-grad-moss: linear-gradient(180deg, #a2e35f 0%, #5fc030 62%, #4fad25 100%)
+  --rk-grad-ember: linear-gradient(180deg, #ff9e55 0%, #f2712b 62%, #e3611d 100%)
+  --rk-grad-threat: linear-gradient(180deg, #e8604c 0%, #c8402e 62%, #a83224 100%)
+  --rk-grad-violet: linear-gradient(180deg, #c7a2ff 0%, #9b65f0 62%, #8a52e3 100%)
+  --rk-grad-stone: linear-gradient(180deg, #3e5170 0%, #2a3a52 60%, #223047 100%)
+  --rk-grad-bronze: linear-gradient(180deg, #f6cd8c 0%, #e0a456 45%, #b47632 78%, #6a4418 100%)
+  --rk-grad-panel: linear-gradient(180deg, #24334c 0%, #1b2639 50%, #141d2c 100%)
+  --rk-grad-parch: linear-gradient(180deg, #fffaf0 0%, #f9ecc8 60%, #eed9a4 100%)
+  // A foil band for the rarest moments (a new tier, a league up).
+  --rk-grad-foil: linear-gradient(115deg, transparent 20%, rgba(255, 236, 160, 0.6) 34%, rgba(150, 236, 255, 0.55) 44%, rgba(190, 170, 255, 0.5) 54%, transparent 68%)
+  // Scrims: never a backdrop-filter over the live arena (re-sampled every frame).
+  --rk-scrim: radial-gradient(circle at 50% 42%, rgba(30, 48, 78, 0.6), rgba(4, 7, 13, 0.9) 72%)
+  --rk-scrim-threat: radial-gradient(ellipse at 50% 50%, rgba(40, 0, 6, 0.55) 40%, rgba(12, 0, 4, 0.86) 100%)
+
+  // Glows (outer halos; clip-free elements only)
+  --rk-glow-gold: 0 0 0.8em rgba(255, 200, 70, 0.6)
+  --rk-glow-rune: 0 0 0.75em rgba(95, 230, 255, 0.55)
+  --rk-glow-threat: 0 0 0.8em rgba(255, 59, 46, 0.65)
+  --rk-glow-inner: inset 0 0 1.4em rgba(95, 230, 255, 0.12)
+
+  // Depth: the ink lip under a piece, then a second hard offset (hard offsets
+  // stay SHARP on the blur probe; blurred drops measured soft).
+  --rk-depth-1: 0 0.14em 0 var(--rk-ink), 0 0.26em 0 rgba(3, 6, 12, 0.32)
+  --rk-depth-2: 0 0.22em 0 var(--rk-ink), 0 0.4em 0 rgba(3, 6, 12, 0.34)
+  --rk-depth-3: 0 0.32em 0 var(--rk-ink-deep), 0 0.58em 0 rgba(2, 4, 9, 0.4)
+
+  // The bronze rim drawn as inset rings (the CSS fallback of every frame).
+  --rk-rim: inset 0 0 0 0.12em var(--rk-bronze), inset 0 0 0 0.2em var(--rk-bronze-deep), inset 0 0.3em 0 rgba(255, 255, 255, 0.06)
+  --rk-rim-thin: inset 0 0 0 0.09em var(--rk-bronze), inset 0 0 0 0.15em rgba(106, 68, 24, 0.85)
+
+  // Radii
+  --rk-r-xs: 0.35rem
+  --rk-r-sm: 0.6rem
+  --rk-r-md: 0.95rem
+  --rk-r-lg: 1.4rem
+  --rk-r-xl: 2rem
+  --rk-r-pill: 999px
+
+  // Line widths
+  --rk-line: 0.14em
+  --rk-line-thick: 0.2em
+
+  // Spacing (fluid)
+  --rk-s-1: clamp(0.2rem, 0.8vw, 0.35rem)
+  --rk-s-2: clamp(0.35rem, 1.4vw, 0.6rem)
+  --rk-s-3: clamp(0.55rem, 2.2vw, 0.95rem)
+  --rk-s-4: clamp(0.8rem, 3.2vw, 1.4rem)
+  --rk-s-5: clamp(1.1rem, 4.6vw, 2.1rem)
+
+  // Type scale (fluid). Body copy never below 13 px on a phone.
+  --rk-t-xs: clamp(0.72rem, 2.6vw, 0.82rem)
+  --rk-t-sm: clamp(0.82rem, 3vw, 0.94rem)
+  --rk-t-md: clamp(0.94rem, 3.6vw, 1.12rem)
+  --rk-t-lg: clamp(1.1rem, 4.8vw, 1.55rem)
+  --rk-t-xl: clamp(1.5rem, 7vw, 2.4rem)
+  --rk-t-hero: clamp(2.2rem, 12vw, 4.8rem)
+
+  // The display face and the body face follow the locale's script stack.
+  --rk-font-display: var(--app-font-stack, 'Angry', 'Segoe UI', Roboto, system-ui, sans-serif)
+  --rk-font-ui: var(--app-font-stack, 'Angry', 'Segoe UI', Roboto, system-ui, sans-serif)
+
+  // Touch floor (WCAG / Poki)
+  --rk-touch: 2.75rem
+
+  // Painted frame widths (border-image), matched to the painted rims.
+  --rk-frame-w: clamp(20px, 4.8vmin, 36px)
+
+  // Motion: springs overshoot, outs settle, jelly squashes.
+  --rk-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1)
+  --rk-ease-jelly: cubic-bezier(0.5, -0.5, 0.3, 1.6)
+  --rk-ease-out: cubic-bezier(0.22, 1, 0.36, 1)
+  --rk-ease-in: cubic-bezier(0.55, 0, 0.75, 0.2)
+  --rk-ease-back-in: cubic-bezier(0.6, -0.28, 0.735, 0.045)
+  --rk-dur-1: 110ms
+  --rk-dur-2: 220ms
+  --rk-dur-3: 420ms
+  --rk-dur-4: 900ms
+  // Idle loops (shimmer, foil, rune pulse). Paused for reduced motion.
+  --rk-idle: running
+
+@media (prefers-reduced-motion: reduce)
+  :root
+    --rk-ease-spring: var(--rk-ease-out)
+    --rk-ease-jelly: var(--rk-ease-out)
+    --rk-dur-3: 160ms
+    --rk-dur-4: 200ms
+    --rk-idle: paused

@@ -10,7 +10,7 @@
  *   battle / recap     a quiet state pill: two small blades clashing slowly —
  *                      no numbers, no countdown
  */
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import useLegionRun from '@/use/useLegionRun'
 import useSounds from '@/use/useSound'
@@ -18,6 +18,7 @@ import { haptic } from '@/use/useHaptics'
 import { denyShake } from '@/use/useLegionFx'
 import { isBossRound } from '@/game/legion/constants'
 import { artSrc } from '@/use/useArtOverrides'
+import { runeKitSrc } from '@/use/useRuneKit'
 
 const { t } = useI18n()
 const legion = useLegionRun()
@@ -36,6 +37,20 @@ const quiet = computed(() => phase.value !== 'shop')
 const swordsArt = computed(() => artSrc('icon-crossed-swords'))
 const skullArt = computed(() => artSrc('icon-skull'))
 const swordArt = computed(() => artSrc('icon-sword'))
+/** Rune Forge kit: the amber gem slab (ready) and the slate slab (line empty). */
+const kit = !!runeKitSrc('btn-primary') && !!runeKitSrc('btn-primary-off')
+
+/** The moment the line gets its first unit, FIGHT switches on — make it SEEN
+ *  (Phase D juice): a bounce, a flare and a soft chime, once per shop phase. */
+const waking = ref(false)
+let wakeTimer = 0
+watch(() => legion.canFight.value && phase.value === 'shop', (on, was) => {
+  if (!on || was) return
+  waking.value = true
+  playSound('ult-ready', 0.025, 1.25)
+  window.clearTimeout(wakeTimer)
+  wakeTimer = window.setTimeout(() => { waking.value = false }, 700)
+})
 
 const onPress = async (): Promise<void> => {
   if (quiet.value || pressing.value) return
@@ -69,7 +84,7 @@ const onPress = async (): Promise<void> => {
     data-lesson="fight-btn"
     :aria-label="quiet ? t('legion.aria.fighting') : t('legion.fight')"
     :aria-disabled="!ready || quiet"
-    :class="{ 'is-ready': ready && !quiet, 'is-off': !ready && !quiet, 'is-boss': boss && !quiet, 'is-quiet': quiet, 'is-pressing': pressing }"
+    :class="{ 'has-kit': kit, 'is-ready': ready && !quiet, 'is-off': !ready && !quiet, 'is-boss': boss && !quiet, 'is-quiet': quiet, 'is-pressing': pressing, 'is-waking': waking }"
     @click="onPress"
   )
     //- Ready / disabled: the 3D button.
@@ -237,11 +252,16 @@ const onPress = async (): Promise<void> => {
   left: 50%
   top: 50%
   translate: -50% -50%
-  width: min(46%, 150px)
-  height: min(70%, 38px)
+  width: min(52%, 190px)
+  height: min(78%, 46px)
+  // the Rune Forge chip plate (slate in bronze), or the drawn version
+  border: 0 solid transparent
+  border-width: 0 18px
   border-radius: 999px
-  background: rgba(8, 12, 26, 0.72)
-  box-shadow: inset 0 0 0 1.5px rgba(160, 180, 255, 0.28)
+  border-image: var(--rk-chip) 0 25% fill / 0 18px stretch
+  background: var(--rk-chip-clear, linear-gradient(180deg, #2f4262, #1a2436))
+  box-shadow: var(--rk-chip-clear, inset 0 0 0 2px var(--rk-bronze), 0 0 0 1.5px var(--rk-ink), 0 3px 0 rgba(3, 6, 12, 0.55))
+  box-sizing: border-box
   display: flex
   align-items: center
   justify-content: center
@@ -284,7 +304,80 @@ const onPress = async (): Promise<void> => {
     opacity: 0
     scale: 2.2
 
+// ── Rune Forge kit (roadmap #1, Phase B): the painted gem slab in bronze ──
+// The border-image carries the hexagon points and the bronze rim at a size
+// tied to the button's height (--fight-h, set by the scene), the middle
+// stretches. The CSS face above stays the fallback without the art.
+.has-kit
+  .fight-btn__base
+    display: none
+  .fight-btn__face
+    inset: 0
+    border-radius: 0
+    border-style: solid
+    border-color: transparent
+    background: none
+    box-shadow: none
+    overflow: visible
+    border-image: var(--rk-btn-primary) 26% 19% fill / calc(var(--fight-h, 56px) * 0.24) calc(var(--fight-h, 56px) * 0.5) stretch
+  .fight-btn__shine
+    display: none
+  .fight-btn__label
+    color: #fffaf0
+    font-size: clamp(20px, 4.6vh, 34px)
+    -webkit-text-stroke: 1.5px #5a2a00
+    paint-order: stroke fill
+    text-shadow: 0 2px 0 #7a3a00, 0 0 10px rgba(255, 230, 150, 0.55)
+  &.is-ready::before
+    inset: 8% 4%
+    border-radius: 40%
+    box-shadow: 0 0 26px 6px rgba(255, 196, 70, 0.75)
+  &.is-ready:hover .fight-btn__face
+    filter: brightness(1.08)
+  &.is-off .fight-btn__face
+    border-image-source: var(--rk-btn-primary-off)
+    filter: none
+  &.is-off .fight-btn__label
+    opacity: 1
+    color: #cfe9ff
+    -webkit-text-stroke: 1.5px #0e1a2a
+    text-shadow: 0 2px 0 #0a1220
+  &.is-off .fight-btn__icon
+    opacity: 0.8
+  // Boss: the amber slab burns crimson.
+  &.is-boss .fight-btn__face
+    filter: hue-rotate(-32deg) saturate(1.35)
+  &.is-boss.is-ready::before
+    box-shadow: 0 0 30px 8px rgba(255, 70, 50, 0.75)
+
+.is-waking .fight-btn__face
+  animation: fight-wake 0.6s cubic-bezier(0.3, 1.6, 0.5, 1)
+.is-waking::after
+  content: ''
+  position: absolute
+  inset: -10% -4%
+  border-radius: 40%
+  pointer-events: none
+  background: radial-gradient(ellipse, rgba(255, 236, 160, 0.85), rgba(255, 190, 60, 0) 65%)
+  animation: fight-flare 0.65s ease-out forwards
+@keyframes fight-wake
+  0%
+    transform: scale(0.92)
+  45%
+    transform: scale(1.08)
+  100%
+    transform: none
+@keyframes fight-flare
+  from
+    opacity: 1
+    transform: scale(0.7)
+  to
+    opacity: 0
+    transform: scale(1.25)
+
 @media (prefers-reduced-motion: reduce)
+  .is-waking .fight-btn__face, .is-waking::after
+    animation: none
   .fight-btn__shine, .is-ready::before, .quiet-blade--l, .quiet-blade--r, .quiet-spark
     animation: none
   .is-boss.is-ready::after

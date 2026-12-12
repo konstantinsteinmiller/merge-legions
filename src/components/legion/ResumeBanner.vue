@@ -72,14 +72,14 @@ const wins = computed(() => legion.wins.value)
 </template>
 
 <style scoped lang="sass">
+@use '@/assets/css/rune-kit' as *
+
 .resume-banner
   display: flex
   align-items: center
   gap: 12px
   padding: 6px 16px 6px 10px
-  border-radius: 999px
-  background: linear-gradient(180deg, rgba(20, 40, 80, 0.95), rgba(8, 16, 36, 0.95))
-  box-shadow: inset 0 0 0 1.5px rgba(160, 210, 255, 0.55), 0 6px 18px rgba(0, 0, 0, 0.5)
+  +rk-plate
   pointer-events: none
 .resume-icon
   width: 22px
@@ -92,9 +92,7 @@ const wins = computed(() => legion.wins.value)
   display: flex
   align-items: center
   gap: 4px
-  color: #fff
-  font-weight: 900
-  font-size: 18px
+  +rk-display(18px)
   line-height: 1
   svg, img
     width: 22px
@@ -102,7 +100,7 @@ const wins = computed(() => legion.wins.value)
   img
     object-fit: contain
 .resume-of
-  color: rgba(255, 255, 255, 0.55)
+  color: var(--rk-bronze-hi)
   font-size: 13px
 .resume-enter-active
   transition: opacity 0.3s ease, transform 0.4s cubic-bezier(0.3, 1.5, 0.5, 1)

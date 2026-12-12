@@ -49,6 +49,8 @@
 // callback down; the wrappers here just invoke it on the real-ad edge. Flipping
 // the ref from both places would double-manage the gate.
 
+import { measureProblem } from '@/utils/pokiMeasureRule'
+import { startPokiRecordingSource } from '@/utils/pokiRecording'
 import { ref, computed } from 'vue'
 
 // ─── Types ──────────────────────────────────────────────────────────────────
@@ -256,6 +258,10 @@ export const pokiPlugin = (): Promise<void> => {
       warn('SDK never appeared — continuing without Poki (game stays playable)')
       return
     }
+
+    // Before init: the shim queues these and the core runs them right after init, ahead of the playtest recorder's first
+    // search for a canvas (which otherwise films the largest one, the transparent particle overlay: black recordings).
+    startPokiRecordingSource(sdk as unknown as Parameters<typeof startPokiRecordingSource>[0])
 
     readPokiLanguage()
     try {
@@ -566,14 +572,12 @@ export const syncPokiAdVolume = (volume: number): void => {
 
 // ─── Analytics / errors / chrome ────────────────────────────────────────────
 
-const MEASURE_FORBIDDEN = /[/^]/
-
 /**
  * Progression + interaction funnels, e.g.
  *   pokiMeasure('wave', String(wave), 'start' | 'complete' | 'fail')
  *   pokiMeasure('rewarded', 'rally', 'visible' | 'interact')
  *
- * Rules: `/` and `^` are rejected outright by the SDK; a `start` must be
+ * Rules: the SDK refuses what `measureProblem` names; a `start` must be
  * followed by exactly one of `complete`/`fail`; pair `visible` with `interact`;
  * keep the values stable across versions or the funnels break.
  *
@@ -583,10 +587,8 @@ const MEASURE_FORBIDDEN = /[/^]/
 export const pokiMeasure = (category: string, what: string, action: string): void => {
   const sdk = getSdk()
   if (!sdk) return
-  if ([category, what, action].some((v) => MEASURE_FORBIDDEN.test(v))) {
-    warn('measure() args cannot contain "/" or "^" —', category, what, action)
-    return
-  }
+  const problem = measureProblem(category, what, action)
+  if (problem) { warn(`measure() would be refused (${problem}) —`, category, what, action); return }
   try { sdk.measure(category, what, action) } catch (e) { warn('measure threw', e) }
 }
 

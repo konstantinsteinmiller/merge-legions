@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { runeIconSrc } from '@/use/useRuneKit'
 /**
  * "War Campaign" — the free-track battle pass, re-pointed at Merge Legions.
  * XP ticks off the legion event bus (`LEGION_XP_SOURCES`, applied by
@@ -102,6 +103,9 @@ const onClaim = (stage: number, sourceEl: HTMLElement) => {
   const target = walletRef.value?.rootEl
   if (target) spawnCoinExplosion({ sourceEl, targetEl: target, count: Math.min(26, 8 + Math.round(res.coins / 15)), variant: props.warChest ? 'warChest' : 'coin' })
 }
+// The painted tick on a claimed tier (kit sheet 4); without it the tile just dims.
+const checkArt = runeIconSrc('check')
+const checkStyle = checkArt ? { '--bp-check': `url("${checkArt}")` } : undefined
 </script>
 
 <template lang="pug">
@@ -141,35 +145,33 @@ const onClaim = (stage: number, sourceEl: HTMLElement) => {
 
       //- Progress bar with the inline xp count.
       div(v-if="!isMaxed" class="flex flex-col gap-1")
-        div.relative.h-3.rounded-full.overflow-hidden.border(class="bg-black/40 border-white/20")
-          div.h-full.bg-gradient-to-r.from-purple-400.to-pink-500.transition-all(
-            :style="{ width: progressFraction * 100 + '%' }"
-          )
+        div.bp-bar
+          div.bp-bar__fill(:style="{ width: progressFraction * 100 + '%' }")
         div.flex.justify-center.text-white.game-text.opacity-70(class="text-[10px] sm:text-xs")
           span {{ t('battlePass.xpProgress', { current: currentXp, total: BP_XP_PER_STAGE }) }}
 
       //- "How to earn XP" — mirrors LEGION_XP_SOURCES so the player always sees
       //- why the bar is moving (or not).
-      div.flex.flex-col.gap-1.rounded-lg.border.p-2(class="bg-black/30 border-white/15")
-        div.text-center.font-black.uppercase.tracking-wider.text-yellow-200.game-text(class="text-[10px] sm:text-xs")
+      div.bp-earn.flex.flex-col.gap-1.p-2
+        div.bp-earn__title.text-center.uppercase(class="text-[10px] sm:text-xs")
           | {{ t('battlePass.howToEarn') }}
         div.flex.justify-around.gap-1.text-white.game-text(class="text-[10px] sm:text-xs")
           div.flex.flex-col.items-center(v-for="s in xpSources" :key="s.label")
-            span.font-black.text-cyan-200 +{{ s.xp }} XP
+            span.bp-earn__xp +{{ s.xp }} XP
             span.opacity-80 {{ s.label }}
         div.text-center.text-white.game-text.opacity-70(class="text-[9px] sm:text-[10px]")
           | {{ t('battlePass.unlockHint', { n: BP_XP_PER_STAGE }) }}
 
       //- Tier cards
-      div.grid.gap-1.bp-stage-grid
+      div.grid.gap-1.bp-stage-grid(:style="checkStyle")
         div(
           v-for="card in stageCards"
           :key="card.stage"
-          class="bp-card relative flex flex-col items-center justify-center rounded-md border-2 py-1"
+          class="bp-card relative flex flex-col items-center justify-center py-1"
           :class="{ 'is-claimed': card.claimed, 'is-unlocked': card.unlocked && !card.claimed, 'is-locked': !card.unlocked, 'is-current': card.inProgress, 'is-chest': card.reward.chest }"
           @click="card.unlocked && !card.claimed ? onClaim(card.stage, $event.currentTarget) : null"
         )
-          span.font-black.game-text.text-white(class="text-[9px] sm:text-[10px]") {{ card.stage }}
+          span.bp-card__stage(class="text-[9px] sm:text-[10px]") {{ card.stage }}
           //- Reward glyph: a war chest on every 5th tier, else a coin. Merge
           //- Legions (`warChest`): every tier pays the war chest — a small chest,
           //- and a big glowing one on every 5th tier.
@@ -181,10 +183,12 @@ const onClaim = (stage: number, sourceEl: HTMLElement) => {
             rect(x="13.5" y="10" width="5" height="7" rx="1" fill="#ffe27a" stroke="#2b1405" stroke-width="1.2")
           IconWarChest(v-else-if="warChest" class="w-5 h-5 sm:w-6 sm:h-6 my-0.5")
           IconCoin(v-else class="w-4 h-4 sm:w-5 sm:h-5 text-yellow-300 my-0.5")
-          span.font-black.game-text.text-yellow-100(class="text-[9px] sm:text-[10px]") +{{ formatBig(card.reward.coins) }}
+          span.bp-card__amount(class="text-[9px] sm:text-[10px]") +{{ formatBig(card.reward.coins) }}
 </template>
 
 <style scoped lang="sass">
+@use '@/assets/css/rune-kit' as *
+
 .pulse-claim
   animation: bp-pulse 1.6s ease-in-out infinite
 
@@ -209,32 +213,72 @@ const onClaim = (stage: number, sourceEl: HTMLElement) => {
     grid-template-columns: repeat(10, minmax(0, 1fr))
 
 .bp-card
-  background: rgba(0, 0, 0, 0.4)
-  border-color: rgba(255, 255, 255, 0.15)
-  cursor: not-allowed
-  transition: all 0.2s ease
   min-height: 44px
-
-  &.is-chest
-    border-color: rgba(255, 207, 46, 0.45)
+  cursor: not-allowed
+  +rk-tile(0.5rem)
+  transition: transform 0.2s ease, filter 0.2s ease, opacity 0.2s ease
 
   &.is-claimed
-    background: rgba(80, 170, 80, 0.4)
-    border-color: rgba(120, 220, 120, 0.6)
-    opacity: 0.6
+    opacity: 0.55
+    filter: saturate(0.4)
+    &::after
+      content: ''
+      position: absolute
+      inset: 18%
+      background: var(--bp-check) center / contain no-repeat
+      opacity: 0.9
 
   &.is-unlocked
-    background: linear-gradient(180deg, #ffcd00, #f7a000)
-    border-color: #fff7d6
-    box-shadow: 0 0 8px rgba(255, 200, 0, 0.5)
     cursor: pointer
+    filter: drop-shadow(0 0 0.35rem rgba(255, 210, 90, 0.75))
+    animation: bp-ready 1.4s ease-in-out infinite
+    animation-play-state: var(--rk-idle)
+    background: radial-gradient(circle at 50% 45%, rgba(255, 215, 90, 0.5), transparent 70%), var(--rk-reward-tile-clear, var(--rk-grad-stone))
 
   &.is-locked
-    opacity: 0.5
+    opacity: 0.55
 
   &.is-current
-    border-color: #f0abfc
-    box-shadow: 0 0 6px rgba(217, 70, 239, 0.6)
+    filter: drop-shadow(0 0 0.3rem var(--rk-rune))
+
+  &.is-chest
+    background: radial-gradient(circle at 50% 45%, rgba(185, 140, 255, 0.32), transparent 70%), var(--rk-reward-tile-clear, var(--rk-grad-stone))
+
+.bp-card__stage
+  +rk-display
+  color: var(--rk-bronze-hi)
+
+.bp-card__amount
+  +rk-display
+  color: var(--rk-gold-hi)
+
+@keyframes bp-ready
+  0%, 100%
+    transform: scale(1)
+  50%
+    transform: scale(1.05)
+
+.bp-bar
+  height: 1rem
+  +rk-bar-well
+  display: flex
+  align-items: center
+
+.bp-bar__fill
+  height: 0.4rem
+  margin: 0 0.12rem
+  +rk-bar-fill
+  transition: width 0.3s ease
+
+.bp-earn
+  +rk-panel
+
+.bp-earn__title
+  +rk-label
+
+.bp-earn__xp
+  +rk-display
+  color: var(--rk-rune)
 
 .bp-chest
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.5))

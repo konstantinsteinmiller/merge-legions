@@ -332,6 +332,11 @@ export default {
   // only inside your own namespace; every key must later reach all 21 locales.
   // Scene UI — shop, bench, line, HUD, recap card. Owner: scene-ui.
   'legion': {
+    // Roadmap #1 (Phase B/C): HUD labels, rival banner, merge hint, row tags.
+    'hud': { 'lives': 'Mạng', 'wins': 'Thắng {n}/{max}' },
+    'rival': { 'unknown': 'Quân đoàn đối thủ', 'round': 'Vòng {n}', 'aria': 'Đối thủ tiếp theo: {name}, vòng {n}' },
+    'hint': { 'merge': 'Hai con giống nhau hợp thành một con mạnh hơn!' },
+    'rows': { 'front': 'Trước +20% HP', 'back': 'Sau +20% ST' },
     // The one word on the thumb-zone button.
     'fight': 'Chiến đấu',
     'recap': {

@@ -45,10 +45,10 @@ vi.mock('@/use/useSound', () => ({
   resumeMusicAfterAd: vi.fn()
 }))
 
-const THRESHOLD = 20
+const THRESHOLD = 10
 const WINDOW_MS = 30_000
 /** Comfortably past the 60 ms coalesce window. */
-const TAP_SPACING_MS = 120
+const TAP_SPACING_MS = 1000
 
 const load = async () => {
   vi.resetModules()
@@ -118,17 +118,17 @@ describe('the ad debug chord', () => {
   it('drops taps that fall out of the 30s window', async () => {
     const { chord } = await load()
 
-    tap(chord, 10)
-    expect(chord.adChordTapCount.value).toBe(10)
+    tap(chord, 5)
+    expect(chord.adChordTapCount.value).toBe(5)
 
-    // Wait the window out, then tap the remaining 10 — the first batch is gone,
+    // Wait the window out, then tap 5 more — the first batch is gone,
     // so this must NOT reach the threshold.
     vi.advanceTimersByTime(WINDOW_MS + 1_000)
-    tap(chord, 10)
+    tap(chord, 5)
 
     await vi.advanceTimersByTimeAsync(200)
     expect(mockProvider.showMidgameAd).not.toHaveBeenCalled()
-    expect(chord.adChordTapCount.value).toBe(10)
+    expect(chord.adChordTapCount.value).toBe(5)
   })
 
   it('clears its readout once the window lapses with no ad', async () => {

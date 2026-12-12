@@ -23,6 +23,7 @@ import useLegionText from '@/use/useLegionText'
 import UnitToken from '@/components/legion/UnitToken.vue'
 import RelicIcon from '@/components/legion/RelicIcon.vue'
 import IconCoin from '@/components/icons/IconCoin.vue'
+import FamilyGlyph from '@/components/legion/FamilyGlyph.vue'
 import { FAMILIES } from '@/game/legion/families'
 import { featureVisible, featureFresh } from '@/use/useFeatureReveal'
 import type { ShopOffer } from '@/game/legion/types'
@@ -87,6 +88,11 @@ const markTappable = (): void => {}
     div.card-base
     div.card-face
       div.card-shine
+      //- Nameplate (roadmap #1, Phase B): name + family glyph, so three cards
+      //- read as three units and twins read as twins.
+      div.card-name(v-if="isUnit && offer.unit && !offer.sold")
+        FamilyGlyph.card-glyph(:family="offer.unit.family")
+        span.card-name__txt.game-text {{ unitName(offer.unit) }}
       //- The portrait area — `data-ghost-size` inside the token / icon sizes
       //- the drag ghost from it.
       div.card-portrait
@@ -158,7 +164,9 @@ const markTappable = (): void => {}
   background: radial-gradient(120% 70% at 50% 0%, rgba(120, 150, 220, 0.3) 0%, rgba(20, 28, 54, 0.95) 60%), linear-gradient(180deg, #1c2748 0%, #0f1630 100%)
   box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.12), inset 0 -8px 14px rgba(0, 0, 0, 0.35)
 .is-unit .card-face
-  background: radial-gradient(120% 70% at 50% 0%, var(--fd) 0%, rgba(20, 28, 54, 0.96) 62%), linear-gradient(180deg, #1c2748 0%, #0f1630 100%)
+  // Rune Forge card frame over a soft family glow (the gradient is the
+  // fallback without the art).
+  background: radial-gradient(70% 45% at 50% 55%, color-mix(in srgb, var(--fd) 75%, transparent) 0%, rgba(20, 28, 54, 0) 70%), var(--rk-card, none) center / 100% 100% no-repeat, linear-gradient(180deg, #24324e 0%, #141c30 100%)
   box-shadow: inset 0 0 0 2px var(--fc), inset 0 0 0 3.5px rgba(0, 0, 0, 0.45), inset 0 -8px 14px rgba(0, 0, 0, 0.35)
 .is-relic .card-face
   background: radial-gradient(110% 70% at 50% 10%, #6a4a10 0%, #22170a 65%), #140e06
@@ -193,6 +201,40 @@ const markTappable = (): void => {}
   right: 5%
   top: 4%
   bottom: 17%
+.is-unit .card-portrait
+  top: 19%
+  bottom: 15%
+
+// ── Nameplate: a dark slate tab with a bronze rim across the card's top ──
+.card-name
+  position: absolute
+  left: 4%
+  right: 4%
+  top: 3.5%
+  height: 15%
+  z-index: 1
+  display: flex
+  align-items: center
+  justify-content: center
+  gap: 3%
+  padding: 0 5%
+  border-radius: 6px
+  background: linear-gradient(180deg, #2c3c58, #182234)
+  box-shadow: inset 0 0 0 1.5px #b47a36, 0 1px 2px rgba(0, 0, 0, 0.5)
+.card-glyph
+  flex: none
+  width: auto
+  height: 82%
+  aspect-ratio: 1
+.card-name__txt
+  min-width: 0
+  overflow: hidden
+  white-space: nowrap
+  text-overflow: ellipsis
+  font-size: clamp(8px, calc(var(--card-w, 64px) * 0.115), 13px)
+  line-height: 1
+  color: #ffe2a0
+  text-shadow: 0 1px 0 #2a1806
   display: flex
   align-items: center
   justify-content: center
@@ -211,6 +253,7 @@ const markTappable = (): void => {}
   border: 2px dashed rgba(255, 255, 255, 0.18)
 
 .cost-chip
+  --ch: clamp(16px, calc(var(--card-w, 64px) * 0.3), 26px)
   position: absolute
   left: 50%
   bottom: -9%
@@ -219,10 +262,13 @@ const markTappable = (): void => {}
   display: flex
   align-items: center
   gap: 2px
-  padding: 1px 6px 1px 2px
+  height: var(--ch)
+  padding: 0 calc(var(--ch) * 0.42) 0 calc(var(--ch) * 0.16)
   border-radius: 999px
-  background: rgba(4, 6, 14, 0.82)
-  box-shadow: 0 0 0 1px rgba(255, 210, 80, 0.45)
+  background: var(--rk-chip-clear, rgba(4, 6, 14, 0.82))
+  box-shadow: var(--rk-chip-clear, 0 0 0 1px rgba(255, 210, 80, 0.45))
+  border: 0 solid transparent
+  border-image: var(--rk-chip) 0 25% fill / 0 calc(var(--ch) * 0.55) stretch
   line-height: 1
 .cost-coin
   width: clamp(12px, calc(var(--card-w, 64px) * 0.24), 20px)
@@ -244,6 +290,15 @@ const markTappable = (): void => {}
   cursor: default
   .card-face
     box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.08)
+// The painted empty slot (Rune Forge): a sold card leaves a calm recess.
+.is-sold:has(.sold-socket)
+  .card-face
+    background: var(--rk-card-slot, none) center / 100% 100% no-repeat, var(--rk-card-slot-clear, linear-gradient(180deg, #1c2748 0%, #0f1630 100%))
+    box-shadow: var(--rk-card-slot-clear, inset 0 0 0 2px rgba(255, 255, 255, 0.08))
+  .sold-socket
+    display: var(--rk-card-slot-clear, block)
+  .card-base
+    display: var(--rk-card-slot-clear, block)
 .is-selected
   transform: translateY(-8%) scale(1.06)
   z-index: 2

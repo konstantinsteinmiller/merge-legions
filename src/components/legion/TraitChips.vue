@@ -110,6 +110,8 @@ const onTap = (c: ChipView, ev: Event): void => {
 </template>
 
 <style scoped lang="sass">
+@use '@/assets/css/rune-kit' as *
+
 .trait-chips
   display: flex
   align-items: flex-start
@@ -139,8 +141,9 @@ const onTap = (c: ChipView, ev: Event): void => {
   border-radius: 50%
   display: grid
   place-items: center
-  background: radial-gradient(circle at 40% 30%, #5a6178, #1a1f30 75%)
-  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.25), 0 2px 4px rgba(0, 0, 0, 0.5)
+  // a slate medallion in the kit's bronze ring; the family colour lights it
+  background: radial-gradient(circle at 40% 30%, #3e5170, #141d2c 75%)
+  box-shadow: 0 0 0 1.5px var(--rk-bronze), 0 0 0 2.5px var(--rk-ink), 0 2px 0 rgba(3, 6, 12, 0.5)
   filter: saturate(0.4) brightness(0.8)
   transition: filter 0.3s ease, box-shadow 0.3s ease
 .trait-chip__glyph
@@ -174,7 +177,7 @@ const onTap = (c: ChipView, ev: Event): void => {
 .lv-2 .trait-chip__disc, .lv-4 .trait-chip__disc
   filter: none
   background: radial-gradient(circle at 40% 30%, #ffffff 0%, var(--fc) 38%, var(--fd) 100%)
-  box-shadow: 0 0 0 1.5px #fff, 0 0 10px 1px var(--fc), 0 2px 4px rgba(0, 0, 0, 0.5)
+  box-shadow: 0 0 0 1.5px var(--rk-bronze-hi), 0 0 0 2.5px var(--rk-ink), 0 0 10px 1px var(--fc), 0 2px 0 rgba(3, 6, 12, 0.5)
   overflow: hidden
 // The shimmer: a 2.6×-wide gradient swept across the disc by a TRANSFORM, so
 // it runs on the compositor. (A background-position sweep repainted the chip
@@ -194,7 +197,7 @@ const onTap = (c: ChipView, ev: Event): void => {
   100%
     transform: translateX(86.1538%)
 .lv-4 .trait-chip__disc
-  box-shadow: 0 0 0 2px #fff, 0 0 16px 4px var(--fc), 0 2px 4px rgba(0, 0, 0, 0.5)
+  box-shadow: 0 0 0 2px var(--rk-gold-hi), 0 0 0 3px var(--rk-ink), 0 0 16px 4px var(--fc), 0 2px 0 rgba(3, 6, 12, 0.5)
 .trait-chip__ring
   position: absolute
   inset: -3px

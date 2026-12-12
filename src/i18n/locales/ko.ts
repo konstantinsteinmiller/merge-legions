@@ -330,6 +330,11 @@ export default {
   // only inside your own namespace; every key must later reach all 21 locales.
   // Scene UI — shop, bench, line, HUD, recap card. Owner: scene-ui.
   'legion': {
+    // Roadmap #1 (Phase B/C): HUD labels, rival banner, merge hint, row tags.
+    'hud': { 'lives': '생명', 'wins': '승리 {n}/{max}' },
+    'rival': { 'unknown': '라이벌 군단', 'round': '라운드 {n}', 'aria': '다음 상대: {name}, 라운드 {n}' },
+    'hint': { 'merge': '같은 둘이 더 강한 하나로!' },
+    'rows': { 'front': '전열 +20% HP', 'back': '후열 +20% 피해' },
     // The one word on the thumb-zone button.
     'fight': '전투',
     'recap': {

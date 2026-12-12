@@ -19,7 +19,7 @@ import type { BattleEvent, BattleInput, BattleResult } from '@/game/legion/types
 import { BATTLE_HZ } from '@/game/legion/constants'
 import type { ArenaBattle, CreateBattleFn } from '@/components/legion/arena/arenaTypes'
 import {
-  INTRO_SECS, END_HOLD_SECS, SLOWMO_SECS, SLOWMO_RATE, introRate, clamp01
+  INTRO_SECS, END_HOLD_SECS, SLOWMO_SECS, SLOWMO_RATE, SLOWMO_WIN_SECS, SLOWMO_WIN_RATE, introRate, clamp01
 } from '@/components/legion/arena/arenaLook'
 
 export type DirectorPhase = 'intro' | 'fight' | 'ending' | 'done'
@@ -32,7 +32,8 @@ export interface DirectorCallbacks {
   /** The sim reported its result (once). */
   onOver?(result: BattleResult): void
   /** Bullet time just started (knockout ahead, or right after one). */
-  onSlowmo?(): void
+  /** `win`: the player's side lands the knockout (the longer, deeper bullet time). */
+  onSlowmo?(win: boolean): void
   /** The result banner should appear (once). */
   onBanner?(result: BattleResult): void
   /** The banner held long enough: tell the run. Called EXACTLY once. */
@@ -62,6 +63,9 @@ const MAX_FF_STEPS = BATTLE_HZ * 120
 
 export const isKnockout = (r: BattleResult | null): boolean =>
   !!r && (r.survivors.player === 0 || r.survivors.enemy === 0)
+/** The player's side wiped the enemy and still stands. */
+export const isPlayerKo = (r: BattleResult | null): boolean =>
+  !!r && r.survivors.enemy === 0 && r.survivors.player > 0
 
 export class BattleDirector {
   phase: DirectorPhase
@@ -69,6 +73,8 @@ export class BattleDirector {
   endT = 0
   /** Real seconds of bullet time left. */
   slowmoLeft = 0
+  /** Sim rate while the bullet time runs (a win's is slower than a loss's). */
+  slowmoRate = SLOWMO_RATE
   bannerShown = false
   finished = false
   result: BattleResult | null = null
@@ -104,7 +110,7 @@ export class BattleDirector {
       case 'fight': {
         const slow = this.slowmoLeft > 0
         if (slow) this.slowmoLeft = Math.max(0, this.slowmoLeft - realDt)
-        this.stepSim(realDt * (slow ? SLOWMO_RATE : speed))
+        this.stepSim(realDt * (slow ? this.slowmoRate : speed))
         break
       }
       case 'ending':
@@ -129,7 +135,7 @@ export class BattleDirector {
 
   /** Effect-time multiplier (particles, CSS animations, delayed FX). */
   get visualRate(): number {
-    return this.slowmoLeft > 0 ? SLOWMO_RATE : 1
+    return this.slowmoLeft > 0 ? this.slowmoRate : 1
   }
 
   /** 0..1 — how far between the last two sim steps the screen should draw. */
@@ -176,7 +182,7 @@ export class BattleDirector {
     this.result = this.battle.result
     if (this.result) this.cb.onOver?.(this.result)
     // No look-ahead armed the bullet time: play it after a knockout instead.
-    if (!this.slowmoUsed && isKnockout(this.result)) this.startSlowmo()
+    if (!this.slowmoUsed && isKnockout(this.result)) this.startSlowmo(isPlayerKo(this.result))
     this.ahead = null
   }
 
@@ -199,11 +205,12 @@ export class BattleDirector {
     }
   }
 
-  private startSlowmo(): void {
+  private startSlowmo(win: boolean): void {
     if (this.slowmoUsed) return
     this.slowmoUsed = true
-    this.slowmoLeft = SLOWMO_SECS
-    this.cb.onSlowmo?.()
+    this.slowmoLeft = win ? SLOWMO_WIN_SECS : SLOWMO_SECS
+    this.slowmoRate = win ? SLOWMO_WIN_RATE : SLOWMO_RATE
+    this.cb.onSlowmo?.(win)
   }
 
   private buildAhead(inputs: readonly BattleInput[]): void {
@@ -234,7 +241,7 @@ export class BattleDirector {
     if (!a.over) this.catchUp(a, this.battle.t + LOOKAHEAD_SECS)
     if (a.over && isKnockout(a.result)) {
       const koAt = a.result!.duration
-      if (this.battle.t >= koAt - SLOWMO_LEAD_SECS) this.startSlowmo()
+      if (this.battle.t >= koAt - SLOWMO_LEAD_SECS) this.startSlowmo(isPlayerKo(a.result))
     }
   }
 

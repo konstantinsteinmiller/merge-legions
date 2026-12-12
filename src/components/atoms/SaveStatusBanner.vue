@@ -86,34 +86,60 @@ watch(hasBonusToShow, (on) => {
     :style="{ top: 'calc(4rem + env(safe-area-inset-top, 0px))' }"
   )
     //- Bonus banner — green / celebratory
-    div.pointer-events-auto.rounded-lg.shadow-lg.text-white.text-sm.flex.items-center.gap-3.cursor-pointer(
+    div.ssb.ssb--bonus.pointer-events-auto.text-sm.flex.items-center.gap-3.cursor-pointer(
       v-if="showBonus"
-      class="bg-emerald-700/95 px-3 py-2 mb-2"
+      class="px-3 py-2 mb-2"
       @click="onDismissBonus"
     )
       span.text-xl 🎉
       div.flex-1
-        div.font-bold {{ t('saveStatus.restoredTitle') }}
-        div.text-xs(class="text-emerald-100") {{ t('saveStatus.restoredBody', { n: bonusCoinsAwarded }) }}
-      span.text-xs(class="text-emerald-100/80") {{ t('saveStatus.tap') }}
+        div.ssb__title {{ t('saveStatus.restoredTitle') }}
+        div.ssb__body.text-xs {{ t('saveStatus.restoredBody', { n: bonusCoinsAwarded }) }}
+      span.ssb__body.text-xs {{ t('saveStatus.tap') }}
 
     //- Offline banner — amber / informational
-    div.pointer-events-auto.rounded-lg.shadow-lg.text-white.text-sm.flex.items-center.gap-3(
+    div.ssb.ssb--offline.pointer-events-auto.text-sm.flex.items-center.gap-3(
       v-else-if="showOffline"
-      class="bg-amber-700/95 px-3 py-2"
+      class="px-3 py-2"
     )
       span.text-xl ☁️
       div.flex-1
-        div.font-bold {{ t('saveStatus.pausedTitle') }}
-        div.text-xs(class="text-amber-100") {{ t('saveStatus.pausedBody') }}
-      button.text-xs.font-bold.rounded.bg-white.text-amber-800(
+        div.ssb__title {{ t('saveStatus.pausedTitle') }}
+        div.ssb__body.text-xs {{ t('saveStatus.pausedBody') }}
+      button.ssb__retry.text-xs(
         class="px-2 py-1 disabled:opacity-50"
         :disabled="retryInFlight"
         @click="onRetry"
       ) {{ retryInFlight ? '…' : t('saveStatus.retry') }}
-      button.text-lg.font-bold.px-1(
-        class="text-amber-100/80"
+      button.ssb__x.text-lg.font-bold.px-1(
         @click="onDismissOffline"
         :aria-label="t('saveStatus.dismiss')"
       ) ×
 </template>
+
+<style scoped lang="sass">
+@use '@/assets/css/rune-kit' as *
+
+// The kit's slate plate; the message's meaning as a wash (moss = restored,
+// ember = cloud save paused).
+.ssb
+  +rk-plate(var(--rk-r-md))
+.ssb--bonus
+  background: radial-gradient(120% 120% at 0% 50%, rgba(143, 220, 74, 0.34), transparent 70%), linear-gradient(180deg, rgba(46, 64, 94, 0.97), rgba(22, 31, 48, 0.97))
+.ssb--offline
+  background: radial-gradient(120% 120% at 0% 50%, rgba(255, 138, 42, 0.32), transparent 70%), linear-gradient(180deg, rgba(46, 64, 94, 0.97), rgba(22, 31, 48, 0.97))
+.ssb__title
+  +rk-display
+.ssb__body
+  +rk-body
+  opacity: 0.88
+.ssb__retry
+  min-height: 2rem
+  cursor: pointer
+  --rk-fill: var(--rk-grad-gold)
+  +rk-candy(var(--rk-r-sm))
+  +rk-display
+.ssb__x
+  color: var(--rk-bronze-hi)
+  cursor: pointer
+</style>

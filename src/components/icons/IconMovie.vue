@@ -7,8 +7,10 @@
  * utility box — same sizing convention as the other icon components).
  */
 import { prependBaseUrl } from '@/utils/function'
+import { runeIconSrc } from '@/use/useRuneKit'
 
-const src = prependBaseUrl('images/icons/movie_128x96.webp')
+// The Rune Forge film reel (kit sheet 7), else the original movie camera.
+const src = runeIconSrc('film') ?? prependBaseUrl('images/icons/movie_128x96.webp')
 </script>
 
 <template lang="pug">

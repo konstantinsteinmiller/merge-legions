@@ -308,49 +308,54 @@ defineExpose({ goldEl })
 <template lang="pug">
   div.legion-hud(ref="hudEl" :class="['hud--' + sizeTier, { 'hud--stacked': stacked }]")
     //- ── Left: hearts + the road to the crown ──
-    div.hud-left(ref="leftEl")
-      div.hud-hearts(data-lesson="hearts" role="img" :aria-label="t('legion.aria.hearts', { n: lives, max: maxLives })")
-        span.heart(
-          v-for="i in maxLives"
-          :key="i"
-          :ref="(el) => setHeartEl(i - 1, el)"
-          :class="{ 'is-full': i - 1 < lives, 'is-breaking': breaking[i - 1], 'is-forgiving': forgiving[i - 1] }"
-        )
-          img.heart__img(v-if="heartArt" :src="heartArt" alt="" draggable="false")
-          svg.heart__svg(viewBox="0 0 24 24")
-            template(v-if="!heartArt")
-              path.heart__back(:d="HEART")
-              path.heart__fill(:d="HEART")
-              path.heart__gloss(d="M7 6.5 C5.8 7 5.2 8 5.3 9.4" fill="none")
-            path.heart__crack(d="M12 6 L10.6 9.6 L13 11.6 L10.8 14.4 L12.4 16.8 L12 20.5" fill="none")
-          //- Break: two halves fall apart + shards.
-          template(v-if="breaking[i - 1]")
-            template(v-if="heartArt")
-              img.heart__half.heart__half--l(:key="'l' + breaking[i - 1]" :src="heartArt" alt="" draggable="false")
-              img.heart__half.heart__half--r(:key="'r' + breaking[i - 1]" :src="heartArt" alt="" draggable="false")
-            template(v-else)
-              svg.heart__half.heart__half--l(viewBox="0 0 24 24" :key="'l' + breaking[i - 1]")
-                path(:d="HEART")
-              svg.heart__half.heart__half--r(viewBox="0 0 24 24" :key="'r' + breaking[i - 1]")
-                path(:d="HEART")
-            span.heart__shard(v-for="s in 4" :key="'s' + s" :class="'heart__shard--' + s")
-      div.hud-pips(data-lesson="wins" role="img" :aria-label="t('legion.aria.wins', { n: wins, max: WINS_TO_CROWN })")
-        span.pip(
-          v-for="i in WINS_TO_CROWN"
-          :key="i"
-          :ref="(el) => setPipEl(i - 1, el)"
-          :class="{\
-            'is-won': i - 1 < shownWins,\
-            'is-boss-win': i - 1 < shownWins && bossWinIdx.has(i - 1),\
-            'is-boss-next': bossNext && i - 1 === shownWins && !crowned,\
-            'is-pop': popPip === i - 1\
-          }"
-        )
-        span.crown(ref="crownEl" :class="{ 'is-crowned': crowned }")
-          img.crown__img(v-if="crownArt" :src="crownArt" alt="" draggable="false")
-          svg(v-else viewBox="0 0 24 18" aria-hidden="true")
-            path(d="M2 16 L3.4 5 L8.4 10 L12 2.5 L15.6 10 L20.6 5 L22 16 Z" stroke-linejoin="round")
-            circle(cx="12" cy="2.5" r="1.6")
+    div.hud-left.hud-plate(ref="leftEl")
+      div.hud-row
+        div.hud-hearts(data-lesson="hearts" role="img" :aria-label="t('legion.aria.hearts', { n: lives, max: maxLives })")
+          span.heart(
+            v-for="i in maxLives"
+            :key="i"
+            :ref="(el) => setHeartEl(i - 1, el)"
+            :class="{ 'is-full': i - 1 < lives, 'is-breaking': breaking[i - 1], 'is-forgiving': forgiving[i - 1] }"
+          )
+            img.heart__img(v-if="heartArt" :src="heartArt" alt="" draggable="false")
+            svg.heart__svg(viewBox="0 0 24 24")
+              template(v-if="!heartArt")
+                path.heart__back(:d="HEART")
+                path.heart__fill(:d="HEART")
+                path.heart__gloss(d="M7 6.5 C5.8 7 5.2 8 5.3 9.4" fill="none")
+              path.heart__crack(d="M12 6 L10.6 9.6 L13 11.6 L10.8 14.4 L12.4 16.8 L12 20.5" fill="none")
+            //- Break: two halves fall apart + shards.
+            template(v-if="breaking[i - 1]")
+              template(v-if="heartArt")
+                img.heart__half.heart__half--l(:key="'l' + breaking[i - 1]" :src="heartArt" alt="" draggable="false")
+                img.heart__half.heart__half--r(:key="'r' + breaking[i - 1]" :src="heartArt" alt="" draggable="false")
+              template(v-else)
+                svg.heart__half.heart__half--l(viewBox="0 0 24 24" :key="'l' + breaking[i - 1]")
+                  path(:d="HEART")
+                svg.heart__half.heart__half--r(viewBox="0 0 24 24" :key="'r' + breaking[i - 1]")
+                  path(:d="HEART")
+              span.heart__shard(v-for="s in 4" :key="'s' + s" :class="'heart__shard--' + s")
+        span.hud-tag.hud-tag--word.game-text {{ t('legion.hud.lives') }}
+      div.hud-row
+        div.hud-pips(data-lesson="wins" role="img" :aria-label="t('legion.aria.wins', { n: wins, max: WINS_TO_CROWN })")
+          span.pip(
+            v-for="i in WINS_TO_CROWN"
+            :key="i"
+            :ref="(el) => setPipEl(i - 1, el)"
+            :class="{\
+              'is-won': i - 1 < shownWins,\
+              'is-boss-win': i - 1 < shownWins && bossWinIdx.has(i - 1),\
+              'is-boss-next': bossNext && i - 1 === shownWins && !crowned,\
+              'is-pop': popPip === i - 1\
+            }"
+          )
+          span.crown(ref="crownEl" :class="{ 'is-crowned': crowned }")
+            img.crown__img(v-if="crownArt" :src="crownArt" alt="" draggable="false")
+            svg(v-else viewBox="0 0 24 18" aria-hidden="true")
+              path(d="M2 16 L3.4 5 L8.4 10 L12 2.5 L15.6 10 L20.6 5 L22 16 Z" stroke-linejoin="round")
+              circle(cx="12" cy="2.5" r="1.6")
+        span.hud-tag.hud-tag--word.game-text {{ t('legion.hud.wins', { n: Math.min(wins, WINS_TO_CROWN), max: WINS_TO_CROWN }) }}
+        span.hud-tag.hud-tag--num.game-text(aria-hidden="true") {{ Math.min(wins, WINS_TO_CROWN) }}/{{ WINS_TO_CROWN }}
     //- ── Right: rank · league · gold · mute · settings ──
     div.hud-right(ref="rightEl")
       div.hud-rank(
@@ -380,27 +385,25 @@ defineExpose({ goldEl })
 
 <style scoped lang="sass">
 .legion-hud
-  --heart: 17px
-  --pip: 9px
-  --crown: 19px
-  --gold-h: 28px
-  --btn: 36px
+  --heart: 21px
+  --pip: 11px
+  --crown: 23px
+  --gold-h: 32px
+  --btn: 40px
   display: flex
   align-items: center
   justify-content: space-between
   gap: 8px
   width: 100%
 .hud--compact
-  --heart: 15px
-  --pip: 7px
-  --crown: 15px
-  --gold-h: 24px
-  --btn: 32px
+  --heart: 18px
+  --pip: 9px
+  --crown: 18px
+  --gold-h: 28px
+  --btn: 36px
   gap: 6px
   .hud-right
     gap: 4px
-  .hud-pips
-    gap: 2px
   .hud-gold
     padding: 0 7px 0 2px
   // The league badge (meta) follows the HUD tier so the row never overflows
@@ -414,21 +417,47 @@ defineExpose({ goldEl })
   .hud-rank:not(.is-tucked) :deep(.rank-badge--chip)
     min-height: var(--btn)
 .hud--roomy
-  --heart: 24px
-  --pip: 12px
-  --crown: 26px
-  --gold-h: 36px
-  --btn: 44px
+  --heart: 28px
+  --pip: 14px
+  --crown: 30px
+  --gold-h: 40px
+  --btn: 48px
 
 .hud-left
   display: flex
   align-items: center
-  gap: 10px
+  gap: 14px
   min-width: 0
 .hud--stacked .hud-left
   flex-direction: column
   align-items: flex-start
-  gap: 3px
+  gap: 2px
+// ── Rune Forge plate (roadmap #1, Phase B): the painted HUD plate, or a
+// slate + bronze fallback without the art.
+.hud-plate
+  padding: 4px 14px 5px 10px
+  background: linear-gradient(180deg, rgba(44, 60, 88, 0.94), rgba(22, 30, 46, 0.96))
+  border: 2px solid #b47a36
+  border-radius: 12px
+  border-image: var(--rk-hud-plate) 32% 9% fill / 12px 16px stretch
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45)
+.hud-row
+  display: flex
+  align-items: center
+  gap: 7px
+.hud-tag
+  font-size: clamp(9px, calc(var(--heart) * 0.52), 13px)
+  line-height: 1
+  letter-spacing: 0.05em
+  text-transform: uppercase
+  color: #9fe7ff
+  white-space: nowrap
+  text-shadow: 0 1px 0 #061420, 0 0 4px rgba(0, 0, 0, 0.6)
+// The labels teach the first minute; the rank chip only arrives after the
+// first win. On a narrow bar, once it is there, the plate makes room: "Lives"
+// goes and "Wins 1/10" shortens to "1/10" (no clipped words).
+.hud-tag--num
+  display: none
 
 // ── Hearts ──
 .hud-hearts
@@ -593,21 +622,36 @@ img.heart__half, .heart__img
     filter: drop-shadow(0 0 3px rgba(255, 60, 90, 0.55))
 
 // ── Win pips → crown ──
+// Two rows of five, a size smaller: ten in a row took half the HUD's width.
 .hud-pips
-  display: flex
+  display: grid
+  grid-template-columns: repeat(5, auto) auto
   align-items: center
-  gap: 3px
+  justify-items: center
+  gap: calc(var(--pip) * 0.42) calc(var(--pip) * 0.38)
+  padding: 0 calc(var(--pip) * 0.2)
 .pip
-  width: var(--pip)
-  height: var(--pip)
+  position: relative
+  width: calc(var(--pip) * 0.78)
+  height: calc(var(--pip) * 0.78)
   rotate: 45deg
   border-radius: 2px
-  background: rgba(10, 14, 28, 0.8)
-  box-shadow: inset 0 0 0 1.5px rgba(255, 220, 120, 0.35)
+  background: var(--rk-pip-off-clear, rgba(10, 14, 28, 0.8))
+  box-shadow: var(--rk-pip-off-clear, inset 0 0 0 1.5px rgba(255, 220, 120, 0.35))
   transition: background 0.2s ease
   &.is-won
-    background: linear-gradient(135deg, #fff6b8 0%, #ffd23a 45%, #d48a00 100%)
-    box-shadow: 0 0 0 1px rgba(60, 30, 0, 0.8), 0 0 5px rgba(255, 210, 60, 0.7)
+    background: var(--rk-pip-on-clear, linear-gradient(135deg, #fff6b8 0%, #ffd23a 45%, #d48a00 100%))
+    box-shadow: var(--rk-pip-on-clear, 0 0 0 1px rgba(60, 30, 0, 0.8), 0 0 5px rgba(255, 210, 60, 0.7))
+  // Rune Forge gems: the painted part is already a diamond, so it is drawn
+  // on an unrotated ::before (the pip itself turns 45°) a size larger.
+  &::before
+    content: ''
+    position: absolute
+    inset: -20%
+    rotate: -45deg
+    background: var(--rk-pip-off, none) center / contain no-repeat
+  &.is-won::before
+    background-image: var(--rk-pip-on, none)
   &.is-boss-win
     background: radial-gradient(circle, #ff5a78 0 28%, transparent 32%), linear-gradient(135deg, #fff6b8 0%, #ffd23a 45%, #d48a00 100%)
   &.is-boss-next
@@ -631,6 +675,9 @@ img.heart__half, .heart__img
     filter: brightness(1)
 .crown
   position: relative
+  // the crown stands at the end of both pip rows
+  grid-column: 6
+  grid-row: 1 / span 2
   width: var(--crown)
   height: calc(var(--crown) * 0.75)
   margin-left: 2px
@@ -699,10 +746,13 @@ img.heart__half, .heart__img
   align-items: center
   gap: 4px
   height: var(--gold-h)
-  padding: 0 10px 0 3px
+  padding: 0 14px 0 6px
   border-radius: 999px
-  background: linear-gradient(180deg, rgba(40, 30, 6, 0.92), rgba(18, 12, 2, 0.92))
-  box-shadow: inset 0 0 0 1.5px rgba(255, 210, 80, 0.7), 0 2px 4px rgba(0, 0, 0, 0.45)
+  // Rune Forge plate (the same painting as the hearts plate).
+  background: linear-gradient(180deg, rgba(44, 60, 88, 0.94), rgba(22, 30, 46, 0.96))
+  border: 2px solid #b47a36
+  border-image: var(--rk-hud-plate) 32% 9% fill / 9px 14px stretch
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45)
   overflow: visible
 .hud-gold__coin
   width: calc(var(--gold-h) - 5px)
@@ -759,8 +809,8 @@ img.heart__half, .heart__img
   place-items: center
   color: #fff
   cursor: pointer
-  background: rgba(0, 0, 0, 0.28)
-  backdrop-filter: blur(4px)
+  // Rune Forge round gem button; the dark disc is the fallback.
+  background: var(--rk-btn-round, rgba(0, 0, 0, 0.28)) center / 100% 100% no-repeat
   transition: transform 0.12s ease, background 0.12s ease
   svg
     width: 62%
@@ -773,7 +823,7 @@ img.heart__half, .heart__img
   object-fit: contain
   -webkit-user-drag: none
   &:hover
-    background: rgba(0, 0, 0, 0.42)
+    filter: brightness(1.15)
 .hud-mute :deep(button)
   width: var(--btn) !important
   height: var(--btn) !important
@@ -781,4 +831,15 @@ img.heart__half, .heart__img
 @media (prefers-reduced-motion: reduce)
   .heart__half--l, .heart__half--r, .heart__shard, .is-breaking, .is-forgiving, .is-forgiving .heart__crack, .is-forgiving .heart__fill, .is-forgiving .heart__img, .pip, .crown svg, .crown__img, .hud-gold__chip, .hud-gold__glint
     animation: none !important
+</style>
+
+<style lang="sass">
+// Unscoped on purpose: scoping would rewrite the selectors inside :has(), and
+// the league / rank chips are child components (see the .hud-tag note above).
+@media (max-width: 520px)
+  .legion-hud:has(.hud-league, .rank-badge)
+    .hud-tag--word
+      display: none
+    .hud-tag--num
+      display: inline
 </style>

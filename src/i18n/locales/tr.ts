@@ -328,6 +328,11 @@ export default {
   // ═══ Merge Legions ════════════════════════════════════════════════════════
   // Scene UI — shop, bench, line, HUD, recap card. Owner: scene-ui.
   'legion': {
+    // Roadmap #1 (Phase B/C): HUD labels, rival banner, merge hint, row tags.
+    'hud': { 'lives': 'Can', 'wins': 'Galibiyet {n}/{max}' },
+    'rival': { 'unknown': 'Rakip lejyon', 'round': 'Tur {n}', 'aria': 'Sıradaki rakip: {name}, tur {n}' },
+    'hint': { 'merge': 'İki aynısı daha güçlü bir tane yapar!' },
+    'rows': { 'front': 'Ön +%20 CAN', 'back': 'Arka +%20 HASAR' },
     'fight': 'Savaş',
     'recap': {
       'win': 'Zafer!',

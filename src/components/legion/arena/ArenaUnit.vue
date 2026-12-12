@@ -145,8 +145,10 @@ const pipCount = computed(() => (props.pips && props.family ? Math.max(0, Math.m
     div.au-pips(v-if="pipCount > 0" data-rank-pips)
       span.au-pip(v-for="i in pipCount" :key="i")
     div.au-hp(v-if="battle")
-      div.au-hp-shield
-      div.au-hp-fill
+      div.au-hp-groove
+        div.au-hp-shield
+        div.au-hp-fill
+        span.au-hp-marks
 </template>
 
 <style scoped lang="sass">
@@ -289,21 +291,36 @@ const pipCount = computed(() => (props.pips && props.family ? Math.max(0, Math.m
 
 // ── HP bar (widths are written as scaleX by the battle view) ──
 .au-hp
+  // a slim framed bar: the painted capsule frame (336×60: a 22 % rim, 7 %
+  // caps), or a drawn bronze rim, round a dark groove with 25/50/75 % notches
   position: absolute
-  left: 16%
-  right: 16%
-  top: -2%
-  height: max(3px, 6.5%)
-  background: rgba(8, 10, 20, 0.72)
+  left: 14%
+  right: 14%
+  top: -5%
+  height: max(5px, 7%)
+  border: 0 solid transparent
+  border-width: 2px 4px
+  border-image: var(--rk-unitbar-frame) 22% 7% fill / 2px 4px stretch
   border-radius: 9999px
-  overflow: hidden
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55)
+  background: var(--rk-unitbar-frame-clear, linear-gradient(180deg, var(--rk-bronze-hi), var(--rk-bronze-deep)))
+  box-shadow: var(--rk-unitbar-frame-clear, 0 0 0 1px var(--rk-ink))
   z-index: 4
   transition: opacity 0.25s ease
+.au-hp-groove
+  position: absolute
+  inset: 0
+  border-radius: 9999px
+  overflow: hidden
+  background: rgba(8, 6, 14, 0.9)
+.au-hp-marks
+  position: absolute
+  inset: 0
+  pointer-events: none
+  background: linear-gradient(90deg, transparent calc(25% - 0.5px), rgba(10, 6, 12, 0.55) calc(25% - 0.5px) calc(25% + 0.5px), transparent calc(25% + 0.5px) calc(50% - 0.5px), rgba(10, 6, 12, 0.65) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px) calc(75% - 0.5px), rgba(10, 6, 12, 0.55) calc(75% - 0.5px) calc(75% + 0.5px), transparent calc(75% + 0.5px))
 .au-boss .au-hp
   left: 26%
   right: 26%
-  height: max(4px, 4%)
+  height: max(6px, 4.5%)
 .au-hp-fill, .au-hp-shield
   position: absolute
   inset: 0

@@ -244,6 +244,11 @@ export default {
   // ═══ Merge Legions ════════════════════════════════════════════════════════
   // Scene UI — shop, bench, line, HUD, recap card.
   'legion': {
+    // Roadmap #1 (Phase B/C): HUD labels, rival banner, merge hint, row tags.
+    'hud': { 'lives': 'الأرواح', 'wins': 'انتصارات {n}/{max}' },
+    'rival': { 'unknown': 'فيلق منافس', 'round': 'الجولة {n}', 'aria': 'الخصم التالي: {name}، الجولة {n}' },
+    'hint': { 'merge': 'اثنان متشابهان يصنعان واحدًا أقوى!' },
+    'rows': { 'front': 'الأمام ‎+20% صحة', 'back': 'الخلف ‎+20% ضرر' },
     'fight': 'قتال',
     'recap': {
       'win': 'نصر!',

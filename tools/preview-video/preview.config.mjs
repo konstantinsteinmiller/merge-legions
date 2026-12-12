@@ -18,8 +18,7 @@ export default {
   // The port-ownership check: the served <title> must contain this.
   title: 'Merge Legions',
 
-  // The DEV server, not a production build: `window.__video` (src/dev/videoSeam.ts),
-  // `__arenaCast`, `__skills` and the `?clean=1` flag are all `import.meta.env.DEV`
+  // The DEV server, not a production build: `window.__video` (src/dev/videoSeam.ts) is `import.meta.env.DEV`
   // only. 2096 is the pipeline's own — 2050 is `pnpm dev`, and the neighbours
   // (2051, 2063, 2071, 2077) belong to other projects' servers.
   server: {
@@ -76,39 +75,18 @@ export default {
   capture: 'virtual',
   seedRandom: 7,
 
-  // ── Pure gameplay ──
+  // ── Interface ──
   //
-  // The game is DOM, not a canvas, so there is no `keep` list — instead the
-  // playfield stays and the interface over it is listed below. Two levers:
-  //   1. `?clean=1` (src/game/cleanFeed.ts) drops the HUD rows that shape the
-  //      layout — top bar, upgrade row, utility stacks, spawn row — and the
-  //      arena and the merge grid grow into the frame;
-  //   2. `hide` covers what floats OVER the playfield. Visibility, so no box
-  //      moves mid-take.
-  // The painted unit/boss/gate art carries no text (checked frame by frame at
-  // 2x zoom, see SKILL.md 4.1) — re-check whenever new paintings land.
+  // Merge Legions is told through its shop (cards, bench, FIGHT, hearts), so the
+  // clips are recorded WITH the interface on — the way the game is played. The
+  // clean feed of the predecessor battler (no HUD, no text) is not wired for
+  // this scene; `enabled: false` makes `--clean` opt-in only.
   clean: {
-    enabled: true,
+    enabled: false,
     keep: [],
-    hide: [
-      '.tier-badge', '.tier-badge-svg', // the tier number on every unit (bitmap / drawn)
-      '.hpbar', '.gate-hpbar', //         unit HP bars, the gate's HP bar
-      '.arena-top-strip', //              boss name + HP bar, the global-rank badge
-      '.dmg-num', //                      damage numbers
-      '.spell-row', //                    the spell buttons
-      '.wave-banner', '.wave-countdown', // WAVE CLEARED / next-wave countdown
-      '.spell-toast', '.mutator-chip', '.combo-pop',
-      '.fever-overlay', //                FEVER mode: its label and the warm wash that
-      //                                  sits over the whole arena for as long as it lasts
-      '.overrun-overlay > *', //          OVERRUN copy + RALLY button (the red wash stays)
-      '.deploy-glow', //                  the dashed drop-zone frame + hint shown during any drag
-      '.trf-label', //                    the new-tier reveal's NEW UNIT / name / tier
-      '.chest-fly', '.boss-chip', '.ach-toast'
-    ],
-    suppressCanvasText: true,
-    urlParams: { clean: '1' },
-    // …and FEVER's hue shift on the ground, the other half of that wash.
-    css: '.fever-on .arena-ground { filter: none !important; }'
+    hide: [],
+    suppressCanvasText: false,
+    urlParams: { clean: '1' }
   },
 
   urlParams: {},

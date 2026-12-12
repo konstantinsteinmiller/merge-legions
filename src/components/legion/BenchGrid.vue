@@ -28,6 +28,7 @@ import { dragActive, dragFrom, hoverDrop, hoverIntent } from '@/use/useLegionDra
 import { dragTargets, ghost, selectedKey } from '@/use/useLegionDrag'
 import { incomingKeys, landedKeys, twinPulseDelay } from '@/use/useLegionFx'
 import { activeReveal, revealAnimationDelay } from '@/use/useTierReveal'
+import { runeKitSrc } from '@/use/useRuneKit'
 
 const props = withDefaults(defineProps<{
   /** Grid columns (default the bench's 4; 2 in the compact landscape console). */
@@ -36,8 +37,11 @@ const props = withDefaults(defineProps<{
 
 const legion = useLegionRun()
 
+// Rune Forge's quiet recessed socket (roadmap #1, Phase B: the bench must not
+// dominate the first view); the older crystal cell, then CSS, are fallbacks.
+const socketArt = runeKitSrc('socket')
 const slotFrameStyle = computed<Record<string, string>>(() => {
-  const art = artSrc('slot-frame')
+  const art = socketArt ?? artSrc('slot-frame')
   const style: Record<string, string> = {}
   if (art) Object.assign(style, { backgroundImage: `url(${art})`, backgroundSize: '100% 100%', borderColor: 'transparent' })
   return style

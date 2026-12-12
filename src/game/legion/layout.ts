@@ -8,7 +8,11 @@
  *
  * The line is a front-to-back zig-zag so five 256² portraits fit a phone's
  * half-arena without covering each other: slot 0 is the front, nearest the
- * centre line; odd slots sit high, even slots low.
+ * centre line; odd slots sit high, even slots low. Slots 0–2 are the FRONT
+ * row (0 its centre, 1 / 2 its flanks), 3–4 the BACK row (`ROWS`). The rows
+ * are rules and pad colours, not new positions: moving the pads re-spaces
+ * every splash / chain / nova radius and was measured to wreck the Void,
+ * Curio, Ember and Wild traits (void 4-trait 12 %, wild 99 %).
  */
 import { LINE_SIZE } from '@/game/legion/constants'
 

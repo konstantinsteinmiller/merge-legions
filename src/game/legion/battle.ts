@@ -50,7 +50,7 @@ import type {
 } from '@/game/legion/types'
 import type { ElementKind } from '@/game/ingredients'
 import { FAMILIES, FAMILY_ORDER, portraitTier } from '@/game/legion/families'
-import { BATTLE_HZ, BATTLE_MAX_SECS, SUDDEN_DEATH_AT } from '@/game/legion/constants'
+import { BATTLE_HZ, BATTLE_MAX_SECS, ROWS, SUDDEN_DEATH_AT, isFrontSlot } from '@/game/legion/constants'
 import { BOSS_POS, ENEMY_SLOT_POS, PLAYER_SLOT_POS, type ArenaPoint } from '@/game/legion/layout'
 import { createRng, hashSeed, type Rng } from '@/game/legion/rng'
 import { lineTraits, unitAbility, unitScale, unitStats, type UnitAbility } from '@/game/legion/stats'
@@ -207,7 +207,13 @@ interface Unit extends SimEntity {
   ab: UnitAbility
   /** Counts toward hpFrac / survivors (false for summons). */
   counts: boolean
+  /** Fights in the back row (ROWS): +damage, takes more damage, Tide 2-trait heals. */
   backRow: boolean
+  /** Front-row unit: its line slot is the row's centre / a flank (ROWS). */
+  frontCentre: boolean
+  flank: boolean
+  /** Incoming damage multiplier from the row (1 in front). */
+  takenMul: number
   cd: number
   windup: number
   swing: Unit | null
@@ -415,6 +421,8 @@ class Sim implements Battle {
   spawnLine(ss: SideState): void {
     const units = Array.isArray(ss.spec?.units) ? ss.spec.units : []
     let bossPlaced = false
+    const frontFilled = units.some((s, slot) => !!s && isFrontSlot(slot)
+      && ((s.kind === 'fighter' && !!FAMILIES[s.family]) || (s.kind === 'walker' && !!WALKER_DEFS[s.walker]) || (s.kind === 'boss' && !!BOSS_DEFS[s.boss])))
     for (let slot = 0; slot < units.length; slot++) {
       const spec = units[slot]
       if (!spec) continue
@@ -433,7 +441,16 @@ class Sim implements Battle {
       }
       if (!u) continue
       u.counts = true
-      u.backRow = slot >= TRAIT_DEFS.tide.l2.backFromSlot
+      // Rows (ROWS): an empty front row hands the front to the back row; a boss always stands in front.
+      const front = spec.kind === 'boss' || isFrontSlot(slot) || !frontFilled
+      if (front) {
+        u.maxHp *= ROWS.frontHpMul
+        u.hp = u.maxHp
+        u.frontCentre = spec.kind === 'boss' || slot === ROWS.centreSlot
+        u.flank = !u.frontCentre && isFrontSlot(slot)
+      } else {
+        this.setBackRow(u, true)
+      }
       // Stagger the first swings so a line doesn't fire as one volley.
       u.cd = u.interval * (0.1 + 0.4 * this.rng.next())
       ss.startHp += u.maxHp
@@ -481,6 +498,9 @@ class Sim implements Battle {
       ab,
       counts: false,
       backRow: false,
+      frontCentre: false,
+      flank: false,
+      takenMul: 1,
       cd: st.attackInterval * 0.3,
       windup: 0,
       swing: null,
@@ -595,6 +615,27 @@ class Sim implements Battle {
         ss.meteorAutoStep = at(R.meteor.enemyAutoMin + (R.meteor.enemyAutoMax - R.meteor.enemyAutoMin) * j)
       }
     }
+  }
+
+  /** Put a unit into / out of the back row (ROWS): +damage, more damage taken. */
+  setBackRow(u: Unit, back: boolean): void {
+    if (u.backRow === back) return
+    u.backRow = back
+    u.atk = back ? u.atk * ROWS.backDmgMul : u.atk / ROWS.backDmgMul
+    u.takenMul = back ? ROWS.backTakenMul : 1
+  }
+
+  /** The last front-row unit of a line fell: its back row becomes the front row. */
+  promoteBackRow(ss: SideState): void {
+    let front = false
+    let back = false
+    for (const u of ss.units) {
+      if (!u.counts || !u.alive) continue
+      if (u.backRow) back = true
+      else front = true
+    }
+    if (front || !back) return
+    for (const u of ss.units) if (u.counts && u.backRow) this.setBackRow(u, false)
   }
 
   /** The first occupied line slot. */
@@ -1101,7 +1142,8 @@ class Sim implements Battle {
   lastBlocked = 0
 
   applyRaw(src: Unit | null, tgt: Unit, amount: number): number {
-    let a = amount * this.sdAmp
+    let a = amount * this.sdAmp * tgt.takenMul
+    if (src && src.flank && tgt.frontCentre && src.side !== tgt.side) a *= ROWS.flankVsCentreMul
     if (tgt.status.marked) a *= RELIC_NUMBERS.executionersMark.dmgTaken
     let blocked = 0
     if (tgt.shield > 0) {
@@ -1767,6 +1809,7 @@ class Sim implements Battle {
       u.telling = 0
       this.clearStatus(u)
       this.emit({ type: 'death', target: u.id, side: u.side, x: u.x, y: u.y })
+      if (u.counts && !u.backRow) this.promoteBackRow(ss)
       // Ember 4-trait: a burning enemy bursts onto its own neighbours.
       if (burning && ss.foe.explode) {
         const E = TRAIT_DEFS.ember.l4

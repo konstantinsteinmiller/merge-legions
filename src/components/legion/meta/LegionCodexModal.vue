@@ -150,6 +150,8 @@ const pick = (tier: number): void => {
 </template>
 
 <style scoped lang="sass">
+@use '@/assets/css/rune-kit' as *
+
 .codex
   display: grid
   // One family per row on a phone, two side by side once the modal is wide
@@ -168,10 +170,8 @@ const pick = (tier: number): void => {
   display: flex
   flex-direction: column
   gap: 0.35rem
-  padding: 0.35rem 0.4rem 0.45rem
-  border-radius: 0.8rem
-  background: rgba(12, 20, 40, 0.94)
-  border: 1px solid rgba(255, 255, 255, 0.12)
+  padding: 0.45rem 0.55rem 0.5rem
+  +rk-panel
 
 .codex__summary
   display: flex
@@ -179,21 +179,20 @@ const pick = (tier: number): void => {
   gap: 0.6rem
 
 .codex__count
-  font-weight: 900
-  font-size: 0.85rem
+  +rk-display-gold(0.9rem)
   white-space: nowrap
 
 .codex__bar
   flex: 1
-  height: 0.5rem
-  border-radius: 999px
-  background: rgba(0, 0, 0, 0.45)
-  border: 1px solid rgba(255, 255, 255, 0.15)
-  overflow: hidden
+  height: 1.05rem
+  +rk-bar-well
+  display: flex
+  align-items: center
 
 .codex__fill
-  height: 100%
-  background: linear-gradient(90deg, #ffd23a, #ff8a3a)
+  height: 0.42rem
+  margin: 0 0.12rem
+  +rk-bar-fill
   transition: width 0.5s ease
 
 .codex__detail
@@ -212,9 +211,10 @@ const pick = (tier: number): void => {
   width: 2.8rem
   height: 2.8rem
   flex: 0 0 auto
+  +rk-art-whole(socket)
   border-radius: 0.6rem
-  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--fc) 45%, transparent), rgba(0, 0, 0, 0.25) 70%)
-  border: 2px solid var(--fc)
+  background: var(--rk-socket-clear, radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--fc) 40%, #22304a), #141d2c 70%))
+  box-shadow: var(--rk-socket-clear, var(--rk-rim-thin))
 
 .codex__detail-text
   display: flex
@@ -223,20 +223,18 @@ const pick = (tier: number): void => {
   line-height: 1.15
 
 .codex__detail-name
-  font-weight: 900
-  font-size: 0.95rem
-  color: #fff
+  +rk-display(0.95rem)
 
 .codex__detail-sub
   font-size: 0.7rem
-  opacity: 0.8
-  color: var(--fc)
+  color: color-mix(in srgb, var(--fc) 70%, #fff)
 
 .codex__family
-  padding: 0.4rem 0.45rem 0.5rem
-  border-radius: 0.8rem
-  border: 1.5px solid color-mix(in srgb, var(--fc) 55%, transparent)
-  background: linear-gradient(180deg, color-mix(in srgb, var(--fcd) 45%, rgba(0, 0, 0, 0.35)), rgba(0, 0, 0, 0.3))
+  position: relative
+  padding: 0.45rem 0.55rem 0.55rem
+  +rk-panel
+  // the family's colour as a soft wash under the slate, never the frame
+  background: radial-gradient(120% 70% at 0% 0%, color-mix(in srgb, var(--fc) 26%, transparent), transparent 62%), var(--rk-grad-panel)
 
   &.is-locked
     filter: saturate(0.35)
@@ -249,23 +247,21 @@ const pick = (tier: number): void => {
   flex-wrap: wrap
 
 .codex__chip
-  width: 0.75rem
-  height: 0.75rem
+  width: 0.85rem
+  height: 0.85rem
   border-radius: 50%
-  background: var(--fc)
-  box-shadow: 0 0 8px var(--fc)
+  background: radial-gradient(circle at 40% 35%, #fff 0 12%, var(--fc) 30%, var(--fcd) 100%)
+  box-shadow: 0 0 0 0.12rem var(--rk-bronze), 0 0 0 0.2rem var(--rk-ink)
   flex: 0 0 auto
 
 .codex__family-name
-  font-weight: 900
-  font-size: 0.9rem
+  +rk-display(0.92rem)
   text-transform: uppercase
   letter-spacing: 0.03em
 
 .codex__family-count
-  font-size: 0.75rem
-  font-weight: 900
-  color: var(--fc)
+  +rk-display(0.78rem)
+  color: color-mix(in srgb, var(--fc) 75%, #fff)
   font-variant-numeric: tabular-nums
 
 .codex__lock
@@ -285,22 +281,24 @@ const pick = (tier: number): void => {
 .codex__traits
   display: flex
   flex-direction: column
-  gap: 0.1rem
-  margin: 0.2rem 0 0.3rem
-  font-size: 0.65rem
+  gap: 0.15rem
+  margin: 0.25rem 0 0.35rem
+  font-size: 0.66rem
   line-height: 1.2
-  color: rgba(255, 255, 255, 0.82)
+  +rk-body
 
   b
     display: inline-flex
     align-items: center
     justify-content: center
-    width: 1.05rem
-    height: 1.05rem
+    width: 1.1rem
+    height: 1.1rem
     margin-right: 0.3rem
     border-radius: 50%
-    background: var(--fc)
-    color: #10131f
+    background: radial-gradient(circle at 40% 35%, color-mix(in srgb, var(--fc) 60%, #fff), var(--fc) 60%)
+    box-shadow: 0 0 0 0.1rem var(--rk-bronze-deep)
+    color: var(--rk-ink)
+    text-shadow: none
     font-size: 0.6rem
 
 .codex__forms
@@ -312,22 +310,24 @@ const pick = (tier: number): void => {
   position: relative
   aspect-ratio: 1
   min-width: 36px
-  border-radius: 0.55rem
-  border: 1.5px solid rgba(255, 255, 255, 0.12)
-  background: rgba(0, 0, 0, 0.35)
-  cursor: pointer
   padding: 0
+  cursor: pointer
   -webkit-tap-highlight-color: transparent
-  transition: transform 0.12s ease, border-color 0.12s ease
+  // the bench's painted socket: one look for every unit cell in the game
+  +rk-art-whole(socket)
+  border-radius: 0.55rem
+  background: var(--rk-socket-clear, linear-gradient(180deg, #141d2c, #1f2c42))
+  box-shadow: var(--rk-socket-clear, inset 0 0 0 0.1rem var(--rk-bronze-deep), inset 0 0.2rem 0.3rem rgba(0, 0, 0, 0.5))
+  opacity: 0.82
+  transition: transform 0.12s ease, opacity 0.12s ease, filter 0.12s ease
 
   &.is-found
-    border-color: color-mix(in srgb, var(--fc) 65%, transparent)
-    background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--fc) 35%, transparent), rgba(0, 0, 0, 0.3) 72%)
+    opacity: 1
+    background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--fc) 34%, transparent), transparent 66%), var(--rk-socket-clear, linear-gradient(180deg, #141d2c, #1f2c42))
 
   &.is-selected
-    border-color: #fff
-    transform: scale(1.06)
-    box-shadow: 0 0 10px var(--fc)
+    transform: scale(1.08)
+    filter: drop-shadow(0 0 0.35rem var(--rk-rune))
 
   &:active
     transform: scale(0.94)
@@ -355,8 +355,8 @@ const pick = (tier: number): void => {
   max-width: calc(4 * 5px + 3 * 2px + 6px)
   padding: 1.5px 3px
   border-radius: 999px
-  background: rgba(6, 9, 20, 0.92)
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--fc) 70%, transparent)
+  background: var(--rk-ink)
+  box-shadow: 0 0 0 1px var(--rk-bronze-deep)
   i
     width: 5px
     height: 5px

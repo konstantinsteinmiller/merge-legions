@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { shippedSrc } from '@/use/useArtOverrides'
+import { SHIPPED_ICON } from '@/game/legionArtKeys'
 /**
  * ─── "#1,130 of 2,345" — the global rank ─────────────────────────────────────
  *
@@ -111,6 +113,8 @@ onUnmounted(() => {
   window.clearTimeout(glintTimer)
   cancelAnimationFrame(glintRaf)
 })
+// The Rune Forge trophy (kit sheet 5 recut the shipped trophy).
+const trophyArt = shippedSrc(SHIPPED_ICON.trophy)
 </script>
 
 <template lang="pug">
@@ -125,7 +129,8 @@ onUnmounted(() => {
       span.rank-badge__glow(aria-hidden="true")
       div.rank-badge__row
         //- Inline so it inherits nothing it should not and costs no request.
-        svg.rank-badge__icon(viewBox="0 0 24 24" fill="currentColor" aria-hidden="true")
+        img.rank-badge__icon.rank-badge__icon--art(v-if="trophyArt" :src="trophyArt" alt="" draggable="false")
+        svg.rank-badge__icon(v-else viewBox="0 0 24 24" fill="currentColor" aria-hidden="true")
           path(d="M6 3h12v2h3v3a5 5 0 0 1-4.6 5A6 6 0 0 1 13 16.9V19h3.5v2h-9v-2H11v-2.1a6 6 0 0 1-3.4-3.9A5 5 0 0 1 3 8V5h3V3Zm0 4H5v1a3 3 0 0 0 1.6 2.7A8 8 0 0 1 6 8V7Zm12 0v1a8 8 0 0 1-.6 2.7A3 3 0 0 0 19 8V7h-1Z")
         span.rank-badge__rank.game-text(v-if="variant === 'tag'") {{ rank > 0 ? rankText : '…' }}
         span.rank-badge__text(v-else)
@@ -149,11 +154,11 @@ onUnmounted(() => {
   align-items: center
   gap: 0.1em
   padding: 0.2em 0.55em 0.3em
-  border: 1.5px solid rgba(255, 210, 58, 0.8)
+  border: 1.5px solid var(--rk-bronze)
   border-top: 0
   border-radius: 0 0 0.7em 0.7em
-  background: linear-gradient(180deg, rgba(8, 13, 28, 0.94) 0%, rgba(22, 34, 64, 0.9) 100%)
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35), 0 0 10px rgba(255, 210, 58, 0.14)
+  background: linear-gradient(180deg, #2f4262, #1a2436)
+  box-shadow: inset 0 0 0 1px var(--rk-bronze-deep), 0 0 0 1px var(--rk-ink), 0 2px 0 rgba(3, 6, 12, 0.55)
   font-size: clamp(11px, 3.3cqmin, 16px)
   line-height: 1
   white-space: nowrap
@@ -190,10 +195,15 @@ onUnmounted(() => {
   gap: 0
   min-height: 44px
   padding: 0.15em 0.65em 0.15em 0.45em
-  border: 2px solid #ffb13b
+  // the HUD's painted chip plate (the gold badge beside it wears the same),
+  // or the drawn slate pill in bronze
+  border: 2px solid var(--rk-bronze)
   border-radius: 999px
-  background: linear-gradient(180deg, rgba(10, 16, 34, 0.92), rgba(24, 34, 62, 0.88))
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.4), 0 0 10px rgba(255, 177, 59, 0.3)
+  border-image: var(--rk-chip) 0 25% fill / 0 1.5em stretch
+  background: var(--rk-chip-clear, linear-gradient(180deg, #2f4262, #1a2436))
+  box-shadow: var(--rk-chip-clear, inset 0 0 0 1px var(--rk-bronze-deep), 0 0 0 1px var(--rk-ink), 0 2px 0 rgba(3, 6, 12, 0.55))
+  padding-left: 0.75em
+  padding-right: 0.95em
   font-size: clamp(12px, 3.6vw, 17px)
   transform-origin: 50% 50%
 
@@ -203,6 +213,8 @@ onUnmounted(() => {
   .rank-badge__icon
     width: 1.35em
     height: 1.35em
+  .rank-badge__icon--art
+    object-fit: contain
 
   .rank-badge__text
     display: flex
@@ -217,6 +229,9 @@ onUnmounted(() => {
 // rim and its top rounding and pads that part out. Horizontal metrics are
 // untouched — the width must match the pill's (see the `tucked` prop).
 .rank-badge--tucked
+  // half hidden under the badge above: the drawn pill, never the plate art
+  border-image: none
+  background: linear-gradient(180deg, #2f4262, #1a2436)
   min-height: 0
   padding-top: calc(8px + 0.2em)
   padding-bottom: 0.3em

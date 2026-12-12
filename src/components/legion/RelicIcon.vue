@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /**
- * A relic's icon: the shipped skill painting (`RELIC_DEFS[id].artKey`), else
+ * A relic's icon: the Rune Forge relic icon, else the shipped skill painting (`RELIC_DEFS[id].artKey`), else
  * the procedural `SkillIcon` for the four skills that have one, else a simple
  * rune glyph. Fills its container (square).
  */
 import { computed } from 'vue'
-import { artSrc } from '@/use/useArtOverrides'
+import { artSrc, shippedSrc } from '@/use/useArtOverrides'
 import { RELIC_DEFS } from '@/game/legion/relics'
 import SkillIcon, { type SkillIconId } from '@/components/atoms/SkillIcon.vue'
 import type { RelicId } from '@/game/legion/types'
@@ -19,7 +19,11 @@ const SKILL_FALLBACK: Partial<Record<RelicId, SkillIconId>> = {
   soulPact: 'pact'
 }
 
+// The Rune Forge relic icon (kit sheet 10) first: the battle VFX keep the
+// skill paintings, the shop / strip / codex show the kit's icon set.
 const src = computed(() => {
+  const kit = shippedSrc(`images/legion/ui/relics/${props.relic}.webp`)
+  if (kit) return kit
   const def = RELIC_DEFS[props.relic]
   return def ? artSrc(def.artKey) : null
 })

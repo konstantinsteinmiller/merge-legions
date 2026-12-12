@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { shippedSrc } from '@/use/useArtOverrides'
 // ─── AdsBlockedModal ────────────────────────────────────────────────────
 //
 // Shown when the player tapped a "watch ad" button and:
@@ -21,6 +22,7 @@
 
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import FButton from '@/components/atoms/FButton.vue'
 import { dismissAdsBlockedModal, isAdsBlockedModalShown } from '@/use/useAds'
 
 const { t } = useI18n()
@@ -35,6 +37,8 @@ const host = computed(() => {
     return 'this game'
   }
 })
+// The painted round shield of the kit's icon set.
+const shieldArt = shippedSrc('images/legion/icons/shield.webp')
 </script>
 
 <template lang="pug">
@@ -56,26 +60,60 @@ const host = computed(() => {
         v-if="isAdsBlockedModalShown"
         @click="dismissAdsBlockedModal"
       )
-        //- Backdrop
-        div.absolute.inset-0(class="bg-black/70 backdrop-blur-sm")
+        //- Backdrop (a scrim: never a backdrop-filter over the live arena)
+        div.absolute.inset-0.abm-scrim
 
-        //- Card
-        div.relative.w-full.max-w-md.rounded-2xl.text-white.shadow-2xl.text-center(
-          class="bg-gradient-to-b from-slate-700 to-slate-900 border-2 border-slate-500 p-6"
-          @click.stop
-        )
-          div.mb-2.text-5xl 🛡️
-          h2.text-2xl.font-bold.mb-2 {{ t('adsBlocked.title') }}
-          p.text-base.mb-4(class="text-slate-200") {{ t('adsBlocked.body') }}
-          p.text-sm.mb-5(class="text-slate-300")
+        //- Card: the kit's painted window
+        div.abm-card.relative.w-full.max-w-md.text-center(@click.stop)
+          img.abm-icon(v-if="shieldArt" :src="shieldArt" alt="" draggable="false")
+          div.abm-icon.abm-icon--emoji(v-else aria-hidden="true") 🛡️
+          h2.abm-title {{ t('adsBlocked.title') }}
+          p.abm-body {{ t('adsBlocked.body') }}
+          p.abm-body.abm-body--small
             | {{ t('adsBlocked.allowPrefix') }}
             |
-            span.font-mono.font-bold(class="text-amber-300") {{ host }}
+            span.abm-host {{ host }}
             |
             | {{ t('adsBlocked.allowSuffix') }}
 
-          button.w-full.rounded-lg.font-bold.text-lg.text-white.shadow-lg(
-            class="bg-amber-500 hover:bg-amber-400 active:translate-y-px py-3"
-            @click="dismissAdsBlockedModal"
-          ) {{ t('adsBlocked.gotIt') }}
+          FButton(tone="gold" size="lg" @click="dismissAdsBlockedModal") {{ t('adsBlocked.gotIt') }}
 </template>
+
+<style scoped lang="sass">
+@use '@/assets/css/rune-kit' as *
+
+.abm-scrim
+  background: var(--rk-scrim)
+
+.abm-card
+  padding: clamp(1.4rem, 5vmin, 2rem) clamp(1.2rem, 5vmin, 2rem)
+  +rk-window
+
+.abm-icon
+  display: block
+  width: 4rem
+  height: 4rem
+  margin: 0 auto 0.5rem
+  object-fit: contain
+  &--emoji
+    font-size: 3rem
+    line-height: 4rem
+
+.abm-title
+  margin: 0 0 0.5rem
+  +rk-display-gold(var(--rk-t-lg))
+
+.abm-body
+  margin: 0 0 0.9rem
+  font-size: var(--rk-t-md)
+  +rk-body
+  &--small
+    font-size: var(--rk-t-sm)
+    opacity: 0.88
+    margin-bottom: 1.2rem
+
+.abm-host
+  font-family: ui-monospace, monospace
+  font-weight: 700
+  color: var(--rk-gold)
+</style>

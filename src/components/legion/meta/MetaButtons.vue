@@ -212,6 +212,8 @@ const cellStyle = (i: number): Record<string, string> | undefined => {
 </template>
 
 <style scoped lang="sass">
+@use '@/assets/css/rune-kit' as *
+
 .meta-buttons
   position: relative
   display: inline-flex
@@ -255,33 +257,28 @@ const cellStyle = (i: number): Record<string, string> | undefined => {
   align-items: center
   justify-content: center
   border-radius: 50%
-  border: 2px solid var(--rim, #ffd23a)
-  background: radial-gradient(circle at 35% 30%, var(--hi, #3a5496) 0%, var(--lo, #141f3d) 75%)
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.5)
-  color: #fff
-  overflow: hidden
+  // one look for every menu button: the painted round slate gem in its
+  // bronze ring (btn-round), or the drawn one
+  +rk-art-whole(btn-round)
+  background: var(--rk-btn-round-clear, radial-gradient(circle at 50% 38%, #3e5170, #1a2436 72%))
+  box-shadow: var(--rk-btn-round-clear, inset 0 0 0 0.16rem var(--rk-bronze), inset 0 0 0 0.26rem var(--rk-bronze-deep), 0 0 0 1px var(--rk-ink), 0 3px 0 rgba(3, 6, 12, 0.5))
+  color: var(--rk-bronze-hi)
 
 .meta-btn--codex
-  --rim: #7fe8d8
-  --hi: #245a66
-  --lo: #0c1f2a
+  --tint: var(--rk-rune)
+
 .meta-btn--achievements
-  --rim: #ffd23a
-  --hi: #7a5a12
-  --lo: #2a1c05
+  --tint: var(--rk-gold)
+
 .meta-btn--battlePass
-  --rim: #d8a6ff
-  --hi: #6b21a8
-  --lo: #230a3a
+  --tint: var(--rk-violet)
+
 .meta-btn--dailyRewards
-  --rim: #8fd4ff
-  --hi: #2266ff
-  --lo: #0d1f55
+  --tint: var(--rk-sky)
+
 // The Armory = the war chest (art-style §4 "war chest": royal violet).
 .meta-btn--armory
-  --rim: #c77dff
-  --hi: #6b35c4
-  --lo: #1e0a3a
+  --tint: var(--rk-violet)
 
 .meta-btn__glyph--chest
   width: 78%
@@ -293,22 +290,23 @@ const cellStyle = (i: number): Record<string, string> | undefined => {
 .meta-btn__chest
   position: absolute
   left: 50%
-  bottom: -6px
+  bottom: -7px
   translate: -50% 0
-  min-width: 64%
-  padding: 0 5px
+  min-width: 70%
+  padding: 0 6px
   border-radius: 999px
-  background: linear-gradient(180deg, #8a4fe0, #3a1470)
-  box-shadow: 0 0 0 1.5px #e0bdff, 0 2px 3px rgba(0, 0, 0, 0.55)
+  // the war chest's violet, set in the kit's bronze
+  background: linear-gradient(180deg, #8a5ae8, #3c1a78)
+  box-shadow: inset 0 0 0 1.5px var(--rk-bronze), 0 0 0 1px var(--rk-ink), 0 2px 0 rgba(3, 6, 12, 0.55)
+  +rk-display(10px)
   color: #f6ecff
-  font-size: 10px
-  font-weight: 900
-  line-height: 14px
+  line-height: 15px
   text-align: center
   white-space: nowrap
   font-variant-numeric: tabular-nums
   pointer-events: none
   animation: meta-chest-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1)
+
 @keyframes meta-chest-pop
   0%
     scale: 0.6
@@ -325,7 +323,7 @@ const cellStyle = (i: number): Record<string, string> | undefined => {
   position: absolute
   inset: 0
   border-radius: 50%
-  box-shadow: 0 0 14px rgba(255, 210, 58, 0.85)
+  box-shadow: 0 0 14px rgba(255, 210, 90, 0.85)
   opacity: 0
   pointer-events: none
   animation: meta-claim 1.6s ease-in-out infinite
@@ -355,34 +353,37 @@ const cellStyle = (i: number): Record<string, string> | undefined => {
   bottom: 8%
   width: 32%
   height: 32%
-  color: #7fe8d8
+  color: var(--rk-rune)
   filter: drop-shadow(0 1px 1px #000)
 
 .meta-btn__badge
   position: absolute
-  top: -3px
-  right: -3px
-  min-width: 18px
-  height: 18px
+  top: -4px
+  right: -4px
+  min-width: 20px
+  height: 20px
   padding: 0 4px
+  display: grid
+  place-items: center
+  // the painted ember gem (badge-dot), or a drawn one
+  +rk-art-whole(badge-dot)
   border-radius: 999px
-  border: 2px solid #fff
-  background: #ef4444
+  background: var(--rk-badge-dot-clear, radial-gradient(circle at 40% 35%, #ff9a6a, #d6361c 70%))
+  box-shadow: var(--rk-badge-dot-clear, inset 0 0 0 1.5px var(--rk-bronze), 0 0 0 1px var(--rk-ink))
+  +rk-display(10px)
   color: #fff
-  font-size: 10px
-  font-weight: 900
-  line-height: 14px
-  text-align: center
+  line-height: 1
 
 .meta-btn__dot
   position: absolute
-  top: 0
-  right: 0
-  width: 12px
-  height: 12px
+  top: -1px
+  right: -1px
+  width: 14px
+  height: 14px
   border-radius: 50%
-  border: 2px solid #fff
-  background: #ef4444
+  +rk-art-whole(badge-dot)
+  background: var(--rk-badge-dot-clear, radial-gradient(circle at 40% 35%, #ff9a6a, #d6361c 70%))
+  box-shadow: var(--rk-badge-dot-clear, inset 0 0 0 1.5px var(--rk-bronze), 0 0 0 1px var(--rk-ink))
   animation: meta-dot 1.2s ease-in-out infinite
 
 .meta-toast
@@ -394,13 +395,9 @@ const cellStyle = (i: number): Record<string, string> | undefined => {
   gap: 0.35rem
   max-width: min(60vw, 16rem)
   padding: 0.35rem 0.7rem 0.35rem 0.45rem
-  border-radius: 999px
-  border: 2px solid #ffd23a
-  background: linear-gradient(180deg, rgba(40, 30, 6, 0.95), rgba(16, 20, 38, 0.95))
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5), 0 0 12px rgba(255, 210, 58, 0.35)
-  color: #fff
-  font-size: 0.78rem
-  font-weight: 900
+  +rk-plate
+  box-shadow: inset 0 0 0 0.09em var(--rk-gold), inset 0 0.16em 0 rgba(255, 255, 255, 0.1), var(--rk-depth-1), 0 0 12px rgba(255, 210, 90, 0.35)
+  +rk-display(0.78rem)
   white-space: nowrap
   pointer-events: none
   z-index: 40
@@ -414,17 +411,16 @@ const cellStyle = (i: number): Record<string, string> | undefined => {
     right: calc(100% + 8px)
 
   &--bp
-    border-color: #d8a6ff
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5), 0 0 12px rgba(216, 166, 255, 0.35)
+    box-shadow: inset 0 0 0 0.09em var(--rk-violet), inset 0 0.16em 0 rgba(255, 255, 255, 0.1), var(--rk-depth-1), 0 0 12px rgba(185, 140, 255, 0.35)
 
 .meta-toast__icon
   width: 1.3rem
   height: 1.3rem
   flex: 0 0 auto
-  color: #ffd23a
+  color: var(--rk-gold)
 
 .meta-toast--bp .meta-toast__icon
-  color: #d8a6ff
+  color: var(--rk-violet)
 
 .meta-toast-enter-active
   transition: opacity 0.2s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1)

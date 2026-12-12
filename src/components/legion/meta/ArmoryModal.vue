@@ -242,6 +242,8 @@ const onBuy = (c: CardView, ev: MouseEvent): void => {
 </template>
 
 <style scoped lang="sass">
+@use '@/assets/css/rune-kit' as *
+
 .armory
   display: flex
   flex-direction: column
@@ -274,11 +276,9 @@ const onBuy = (c: CardView, ev: MouseEvent): void => {
 
 .armory__title
   margin: 0
-  font-size: 0.78rem
-  font-weight: 900
+  +rk-label
+  font-size: 0.8rem
   text-transform: uppercase
-  letter-spacing: 0.05em
-  color: #e0bdff
 
 // One card per row on a phone; two side by side once the modal is wide
 // (landscape phones, tablets, desktop).
@@ -293,19 +293,16 @@ const onBuy = (c: CardView, ev: MouseEvent): void => {
 .arm-card
   position: relative
   container-type: inline-size
-  border-radius: 0.9rem
-  border: 1.5px solid color-mix(in srgb, var(--cc) 55%, transparent)
-  background: radial-gradient(circle at 12% 50%, color-mix(in srgb, var(--cc) 26%, transparent), rgba(8, 12, 26, 0.72) 62%)
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35)
-  transition: border-color 0.25s ease, box-shadow 0.25s ease
+  +rk-panel
+  background: radial-gradient(circle at 12% 50%, color-mix(in srgb, var(--cc) 22%, transparent), transparent 62%), var(--rk-grad-panel)
+  transition: box-shadow 0.25s ease
   // A flap flip about its own middle (its own perspective, so a wide card
   // turns in place instead of swinging off toward the grid's centre).
   &.is-flipping
     animation: arm-flip 0.68s cubic-bezier(0.45, 0, 0.3, 1)
   &.is-unlocked
-    border-color: var(--cc)
-    background: radial-gradient(circle at 12% 50%, color-mix(in srgb, var(--cc) 40%, transparent), rgba(8, 12, 26, 0.6) 70%)
-    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35), 0 0 16px color-mix(in srgb, var(--cc) 50%, transparent)
+    background: radial-gradient(circle at 12% 50%, color-mix(in srgb, var(--cc) 36%, transparent), transparent 70%), var(--rk-grad-panel)
+    box-shadow: inset 0 0 0 0.09em var(--rk-gold), inset 0 0 0 0.15em var(--rk-bronze-deep), var(--rk-depth-1), 0 0 14px color-mix(in srgb, var(--cc) 40%, transparent)
 
 @keyframes arm-flip
   0%
@@ -348,10 +345,11 @@ const onBuy = (c: CardView, ev: MouseEvent): void => {
 .arm-card__relic
   position: absolute
   inset: 6%
-  border-radius: 50%
-  background: radial-gradient(circle at 40% 30%, #3a2466, #120a24 75%)
-  box-shadow: 0 0 0 2px var(--cc), 0 0 10px color-mix(in srgb, var(--cc) 40%, transparent)
   padding: 10%
+  +rk-art-whole(socket)
+  border-radius: 50%
+  background: var(--rk-socket-clear, radial-gradient(circle at 40% 30%, #2f4262, #141d2c 75%))
+  box-shadow: var(--rk-socket-clear, inset 0 0 0 0.12rem var(--rk-bronze), 0 0 0 0.08rem var(--rk-ink))
 
 .arm-card__lock, .arm-card__check
   position: absolute
@@ -384,20 +382,18 @@ const onBuy = (c: CardView, ev: MouseEvent): void => {
   align-items: center
   flex-wrap: wrap
   gap: 0.3rem
-  font-size: 0.95rem
-  font-weight: 900
-  line-height: 1.1
-  color: #fff
+  +rk-display(0.95rem)
+
 .arm-card__glyph
   width: 1.05rem
   height: 1.05rem
   color: var(--cc)
 .arm-card__role
   font-size: 0.62rem
-  font-weight: 800
-  padding: 0.05rem 0.4rem
+  padding: 0.08rem 0.45rem
   border-radius: 999px
-  background: color-mix(in srgb, var(--cc) 25%, rgba(0, 0, 0, 0.4))
+  background: color-mix(in srgb, var(--cc) 22%, var(--rk-night-1))
+  box-shadow: inset 0 0 0 0.08rem var(--rk-bronze-deep)
   color: color-mix(in srgb, var(--cc) 60%, #fff)
   text-transform: uppercase
   letter-spacing: 0.03em
@@ -411,27 +407,30 @@ const onBuy = (c: CardView, ev: MouseEvent): void => {
   flex-direction: column
   gap: 0.1rem
   font-size: 0.68rem
+  +rk-body
   line-height: 1.2
-  color: rgba(255, 255, 255, 0.86)
   li
     display: flex
     gap: 0.3rem
     align-items: baseline
+
 .arm-card__lv
   flex: 0 0 auto
-  min-width: 1.05rem
+  min-width: 1.1rem
   text-align: center
   font-size: 0.62rem
   font-weight: 900
   border-radius: 0.3rem
-  background: var(--cc)
-  color: #0b1022
+  background: radial-gradient(circle at 40% 30%, color-mix(in srgb, var(--cc) 55%, #fff), var(--cc) 70%)
+  box-shadow: 0 0 0 0.08rem var(--rk-bronze-deep)
+  color: var(--rk-ink)
+  text-shadow: none
 
 .arm-card__desc
   margin: 0
   font-size: 0.68rem
+  +rk-body
   line-height: 1.2
-  color: rgba(255, 255, 255, 0.86)
 
 .arm-card__free
   display: flex
@@ -439,26 +438,27 @@ const onBuy = (c: CardView, ev: MouseEvent): void => {
   gap: 0.15rem
   margin-top: 0.1rem
   font-size: 0.62rem
-  color: rgba(255, 255, 255, 0.7)
+  color: #b8c6dc
+
 .arm-card__free.is-met
-  color: #7dffb0
+  color: var(--rk-moss)
+
 .arm-card__bar
-  height: 0.3rem
-  border-radius: 999px
-  background: rgba(0, 0, 0, 0.5)
-  overflow: hidden
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12)
+  height: 0.7rem
+  +rk-bar-well
+  display: flex
+  align-items: center
+
 .arm-card__fill
   display: block
-  height: 100%
-  border-radius: 999px
-  background: linear-gradient(90deg, #ffb13b, #ffe27a)
+  height: 0.28rem
+  margin: 0 0.1rem
+  +rk-bar-fill
 
 .arm-card__done
   margin-top: 0.15rem
-  font-size: 0.75rem
-  font-weight: 900
-  color: #7dffb0
+  +rk-display(0.78rem)
+  color: var(--rk-moss)
 
 // ── The buy button: paid from the war chest (violet, the chest — never the coin) ──
 .arm-card__buy
@@ -468,30 +468,28 @@ const onBuy = (c: CardView, ev: MouseEvent): void => {
   align-items: center
   gap: 0.2rem
 .arm-btn
+  position: relative
   display: inline-flex
   align-items: center
   justify-content: center
   gap: 0.25rem
   min-width: 4.4rem
   min-height: 44px
-  padding: 0.3rem 0.6rem
-  border-radius: 0.85rem
-  border: 2px solid #1e0a3a
-  background: linear-gradient(180deg, #a466f5 0%, #6b35c4 55%, #4a1d8c 100%)
-  box-shadow: 0 4px 0 #2a0f52, inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 0 12px rgba(199, 125, 255, 0.45)
-  color: #fff
-  font-size: 1rem
-  font-weight: 900
+  padding: 0.3rem 0.65rem
   cursor: pointer
   touch-action: manipulation
   -webkit-tap-highlight-color: transparent
-  transition: transform 0.12s ease, filter 0.2s ease
-  &:active:not(.is-poor)
-    transform: translateY(2px) scale(0.97)
+  // the war chest's own gem: violet (never the coin's amber), bronze-rimmed
+  --rk-fill: var(--rk-grad-violet)
+  --rk-lip: #5a2eaa
+  +rk-candy(0.85rem)
+  box-shadow: inset 0 0 0 0.1em var(--rk-bronze), inset 0 -0.2em 0 #5a2eaa, 0 0.16em 0 var(--rk-ink), 0 0.3em 0 rgba(3, 6, 12, 0.3), 0 0 12px rgba(185, 140, 255, 0.4)
+  +rk-display(1rem)
+  +rk-press
   &.is-poor
     cursor: default
     filter: grayscale(0.55) brightness(0.75)
-    box-shadow: 0 4px 0 #2a0f52, inset 0 1px 0 rgba(255, 255, 255, 0.25)
+
 .arm-btn__chest
   width: 1.55rem
   height: 1.55rem
@@ -499,7 +497,7 @@ const onBuy = (c: CardView, ev: MouseEvent): void => {
 .arm-card__missing
   font-size: 0.62rem
   font-weight: 800
-  color: #ffb3bd
+  color: var(--rk-ember)
   white-space: nowrap
 
 @media (prefers-reduced-motion: reduce)

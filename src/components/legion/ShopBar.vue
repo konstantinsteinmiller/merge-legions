@@ -187,19 +187,20 @@ const onFreeze = (i: number): void => {
   align-items: center
   justify-content: center
   gap: 0.6rem
-  background: radial-gradient(ellipse at 50% 60%, rgba(255, 196, 40, 0.3), rgba(90, 50, 0, 0.55) 70%), rgba(20, 12, 2, 0.6)
-  box-shadow: inset 0 0 0 2.5px rgba(255, 214, 90, 0.85), inset 0 0 30px rgba(255, 190, 40, 0.35)
+  // the shop panel turned to a gold well inside the kit's bronze rim
+  background: radial-gradient(ellipse at 50% 60%, rgba(255, 196, 60, 0.32), transparent 70%), linear-gradient(180deg, rgba(42, 58, 82, 0.92), rgba(20, 29, 44, 0.95))
+  box-shadow: inset 0 0 0 2.5px var(--rk-bronze), inset 0 0 0 4px var(--rk-bronze-deep), inset 0 0 30px rgba(255, 190, 60, 0.3)
   transition: box-shadow 0.15s ease, background 0.15s ease, transform 0.15s ease
   touch-action: none
   &.is-hover
     transform: scale(1.02)
-    background: radial-gradient(ellipse at 50% 60%, rgba(255, 220, 90, 0.55), rgba(120, 70, 0, 0.6) 70%), rgba(30, 18, 2, 0.65)
-    box-shadow: inset 0 0 0 3px #fff4b0, inset 0 0 40px rgba(255, 210, 60, 0.7), 0 0 22px rgba(255, 200, 40, 0.6)
+    background: radial-gradient(ellipse at 50% 60%, rgba(255, 220, 100, 0.55), transparent 72%), linear-gradient(180deg, rgba(42, 58, 82, 0.92), rgba(20, 29, 44, 0.95))
+    box-shadow: inset 0 0 0 3px var(--rk-gold-hi), inset 0 0 0 4.5px var(--rk-bronze-deep), inset 0 0 40px rgba(255, 210, 70, 0.6), 0 0 22px rgba(255, 200, 60, 0.55)
 .sell-zone__ring
   position: absolute
   inset: 8px
   border-radius: 14px
-  border: 2px dashed rgba(255, 230, 150, 0.55)
+  border: 2px dashed rgba(246, 205, 140, 0.6)
   animation: sell-dash 1.6s linear infinite
 @keyframes sell-dash
   from

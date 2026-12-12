@@ -66,6 +66,8 @@ const onClick = (ev: MouseEvent): void => {
 </template>
 
 <style scoped lang="sass">
+@use '@/assets/css/rune-kit' as *
+
 .reward-btn
   position: relative
   display: inline-flex
@@ -73,22 +75,20 @@ const onClick = (ev: MouseEvent): void => {
   justify-content: center
   gap: 0.35em
   min-height: 44px
-  padding: 0.45em 0.9em
-  border-radius: 0.9em
-  border: 2px solid #b6ffd9
-  background: linear-gradient(180deg, #3ee08f 0%, #10a35a 55%, #0b7a43 100%)
-  box-shadow: 0 4px 0 #064d2a, 0 0 14px rgba(62, 224, 143, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.45)
-  color: #fff
-  font-weight: 900
+  padding: 0.45em 0.9em 0.55em
   cursor: pointer
   overflow: hidden
-  transition: transform 0.12s ease, filter 0.12s ease
   -webkit-tap-highlight-color: transparent
   touch-action: manipulation
-
-  &:active:not(:disabled)
-    transform: translateY(2px) scale(0.97)
-    box-shadow: 0 2px 0 #064d2a, 0 0 10px rgba(62, 224, 143, 0.4)
+  // rewarded = the moss gem, set in the kit's bronze (one material with the
+  // amber and blue gems; green keeps meaning "free, watch an ad")
+  --rk-fill: var(--rk-grad-moss)
+  --rk-lip: #2f8a24
+  +rk-candy(0.9em)
+  box-shadow: inset 0 0 0 0.11em var(--rk-bronze), inset 0 -0.2em 0 #2f8a24, 0 0.16em 0 var(--rk-ink), 0 0.3em 0 rgba(3, 6, 12, 0.3)
+  +rk-display
+  +rk-press
+  +rk-focus
 
   &:disabled
     cursor: default
@@ -97,14 +97,14 @@ const onClick = (ev: MouseEvent): void => {
   &--sm
     font-size: 0.78rem
     min-height: 40px
-    padding: 0.3em 0.7em
+    padding: 0.3em 0.7em 0.4em
 
   &--md
     font-size: 0.9rem
 
   &--lg
     font-size: 1.05rem
-    padding: 0.55em 1.2em
+    padding: 0.55em 1.2em 0.65em
 
 .reward-btn--stacked
   flex-direction: column
@@ -144,8 +144,8 @@ const onClick = (ev: MouseEvent): void => {
   padding: 0.1em 0.45em 0.1em 0.15em
   border-radius: 999px
   // The war chest's royal violet (art-style §4) — never round-gold yellow.
-  background: linear-gradient(180deg, #6b35c4, #3a1470)
-  box-shadow: 0 0 0 1.5px #e0bdff, inset 0 1px 2px rgba(0, 0, 0, 0.35)
+  background: linear-gradient(180deg, #8a5ae8, #3c1a78)
+  box-shadow: inset 0 0 0 1.5px var(--rk-bronze), 0 0 0 1px var(--rk-ink)
   font-variant-numeric: tabular-nums
   color: #f6ecff
 
@@ -157,6 +157,7 @@ const onClick = (ev: MouseEvent): void => {
   white-space: nowrap
   text-transform: uppercase
   letter-spacing: 0.02em
+  text-shadow: rk-outline(0.08em, #14420c), 0 0.1em 0 #0c2a06
 
 .reward-btn__shine
   position: absolute

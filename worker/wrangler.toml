@@ -1,6 +1,7 @@
 name = "merge-legions-leaderboard"
 main = "src/index.ts"
 compatibility_date = "2024-11-01"
+cloudflare_account_name = "rodent-race"
 
 # The ghost routes import the game's PURE modules (`@/game/legion/*` — the
 # battle sim, families, relics, leagues) straight from the game's source, so the

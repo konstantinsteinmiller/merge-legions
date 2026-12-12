@@ -40,6 +40,27 @@ export const RELIC_OFFER_FROM_ROUND = 3
 export const maxOfferRank = (round: number): number =>
   round <= 2 ? 1 : round <= 4 ? 2 : round <= 7 ? 3 : round <= 10 ? 4 : 5
 
+/**
+ * Front and back rows of the 5-slot line. Slots 0–2 are the FRONT row (0 its
+ * centre, 1 and 2 its flanks), slots 3–4 the BACK row. A line whose front row
+ * is empty fights with its back row as the front row (at the start, and again
+ * the moment its last front-row unit falls). A boss always stands in front.
+ *
+ *   front row : +20 % health
+ *   back row  : +20 % damage, takes 25 % more damage
+ *   flanks    : +10 % damage against the enemy's front-row centre unit
+ */
+export const ROWS = {
+  frontSlots: 3,
+  centreSlot: 0,
+  frontHpMul: 1.2,
+  backDmgMul: 1.2,
+  backTakenMul: 1.25,
+  flankVsCentreMul: 1.1
+} as const
+/** Is this line slot in the front row (before the empty-front rule)? */
+export const isFrontSlot = (slot: number): boolean => slot < ROWS.frontSlots
+
 /** Battle: logic runs at a fixed 30 Hz; a fight hard-stops at BATTLE_MAX_SECS. */
 export const BATTLE_HZ = 30
 /** From here on every hit is amplified (sudden death) so no fight stalls. */

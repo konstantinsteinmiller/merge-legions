@@ -1,0 +1,131 @@
+<script setup lang="ts">
+/**
+ * The merge chain, shown BEFORE the first merge (roadmap #1, Phase C: "the
+ * core verb is never shown"): two of the unit on offer → the bigger form they
+ * become. A Rune Forge plate at the bottom of the arena during the shop, until
+ * the `merge` lesson is learned. Wordless but for one short caption.
+ */
+import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import useLegionRun from '@/use/useLegionRun'
+import IngredientUnit from '@/components/organisms/IngredientUnit.vue'
+import { isLessonLearned } from '@/use/useLessons'
+import { dragActive } from '@/use/useLegionDragState'
+import { runeKitSrc } from '@/use/useRuneKit'
+import { maxRank, portraitTier } from '@/game/legion/families'
+import type { FamilyId } from '@/game/legion/types'
+
+const { t } = useI18n()
+/** Painted Rune Forge glyphs; the SVG / "+" stay as the fallback. */
+const plusArt = runeKitSrc('plus')
+const arrowArt = runeKitSrc('arrow')
+const legion = useLegionRun()
+
+/** The family to show: the first unit on offer, else the first owned unit. */
+const pick = computed<{ family: FamilyId; rank: number } | null>(() => {
+  const offer = legion.offers.value.find((o) => o.unit && !o.sold)?.unit
+  const owned = [...legion.line.value, ...legion.bench.value].find((u) => !!u)
+  const u = offer ?? owned
+  if (!u || u.rank >= maxRank(u.family)) return null
+  return { family: u.family, rank: u.rank }
+})
+
+// The lesson just got learned: hold the plate a beat in its "solved" glow so
+// the leave reads as a tick, not a blink.
+const learned = computed(() => isLessonLearned('merge'))
+const solved = ref(false)
+watch(learned, (now, was) => {
+  if (!now || was) return
+  solved.value = true
+  window.setTimeout(() => { solved.value = false }, 650)
+})
+
+// Out of the way while a unit is carried (the row tags use the arena's foot then).
+const show = computed(() => legion.phase.value === 'shop' && !dragActive.value && (!learned.value || solved.value) && !!pick.value)
+</script>
+
+<template lang="pug">
+  Transition(name="mh-solved")
+    div.mh(v-if="show && pick" :class="{ 'is-solved': solved }" aria-hidden="true")
+      div.mh-row
+        IngredientUnit.mh-u(:tier="portraitTier(pick.family, pick.rank)" :still="true" :bare="true")
+        img.mh-plus.mh-plus--art(v-if="plusArt" :src="plusArt" alt="" draggable="false")
+        span.mh-plus(v-else) +
+        IngredientUnit.mh-u(:tier="portraitTier(pick.family, pick.rank)" :still="true" :bare="true")
+        img.mh-arrow.mh-arrow--art(v-if="arrowArt" :src="arrowArt" alt="" draggable="false")
+        svg.mh-arrow(v-else viewBox="0 0 24 16")
+          path(d="M2 8 H17 M12 2.5 L19 8 L12 13.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round")
+        IngredientUnit.mh-u.mh-u--big(:tier="portraitTier(pick.family, pick.rank + 1)" :still="true" :bare="true")
+      span.mh-cap.game-text {{ t('legion.hint.merge') }}
+</template>
+
+<style scoped lang="sass">
+.mh
+  --s: clamp(22px, 9cqmin, 44px)
+  display: flex
+  flex-direction: column
+  align-items: center
+  gap: 1px
+  padding: 3px 12px 4px
+  background: linear-gradient(180deg, rgba(44, 60, 88, 0.92), rgba(22, 30, 46, 0.94))
+  border: 2px solid #b47a36
+  border-radius: 10px
+  border-image: var(--rk-hud-plate) 32% 9% fill / 10px 14px stretch
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45)
+  animation: mh-in 0.6s 0.8s cubic-bezier(0.2, 1.3, 0.4, 1) both
+.mh-row
+  display: flex
+  align-items: center
+  gap: 3px
+.mh-u
+  width: var(--s)
+  height: var(--s)
+.mh-u--big
+  width: calc(var(--s) * 1.3)
+  height: calc(var(--s) * 1.3)
+  filter: drop-shadow(0 0 6px rgba(255, 210, 90, 0.85))
+  animation: mh-pulse 1.6s ease-in-out infinite
+.mh-plus
+  color: #ffe2a0
+  font-weight: 900
+  font-size: calc(var(--s) * 0.5)
+.mh-plus--art
+  width: calc(var(--s) * 0.5)
+  height: auto
+.mh-arrow--art
+  height: calc(var(--s) * 0.55)
+  filter: none
+.mh-arrow
+  width: calc(var(--s) * 0.7)
+  color: #ffd75a
+  filter: drop-shadow(0 1px 0 #3a2000)
+.mh-cap
+  font-size: clamp(9px, 3cqmin, 13px)
+  color: #9fe7ff
+  letter-spacing: 0.04em
+  white-space: nowrap
+.mh.is-solved
+  border-color: #ffe27a
+  box-shadow: 0 0 18px 4px rgba(255, 220, 110, 0.75), 0 4px 10px rgba(0, 0, 0, 0.45)
+  animation: mh-tick 0.45s cubic-bezier(0.3, 1.6, 0.5, 1)
+  .mh-u--big
+    filter: drop-shadow(0 0 10px rgba(255, 236, 150, 1))
+@keyframes mh-tick
+  50%
+    transform: scale(1.1)
+.mh-solved-leave-active
+  transition: opacity 0.35s ease, transform 0.35s ease
+.mh-solved-leave-to
+  opacity: 0
+  transform: translateY(-40%) scale(0.85)
+@keyframes mh-in
+  from
+    opacity: 0
+    transform: translateY(30%) scale(0.85)
+@keyframes mh-pulse
+  50%
+    transform: scale(1.1)
+@media (prefers-reduced-motion: reduce)
+  .mh, .mh-u--big, .mh.is-solved
+    animation: none
+</style>

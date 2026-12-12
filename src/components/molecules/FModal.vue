@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { watch, onMounted, onUnmounted } from 'vue'
 import FTabs, { type TabOption } from '@/components/atoms/FTabs.vue'
-import { isMobileLandscape, isMobilePortrait } from '@/use/useUser'
+import { useI18n } from 'vue-i18n'
+import { isMobileLandscape } from '@/use/useUser'
+import { runeKitSrc } from '@/use/useRuneKit'
 import useSounds from '@/use/useSound'
 import { acquireModalOpen } from '@/use/useModalState'
 
@@ -35,6 +37,8 @@ defineOptions({ inheritAttrs: false })
 // Options, etc.) inherits it for free without each one wiring its own
 // playSound call.
 const { playSound } = useSounds()
+const { t } = useI18n()
+const closeArt = runeKitSrc('btn-close')
 
 // Signal "a modal is open" so the sim freezes and — unless the consumer opted
 // out via `firesGameplayLifecycle` — the CrazyGames gameplay-lifecycle driver
@@ -96,7 +100,7 @@ const handleTabChange = (val: string | number) => {
         }"
       )
         //- Backdrop
-        div(class="absolute inset-0 bg-black/70 backdrop-blur-sm" @click="close")
+        div(class="fm-scrim absolute inset-0" @click="close")
 
         //- Modal Container — a flex column capped at the available viewport
         //- height so the inner content scrolls instead of pushing the
@@ -109,13 +113,14 @@ const handleTabChange = (val: string | number) => {
           //- bottom margin lets the ribbon visually overlap the frame top
           //- without consuming layout space below it.
           div(
-            v-if="(tabs && tabs.length > 0) || title"
+            v-if="(tabs && tabs.length > 1) || title"
             class="modal-header flex justify-center shrink-0 relative z-20 -mb-1 sm:-mb-2 translate-y-2"
             :class="{ 'scale-80 origin-bottom !mb-0': isMobileLandscape }"
             @click="close"
           )
+            //- One tab is no choice: the window shows its title plaque instead.
             FTabs(
-              v-if="tabs && tabs.length > 0"
+              v-if="tabs && tabs.length > 1"
               :model-value="activeTab"
               @update:model-value="handleTabChange"
               @click.stop
@@ -124,43 +129,35 @@ const handleTabChange = (val: string | number) => {
             )
             div(
               v-else-if="title"
-              class="ribbon-header relative scale-70 sm:scale-100"
+              class="ribbon-header fm-plaque"
               @click.stop
             )
-              div(class="absolute inset-0 translate-y-1 rounded-lg bg-[#1a2b4b]")
-              div(class="relative flex items-center justify-center bg-gradient-to-b from-[#ffcd00] to-[#f7a000] border-4 border-[#0f1a30] px-10 py-2 rounded-xl")
-                span(class="brawl-text text-2xl md:text-3xl text-white uppercase tracking-wider whitespace-nowrap")
-                  | {{ title }}
+              span(class="fm-plaque__text") {{ title }}
 
           //- The Main Frame — fills the remaining vertical space inside the
           //- container. `min-h-0` lets the inner overflow-y-auto actually
           //- scroll instead of expanding the frame to fit its content.
           div(class="relative flex-1 min-h-0 flex flex-col")
-            div(class="absolute inset-0 translate-y-2 rounded-[1.5rem] sm:rounded-[2.5rem] bg-[#0c1626]")
+            div(class="modal-frame fm-window relative flex-1 min-h-0 flex flex-col")
 
-            div(class="modal-frame relative flex-1 min-h-0 flex flex-col bg-[#1a2b4b] border-[5px] border-[#0f1a30] rounded-[1.25rem] sm:rounded-[2rem]")
-
-              //- Close Button (X) — absolutely positioned at the top-right
-              //- corner, overhanging slightly. Sits in the same z-stack as
-              //- the header so the ribbon's negative margin doesn't bury it.
+              //- Close — the painted round slate gem with its bronze cross
+              //- (or the drawn one), overhanging the frame's top-right corner.
               button(
                 v-if="isClosable"
+                type="button"
+                class="fm-close"
+                :aria-label="t('close')"
                 @click="close"
-                class="hover:scale-[103%] -mt-4 -mr-4 absolute top-0 right-0 z-30 group cursor-pointer transition-transform \
-                       active:scale-40 sm:active:scale-90 scale-70 sm:scale-100 sm:top-2 sm:right-2 md:top-3 md:right-3"
-                :class="{ 'scale-100': isMobilePortrait,  '-mt-6 -mr-5': isMobileLandscape,  '-mt-6 -mr-6': !isMobileLandscape && !isMobilePortrait }"
               )
-                div(class="relative")
-                  div(class="absolute inset-0 translate-y-1 rounded-lg bg-[#6b1212]")
-                  div(class="relative custom-red-bg border-2 border-[#0f1a30] rounded-lg p-2 text-white font-bold")
-                    svg(xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor")
-                      path(stroke-linecap="round" stroke-linejoin="round" stroke-width="4" d="M6 18L18 6M6 6l12 12")
+                img(v-if="closeArt" :src="closeArt" alt="" draggable="false")
+                svg(v-else xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true")
+                  path(stroke-linecap="round" stroke-linejoin="round" stroke-width="4" d="M6 18L18 6M6 6l12 12")
 
               //- Scrollable content. The top padding clears the ribbon's
               //- overlap (the bottom of the ribbon sits ~0.75-1rem inside
               //- the frame); right padding keeps content clear of the X
               //- close button.
-              div(class="modal-content-slot flex-1 min-h-0 overflow-y-auto text-white text-center pt-6 sm:pt-7 pb-2 px-2 sm:px-4 md:pt-9 md:px-6")
+              div(class="modal-content-slot fm-scroll flex-1 min-h-0 text-white text-center pt-6 sm:pt-7 pb-2 px-2 sm:px-4 md:pt-8 md:px-5")
                 slot
 
               //- Footer — sits at the bottom, doesn't scroll with content.
@@ -170,6 +167,8 @@ const handleTabChange = (val: string | number) => {
 </template>
 
 <style scoped lang="sass">
+@use '@/assets/css/rune-kit' as *
+
 .pop-enter-active
   animation: bounce-in 0.3s cubic-bezier(0.34, 1.56, 0.64, 1)
 
@@ -184,8 +183,69 @@ const handleTabChange = (val: string | number) => {
     transform: scale(1)
     opacity: 1
 
-.brawl-text
-  text-shadow: 3px 3px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000
+// No backdrop-filter over the live arena (re-sampled every frame): a scrim.
+.fm-scrim
+  background: var(--rk-scrim)
+
+// ─── The window ────────────────────────────────────────────────────────────
+.fm-window
+  +rk-window
+
+.fm-scroll
+  +rk-scroll
+
+// ─── Title plaque: the painted wide plaque with gem end caps ──────────────
+.fm-plaque
+  position: relative
+  max-width: min(92vw, 30rem)
+  min-width: min(70vw, 15rem)
+  height: clamp(2.7rem, 7.5vmin, 3.6rem)
+  padding: 0 clamp(1.6rem, 5vmin, 2.4rem)
+  display: flex
+  align-items: center
+  justify-content: center
+  +rk-art(title-plaque, 26% 13%, 0.8em 1.7em)
+  border-radius: var(--rk-r-md)
+  background: var(--rk-title-plaque-clear, var(--rk-grad-panel))
+  box-shadow: var(--rk-title-plaque-clear, var(--rk-rim), var(--rk-depth-2))
+  font-size: clamp(0.9rem, 2.6vmin, 1.15rem)
+  // the painted face is the plaque's inside: pull the text across the rim
+  > .fm-plaque__text
+    margin: 0 -1.2em
+    +rk-display-gold(clamp(1.15rem, 3.6vmin, 1.7rem))
+    white-space: nowrap
+    overflow: hidden
+    text-overflow: ellipsis
+    text-transform: uppercase
+    letter-spacing: 0.05em
+
+// ─── Close: the round gem ─────────────────────────────────────────────────
+.fm-close
+  position: absolute
+  z-index: 30
+  top: calc(var(--rk-frame-w) * -0.9)
+  right: calc(var(--rk-frame-w) * -0.9)
+  width: clamp(2.6rem, 7vmin, 3.3rem)
+  height: clamp(2.6rem, 7vmin, 3.3rem)
+  padding: 0
+  border: 0
+  background: none
+  cursor: pointer
+  color: var(--rk-bronze-hi)
+  +rk-press(1.08, 0.9)
+  +rk-focus
+  > img
+    width: 100%
+    height: 100%
+    display: block
+    filter: drop-shadow(0 0.16em 0 rgba(3, 6, 12, 0.55))
+  > svg
+    width: 100%
+    height: 100%
+    padding: 24%
+    border-radius: 50%
+    background: radial-gradient(circle at 50% 38%, #3e5170, #1a2436 72%)
+    box-shadow: inset 0 0 0 0.16em var(--rk-bronze), inset 0 0 0 0.26em var(--rk-bronze-deep), 0 0 0 0.1em var(--rk-ink), var(--rk-depth-1)
 
 // Hide the empty footer wrapper entirely so it doesn't reserve a row.
 .modal-footer-slot:empty
@@ -209,9 +269,8 @@ const handleTabChange = (val: string | number) => {
     max-width: 46rem
     max-height: 100%
 
-  .modal-frame
-    border-width: 3px
-    border-radius: 1rem
+  .fm-plaque
+    height: 2.5rem
 
   // Pull the content slot's padding back so the smaller header (scale-80)
   // doesn't leave a gaping margin under the ribbon, and so more rows fit.

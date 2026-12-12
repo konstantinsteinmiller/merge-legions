@@ -72,7 +72,7 @@ interface RoleBase {
 export const MELEE_RANGE = 9
 
 export const ROLE_BASE: Readonly<Record<FamilyRole, RoleBase>> = {
-  tank: { hp: 212, atk: 9, attackInterval: 1.2, range: MELEE_RANGE, speed: 9, critChance: 0.05 },
+  tank: { hp: 204, atk: 9, attackInterval: 1.2, range: MELEE_RANGE, speed: 9, critChance: 0.05 },
   bruiser: { hp: 162, atk: 16, attackInterval: 1.0, range: MELEE_RANGE, speed: 12, critChance: 0.05 },
   skirmisher: { hp: 156, atk: 11.6, attackInterval: 0.65, range: MELEE_RANGE, speed: 16, critChance: 0.08 },
   controller: { hp: 110, atk: 12.5, attackInterval: 1.2, range: 30, speed: 10, critChance: 0.05 },
@@ -201,7 +201,7 @@ export function unitAbility(u: UnitRef): UnitAbility {
       }
       break
     case 'stone':
-      a.shieldFrac = 0.08 + 0.04 * r
+      a.shieldFrac = r === 1 ? 0.12 : 0.1 + 0.07 * r
       a.knockback = 1.6 + 0.2 * r
       if (r >= 4) a.stunOnHit = 0.2
       break

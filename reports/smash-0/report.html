@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Merge Legions — first-minute assessment</title>
+<style>
+  :root { color-scheme: dark; --bg:#0d1222; --card:#161d33; --ink:#e8ecf6; --dim:#9aa6c4; --gold:#f2c14e; --red:#ff6b6b; --green:#5fd38d; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.55 system-ui, sans-serif; }
+  main { max-width:1180px; margin:0 auto; padding:32px 24px 80px; }
+  h1 { font-size:28px; margin:0 0 4px; } h2 { font-size:20px; margin:40px 0 12px; color:var(--gold); }
+  .sub { color:var(--dim); margin:0 0 24px; }
+  .card { background:var(--card); border-radius:12px; padding:18px 20px; margin:14px 0; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
+  .kpi b { display:block; font-size:28px; } .kpi span { color:var(--dim); font-size:13px; }
+  table { border-collapse:collapse; width:100%; } td, th { text-align:left; padding:7px 10px; border-bottom:1px solid #26304d; }
+  th { color:var(--dim); font-weight:600; }
+  img { width:100%; border-radius:8px; display:block; margin:8px 0; }
+  .bar { height:14px; background:var(--gold); border-radius:3px; }
+  .bad { color:var(--red); } .good { color:var(--green); }
+  ol li { margin:6px 0; }
+  figcaption { color:var(--dim); font-size:13px; }
+</style>
+</head>
+<body><main>
+<h1>Merge Legions — why players leave in the first minute</h1>
+<p class="sub">Roadmap #1 · Phase 0 of the smash-success-hit run · 12 Dec 2026 · build 0.1.0 · 25 Poki playtests</p>
+
+<div class="kpis">
+  <div class="card kpi"><b>~8 min</b><span>median real session (from the recordings' console logs)</span></div>
+  <div class="card kpi"><b class="good">6 / 25</b><span>stayed 17–69 minutes: the loop holds</span></div>
+  <div class="card kpi"><b class="bad">7 / 25</b><span>left within ~70 seconds (4 of them on phones)</span></div>
+  <div class="card kpi"><b class="bad">25 / 25</b><span>recordings filmed black: nothing of the game visible</span></div>
+</div>
+
+<h2>1 · The recordings could not show the game (fixed)</h2>
+<div class="card">
+  <p>Poki's recorder films the largest <code>&lt;canvas&gt;</code> on the page. Merge Legions draws everything in HTML; its only
+  full-window canvas is the transparent particle layer. So every video was black with confetti. Poki's own recorder, run on the
+  build, reproduced it: 100 % black frames.</p>
+  <p>Fix (Poki builds only, ported from Trials of Faith): an invisible recording canvas is handed to Poki, and the game itself goes into
+  the video as Poki's HTML snapshots, taken while the player is idle in the shop or the recap so they never freeze a drag.
+  Probe after the fix: <b class="good">PASS</b> on desktop and phone; the game runs at 34–36 fps while recorded.</p>
+  <img src="recording-before.webp" alt="Before: a recorded clip, black frames with floating particles">
+  <figcaption>Before: what Poki stored for a 1:37 clip.</figcaption>
+  <img src="recording-after.webp" alt="After: recorded frame, the real screen, and a desktop recorded frame">
+  <figcaption>After: recorded frame (phone) · the real screen at that moment · recorded frame (desktop). The glowing deploy pads come out as dark ovals and the tutorial arrow is missing, but the screen is readable.</figcaption>
+</div>
+
+<h2>2 · Real session lengths</h2>
+<div class="card">
+  <p>P4D's "Duration" column is only the recorded tail (most clips are 0–60 s of a much longer visit). Rebuilt from the timestamps:</p>
+  <table>
+    <tr><th>length</th><th>players</th><th></th></tr>
+    <tr><td>under 1.2 min</td><td>7</td><td><div class="bar" style="width:56%;background:var(--red)"></div></td></tr>
+    <tr><td>2–5 min</td><td>4</td><td><div class="bar" style="width:32%"></div></td></tr>
+    <tr><td>6–11 min</td><td>8</td><td><div class="bar" style="width:64%"></div></td></tr>
+    <tr><td>17–69 min</td><td>6</td><td><div class="bar" style="width:48%;background:var(--green)"></div></td></tr>
+  </table>
+  <p>Caveat: a tab left open in the background counts as time here. The new game events (#Analytics-1) record the quit point,
+  first input and idle time per round, so the next test separates them.</p>
+</div>
+
+<h2>3 · The first 13 seconds, side by side</h2>
+<div class="card">
+  <img src="merge-legions-phone-strip.webp" alt="Merge Legions phone at 2, 5, 9 and 13 seconds">
+  <figcaption>Merge Legions, phone, 2 / 5 / 9 / 13 s, fresh save.</figcaption>
+  <img src="trials-of-faith-phone-strip.webp" alt="Trials of Faith phone first seconds">
+  <figcaption>Trials of Faith: an opponent, a voiced taunt, a stated goal ("Break their life stones"), a big gold CTA with a hand.</figcaption>
+  <img src="merge-golf-army-phone-strip.webp" alt="Merge Golf Army phone first seconds">
+  <figcaption>Merge Golf Army: a demo hand, the merge chain shown up front, a target with a number.</figcaption>
+  <img src="merge-legions-desk-grid.webp" alt="Merge Legions desktop first seconds">
+  <figcaption>Merge Legions, desktop: an empty arena and a mostly empty console.</figcaption>
+</div>
+
+<h2>4 · What holds the first minute back</h2>
+<div class="card"><ol>
+  <li><b>Nothing alive on screen.</b> Empty plaza, five hollow pads, a portal. No enemy, no unit, no motion for the first 10+ seconds.</li>
+  <li><b>No opponent and no goal.</b> Whom do I fight, what is winning? Hearts and win pips are ~10 px glyphs with no label.</li>
+  <li><b>The core verb is never shown.</b> Three identical cards without name, tier or role; nothing says "two of these become something bigger".</li>
+  <li><b>The biggest things are empty.</b> Eight dark bench holes and a grey FIGHT button that reads as switched off.</li>
+  <li><b>Flat UI kit.</b> Tiny unframed HUD icons, no panel frames, a desktop console that is mostly empty — the two reference games use a framed, painted kit with big labelled controls.</li>
+</ol>
+<p>Rendering is sharp (blur probe 0.186, SHARP).</p></div>
+
+<h2>5 · Plan</h2>
+<div class="card"><table>
+  <tr><th>phase</th><th>what</th><th>state</th></tr>
+  <tr><td>A</td><td>Readable playtests: recording fix + game events</td><td class="good">done, not uploaded</td></tr>
+  <tr><td>B</td><td>UI polish to the Trials of Faith / Merge Golf Army level: framed painted HUD with big labelled hearts / wins / gold, an opponent banner and the enemy line standing in the arena during the shop, card nameplates with tier and role, a hot FIGHT button, desktop side panels, quieter bench slots. Look chosen from a report first.</td><td>next</td></tr>
+  <tr><td>C</td><td>First-minute hook: the enemy legion marches out of the portal in the first 3 s, the merge chain shown before the first buy, first merge by ~15 s, first battle by ~25 s with a slow-motion win, first new-form reveal inside a minute.</td><td>open</td></tr>
+  <tr><td>D</td><td>Juice: buy, merge, place, hits, round result.</td><td>open</td></tr>
+  <tr><td>E</td><td>Measure: headless first-minute replay; a Poki playtest on the new version, compared by version.</td><td>open</td></tr>
+</table>
+<p>Targets: 8+ min average is realistic (the median is already there; halving the early exits moves the mean past it). 10–15 min is a stretch. Fun is not something I can certify — that needs people.</p></div>
+</main></body></html>

@@ -326,6 +326,11 @@ export default {
   // ═══ Merge Legions ════════════════════════════════════════════════════════
   // Scene UI — shop, bench, line, HUD, recap card.
   'legion': {
+    // Roadmap #1 (Phase B/C): HUD labels, rival banner, merge hint, row tags.
+    'hud': { 'lives': 'Jonlar', 'wins': 'G‘alaba {n}/{max}' },
+    'rival': { 'unknown': 'Raqib legioni', 'round': '{n}-raund', 'aria': 'Keyingi raqib: {name}, {n}-raund' },
+    'hint': { 'merge': 'Ikki bir xil bitta kuchliroqqa aylanadi!' },
+    'rows': { 'front': 'Old +20% HP', 'back': 'Orqa +20% ZARAR' },
     'fight': 'Jang',
     'recap': {
       'win': 'Gʻalaba!',

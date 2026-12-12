@@ -1,0 +1,87 @@
+/**
+ * Feeds `LegionAnalytics` from the legion event bus, a clock, the player's presses and the page's lifecycle.
+ * Poki builds only; installed once by `LegionScene`'s setup, before the boot events go out.
+ */
+import { watch } from 'vue'
+import { LegionAnalytics } from '@/game/legion/analytics'
+import { onLegionEvent, type LegionEvent } from '@/game/legion/events'
+import { GOLD_PER_ROUND } from '@/game/legion/constants'
+import useLegionRun from '@/use/useLegionRun'
+import { activeLessonId } from '@/use/useLessons'
+import { isGamePaused, isVisibilityHidden, USES_PAGE_VISIBILITY } from '@/use/useGamePause'
+import { emitPokiAnalytics } from '@/utils/pokiAnalytics'
+
+const TICK_MS = 500
+let installed = false
+
+export const installLegionAnalytics = (emit = emitPokiAnalytics): (() => void) => {
+  if (installed) return () => {}
+  installed = true
+
+  const legion = useLegionRun()
+  const stats = new LegionAnalytics(emit)
+  const touch = window.matchMedia?.('(pointer: coarse)').matches ?? false
+  let started = false
+
+  /** Follows the run itself too, so a change no event announces (second chance, cloud hydrate) is still seen. */
+  const sync = (): void => {
+    const phase = legion.phase.value
+    if (phase !== 'ended') stats.at(legion.round.value, phase)
+  }
+
+  const onEvent = (e: LegionEvent): void => {
+    switch (e.type) {
+      case 'runStart':
+        if (!started) { started = true; stats.sessionStart(touch, !e.resumed) }
+        sync()
+        break
+      case 'shopOpen': stats.at(e.round, 'shop'); break
+      case 'fight': stats.fight(e.round, 1 - legion.gold.value / GOLD_PER_ROUND); break
+      case 'battleEnd':
+        stats.battleEnd(e.round, e.outcome === 'win', legion.lastResult.value?.hpFrac.player ?? 0)
+        break
+      case 'lifeLost': {
+        const last = legion.lastRound.value
+        stats.death(last?.bossRound ? 'boss' : last?.outcome === 'draw' ? 'draw' : 'loss')
+        break
+      }
+      case 'lossForgiven': stats.revive('forgiven'); break
+      case 'buyBlocked': stats.blocked(e.reason); break
+      case 'lessonDone': stats.lesson(e.lesson, 'done'); break
+      case 'runEnd': stats.runEnd(e.crowned); break
+    }
+  }
+
+  const offEvents = onLegionEvent(onEvent)
+  const offLesson = watch(activeLessonId, (id) => { if (id) stats.lesson(id, 'shown') })
+  const offChance = watch(() => legion.run.value.secondChanceUsed, (used) => { if (used) stats.revive('chance') })
+
+  let last = performance.now()
+  const timer = window.setInterval(() => {
+    const now = performance.now()
+    const dt = Math.min((now - last) / 1000, 1) // a throttled or suspended tab is not play
+    last = now
+    if (!started || isGamePaused.value) return // hidden, ad, modal
+    sync()
+    stats.play(dt)
+  }, TICK_MS)
+
+  const onInput = (): void => stats.input()
+  const offHidden = watch(isVisibilityHidden, (hidden) => { if (hidden) stats.leave() })
+  const onPageHide = (): void => stats.quit()
+  window.addEventListener('pointerdown', onInput, true)
+  window.addEventListener('keydown', onInput, true)
+  if (USES_PAGE_VISIBILITY) window.addEventListener('pagehide', onPageHide)
+
+  return () => {
+    installed = false
+    offEvents()
+    offLesson()
+    offChance()
+    window.clearInterval(timer)
+    window.removeEventListener('pointerdown', onInput, true)
+    window.removeEventListener('keydown', onInput, true)
+    offHidden()
+    window.removeEventListener('pagehide', onPageHide)
+  }
+}

@@ -263,8 +263,10 @@ export class Gemini {
    * BROWSER · SIGNED_OUT · CONSENT · QUOTA · NO_IMAGE · TIMEOUT, and `err.counted` when
    * the attempt used up a generation.
    */
-  async paint({ files, refFile, prompt, timeoutMs = 420_000, onPhase = () => {} }) {
-    const images = files?.length ? files : [refFile]
+  // textOnly: paint from the words alone — for an account that generates but
+  // refuses to work from an attachment ("I can't edit images for you yet").
+  async paint({ files, refFile, prompt, textOnly = false, timeoutMs = 420_000, onPhase = () => {} }) {
+    const images = textOnly ? [] : files?.length ? files : [refFile]
     try {
       const page = await this.page()
       onPhase('opening a new chat')

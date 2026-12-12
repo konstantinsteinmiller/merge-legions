@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { shippedSrc } from '@/use/useArtOverrides'
+import { SHIPPED_ICON } from '@/game/legionArtKeys'
+import { runeIconSrc } from '@/use/useRuneKit'
 /**
  * Achievements (Merge Legions) — lifetime milestones off the legion event bus
  * (`useAchievements`). Claimable rows float to the top; a claim flies its
@@ -64,61 +67,192 @@ const onClaim = (id: string, event: MouseEvent): void => {
     playSound('ui-deny', 0.025)
   }
 }
+// The painted trophy (kit sheet 5 recuts it in the Rune Forge hand) and tick.
+const trophyArt = shippedSrc(SHIPPED_ICON.trophy)
+const checkArt = runeIconSrc('check')
 </script>
 
 <template lang="pug">
   FModal(v-model="isOpen" :title="t('achievements.title')")
-    div.flex.flex-col.gap-2.p-2
-      div.flex.items-center.justify-between.gap-2
-        p.text-left.text-white.game-text.opacity-80(class="text-xs sm:text-sm") {{ t('legionMeta.achievementsSubtitle') }}
+    div.ach
+      div.ach__head
+        p.ach__lead {{ t('legionMeta.achievementsSubtitle') }}
         CoinBadge(ref="walletRef" :variant="warChest ? 'chest' : 'coin'")
-      TransitionGroup(name="ach" tag="div" class="flex flex-col gap-2")
-        div.ach-row.flex.items-center.gap-3.rounded-xl.border-2.p-2.text-left(
+      TransitionGroup.ach__list(name="ach" tag="div")
+        div.ach-row(
           v-for="a in ordered"
           :key="a.id"
-          class="bg-black/30"
-          :class="a.claimable ? 'border-yellow-300 ach-claimable' : (a.claimed ? 'border-emerald-400/50' : 'border-white/15')"
+          :class="{ 'is-claimable': a.claimable, 'is-claimed': a.claimed }"
         )
-          div.shrink-0.flex.items-center.justify-center.rounded-lg.border-2(
-            class="w-10 h-10 bg-gradient-to-b from-[#ffcd00] to-[#f7a000] border-[#0f1a30]"
-            :class="a.complete ? '' : 'opacity-40 grayscale'"
-          )
-            svg(viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true")
+          //- The trophy in its socket (painted trophy icon, drawn cup fallback)
+          div.ach-row__icon(:class="{ 'is-dim': !a.complete }")
+            img(v-if="trophyArt" :src="trophyArt" alt="" draggable="false")
+            svg(v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true")
               path(d="M7 4 h10 v3 a5 5 0 0 1 -10 0 Z")
               path(d="M7 5 H4 v1 a3 3 0 0 0 3 3")
               path(d="M17 5 h3 v1 a3 3 0 0 1 -3 3")
               path(d="M12 12 v4")
               path(d="M9 20 h6 l-1 -4 h-4 Z")
-          div.flex-1.min-w-0
-            div.font-black.game-text.text-white(class="text-sm sm:text-base") {{ t('legionMeta.achievements.' + a.id + '.name') }}
-            div.text-white.game-text.opacity-70.leading-tight(class="text-[10px] sm:text-xs") {{ t('legionMeta.achievements.' + a.id + '.desc') }}
-            div.mt-1.relative.h-2.rounded-full.overflow-hidden.border(class="bg-black/40 border-white/20")
-              div.h-full.bg-gradient-to-r.from-yellow-300.to-amber-500.transition-all(
-                :style="{ width: Math.min(100, (a.current / a.target) * 100) + '%' }"
-              )
-            div.text-white.game-text.opacity-60(class="text-[9px] sm:text-[10px] mt-0.5") {{ progressLabel(a) }}
-          div.shrink-0.flex.flex-col.items-end.gap-1
-            div.text-center.text-emerald-300.font-black.game-text(v-if="a.claimed" class="text-[10px] sm:text-xs") {{ t('achievements.claimed') }}
-            button.cursor-pointer.transition-transform.flex.items-center.justify-center.gap-1.rounded-lg.border-2.px-3(
+          div.ach-row__text
+            div.ach-row__name {{ t('legionMeta.achievements.' + a.id + '.name') }}
+            div.ach-row__desc {{ t('legionMeta.achievements.' + a.id + '.desc') }}
+            div.ach-row__bar
+              div.ach-row__fill(:style="{ width: Math.min(100, (a.current / a.target) * 100) + '%' }")
+            div.ach-row__count {{ progressLabel(a) }}
+          div.ach-row__side
+            div.ach-row__done(v-if="a.claimed")
+              img(v-if="checkArt" :src="checkArt" alt="" draggable="false")
+              span {{ t('achievements.claimed') }}
+            button.ach-claim(
               v-else-if="a.claimable"
-              class="py-1.5 min-h-[44px] active:scale-95 hover:scale-[103%] bg-gradient-to-b from-[#ffcd00] to-[#f7a000] border-[#0f1a30]"
+              type="button"
               @click="onClaim(a.id, $event)"
             )
               IconWarChest(v-if="warChest" class="w-5 h-5")
-              IconCoin(v-else class="w-4 h-4 text-yellow-100")
-              span.font-black.game-text.text-white(class="text-xs") +{{ a.reward }}
-            div.flex.items-center.gap-1.opacity-70(v-else)
+              IconCoin(v-else class="w-4 h-4")
+              span +{{ a.reward }}
+            div.ach-row__reward(v-else)
               IconWarChest(v-if="warChest" class="w-5 h-5")
-              IconCoin(v-else class="w-4 h-4 text-yellow-300")
-              span.font-black.game-text.text-yellow-100(class="text-xs") +{{ a.reward }}
+              IconCoin(v-else class="w-4 h-4")
+              span +{{ a.reward }}
 </template>
-
 <style scoped lang="sass">
-.ach-row
-  transition: border-color 0.15s ease, box-shadow 0.15s ease
+@use '@/assets/css/rune-kit' as *
 
-.ach-claimable
-  box-shadow: 0 0 10px rgba(255, 210, 60, 0.35)
+.ach
+  display: flex
+  flex-direction: column
+  gap: 0.5rem
+  padding: 0.4rem
+
+.ach__head
+  display: flex
+  align-items: center
+  justify-content: space-between
+  gap: 0.5rem
+
+.ach__lead
+  margin: 0
+  text-align: start
+  font-size: var(--rk-t-xs)
+  +rk-body
+
+.ach__list
+  display: flex
+  flex-direction: column
+  gap: 0.45rem
+
+.ach-row
+  display: flex
+  align-items: center
+  gap: 0.7rem
+  padding: 0.35rem 0.4rem
+  text-align: start
+  +rk-row
+  transition: filter 0.15s ease
+
+  &.is-claimable
+    filter: drop-shadow(0 0 0.4rem rgba(255, 210, 90, 0.55))
+  &.is-claimed
+    opacity: 0.86
+
+.ach-row__icon
+  flex: none
+  width: 2.7rem
+  height: 2.7rem
+  display: grid
+  place-items: center
+  padding: 0.3rem
+  +rk-art-whole(socket)
+  border-radius: 0.55rem
+  background: var(--rk-socket-clear, linear-gradient(180deg, #141d2c, #1f2c42))
+  box-shadow: var(--rk-socket-clear, inset 0 0 0 0.1rem var(--rk-bronze-deep))
+  color: var(--rk-gold)
+  img, svg
+    width: 100%
+    height: 100%
+    object-fit: contain
+  &.is-dim img, &.is-dim svg
+    filter: grayscale(1) brightness(0.6)
+    opacity: 0.7
+
+.ach-row__text
+  flex: 1
+  min-width: 0
+
+.ach-row__name
+  +rk-display(clamp(0.85rem, 2.6vmin, 1rem))
+
+.ach-row__desc
+  font-size: clamp(0.62rem, 1.9vmin, 0.75rem)
+  +rk-body
+  opacity: 0.85
+  line-height: 1.15
+
+.ach-row__bar
+  margin-top: 0.25rem
+  height: 0.75rem
+  +rk-bar-well
+  display: flex
+  align-items: center
+
+.ach-row__fill
+  height: 0.3rem
+  margin: 0 0.1rem
+  +rk-bar-fill
+  transition: width 0.3s ease
+
+.ach-row__count
+  margin-top: 0.1rem
+  font-size: clamp(0.56rem, 1.7vmin, 0.65rem)
+  color: #9fb0c8
+
+.ach-row__side
+  flex: none
+  display: flex
+  flex-direction: column
+  align-items: flex-end
+  gap: 0.25rem
+
+.ach-row__done
+  display: flex
+  flex-direction: column
+  align-items: center
+  gap: 0.1rem
+  +rk-display(clamp(0.6rem, 1.8vmin, 0.72rem))
+  color: var(--rk-moss)
+  img
+    width: 1.5rem
+    height: 1.5rem
+    object-fit: contain
+
+.ach-claim
+  position: relative
+  display: inline-flex
+  align-items: center
+  justify-content: center
+  gap: 0.25rem
+  min-height: 44px
+  padding: 0.3rem 0.8rem 0.4rem
+  cursor: pointer
+  +rk-candy(0.7rem)
+  border-image: var(--rk-btn-primary) 26% 19% fill / 0.5em 1em stretch
+  background: var(--rk-btn-primary-clear, var(--rk-grad-gold))
+  box-shadow: var(--rk-btn-primary-clear, inset 0 0 0 0.12em #c2700e, inset 0 -0.2em 0 #c2700e, 0 0.16em 0 var(--rk-ink))
+  +rk-display(0.8rem)
+  color: #fff8e0
+  text-shadow: rk-outline(0.08em, #6a2e04), 0 0.1em 0 #4a1e02
+  +rk-press
+  +rk-focus
+
+.ach-row__reward
+  display: flex
+  align-items: center
+  gap: 0.25rem
+  padding: 0 0.6rem
+  +rk-chip(1.7em)
+  +rk-display(0.75rem)
+  color: var(--rk-gold-hi)
 
 // FLIP move for the claimable-first reordering (hoist on complete, slide back
 // down on claim). Declared after `.ach-row` so it owns `transition` while the
