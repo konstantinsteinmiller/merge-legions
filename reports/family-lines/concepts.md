@@ -138,3 +138,15 @@ starting upright with its first bronze and ending as a titan with a rune halo at
 - `install-units.py` installs every portrait and mirrors the left-lookers on
   every install (MIRROR: 101 102 112 113 115 121 139 141 149 150 151 152 153
   155 161 171).
+
+## Fusion T5 re-rolls (2026-12-13, after the 23:12 reset)
+
+- Tempest T5 (`fusion-tempest-t5-v2`): the halo of letter-like glyphs is gone;
+  plain stones with one cyan stroke. Painted looking left, so the cut is
+  mirrored to face right.
+- Starfold T5 (`fusion-starfold-t5-v2`): a clear face (glowing eyes, grin) in
+  the folded star, with the void galaxy, curio scarf and violet tendrils.
+- Old cuts kept as `t5-v1.webp` (concepts and report). Starfold T2 also looked
+  left and is mirrored. Every fusion file now faces right or front: mirror a
+  re-cut of Tempest T5 / Starfold T2 again until fusions get their own
+  install step.
