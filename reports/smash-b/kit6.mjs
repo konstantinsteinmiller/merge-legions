@@ -41,6 +41,6 @@ export const jobs = [
   // tiles still draw a slate square with a family-coloured CSS ring).
   job('rune-kit-cards', 2, 1, 'Paint a sprite sheet of two interface frames.', [
     'SHOP CARD — an empty upright card frame, three quarters as wide as tall: a bevelled polished bronze frame with small blue gems at its four corners and a cyan rune line along its sides, a narrow empty slate NAME BANNER across its top inside the frame, a dark slate face below, and a round empty bronze COIN SOCKET centred on its bottom edge, overlapping the frame. Neutral bronze and slate only — the game tints it per family.',
-    'UNIT BACKDROP — a square slate tile with softly rounded corners inside a thin bronze frame, and centred on it a large round carved slate DISC with a polished bronze rim and a softly glowing SILVER-WHITE rune ring inlaid around its edge (neutral, so the game can tint it per family), a small empty bronze pip plate on the disc\'s bottom edge.'
+    'UNIT BACKDROP — a square slate tile with softly rounded corners inside a thin bronze frame, and centred on it a large round carved slate DISC with a polished bronze rim and around the disc\'s edge a thin inlaid channel that glows a soft pale grey-white light (one smooth glowing line: NO glyphs, NO symbols, NO writing in it; neutral, so the game can tint it per family), a small empty bronze pip plate on the disc\'s bottom edge.'
   ], KIT_STYLE, [ui('card-shop'), ui('unit-backdrop')], 512)
 ]

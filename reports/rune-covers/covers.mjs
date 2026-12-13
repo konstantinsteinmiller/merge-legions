@@ -36,7 +36,7 @@ export const jobs = [
   ].join('\n')),
   cover('cover-boss-portal', [
     '· Scale and danger: a HUGE chubby fire dragon in iron armour with glowing red runes bursts out of a swirling red portal vortex on the RIGHT half, mouth open in a roar (no fire breath).',
-    '· In the lower LEFT foreground, seen from behind and the side, the small brave army faces it in a line: magma golem, ice whirlwind, stone golem, tide spirit, griffin chick, their bronze armour and cyan runes glowing; the magma golem in front turns its head to the viewer with a fierce grin.'
+    '· In the lower LEFT foreground, seen from behind and the side, the small brave army faces it in a line: magma golem, ice whirlwind, stone golem, tide spirit, griffin chick, their bronze armour and cyan runes glowing; the magma golem in front turns its head to the viewer with a fierce grin. NO name labels, captions or name plates under or above any unit; the top-left corner is open sky or glow, never a dark band.'
   ].join('\n')),
   cover('cover-champion', [
     '· A hero close-up: ONE big evolved MAGMA CHAMPION fills the right two thirds, three-quarter view, charging toward the viewer: a towering magma-rock golem with flaming wings, a crown of fire, full polished bronze armour with glowing cyan runes, a glowing lava core in its chest, a fierce happy battle grin, one huge fist pulled back.',

@@ -233,9 +233,9 @@ painted parts on `:root`, so teleported menus find them.
 
 | | part | target | use |
 |---|---|---|---|
-| [ ] | movie icon | `images/legion/ui/icons/movie.webp` | the 2× speed toggle's ad badge (3-minute buff behind a rewarded ad) |
-| [ ] | broken heart | `images/legion/ui/icons/heart-broken.webp` | recap card on a loss (replaces the drawn crack line) |
-| [ ] | shielded heart | `images/legion/ui/icons/heart-shield.webp` | recap card, boss-round loss kept whole (replaces the CSS shield) |
-| [ ] | bubble | `images/legion/ui/icons/bubble.webp` | the heart's protective bubble (replaces the CSS ring) |
-| [ ] | shop card frame | `images/legion/ui/card-shop.webp` | shop offer cards (family tint in CSS) |
-| [ ] | unit backdrop | `images/legion/ui/unit-backdrop.webp` | shop / bench / codex unit tiles (family tint in CSS) |
+| [~] | movie icon | `images/legion/ui/icons/movie.webp` | the 2× speed toggle's ad badge (3-minute buff behind a rewarded ad) |
+| [x] | broken heart | `images/legion/ui/icons/heart-broken.webp` | recap card on a loss (replaces the drawn crack line) |
+| [x] | shielded heart | `images/legion/ui/icons/heart-shield.webp` | recap card, boss-round loss kept whole (replaces the CSS shield) |
+| [~] | bubble | `images/legion/ui/icons/bubble.webp` | the heart's protective bubble (replaces the CSS ring) |
+| [~] | shop card frame | `images/legion/ui/card-shop.webp` | shop offer cards (family tint in CSS) |
+| [~] | unit backdrop | `images/legion/ui/unit-backdrop.webp` | shop / bench / codex unit tiles (family tint in CSS) |

@@ -53,6 +53,11 @@ const trophySrc = prependBaseUrl('images/icons/trophy_128x128.webp')
 /** The paintings standing in for this card's SVG icons (null → the SVG). */
 // The painted gold play glyph (kit sheet 12).
 const playArt = runeIconSrc('play')
+// The painted heart states (kit sheet 6): a heart broken in two, and a heart
+// in front of a shield — they replace the drawn crack line and the shield
+// overlay, which read as foreign next to the painted heart.
+const heartBrokenArt = runeIconSrc('heart-broken')
+const heartShieldArt = runeIconSrc('heart-shield')
 const art = computed(() => ({
   crown: artSrc('icon-crown'),
   heart: artSrc('icon-heart'),
@@ -191,6 +196,12 @@ const onContinue = (): void => {
           circle(cx="41.5" cy="10" r="2.4" fill="#5ab8ff" stroke="#6a3a00" stroke-width="1.8")
           path(d="M12 27 H36" stroke="rgba(255,255,255,0.7)" stroke-width="2" stroke-linecap="round")
         //- Heart (loss): cracks; heals when forgiven; shielded on a boss round.
+        div.hero-heart(v-else-if="outcome === 'loss' && boss && heartShieldArt")
+          img.hero-icon.hero-art.hero-shielded(:src="heartShieldArt" alt="" draggable="false")
+        //- Broken in two; when the loss was forgiven the whole heart fades back in over it.
+        div.hero-heart(v-else-if="outcome === 'loss' && heartBrokenArt")
+          img.hero-icon.hero-art.hero-broken(:src="heartBrokenArt" alt="" draggable="false")
+          img.hero-icon.hero-art.hero-mended(v-if="forgiven && art.heart" :src="art.heart" alt="" draggable="false")
         div.hero-heart(v-else-if="outcome === 'loss'")
           img.hero-icon.hero-art(v-if="art.heart" :src="art.heart" alt="" draggable="false")
           svg.hero-icon(:class="{ 'hero-heart__over': art.heart }" viewBox="0 0 24 24" aria-hidden="true")
@@ -438,7 +449,8 @@ img.hero-crown
     opacity: 1
   100%
     transform: none
-.recap--loss:not(.recap--forgiven):not(.recap--boss) .hero-heart .hero-icon
+// (the painted broken heart says it by its break, and keeps its own colour)
+.recap--loss:not(.recap--forgiven):not(.recap--boss) .hero-heart .hero-icon:not(.hero-broken)
   animation: heart-dim 0.6s ease-out 0.6s forwards
 @keyframes heart-dim
   to
@@ -458,6 +470,28 @@ img.hero-crown
     filter: brightness(1.8) drop-shadow(0 0 14px #7dffb0)
   100%
     filter: drop-shadow(0 0 6px rgba(125, 255, 176, 0.6))
+.hero-broken
+  animation: heart-break 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) 0.2s both
+@keyframes heart-break
+  0%
+    transform: scale(1.25)
+    filter: brightness(1.8) drop-shadow(0 4px 4px rgba(0, 0, 0, 0.5))
+  100%
+    transform: none
+    filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.5))
+.hero-mended
+  position: absolute
+  inset: 0
+  animation: heart-mend 0.7s ease-in 1.2s both
+@keyframes heart-mend
+  0%
+    opacity: 0
+    filter: brightness(2) drop-shadow(0 0 14px #7dffb0)
+  100%
+    opacity: 1
+    filter: drop-shadow(0 0 6px rgba(125, 255, 176, 0.6))
+.hero-shielded
+  animation: shield-in 0.5s ease-out 0.3s both
 .hero-shield
   position: absolute
   inset: -18%

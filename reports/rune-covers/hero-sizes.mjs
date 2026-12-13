@@ -25,10 +25,10 @@ const job = (id, framing, output) => ({
 
 export const jobs = [
   job('cover-hero-1x1',
-    '· Square store tile: the champion centred slightly right, filling about 80 % of the height; the fist reaches toward the lower-left corner.\n· Keep the TOP-LEFT corner calm (a portal badge may sit there) and a calm strip along the bottom for a title added later.',
+    '· Square store tile: the champion centred slightly right, filling about 80 % of the height; the fist reaches toward the lower-left corner.\n· Keep the TOP-LEFT corner calm (a portal badge may sit there) and some empty space low in the frame for a title added later. The plain gradient runs smoothly to every edge: no band, no strip, no floor, no horizon line.',
     'OUTPUT: one SQUARE image, 1:1 aspect ratio (for example 1080 x 1080).'),
   job('cover-hero-9x16',
-    '· Tall phone portrait: the champion fills the MIDDLE of the frame, about 55 % of the height, face around 40 % from the top, wings spread wide to both sides.\n· The top fifth and the bottom quarter are calm plain gradient (a title and a play button are added there later).',
+    '· Tall phone portrait: the champion fills the MIDDLE of the frame, about 55 % of the height, face around 40 % from the top, wings spread wide to both sides.\n· Leave empty space above the crown and below the feet for a title and a play button added later. ONE continuous plain gradient fills the WHOLE frame edge to edge: no inner panel, no lighter rectangle, no box, no band, no strip, no floor, no horizon line.',
     'OUTPUT: one TALL portrait image, 9:16 aspect ratio (for example 1080 x 1920).'),
   job('cover-hero-2x3',
     '· Portrait poster: the champion fills about 70 % of the height, centred, face in the upper half, the punching fist coming at the viewer in the lower half.\n· Keep the bottom fifth calm plain gradient for a title added later.',
