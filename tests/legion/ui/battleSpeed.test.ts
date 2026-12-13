@@ -24,9 +24,11 @@ vi.mock('@/use/useEpicState', () => ({
   setState: (k: string, v: unknown) => { store.set(k, v) }
 }))
 
-const load = async () => {
+const load = async (graceOver = true) => {
   vi.resetModules()
-  return import('@/use/useBattleSpeed')
+  const m = await import('@/use/useBattleSpeed')
+  if (graceOver) m.__setAdGraceOver(true)
+  return m
 }
 
 beforeEach(() => {
@@ -86,6 +88,23 @@ describe('battle speed', () => {
     expect(s.speedBoostMs.value).toBe(0)
     expect(s.speedPref.value).toBe(1)
     expect(store.get('legion_speed_boost')).toBe(0)
+  })
+
+  it('offers no rewarded 2× during the first-touch ad grace', async () => {
+    const s = await load(false)
+    expect(s.adGraceOver.value).toBe(false)
+    expect(s.canPick2x.value).toBe(false)
+    expect(await s.selectBattleSpeed(2)).toBe(1)
+    expect(ads.shown).toBe(0)
+    s.__setAdGraceOver(true)
+    expect(s.canPick2x.value).toBe(true)
+  })
+
+  it('has no grace on a build without ads (2× was never an ad there)', async () => {
+    ads.name = 'noop'
+    const s = await load(false)
+    expect(s.adGraceOver.value).toBe(true)
+    expect(await s.selectBattleSpeed(2)).toBe(2)
   })
 
   it('keeps bought time across a reload, and a remembered 2× with nothing banked starts at 1×', async () => {

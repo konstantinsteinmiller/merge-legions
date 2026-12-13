@@ -535,22 +535,43 @@ export const playgamaSetLoadingProgress = (percent: number): void => {
 //     wrappers called it; keeping that shape leaks one listener per ad shown,
 //     and the leaked listeners resolve LATER ads early.
 
+/**
+ * OPEN watchdog (playbook Phase 6 rule 4; Y8 via Playgama froze merge-idle-war
+ * on "clicking rewarded ad buttons"): several Bridge adapters send NOTHING on a
+ * no-fill, an ad blocker or "notReady", and the Bridge silently drops a show
+ * while its own state is still `loading` / `opened`. A wrapper that waits only
+ * for `closed` / `failed` then holds the pause gate — here possibly mid-battle,
+ * behind the 2× speed ad — until its long safety timer. So: refuse a show while
+ * one is in progress, and give up unless `opened` arrives within this window
+ * (the long timer still guards a real ad, which is never cut).
+ */
+export const AD_OPEN_WATCHDOG_MS = 8_000
+const BUSY_STATES = new Set(['loading', 'opened'])
+const adStateOf = (bridge: Bridge, key: 'rewardedState' | 'interstitialState'): string | undefined => {
+  try { return (bridge.advertisement as unknown as Record<string, unknown>)[key] as string | undefined } catch { return undefined }
+}
+
 /** Shows an interstitial; resolves on `closed` or `failed`. Never rejects. */
 export const showInterstitialPG = async (): Promise<void> => {
   await playgamaPlugin()
   const bridge = sdk
   if (!isPlaygamaSdkActive.value || !bridge?.advertisement?.showInterstitial) return
+  if (BUSY_STATES.has(adStateOf(bridge, 'interstitialState') ?? '')) return
   return new Promise<void>((resolve) => {
     let settled = false
+    let openTimer: ReturnType<typeof setTimeout> | null = null
     const finish = (): void => {
       if (settled) return
       settled = true
+      if (openTimer !== null) clearTimeout(openTimer)
       try { bridge.off(EVENT.INTERSTITIAL_STATE_CHANGED, onState) } catch { /* ignore */ }
       resolve()
     }
     const onState = (state: string): void => {
+      if (state === 'opened' && openTimer !== null) { clearTimeout(openTimer); openTimer = null }
       if (state === 'closed' || state === 'failed') finish()
     }
+    openTimer = setTimeout(finish, AD_OPEN_WATCHDOG_MS)
     bridge.on(EVENT.INTERSTITIAL_STATE_CHANGED, onState)
     try {
       bridge.advertisement.showInterstitial()
@@ -571,22 +592,27 @@ export const showRewardedPG = async (): Promise<boolean> => {
   await playgamaPlugin()
   const bridge = sdk
   if (!isPlaygamaSdkActive.value || !bridge?.advertisement?.showRewarded) return false
+  if (BUSY_STATES.has(adStateOf(bridge, 'rewardedState') ?? '')) return false
   return new Promise<boolean>((resolve) => {
     let settled = false
     let rewarded = false
+    let openTimer: ReturnType<typeof setTimeout> | null = null
     const finish = (): void => {
       if (settled) return
       settled = true
+      if (openTimer !== null) clearTimeout(openTimer)
       try { bridge.off(EVENT.REWARDED_STATE_CHANGED, onState) } catch { /* ignore */ }
       resolve(rewarded)
     }
     const onState = (state: string): void => {
+      if ((state === 'opened' || state === 'rewarded') && openTimer !== null) { clearTimeout(openTimer); openTimer = null }
       if (state === 'rewarded') {
         rewarded = true
         return
       }
       if (state === 'closed' || state === 'failed') finish()
     }
+    openTimer = setTimeout(finish, AD_OPEN_WATCHDOG_MS)
     bridge.on(EVENT.REWARDED_STATE_CHANGED, onState)
     try {
       bridge.advertisement.showRewarded()

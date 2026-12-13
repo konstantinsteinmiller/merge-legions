@@ -2578,13 +2578,14 @@ const boostClock = computed(() => {
   width: calc(var(--b) * 0.32)
   height: calc(var(--b) * 0.32)
   filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.7))
-// what is left of a bought 2× (m:ss), under the switch
+// what is left of a bought 2× (m:ss), over the switch (it sits on the
+// arena's bottom edge: below it the clock was clipped by the frame)
 .bv-speed__clock
   position: absolute
   left: 50%
-  top: 100%
+  bottom: 100%
   translate: -50% 0
-  margin-top: calc(var(--b) * 0.1)
+  margin-bottom: calc(var(--b) * 0.12)
   color: var(--rk-gold-hi)
   font-weight: 900
   font-size: calc(var(--b) * 0.24)

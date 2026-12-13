@@ -23,6 +23,8 @@ import { getState, setState } from '@/use/useEpicState'
 import { adProviderName, isRewardedReady, showRewardedAd } from '@/use/useAds'
 import { buffsCostCoins } from '@/use/useUser'
 import { LEGION_SPEED_KEY, LEGION_SPEED_BOOST_KEY } from '@/keys'
+import { adGraceOver } from '@/use/useAdGrace'
+export { AD_GRACE_MS, adGraceOver, __setAdGraceOver } from '@/use/useAdGrace'
 
 export type BattleSpeed = 1 | 2
 /** One rewarded video buys this much 2× (battle time actually spent at 2×). */
@@ -46,8 +48,10 @@ if (speedPref.value === 2 && !owns2x()) speedPref.value = 1
 
 /** 2× needs a video first (shows the movie icon). */
 export const twoXNeedsAd = computed(() => speedAdGated && speedBoostMs.value <= 0)
-/** 2× can be picked right now (owned, or an ad can fill). */
-export const canPick2x = computed(() => !twoXNeedsAd.value || isRewardedReady.value)
+
+// The first-touch ad grace (`useAdGrace`) dims a still-unbought 2× too.
+/** 2× can be picked right now (owned, or an ad can fill and the grace is over). */
+export const canPick2x = computed(() => !twoXNeedsAd.value || (isRewardedReady.value && adGraceOver.value))
 
 /** Re-read both from the save (after a cloud hydrate). */
 export const refreshBattleSpeed = (): void => {
@@ -69,7 +73,7 @@ let buying = false
  */
 export const selectBattleSpeed = async (v: BattleSpeed): Promise<BattleSpeed> => {
   if (v === 1 || owns2x()) { apply(v); return v }
-  if (buying || !isRewardedReady.value) return speedPref.value
+  if (buying || !canPick2x.value) return speedPref.value
   buying = true
   try {
     const granted = await showRewardedAd()

@@ -386,3 +386,50 @@ describe('Playgama LANGUAGE — mid-session switch (the poll)', () => {
     }
   })
 })
+
+// Phase 6 rule 4: a silent Bridge (no-fill / ad block / "notReady" on several
+// adapters) must not hold the pause gate — here possibly mid-battle, behind
+// the 2× speed ad — until the long safety timer.
+describe('Playgama ad OPEN watchdog', () => {
+  afterEach(() => { vi.useRealTimers() })
+
+  it('a rewarded show the Bridge never answers resolves false within the watchdog', async () => {
+    const { plugin } = await bootPlugin()
+    vi.useFakeTimers()
+    const p = plugin.showRewardedPG()
+    await vi.advanceTimersByTimeAsync(plugin.AD_OPEN_WATCHDOG_MS + 10)
+    await expect(p).resolves.toBe(false)
+  })
+
+  it('an ad that OPENED is never cut by the watchdog, and grants on rewarded', async () => {
+    const { plugin, emit } = await bootPlugin()
+    vi.useFakeTimers()
+    let done: boolean | null = null
+    void plugin.showRewardedPG().then((v) => { done = v })
+    await vi.advanceTimersByTimeAsync(10)
+    emit('rewarded_state_changed', 'opened')
+    await vi.advanceTimersByTimeAsync(plugin.AD_OPEN_WATCHDOG_MS * 3)
+    expect(done).toBe(null)
+    emit('rewarded_state_changed', 'rewarded')
+    emit('rewarded_state_changed', 'closed')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(done).toBe(true)
+  })
+
+  it('refuses a show while the Bridge still reports one in progress', async () => {
+    const { plugin, bridge } = await bootPlugin()
+    const show = vi.spyOn(bridge.advertisement, 'showRewarded')
+    ;(bridge.advertisement as Record<string, unknown>).rewardedState = 'loading'
+    await expect(plugin.showRewardedPG()).resolves.toBe(false)
+    expect(show).not.toHaveBeenCalled()
+  })
+
+  it('an interstitial the Bridge never answers hands the game back within the watchdog', async () => {
+    const { plugin } = await bootPlugin()
+    vi.useFakeTimers()
+    let done = false
+    void plugin.showInterstitialPG().then(() => { done = true })
+    await vi.advanceTimersByTimeAsync(plugin.AD_OPEN_WATCHDOG_MS + 10)
+    expect(done).toBe(true)
+  })
+})

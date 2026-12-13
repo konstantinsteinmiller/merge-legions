@@ -1,6 +1,7 @@
 import { computed, ref } from 'vue'
 import { buffsCostCoins } from '@/use/useUser'
 import { isRewardedReady, showRewardedAd } from '@/use/useAds'
+import { adGraceOver } from '@/use/useAdGrace'
 import useEpicConfig from '@/use/useEpicConfig'
 import { getState, setState } from '@/use/useEpicState'
 import { FIRST_INSTANT_SPAWN_KEY } from '@/keys'
@@ -42,12 +43,13 @@ export const useReward = () => {
    *  shows it (with the price, dimmed when unaffordable); ad mode hides it
    *  unless a rewarded ad can actually fill (readiness gating — never a dead
    *  button). Reactive: reads `isRewardedReady` in the ad branch. */
-  const rewardAvailable = computed(() => buffsCostCoins || isRewardedReady.value)
+  // …and never inside the first-touch ad grace (`useAdGrace`).
+  const rewardAvailable = computed(() => buffsCostCoins || (isRewardedReady.value && adGraceOver.value))
 
   /** Can the player redeem a reward costing `cost` coins right now? In ad mode
    *  cost is irrelevant — it's just "can a rewarded ad fill". */
   const canRedeem = (cost: number): boolean =>
-    buffsCostCoins ? coins.value >= cost : isRewardedReady.value
+    buffsCostCoins ? coins.value >= cost : isRewardedReady.value && adGraceOver.value
 
   /** Redeem a reward: spend `cost` coins (coin mode) or play the rewarded ad
    *  (ad mode). Resolves to whether the reward was actually granted, matching
