@@ -244,30 +244,36 @@ const onPress = async (): Promise<void> => {
   line-height: 1
   white-space: nowrap
 
-// The ready pulse: a pre-drawn glow behind the button whose OPACITY pulses (a
-// compositor animation). It was an animated drop-shadow filter — re-blurred on
-// the main thread every frame, which also kept an idle shop out of idle
-// (PERF-LEDGER "idle-shop"). Same colour and peak glow as before (a
-// drop-shadow blur of B px paints like a box-shadow blur of 2B px). The button
-// itself keeps `animation: none` so it wears exactly what it wore before (the
-// ready pulse used to occupy its `animation`, which also kept a lesson's
-// `data-lesson-beckon` breath off it).
-.is-ready
+// Ready: the slab HOPS every few seconds — a squash, a jump, a landing squash
+// (owner, 2026-12-13: an attention bounce instead of the glowing frames, the
+// pulsing gold glow and the flare, which also cost frames). Individual `scale`
+// / `translate` only: composited, and they compose with the press `transform`.
+// The button's own root stays free for a lesson's `data-lesson-beckon`, and
+// while one is on it the face does not hop twice.
+.is-ready .fight-btn__face
+  animation: fight-hop 3.2s ease-in-out 0.8s infinite
+.fight-btn[data-lesson-beckon] .fight-btn__face
   animation: none
-.is-ready::before
-  content: ''
-  position: absolute
-  inset: 0 0 -1px 0
-  border-radius: 18px
-  box-shadow: 0 0 20px rgba(120, 255, 140, 0.55)
-  opacity: 0
-  pointer-events: none
-  animation: fight-ready 2.2s ease-in-out infinite
-@keyframes fight-ready
-  0%, 100%
-    opacity: 0
-  50%
-    opacity: 1
+@keyframes fight-hop
+  0%, 62%, 100%
+    scale: 1
+    translate: 0 0
+  68%
+    scale: 1.07 0.9
+    translate: 0 3%
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1)
+  76%
+    scale: 0.95 1.07
+    translate: 0 -18%
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.4)
+  84%
+    scale: 1.05 0.94
+    translate: 0 0
+  90%
+    scale: 1
+    translate: 0 -5%
+  96%
+    translate: 0 0
 .is-ready:active .fight-btn__face, .is-pressing .fight-btn__face
   transform: translateY(4px)
 
@@ -275,17 +281,6 @@ const onPress = async (): Promise<void> => {
   background: #5a0a1c
 .is-boss .fight-btn__face
   background: linear-gradient(180deg, #ff7a8a 0%, #e0304a 45%, #9a1030 100%)
-// Boss: the pulse swells from a faint tight rim (kept still on ::after) to a
-// wide crimson glow.
-.is-boss.is-ready::before
-  box-shadow: 0 0 28px rgba(255, 60, 90, 0.75)
-.is-boss.is-ready::after
-  content: ''
-  position: absolute
-  inset: 0 0 -1px 0
-  border-radius: 18px
-  box-shadow: 0 0 4px rgba(255, 60, 90, 0.2)
-  pointer-events: none
 
 // Disabled LOOK — still a button, still answers (with a shake).
 .is-off
@@ -392,10 +387,6 @@ const onPress = async (): Promise<void> => {
     -webkit-text-stroke: 1.5px #5a2a00
     paint-order: stroke fill
     text-shadow: 0 2px 0 #7a3a00, 0 0 10px rgba(255, 230, 150, 0.55)
-  &.is-ready::before
-    inset: 8% 4%
-    border-radius: 40%
-    box-shadow: 0 0 26px 6px rgba(255, 196, 70, 0.75)
   &.is-ready:hover .fight-btn__face
     filter: brightness(1.08)
   &.is-off .fight-btn__face
@@ -411,19 +402,9 @@ const onPress = async (): Promise<void> => {
   // Boss: the amber slab burns crimson.
   &.is-boss .fight-btn__face
     filter: hue-rotate(-32deg) saturate(1.35)
-  &.is-boss.is-ready::before
-    box-shadow: 0 0 30px 8px rgba(255, 70, 50, 0.75)
 
 .is-waking .fight-btn__face
   animation: fight-wake 0.6s cubic-bezier(0.3, 1.6, 0.5, 1)
-.is-waking::after
-  content: ''
-  position: absolute
-  inset: -10% -4%
-  border-radius: 40%
-  pointer-events: none
-  background: radial-gradient(ellipse, rgba(255, 236, 160, 0.85), rgba(255, 190, 60, 0) 65%)
-  animation: fight-flare 0.65s ease-out forwards
 @keyframes fight-wake
   0%
     transform: scale(0.92)
@@ -431,19 +412,10 @@ const onPress = async (): Promise<void> => {
     transform: scale(1.08)
   100%
     transform: none
-@keyframes fight-flare
-  from
-    opacity: 1
-    transform: scale(0.7)
-  to
-    opacity: 0
-    transform: scale(1.25)
 
 @media (prefers-reduced-motion: reduce)
-  .is-waking .fight-btn__face, .is-waking::after
+  .is-waking .fight-btn__face, .is-ready .fight-btn__face
     animation: none
-  .fight-btn__shine, .is-ready::before, .quiet-blade--l, .quiet-blade--r, .quiet-spark
+  .fight-btn__shine, .quiet-blade--l, .quiet-blade--r, .quiet-spark
     animation: none
-  .is-boss.is-ready::after
-    box-shadow: none
 </style>

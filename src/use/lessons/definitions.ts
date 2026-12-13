@@ -103,7 +103,7 @@ const METEOR = '#ff7a2f'
 /** The merge visual: both twins breathe in lockstep, an arc carries one onto the other. */
 const twinVisual = (c: LessonCtx): LessonPlan | null => {
   const pair = twinPair(c.w)
-  if (!pair) return null
+  if (!pair) return buyMergeVisual(c)
   const from = locAnchor(pair.from.loc)
   const to = locAnchor(pair.to.loc)
   const color = familyColor(pair.to.unit.family)
@@ -121,6 +121,39 @@ const twinVisual = (c: LessonCtx): LessonPlan | null => {
     }],
     requires: [from, to]
   }
+}
+
+/**
+ * The FIRST merge most players can make is a buy: the scripted opening shop
+ * holds three Magma Motes, the player owns one after the buy lesson, and no
+ * owned pair exists yet — so the pair visual above had nothing to show and the
+ * opening minute never taught merging (owner, 2026-12-13). Here the ghost hand
+ * drags the matching shop card onto the owned unit and the next tier pops out
+ * where they meet; a card dropped on its twin buys and merges in one move.
+ */
+const buyMergeVisual = (c: LessonCtx): LessonPlan | null => {
+  for (const i of affordableUnitOffers(c.w)) {
+    if (!offerTwinsOwned(c.w, i)) continue
+    const card = `shop-card-${i}`
+    const unit = c.w.offers[i]!.unit!
+    const twin = ownedUnits(c.w).find((o) => o.unit.family === unit.family && o.unit.rank === unit.rank)
+    if (!twin || !c.has(card)) continue
+    const to = locAnchor(twin.loc)
+    const color = familyColor(unit.family)
+    return {
+      beckon: [
+        { anchor: card, color, mode: 'twin' },
+        { anchor: to, color, mode: 'twin' }
+      ],
+      arcs: [{
+        from: card, to, color, color2: '#fff4d6',
+        echo: { kind: 'unit', tier: tierOf(unit) },
+        demo: { result: { kind: 'unit', tier: tierOf({ ...twin.unit, rank: twin.unit.rank + 1 }) } }
+      }],
+      requires: [card, to]
+    }
+  }
+  return null
 }
 
 /** The sell visual: the shop area turns into a coin zone, the weakest unit arcs into it. */
@@ -587,9 +620,10 @@ export const LESSON_DEFS: readonly LessonDef[] = [
       // standing still with a ready line for a while.
       const done = c.w.gold < UNIT_COST || benchAndLineFull(c.w) || affordableUnitOffers(c.w).length === 0 || c.idleFor >= 5000
       if (!done) return null
+      // A strong bounce, no light frames (owner, 2026-12-13: the halo and the
+      // ripple drew a pill and a box round the button, and cost frames).
       return {
-        beckon: [{ anchor: 'fight-btn', color: GOLD }],
-        ripples: [{ anchor: 'fight-btn', color: GOLD }],
+        beckon: [{ anchor: 'fight-btn', color: GOLD, mode: 'bounce', halo: false }],
         requires: ['fight-btn']
       }
     }

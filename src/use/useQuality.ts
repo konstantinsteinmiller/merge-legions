@@ -19,7 +19,7 @@
  * Device-local on purpose (plain localStorage, never the cloud save): a phone's
  * verdict must not follow the player onto their desktop.
  */
-import { computed, ref, type Ref } from 'vue'
+import { computed, ref, watch, type Ref } from 'vue'
 
 export type GraphicsMode = 'auto' | 'full' | 'reduced'
 export const GRAPHICS_MODES: readonly GraphicsMode[] = ['auto', 'full', 'reduced']
@@ -135,6 +135,15 @@ export const lowFx = computed<boolean>(() => {
   if (graphicsMode.value === 'full') return false
   return watchdogWeak.value || bootWeak()
 })
+
+/**
+ * `html.legion-lowfx` mirrors `lowFx` on every screen (not only in battle), so
+ * plain CSS can drop decoration on weak devices: the line's light beams and
+ * pulsing sigil glows, the fight button's idle shine.
+ */
+if (typeof document !== 'undefined') {
+  watch(lowFx, (v) => document.documentElement.classList.toggle('legion-lowfx', v), { immediate: true })
+}
 
 /** Test-only: forget the watchdog's samples and verdict. */
 export const resetQualityWatchdog = (): void => {

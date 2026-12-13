@@ -22,6 +22,7 @@ export type BeckonMode =
   | 'wiggle'  // breathe + a short rotate wiggle (reroll)
   | 'slot'    // a drop target: gentle breath, no hop
   | 'still'   // halo only, the element does not move
+  | 'bounce'  // a strong squash-and-hop every 1.6 s (the FIGHT button)
 
 export interface BeckonSpec {
   anchor: string

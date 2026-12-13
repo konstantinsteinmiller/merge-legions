@@ -512,6 +512,17 @@ onUnmounted(() => {
     scale: 1
     filter: brightness(1)
 
+// Weak devices (useQuality `lowFx`): no light beams over the pads and no
+// animated glow on the sigils — each one is a translucent layer repainted
+// every frame, eight of them on the line alone.
+// (the whole selector inside :global — Vue drops anything after a closing
+// `:global(…)`, and `:global(html.x) .y` compiled to `html.x`: a blank page)
+:global(html.legion-lowfx .lv-sigil-beam)
+  display: none
+:global(html.legion-lowfx .lv-sigil svg)
+  animation: none
+  filter: none
+
 @media (prefers-reduced-motion: reduce)
   .lv-sigil svg, .lv-sigil-beam, .lv-swap, .hl-merge .lv-unit, .hl-pact .lv-unit, .is-twin .lv-unit :deep(.au-ring)
     animation: none

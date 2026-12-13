@@ -29,8 +29,8 @@ $pop: lsn-reveal-pop 0.78s cubic-bezier(0.3, 0.8, 0.35, 1) both
 // every frame — it alone was ~90 % of the idle shop's main-thread time at 4×
 // CPU throttle (≈ 340 of 377 ms/s). Three pulses still flag a new control.
 $fresh: lsn-reveal-fresh 2.6s ease-in-out 0.78s 3
-$beckons: (breathe: (lsn-beckon 6.4s ease-in-out infinite), twin: (lsn-twin 1.6s ease-in-out infinite), wiggle: (lsn-wiggle 6.4s ease-in-out infinite), slot: (lsn-slot 1.6s ease-in-out infinite))
-$beckons-after-pop: (breathe: (lsn-beckon 6.4s ease-in-out 0.78s infinite), twin: (lsn-twin 1.6s ease-in-out 0.78s infinite), wiggle: (lsn-wiggle 6.4s ease-in-out 0.78s infinite), slot: (lsn-slot 1.6s ease-in-out 0.78s infinite))
+$beckons: (breathe: (lsn-beckon 6.4s ease-in-out infinite), twin: (lsn-twin 1.6s ease-in-out infinite), wiggle: (lsn-wiggle 6.4s ease-in-out infinite), slot: (lsn-slot 1.6s ease-in-out infinite), bounce: (lsn-bounce 1.6s ease-in-out infinite))
+$beckons-after-pop: (breathe: (lsn-beckon 6.4s ease-in-out 0.78s infinite), twin: (lsn-twin 1.6s ease-in-out 0.78s infinite), wiggle: (lsn-wiggle 6.4s ease-in-out 0.78s infinite), slot: (lsn-slot 1.6s ease-in-out 0.78s infinite), bounce: (lsn-bounce 1.6s ease-in-out 0.78s infinite))
 
 .reveal-pop
   animation: $pop
@@ -109,6 +109,29 @@ $beckons-after-pop: (breathe: (lsn-beckon 6.4s ease-in-out 0.78s infinite), twin
     translate: 0 0
   68%
     scale: 1.01
+
+// The FIGHT button: a strong hop every beat — squash, jump, landing squash,
+// a small rebound — then a rest. Big enough to read from across the screen.
+@keyframes lsn-bounce
+  0%, 45%, 100%
+    scale: 1
+    translate: 0 0
+  52%
+    scale: 1.1 0.86
+    translate: 0 4%
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1)
+  64%
+    scale: 0.93 1.1
+    translate: 0 -30%
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.4)
+  76%
+    scale: 1.08 0.9
+    translate: 0 0
+  84%
+    scale: 1
+    translate: 0 -8%
+  92%
+    translate: 0 0
 
 // Twins breathe together, a touch deeper, no hop — the sync IS the message.
 @keyframes lsn-twin

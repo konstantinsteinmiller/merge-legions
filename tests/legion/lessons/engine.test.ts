@@ -244,9 +244,25 @@ describe('deploy', () => {
     expect(h.engine.isLearned('deploy')).toBe(true)
   })
 
-  it('gives the player room to buy the twin first (longer idle while a twin is buyable)', () => {
+  it('teaches the first merge as a buy: the twin card is dragged onto the owned unit', () => {
     const h = harness({
       learned: ['buy'],
+      world: world({ gold: 7, bench: slots(BENCH_SIZE, { 0: u('ember') }), offers: [unitOffer(1, 'ember', 1, 3, { sold: true }), unitOffer(2, 'ember'), unitOffer(3, 'ember')] })
+    })
+    h.advance(1000)
+    const a = h.engine.active.value
+    expect(a?.id).toBe('merge')
+    const arc = a?.plan.arcs?.[0]
+    expect(arc?.from).toBe('shop-card-1')
+    expect(arc?.to).toBe('bench-0')
+    expect(arc?.demo?.result).toBeTruthy()
+    h.emit({ type: 'merge', result: { family: 'ember', rank: 2 }, at: { zone: 'bench', index: 0 }, discovered: false })
+    expect(h.engine.isLearned('merge')).toBe(true)
+  })
+
+  it('gives the player room to buy the twin first (longer idle while a twin is buyable)', () => {
+    const h = harness({
+      learned: ['buy', 'merge'],
       world: world({ gold: 7, bench: slots(BENCH_SIZE, { 0: u('ember') }), offers: [unitOffer(1, 'ember', 1, 3, { sold: true }), unitOffer(2, 'ember'), unitOffer(3, 'ember')] })
     })
     h.advance(1500)
@@ -257,12 +273,13 @@ describe('deploy', () => {
 })
 
 describe('fight', () => {
-  it('breathes with a ripple once the line holds a unit and shopping is done', () => {
+  it('bounces (no halo, no ripple) once the line holds a unit and shopping is done', () => {
     const h = harness({ learned: ['buy', 'merge', 'deploy'], world: world({ gold: 1, line: slots(LINE_SIZE, { 0: u('ember', 2) }) }) })
     h.advance(1000)
     const a = h.engine.active.value
     expect(a?.id).toBe('fight')
-    expect(a?.plan.ripples?.[0]?.anchor).toBe('fight-btn')
+    expect(a?.plan.beckon?.[0]).toMatchObject({ anchor: 'fight-btn', mode: 'bounce', halo: false })
+    expect(a?.plan.ripples ?? []).toHaveLength(0)
     h.emit({ type: 'fight', round: 1, opponent: 'scripted' })
     expect(h.engine.isLearned('fight')).toBe(true)
   })
