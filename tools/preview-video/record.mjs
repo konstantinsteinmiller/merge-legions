@@ -235,7 +235,8 @@ async function recordVariant({ browser, variant, scenario, config, opts, baseUrl
     // Hot reload off for the recording page (see openPage) unless the config
     // explicitly wants the page to follow edits — useful while authoring with
     // `--only-setup --headed`, never during a take.
-    muteSocketsTo: config.server?.hotReload === true ? null : baseUrl
+    muteSocketsTo: config.server?.hotReload === true ? null : baseUrl,
+    locale: config.locale
   })
 
   const clock = createNodeClock()

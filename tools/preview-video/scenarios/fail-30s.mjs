@@ -26,8 +26,8 @@ const A = {
   ],
   fightAt: 2400,
   opponent: { name: 'Raiders', trophies: 30, power: 0.6, units: [['ember', 1], ['stone', 1], ['sky', 1], null, null] },
-  verdictAt: 9600,
-  endAt: 11000
+  verdictAt: 10_000,
+  hold: 1400
 }
 
 const B = {
@@ -43,8 +43,8 @@ const B = {
   ],
   fightAt: 2400,
   opponent: { name: 'Raiders', trophies: 40, power: 1.7, units: [['stone', 2], ['frost', 2], ['ember', 2], null, null] },
-  verdictAt: 10900,
-  endAt: 12400,
+  verdictAt: 11_500,
+  hold: 1600,
   beat: 'payoff'
 }
 

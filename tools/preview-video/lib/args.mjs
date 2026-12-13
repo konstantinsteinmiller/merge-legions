@@ -255,6 +255,9 @@ export function parseArgs(argv, config) {
     const orientationIds = Object.keys(format.orientations).filter((id) => !orientationFilter || orientationFilter.includes(id))
 
     for (const scenarioId of scenarioIds) {
+      // A format may play only some scenarios (`only: ['success']`): a story
+      // written for one length has no counterpart at another.
+      if (format.only && !format.only.includes(scenarioId)) continue
       for (const orientationId of orientationIds) {
         const base = format.orientations[orientationId]
         const size = flags[orientationId] !== undefined

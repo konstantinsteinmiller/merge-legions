@@ -186,10 +186,25 @@ export const playRound = async (ctx, wait, r) => {
   if (!(await at(r.fightAt))) return false
   await logState(ctx, `${r.label}: FIGHT`)
   await fight(ctx, r.opponent)
-  if (!(await at(r.verdictAt))) return false
+  // The verdict is the sim's, so wait for it (in video time) rather than
+  // trusting a fixed second: a rebalance moves it, and a fixed cut then
+  // re-stages the next round in the middle of a fight. `verdictAt` is the
+  // latest second it may take; `hold` is how long the recap card stays up.
+  if (!(await untilPhase(ctx, wait, 'recap', t0 + r.verdictAt))) return false
   await logState(ctx, `${r.label}: verdict`)
   if (r.beat) ctx.beat(r.beat)
-  if (!(await at(r.endAt))) return false
+  if (!(await wait(r.hold ?? 1600))) return false
   await closeRecap(ctx)
+  return true
+}
+
+/** Step video time in 100 ms beats until the run reaches `phase`, or until the
+ *  clip second `deadline` (absolute, ms). False once the clip is spent. */
+export const untilPhase = async (ctx, wait, phase, deadline) => {
+  while (wait.at() < deadline) {
+    const s = await ctx.evaluate(() => window.__video.state().phase)
+    if (s === phase) return true
+    if (!(await wait(100))) return false
+  }
   return true
 }

@@ -87,8 +87,9 @@ export async function launchBrowser({ headed = false, executablePath, log } = {}
  * @param {(msg: string) => void} [o.onConsole]
  * @param {import('./types.js').Logger} [o.log]
  * @param {string|null} [o.muteSocketsTo]  origin whose WebSockets are answered locally and never connected
+ * @param {string} [o.locale]  BCP 47 browser locale (navigator.language, Accept-Language, Intl)
  */
-export async function openPage(browser, { variant, url, initScripts = [], onConsole, log, muteSocketsTo = null }) {
+export async function openPage(browser, { variant, url, initScripts = [], onConsole, log, muteSocketsTo = null, locale }) {
   const context = await browser.newContext({
     viewport: { width: variant.cssWidth, height: variant.cssHeight },
     deviceScaleFactor: variant.dpr,
@@ -97,7 +98,10 @@ export async function openPage(browser, { variant, url, initScripts = [], onCons
     // A preview video is all motion — a `prefers-reduced-motion` default would
     // quietly flatten every animation the clip exists to show.
     reducedMotion: 'no-preference',
-    colorScheme: 'dark'
+    colorScheme: 'dark',
+    // Pinned per config (`locale`), so a game that follows the browser's
+    // language records the same words on every machine. Unset = the machine's.
+    ...(locale ? { locale } : {})
   })
 
   for (const src of initScripts) await context.addInitScript({ content: src })

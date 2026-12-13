@@ -41,7 +41,7 @@ export const PLAN = {
 export const OPPONENT = {
   name: 'Raiders',
   trophies: 40,
-  power: 0.5,
+  power: Number(process.env.PV_POWER_10 ?? 0.2),
   units: [['ember', 2], ['stone', 1], ['wild', 1], null, null]
 }
 
