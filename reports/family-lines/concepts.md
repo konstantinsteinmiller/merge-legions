@@ -107,3 +107,18 @@ The **spine** is what every tier of a line keeps, so a merge visibly levels up t
 8. Void Monarch: a bronze crown of shell spikes, orbiting dark stars
 9. Abyss Lord: towering, floating void runestones
 10. Black Star Titan: a titan shell around a black hole core, a rune halo
+
+## Fusion lines (6 cross-family lines × 5 tiers) — `fusion.mjs`
+
+Pairs chosen 2026-12-13 (roadmap #6 named six lines but no pairs): every family appears once or twice, and
+each pair has a clear visual contrast. A fusion creature is ONE body carrying both parents' tier-1 spines,
+starting upright with its first bronze and ending as a titan with a rune halo at T5.
+
+| line | parents | body |
+|---|---|---|
+| Phoenix | ember × sky | the round yellow bird, cracked magma breast, flame crest, burning wing tips |
+| Frostfire | ember × frost | a magma-rock core, fire on the left half, frost whirlwind on the right; one orange, one blue eye |
+| Tempest | tide × sky | a round bird of glossy water, wave crest, water wings edged with lightning |
+| Glacier | frost × tide | the water drop half frozen into faceted ice, a frozen wave crest, orbiting shards |
+| Grovewarden | stone × wild | the stern carved boulder, vines and moss, blue crystal leaf-wings, crescent-moon mark |
+| Starfold | curio × void | the folded origami crystal with a galaxy showing through its facets, red scarf, violet tendrils |
