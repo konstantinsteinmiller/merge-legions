@@ -221,9 +221,12 @@ const handleTabChange = (val: string | number) => {
 
 // ─── Header: the plaque straddles the frame's top edge ────────────────────
 // Its lower half lies over the frame's rim (the frame is pulled up under it),
-// so the title reads as hung ON the window, not floating above it.
+// so the title reads as hung ON the window, not floating above it. The painted
+// rim starts ~0.37 frame widths inside the window's box (measured: 13 px of a
+// 36 px frame, 7 px of a 20 px one), so the plaque's centre goes there, onto
+// the edge the eye sees.
 .modal-header
-  margin-bottom: calc(clamp(2.7rem, 7.5vmin, 3.6rem) * -0.5)
+  margin-bottom: calc(clamp(2.7rem, 7.5vmin, 3.6rem) * -0.5 - var(--rk-frame-w) * 0.37)
 
 // ─── Close: the round gem, centred on the frame's top-right corner ────────
 // Positioned from the padding box (inside the rim): the centre goes a third of
@@ -283,7 +286,7 @@ const handleTabChange = (val: string | number) => {
 
   // scale-80 from the bottom: the plaque shows 2 rem tall, half of it on the rim
   .modal-header
-    margin-bottom: -1rem
+    margin-bottom: calc(-1rem - var(--rk-frame-w) * 0.37)
 
   // Pull the content slot's padding back so the smaller header (scale-80)
   // doesn't leave a gaping margin under the ribbon, and so more rows fit.

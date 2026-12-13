@@ -206,8 +206,9 @@ const trophyArt = shippedSrc(SHIPPED_ICON.trophy)
   padding-left: 0.75em
   padding-right: 0.95em
   // the painted chip's slate face is ~60 % of its height: two lines of digits
-  // must stay inside it (17 px ran over the rim on wide screens)
-  font-size: clamp(11px, 2.9vw, 14px)
+  // must stay inside it (17 px ran over the rim on wide screens, 14 px still
+  // touched it with a five-digit "of" line)
+  font-size: clamp(10px, 2.55vw, 12.5px)
   transform-origin: 50% 50%
 
   .rank-badge__row
