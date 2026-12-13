@@ -62,7 +62,7 @@ export default {
     },
     'codex': {
       'title': 'Unit Codex',
-      'names': { 't1': 'Magma Mote', 't2': 'Frost Whirl', 't3': 'Boulder Brute', 't4': 'Glacier Guard', 't5': 'Tide Drop', 't6': 'Crag Colossus', 't7': 'Nebula Eye', 't8': 'Void Wraith', 't9': 'Golden Talon', 't10': 'Phoenix Sovereign', 't11': 'Obsidian Warlord', 't12': "Pink Songbird", 't13': "Blue Fae", 't14': "Star Owl", 't15': "Ink Drop", 't16': "Halo Chick", 't17': "Crystal Golem", 't18': "Moth Sprite", 't19': "Cosmic Crystal", 't20': "Elder Owl", 't21': "Steel Sentinel", 't22': "Mercury Trickster", 't23': "Lodestone Tyrant", 't24': "Amber Warden", 't25': "Dune Djinn", 't26': "Caustic Flask", 't27': "Bramble Heart", 't28': "Coral Monarch", 't29': "Glowcap Sage", 't30': "Stormcloud Fury", 't31': "Jade Oracle", 't32': "Rune Monolith", 't33': "Chrono Engine", 't34': "Origami Spirit", 't35': "Bubble Sprite", 't36': "Glitch Cube", 't37': "Echo Bell", 't38': "Spirit Lantern", 't39': "Mirror Specter", 't40': "Ruby Heart", 't41': "Frostfire Wisp", 't42': "Diamond Paragon", 't43': "Plasma Dynamo", 't44': "Comet Herald", 't45': "Aurora Seraph", 't46': "Solar Emperor", 't47': "Wishing Star", 't48': "Pulsar Beacon", 't49': "Dark Matter", 't50': "Singularity Prime" },
+      'names': { 't1': 'Magma Mote', 't2': 'Frost Whirl', 't3': 'Boulder Brute', 't4': 'Glacier Guard', 't5': 'Tide Drop', 't6': 'Crag Colossus', 't7': 'Nebula Eye', 't8': 'Void Wraith', 't9': 'Golden Talon', 't10': 'Phoenix Sovereign', 't11': 'Obsidian Warlord', 't12': "Pink Songbird", 't13': "Blue Fae", 't14': "Star Owl", 't15': "Ink Drop", 't16': "Halo Chick", 't17': "Crystal Golem", 't18': "Moth Sprite", 't19': "Cosmic Crystal", 't20': "Elder Owl", 't21': "Steel Sentinel", 't22': "Mercury Trickster", 't23': "Lodestone Tyrant", 't24': "Amber Warden", 't25': "Dune Djinn", 't26': "Caustic Flask", 't27': "Bramble Heart", 't28': "Coral Monarch", 't29': "Glowcap Sage", 't30': "Stormcloud Fury", 't31': "Jade Oracle", 't32': "Rune Monolith", 't33': "Chrono Engine", 't34': "Origami Spirit", 't35': "Bubble Sprite", 't36': "Glitch Cube", 't37': "Echo Bell", 't38': "Spirit Lantern", 't39': "Mirror Specter", 't40': "Ruby Heart", 't41': "Frostfire Wisp", 't42': "Diamond Paragon", 't43': "Plasma Dynamo", 't44': "Comet Herald", 't45': "Aurora Seraph", 't46': "Solar Emperor", 't47': "Wishing Star", 't48': "Pulsar Beacon", 't49': "Dark Matter", 't50': "Singularity Prime", 't101': 'Magma Mote', 't102': "Cinder Pup", 't103': "Magma Brawler", 't104': "Lava Shieldbearer", 't105': "Flamecrest Guard", 't106': "Pyre Knight", 't107': "Inferno Smasher", 't108': "Magma King", 't109': "Volcano Titan", 't110': "Sun Colossus", 't111': 'Frost Whirl', 't112': "Sleet Spinner", 't113': "Shard Gale", 't114': "Ice Staff Squall", 't115': "Rime Warden", 't116': "Blizzard Mage", 't117': "Glacier Mantle", 't118': "Icicle King", 't119': "Frost Tempest", 't120': "Glacier Titan", 't121': 'Boulder Brute', 't122': "Pebble Guard", 't123': "Rock Fist", 't124': "Shield Crag", 't125': "Pillar Breaker", 't126': "Bronze Bulwark", 't127': "Moss Hammer", 't128': "Crag King", 't129': "Mountain Warden", 't130': "Living Mountain", 't131': 'Tide Drop', 't132': "Shell Splash", 't133': "Coral Caster", 't134': "Bubble Guard", 't135': "Pearl Mystic", 't136': "Cascade Sage", 't137': "Reef King", 't138': "Pearl Tempest", 't139': "Tidal Lord", 't140': "Ocean Titan", 't141': 'Golden Talon', 't142': "Fluff Fledgling", 't143': "Feather Archer", 't144': "Helm Chick", 't145': "Spark Wing", 't146': "Storm Bowman", 't147': "Thunder King", 't148': "Cloud Hawk", 't149': "Storm Sovereign", 't150': "Thunderbird Titan", 't151': "Blue Fae", 't152': "Vine Sprout", 't153': "Thorn Spear", 't154': "Crystal Wing", 't155': "Twin Thorn", 't156': "Antler Grove", 't157': "Moon King", 't158': "Leaf Warden", 't159': "Moonlit Guardian", 't160': "Full Moon Titan", 't161': "Origami Spirit", 't162': "Paper Fold", 't163': "Fan Trickster", 't164': "Glyph Dealer", 't165': "Cape Conjurer", 't166': "Crane Caller", 't167': "Fold King", 't168': "Paper Sage", 't169': "Thousand Cranes", 't170': "Origami Titan", 't171': 'Nebula Eye', 't172': "Star Shell", 't173': "Orb Gunner", 't174': "Void Cannon", 't175': "Twin Launcher", 't176': "Galaxy Core", 't177': "Dark Star King", 't178': "Void Lord", 't179': "Event Horizon", 't180': "Black Hole Titan" },
       'locked': 'Merge two Tier {n} to discover!',
       'effects': { 'none': "Rapid strikes — fast and relentless.", 'burn': "Hits leave damage that keeps ticking.", 'knockback': "Heavy blows knock enemies backward.", 'heal': "Every hit heals your weakest ally.", 'splash': "Each hit bursts onto every nearby enemy.", 'poison': "Hits stack damage over time.", 'chain': "Attacks leap to three more enemies.", 'frost': "Slows on hit; a pulse stuns nearby crowds.", 'midas': "High crit chance and bonus gold on every hit.", 'eruption': "Explodes on impact, burning every nearby enemy." },
       'abilities': {
@@ -292,6 +292,17 @@ export default {
     'unmute': "Turn sound on",
     'music': 'Music',
     'musicTrack': 'Music Track',
+    'graphics': 'Graphics',
+    'graphicsModes': {
+      'auto': 'Auto',
+      'full': 'Full',
+      'reduced': 'Reduced'
+    },
+    'graphicsHints': {
+      'auto': 'Switches to fewer effects by itself on slow devices.',
+      'full': 'Every effect, always.',
+      'reduced': 'Fewer moving effects for smoother play on slow devices.'
+    },
     'musicTracks': {
       'legions': 'Legions Theme',
       'cozy': 'Cozy Harmony',
@@ -355,7 +366,7 @@ export default {
     'hud': { 'lives': 'Lives', 'wins': 'Wins {n}/{max}' },
     'rival': { 'unknown': 'Rival legion', 'round': 'Round {n}', 'aria': 'Next opponent: {name}, round {n}' },
     'hint': { 'merge': 'Two alike make one stronger!' },
-    'rows': { 'front': 'Front +20% HP', 'back': 'Back +20% DMG' },
+    'rows': { 'front': 'Front +20% HP', 'back': 'Back +20% DMG' }, 'nudge': { 'benchTitle': 'Bench units don\'t fight', 'benchBody': 'Drag it onto the line!', 'emptyTitle': 'Your line is empty', 'emptyBody': 'Drag a unit onto the line!' },
     // The one word on the thumb-zone button.
     'fight': 'Fight',
     'recap': {
@@ -470,11 +481,11 @@ export default {
     // PvE walker names (FTUE bots, boss escorts).
     'walkers': {
       'slime': 'Slime',
-      'caterpillar': 'Caterpillar',
+      'caterpillar': "Spider",
       'goblin': 'Goblin Runner',
-      'ogre': 'Ogre Brute',
-      'centaur': 'Centaur Spitter',
-      'dryad': 'Dryad'
+      'ogre': "Stone Golem",
+      'centaur': "Orc Thrower",
+      'dryad': "Goblin Shaman"
     }
   },
   // Run end, garrison, leagues, codex, rewarded offers. Owner: meta.

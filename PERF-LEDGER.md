@@ -139,6 +139,24 @@ is **not** met — see "Standing conclusions".
 
 ## Experiments
 
+### 2026-12-13 perf-2 — two always-on repaint animations (the "fresh" glow, the twin ring)   [KEEP]
+
+Production build, 390×844 @ DPR 2, 4× CDP throttle, seeded round-7 run; harness
+`perf/` in that session's scratchpad (`fixtest.cjs` = main-thread ms/s per injected
+CSS candidate in one page, `bisect.cjs` = one animation group running at a time).
+
+- `lsn-reveal-fresh` (legion-lessons.sass) animated `filter: drop-shadow` **infinitely**
+  on every newly revealed control: idle shop 377 → 41 ms/s with it off. Kept fix:
+  3 pulses then rest → idle shop **377 → 51 ms/s**. `steps(8)` only halved it (189).
+- `lv-twin` (LineView) animated `box-shadow` on the line twin's ring: twin shop
+  381 → **57 ms/s** with a static shadow on `::after` whose opacity pulses.
+- Battle r7: as shipped 825 ms/s (≈ 57 fps); decorative ambience off 807 (−2 %, a
+  low-FX tier is not worth it); every animation paused 682 (−17 %, the ceiling).
+- The portal rotation (`ab-spin`) is ≈ 27 ms/s: compositor-run, fine.
+- "Slow first seconds": GPU shader compilation in a fresh browser (Skia Graphite);
+  all images blocked was still slow, a second load in the same browser ran at 58 fps
+  from the first frame. Not the game.
+
 ### 2026-09-24 idle-shop — nothing keeps the shop's main thread awake   [KEEP]
 - Changes:     ParticleCanvas stops its RAF when no particle is alive (clears once; the
                pool's `acquire` wakes it — `setParticleWake`); every infinite shop
@@ -250,6 +268,74 @@ is **not** met — see "Standing conclusions".
                pose change instead.
 
 ---
+
+### 2026-12-13 — #perf-1 / battle units on one canvas (KEPT) · obfuscator off (NULL) · reduced tier (KEPT)
+
+Owner's call: only the arena moves to canvas; shop, bench and drag & drop stay DOM.
+`ArenaUnitLayer` (`src/components/legion/arena/arenaCanvas.ts`) draws every unit
+(shadow, family ring, status rings, body with lunge/knock/bob, flash, frost,
+status overlays, pips, 9-slice HP bar) into one canvas; each unit keeps a tiny
+invisible DOM anchor so lessons still find `[data-lesson] .au` and the pips.
+Baked per portrait and per size (bodies, flash and frost silhouettes, rings,
+pip plates, HP frames), promoted to `ImageBitmap` (a software canvas drawn onto
+the GPU canvas re-uploaded every call: drawImage was the layer's top cost).
+
+Method: fps and ms/s were useless this time (the machine was busy, headless Chrome
+gave 13–15 rAF/s even on about:blank). Used trace **thread time per animation
+frame** (`tdur` of the main thread's tasks ÷ FireAnimationFrame), round-7 seed,
+phone 390×844 @2×, no throttle, interleaved, 2 runs each:
+
+| build | main CPU / frame | rAF script | style | paint+layerize |
+|---|---|---|---|---|
+| DOM units (before) | 4.65 · 5.77 ms | 1.4–1.6 | 1.31–1.37 | 1.2–1.5 |
+| canvas units | 4.44 · 4.30 ms | 2.1 | 0.83–0.86 | 0.6 |
+| canvas, obfuscator off | 4.36 · 4.27 ms | 1.9–2.1 | 0.83 | 0.6 |
+| canvas, `?gfx=reduced` | 3.99 · 4.64 ms | 1.9 | 0.70–0.76 | 0.5–0.6 |
+
+- Canvas: style −37 %, paint+layerize −55 %, own JS +0.5 ms → **net −5…−25 % main
+  thread per frame**. Kept. The draw JS itself (drawUnit+draw+drawHp) is ≈ 2.5 % of
+  sampled time; not worth more work.
+- **Obfuscator: −1…−3 % — inside the noise. A "transpiler" for the Vue app is not
+  worth it**: Vue is not in the battle hot path (the battle writes the DOM/canvas
+  directly); script is under half of a frame and mostly our own draw/sim.
+- Reduced tier (`useQuality`): pauses decorative CSS loops during battle, thins
+  particles, stops unit bob/status motion, skips the DOM trait-ring echo. Main
+  thread −3…−10 %, paint −35…−65 %; its real target (GPU raster/compositing on weak
+  devices) is not visible in a main-thread trace. Detection: no WebGL, weak GPU
+  string, ≤ 2 GB, ≤ 2 cores, small Chromebook, or a battle median under 25 fps.
+- Biggest single item in a profiled battle frame was a lesson
+  (`LessonTraitFx`) measuring two boxes every frame (forced layout). The chip box is
+  now cached for 500 ms; the unit read remains (one forced layout per frame while
+  that ≈ 2.4 s lesson plays).
+- Not done, measured as not worth it yet: projectiles and damage numbers to canvas.
+- Honest limit: no real weak phone/Chromebook measured; the big DOM cost left is the
+  HUD/arena chrome and FX restyles. Sharpness: canvas and DOM battle frames probe the
+  same (0.169 vs 0.164, both just under the SHARP line from upscaled 256 px art).
+
+### 2026-12-13 — #hot-1 startup: art and SFX wait for the scene; scene appears dressed (KEPT)
+
+Measured on the production build served **gzipped like a portal CDN** (an earlier
+uncompressed test server overstated code ×2.5 and gave a misleading picture), phone
+844×390 @3, 1.6 Mbit / 150 ms, 4× CPU, fresh and late save, runs taking turns:
+
+| | before | after |
+|---|---|---|
+| shop visible | 7.2–7.5 s | 5.8–6.3 s |
+| UI kit fully drawn | 11.1–12.0 s | 6.1–7.8 s |
+| first unit portraits | 15.2–15.4 s | 7.2–8.9 s |
+| bytes before visible | 2.35 MB / 319 req | 1.2–1.5 MB / 115–133 req |
+
+Cause: right after the splash, the art probe fetched all ~200 slots and the SFX
+warm-up all 94 sounds, while the LegionScene chunk (213 kB gz) was in flight;
+the scene then dressed itself with its kit for 4 s and its portraits for 8 s
+(visible pop-in). Fix: `main.ts` starts the scene chunk at boot; NO art starts
+before that chunk has arrived; then a first wave (ranks 1–2, walkers, chrome)
+plus what the save shows; the scene stays transparent until the first-screen kit
+parts, those portraits, the walkers and each offer's merge result decoded (cap
+1.2 s); the rest (bosses, higher ranks, effects, spells, status, decals) and the
+SFX decode follow after the scene's first idle slot. Lesson learned: a "first wave"
+of large images beside the scene chunk made it SLOWER (8.5 vs 7.3 s) than the old
+flood of tiny probes — order matters more than bytes.
 
 ## Diagnostics (not fixes — where the time goes)
 

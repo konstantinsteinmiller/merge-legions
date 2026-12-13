@@ -214,7 +214,7 @@ describe('the provider (GET /ghosts/sample)', () => {
         power: 1
       },
       // void rank 4 = MIW tier 43, by far the strongest of the three.
-      banner: { kind: 'fighter', tier: 43 }
+      banner: { kind: 'fighter', tier: 174 }
     })
     for (const u of opp!.side.units) if (u && u.kind === 'fighter') expect(u.corrupted).toBeUndefined()
   })
@@ -233,7 +233,7 @@ describe('the provider (GET /ghosts/sample)', () => {
     ['a refusal', async () => reply({ error: 'bad query' }, 400)],
     ['a captive portal (200 + HTML)', async () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError('<html>') } }) as unknown as Response],
     ['an unknown family', async () => reply({ ghost: { ...ROW, units: [{ family: 'plasma', rank: 1 }] } })],
-    ['a rank past the family', async () => reply({ ghost: { ...ROW, units: [{ family: 'ember', rank: 9 }] } })],
+    ['a rank past the family', async () => reply({ ghost: { ...ROW, units: [{ family: 'ember', rank: 11 }] } })],
     ['an empty line', async () => reply({ ghost: { ...ROW, units: [null, null] } })],
     ['six slots', async () => reply({ ghost: { ...ROW, units: Array.from({ length: 6 }, () => ({ family: 'sky', rank: 1 })) } })],
     ['a malformed ghost id', async () => reply({ ghost: { ...ROW, id: 'x' } })],

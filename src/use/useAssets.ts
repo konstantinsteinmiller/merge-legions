@@ -267,7 +267,14 @@ export default () => {
     // Drop-in art overrides (art-todo.md) — probed in parallel, never awaited:
     // the vector fallbacks render until a bitmap is confirmed decodable. These
     // are MergeLegions's OWN optional unit/projectile art, not Epicrolla props.
-    void import('@/use/useArtOverrides')
+    //
+    // #hot-1: not before the scene's own code has arrived — on a slow link the
+    // probes otherwise share the line with the LegionScene chunk (≈ 213 kB
+    // gzipped) and the first frame waits for both. `main.ts` starts that chunk
+    // at boot; the scene then dresses itself (`FIRST_SCREEN_KIT` + these).
+    void import('@/views/LegionScene.vue')
+      .catch(() => undefined)
+      .then(() => import('@/use/useArtOverrides'))
       .then((m) => m.probeArtOverrides())
       .catch(() => { /* non-critical: vector art stays */ })
     // ── HOT PATH ── Just the two critical bitmaps (coin + splash logo). The
@@ -289,9 +296,11 @@ export default () => {
     await Promise.allSettled(tasks)
     loadingProgress.value = 100
     areAllAssetsLoaded.value = true
-    // Hot path done + splash about to hide → kick te off-path warm-up on the
-    // first idle slot so it never competes with first-frame work.
-    scheduleBackgroundWarmup()
+    // #hot-1: the off-path warm-up (remaining art probes + SFX decode) waits
+    // for the scene's first interactive frame — `releaseDeferredLoading()`,
+    // called by LegionScene — so it never shares the link with the scene's
+    // own code and UI kit. The timer is only a net for a scene that never calls.
+    if (typeof window !== 'undefined') window.setTimeout(releaseDeferredLoading, DEFERRED_NET_MS)
   }
 
   return {
@@ -300,6 +309,19 @@ export default () => {
     preloadAssets,
     resourceCache
   }
+}
+
+const DEFERRED_NET_MS = 20000
+let deferredReleased = false
+/**
+ * #hot-1 — release everything the first screen does not need: the remaining
+ * art slots (bosses, higher ranks, effects) and then the SFX decode. Idempotent.
+ */
+export const releaseDeferredLoading = (): void => {
+  if (deferredReleased) return
+  deferredReleased = true
+  void import('@/use/useArtOverrides').then((m) => m.releaseArtProbe()).catch(() => {})
+  scheduleBackgroundWarmup()
 }
 
 /** Schedule the off-hot-path warm-up on the first idle slot (rIC), falling back

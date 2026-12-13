@@ -581,6 +581,11 @@ const bootstrap = async () => {
   // active i18n without prop-drilling.
   ;(window as any).__i18n = i18n
 
+  // #hot-1: start the game scene's chunk now instead of when the router first
+  // resolves (≈ 0.8 s later on a slow link) — it is the biggest download
+  // between boot and the first playable frame. The router's own import joins it.
+  void import('@/views/LegionScene.vue').catch(() => undefined)
+
   const app = createApp(App)
 
   // Vue-level error handler → P4D's Error Scanner. Vue catches render and

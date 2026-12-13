@@ -18,7 +18,7 @@ const ads = vi.hoisted(() => ({
   due: true,
   order: [] as string[]
 }))
-vi.mock('@/use/useAds', () => ({ showMidgameAd: ads.showMidgameAd }))
+vi.mock('@/use/useAds', () => ({ adProviderName: 'noop', showRewardedAd: async () => false, showMidgameAd: ads.showMidgameAd }))
 vi.mock('@/use/useBreakInterstitial', () => ({
   isBreakAdDue: () => ads.due,
   noteExternalInterstitial: vi.fn(() => { ads.order.push('clock') }),

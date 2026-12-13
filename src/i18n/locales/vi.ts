@@ -183,7 +183,7 @@ export default {
     },
     'codex': {
       'title': 'Sổ tay đơn vị',
-      'names': { 't1': 'Tia Dung Nham', 't2': 'Lốc Băng Giá', 't3': 'Gã Đá Hung Bạo', 't4': 'Vệ Binh Băng Hà', 't5': 'Giọt Thủy Triều', 't6': 'Khổng Lồ Đá', 't7': 'Mắt Tinh Vân', 't8': 'Bóng Ma Hư Không', 't9': 'Móng Vuốt Vàng', 't10': 'Phượng Hoàng Chúa Tể', 't11': 'Lãnh Chúa Hắc Diện Thạch', 't12': "Sơn Ca Hồng", 't13': "Tiên Xanh", 't14': "Cú Tinh Tú", 't15': "Giọt Mực", 't16': "Gà Con Hào Quang", 't17': "Golem Pha Lê", 't18': "Tiên Bướm Đêm", 't19': "Pha Lê Vũ Trụ", 't20': "Cú Trưởng Lão", 't21': "Lính Gác Thép", 't22': "Kẻ Lừa Thủy Ngân", 't23': "Bạo Chúa Nam Châm", 't24': "Hộ Vệ Hổ Phách", 't25': "Thần Đèn Cồn Cát", 't26': "Bình Axit", 't27': "Trái Tim Gai", 't28': "Quân Vương San Hô", 't29': "Hiền Giả Nấm Sáng", 't30': "Cuồng Nộ Mây Bão", 't31': "Nhà Tiên Tri Ngọc Bích", 't32': "Cột Đá Rune", 't33': "Cỗ Máy Thời Gian", 't34': "Linh Hồn Origami", 't35': "Tiên Bong Bóng", 't36': "Khối Lập Phương Lỗi", 't37': "Chuông Vọng", 't38': "Đèn Lồng Linh Hồn", 't39': "Bóng Ma Gương", 't40': "Trái Tim Hồng Ngọc", 't41': "Ma Trơi Băng Hỏa", 't42': "Kim Cương Hoàn Mỹ", 't43': "Máy Phát Plasma", 't44': "Sứ Giả Sao Chổi", 't45': "Thiên Thần Cực Quang", 't46': "Hoàng Đế Mặt Trời", 't47': "Ngôi Sao Ước Nguyện", 't48': "Hải Đăng Sao Xung", 't49': "Vật Chất Tối", 't50': "Điểm Kỳ Dị Tối Thượng" },
+      'names': { 't1': 'Tia Dung Nham', 't2': 'Lốc Băng Giá', 't3': 'Gã Đá Hung Bạo', 't4': 'Vệ Binh Băng Hà', 't5': 'Giọt Thủy Triều', 't6': 'Khổng Lồ Đá', 't7': 'Mắt Tinh Vân', 't8': 'Bóng Ma Hư Không', 't9': 'Móng Vuốt Vàng', 't10': 'Phượng Hoàng Chúa Tể', 't11': 'Lãnh Chúa Hắc Diện Thạch', 't12': "Sơn Ca Hồng", 't13': "Tiên Xanh", 't14': "Cú Tinh Tú", 't15': "Giọt Mực", 't16': "Gà Con Hào Quang", 't17': "Golem Pha Lê", 't18': "Tiên Bướm Đêm", 't19': "Pha Lê Vũ Trụ", 't20': "Cú Trưởng Lão", 't21': "Lính Gác Thép", 't22': "Kẻ Lừa Thủy Ngân", 't23': "Bạo Chúa Nam Châm", 't24': "Hộ Vệ Hổ Phách", 't25': "Thần Đèn Cồn Cát", 't26': "Bình Axit", 't27': "Trái Tim Gai", 't28': "Quân Vương San Hô", 't29': "Hiền Giả Nấm Sáng", 't30': "Cuồng Nộ Mây Bão", 't31': "Nhà Tiên Tri Ngọc Bích", 't32': "Cột Đá Rune", 't33': "Cỗ Máy Thời Gian", 't34': "Linh Hồn Origami", 't35': "Tiên Bong Bóng", 't36': "Khối Lập Phương Lỗi", 't37': "Chuông Vọng", 't38': "Đèn Lồng Linh Hồn", 't39': "Bóng Ma Gương", 't40': "Trái Tim Hồng Ngọc", 't41': "Ma Trơi Băng Hỏa", 't42': "Kim Cương Hoàn Mỹ", 't43': "Máy Phát Plasma", 't44': "Sứ Giả Sao Chổi", 't45': "Thiên Thần Cực Quang", 't46': "Hoàng Đế Mặt Trời", 't47': "Ngôi Sao Ước Nguyện", 't48': "Hải Đăng Sao Xung", 't49': "Vật Chất Tối", 't50': "Điểm Kỳ Dị Tối Thượng", 't101': 'Tia Dung Nham', 't102': "Cún Than Hồng", 't103': "Võ Sĩ Dung Nham", 't104': "Khiên Binh Nham Thạch", 't105': "Vệ Binh Mào Lửa", 't106': "Hiệp Sĩ Giàn Thiêu", 't107': "Kẻ Nghiền Hỏa Ngục", 't108': "Vua Dung Nham", 't109': "Titan Núi Lửa", 't110': "Cự Nhân Mặt Trời", 't111': 'Lốc Băng Giá', 't112': "Lốc Mưa Tuyết", 't113': "Gió Mảnh Băng", 't114': "Bão Gậy Băng", 't115': "Hộ Vệ Sương Giá", 't116': "Pháp Sư Bão Tuyết", 't117': "Áo Choàng Băng Hà", 't118': "Vua Nhũ Băng", 't119': "Cuồng Phong Giá Rét", 't120': "Titan Băng Hà", 't121': 'Gã Đá Hung Bạo', 't122': "Vệ Binh Sỏi", 't123': "Nắm Đấm Đá", 't124': "Vách Đá Khiên", 't125': "Kẻ Phá Cột", 't126': "Thành Lũy Đồng", 't127': "Búa Rêu", 't128': "Vua Vách Đá", 't129': "Hộ Vệ Núi", 't130': "Núi Sống", 't131': 'Giọt Thủy Triều', 't132': "Vỏ Sò Té Nước", 't133': "Pháp Sư San Hô", 't134': "Vệ Binh Bong Bóng", 't135': "Pháp Sư Ngọc Trai", 't136': "Hiền Giả Thác Nước", 't137': "Vua Rạn San Hô", 't138': "Bão Ngọc Trai", 't139': "Chúa Tể Thủy Triều", 't140': "Titan Đại Dương", 't141': 'Móng Vuốt Vàng', 't142': "Chim Non Lông Tơ", 't143': "Cung Thủ Lông Vũ", 't144': "Gà Con Đội Mũ", 't145': "Cánh Tia Lửa", 't146': "Cung Thủ Bão Tố", 't147': "Vua Sấm Sét", 't148': "Diều Hâu Mây", 't149': "Chúa Tể Bão Tố", 't150': "Titan Chim Sấm", 't151': "Tiên Xanh", 't152': "Chồi Dây Leo", 't153': "Giáo Gai", 't154': "Cánh Pha Lê", 't155': "Gai Song Sinh", 't156': "Lùm Sừng Hươu", 't157': "Vua Mặt Trăng", 't158': "Hộ Vệ Lá", 't159': "Thần Hộ Vệ Ánh Trăng", 't160': "Titan Trăng Tròn", 't161': "Linh Hồn Origami", 't162': "Nếp Gấp Giấy", 't163': "Kẻ Lừa Quạt", 't164': "Thương Nhân Ký Tự", 't165': "Pháp Sư Áo Choàng", 't166': "Kẻ Gọi Hạc", 't167': "Vua Nếp Gấp", 't168': "Hiền Giả Giấy", 't169': "Ngàn Con Hạc", 't170': "Titan Origami", 't171': 'Mắt Tinh Vân', 't172': "Vỏ Sao", 't173': "Pháo Thủ Cầu", 't174': "Pháo Hư Không", 't175': "Bệ Phóng Đôi", 't176': "Lõi Thiên Hà", 't177': "Vua Sao Tối", 't178': "Chúa Tể Hư Không", 't179': "Chân Trời Sự Kiện", 't180': "Titan Hố Đen" },
       'locked': 'Hợp nhất hai đơn vị bậc {n} để khám phá!',
       'effects': { 'none': "Đòn đánh nhanh — lanh lẹ và không khoan nhượng.", 'burn': "Đòn đánh để lại sát thương tiếp tục gây hại.", 'knockback': "Đòn nặng hất văng kẻ địch về sau.", 'heal': "Mỗi đòn đánh hồi máu cho đồng minh yếu nhất.", 'splash': "Mỗi đòn đánh lan ra mọi kẻ địch lân cận.", 'poison': "Đòn đánh cộng dồn sát thương theo thời gian.", 'chain': "Đòn tấn công nảy sang thêm ba kẻ địch.", 'frost': "Làm chậm khi trúng; xung lực làm choáng các nhóm gần đó.", 'midas': "Tỉ lệ chí mạng cao và thêm vàng mỗi đòn.", 'eruption': "Phát nổ khi va chạm, thiêu đốt mọi kẻ địch lân cận." },
       'abilities': {
@@ -274,6 +274,17 @@ export default {
     'soundEffects': 'Hiệu ứng âm thanh', 'mute': 'Tắt âm thanh', 'unmute': 'Bật âm thanh',
     'music': 'Nhạc',
     'musicTrack': 'Bản nhạc nền',
+    'graphics': 'Đồ họa',
+    'graphicsModes': {
+      'auto': 'Tự động',
+      'full': 'Đầy đủ',
+      'reduced': 'Giảm'
+    },
+    'graphicsHints': {
+      'auto': 'Tự chuyển sang ít hiệu ứng hơn trên thiết bị chậm.',
+      'full': 'Mọi hiệu ứng, luôn luôn.',
+      'reduced': 'Ít hiệu ứng chuyển động hơn để chơi mượt hơn trên thiết bị chậm.'
+    },
     'musicTracks': {
       'legions': 'Nhạc Quân Đoàn',
       'cozy': 'Giai Điệu Ấm Cúng',
@@ -336,7 +347,7 @@ export default {
     'hud': { 'lives': 'Mạng', 'wins': 'Thắng {n}/{max}' },
     'rival': { 'unknown': 'Quân đoàn đối thủ', 'round': 'Vòng {n}', 'aria': 'Đối thủ tiếp theo: {name}, vòng {n}' },
     'hint': { 'merge': 'Hai con giống nhau hợp thành một con mạnh hơn!' },
-    'rows': { 'front': 'Trước +20% HP', 'back': 'Sau +20% ST' },
+    'rows': { 'front': 'Trước +20% HP', 'back': 'Sau +20% ST' }, 'nudge': { 'benchTitle': 'Quân dự bị không chiến đấu', 'benchBody': 'Kéo nó vào hàng trận!', 'emptyTitle': 'Hàng trận của bạn trống', 'emptyBody': 'Kéo một quân vào hàng trận!' },
     // The one word on the thumb-zone button.
     'fight': 'Chiến đấu',
     'recap': {
@@ -451,11 +462,11 @@ export default {
     // PvE walker names (FTUE bots, boss escorts).
     'walkers': {
       'slime': 'Quái Nhầy',
-      'caterpillar': 'Sâu Bướm',
+      'caterpillar': "Nhện",
       'goblin': 'Yêu Tinh Chạy Nhanh',
-      'ogre': 'Chằn Tinh Hung Bạo',
-      'centaur': 'Nhân Mã Phun Nọc',
-      'dryad': 'Tiên Cây'
+      'ogre': "Golem Đá",
+      'centaur': "Orc Phóng Lao",
+      'dryad': "Pháp Sư Goblin"
     }
   },
   // Run end, garrison, leagues, codex, rewarded offers. Owner: meta.

@@ -68,7 +68,7 @@ describe('arithmetic', () => {
     const g = await import('@/use/useGarrison')
     const r = g.sanitizeGarrison({ line: [{ family: 'nope', rank: 2 }, { family: 'ember', rank: 99 }], pending: { defended: 99, won: 120, gold: -5 } })!
     expect(r.line[0]).toBeNull()
-    expect(r.line[1]).toEqual({ family: 'ember', rank: 5 })
+    expect(r.line[1]).toEqual({ family: 'ember', rank: 10 })
     expect(r.pending).toEqual(expect.objectContaining({ defended: 24, gold: 0 }))
     expect(r.pending!.won).toBeLessThanOrEqual(99)
     expect(g.sanitizeGarrison(null)).toBeNull()

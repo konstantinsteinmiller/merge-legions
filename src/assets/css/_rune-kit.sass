@@ -133,6 +133,17 @@
   background: linear-gradient(180deg, #05080e 0%, #141d2c 100%)
   box-shadow: inset 0 0.14em 0.3em rgba(0, 0, 0, 0.6), 0 0 0 0.08em var(--rk-bronze-deep), 0 0.1em 0 rgba(255, 255, 255, 0.1)
 
+// The painted amber gem slab (FIGHT / Continue) as a button face; `$off` uses
+// the slate slab (an unaffordable price, a locked action).
+=rk-slab($off: false)
+  @if $off
+    +rk-art(btn-primary-off, 26% 19%, 0.55em 1.15em)
+  @else
+    +rk-art(btn-primary, 26% 19%, 0.55em 1.15em)
+  border-radius: 0
+  background: var(--rk-btn-primary-clear, var(--rk-grad-gold))
+  box-shadow: var(--rk-btn-primary-clear, inset 0 0 0 0.12em #c2700e, 0 0.16em 0 var(--rk-ink))
+
 // ── Gems (pressable faces) ──────────────────────────────────────────────────
 
 // The candy-gem material: --rk-fill body inside a darker lip and an ink line,
@@ -178,7 +189,9 @@
 =rk-bar-fill
   position: relative
   max-width: 100%
-  border-radius: 999px
+  // flat at the progress line: only a full bar is round (the well's rounded
+  // clip rounds it) — a fully round end read as a shrunken capsule
+  border-radius: 999px 1px 1px 999px
   background: linear-gradient(180deg, var(--g-hi, #ffe27a) 0%, var(--g-hi, #ffe27a) 44%, var(--g-mid, #f5a524) 56%, var(--g-mid, #f5a524) 100%)
   box-shadow: inset 0 0.09em 0 rgba(255, 255, 255, 0.45), inset 0 -0.13em 0 var(--g-rim, #b85e08), inset -0.14em 0 0 var(--g-rim, #b85e08)
 

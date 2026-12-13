@@ -68,7 +68,7 @@ describe('pure economy', () => {
     const { codexTeaseTier } = await import('@/use/useLegionMeta')
     const { FAMILIES } = await import('@/game/legion/families')
     const base = { unlockedFamilies: ['ember', 'frost', 'stone', 'sky'] as const }
-    expect(codexTeaseTier({ ...base, unlockedFamilies: [...base.unlockedFamilies], discovered: [2] }, { frost: 9, ember: 1 })).toBe(FAMILIES.frost.forms[1])
+    expect(codexTeaseTier({ ...base, unlockedFamilies: [...base.unlockedFamilies], discovered: [FAMILIES.frost.forms[0]] }, { frost: 9, ember: 1 })).toBe(FAMILIES.frost.forms[1])
     // Frost complete → the next most-used family.
     const allFrost = [...FAMILIES.frost.forms]
     expect(codexTeaseTier({ unlockedFamilies: [...base.unlockedFamilies], discovered: allFrost }, { frost: 9, sky: 3 })).toBe(FAMILIES.sky.forms[0])

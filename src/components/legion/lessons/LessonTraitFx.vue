@@ -38,6 +38,8 @@ const size = ref(56)
 let targetEl: Element | null = null
 let chipEl: Element | null = null
 let last = { gx: -1, gy: -1, cx: -1, cy: -1 }
+let chipBox: DOMRect | null = null
+let chipAt = 0
 const DRAW_START = 280
 const DRAW_MS = 520
 
@@ -60,7 +62,11 @@ const frame = (now: number): void => {
   // leaves no box — the glyph holds where it last stood).
   const body = targetEl.querySelector('.au-body') ?? targetEl
   const tr = body.getBoundingClientRect()
-  const cr = chipEl.getBoundingClientRect()
+  // The chip sits still in the arena's corner: re-measure it twice a second, not
+  // every frame (each read forces a layout of the whole battle — measured as the
+  // biggest single cost of a battle frame while this beat plays).
+  if (!chipBox || now - chipAt > 500) { chipBox = chipEl.getBoundingClientRect(); chipAt = now }
+  const cr = chipBox
   const s = size.value
   const alive = tr.width >= 2 && tr.height >= 2
   const gx = alive ? tr.left + tr.width / 2 : last.gx

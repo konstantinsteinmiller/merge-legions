@@ -139,9 +139,11 @@ replaced by a flat edge for the 9-slice (the crest stays in
 
 ## Sheet 9 — `rune-families` (family glyph medallions)
 
+**Status 2026-12-13: done (re-roll) — see the follow-ups list.**
+
 | | part | file | used by |
 |---|---|---|---|
-| [~] | ember, frost, stone, sky, void, curio, tide, wild | `images/legion/ui/families/<id>.webp` | FamilyGlyph (cards, trait chips, codex) |
+| [x] | ember, frost, stone, sky, void, curio, tide, wild | `images/legion/ui/families/<id>.webp` | FamilyGlyph (cards, trait chips, codex) |
 
 **Re-roll needed.** The first return (`art-sheets/painted/kit/rune-families.jpg`)
 put an "F" mark on every clasp — it reads as a letter — and the clasps touch
@@ -183,11 +185,12 @@ them instead.
 
 ## Open painting follow-ups (when the quota allows)
 
-- [ ] Sheet 9 families: re-roll (the first return drew "F" letters).
-- [ ] A painted kit-style FIGHT pill for the in-battle state (it now wears the
-      `chip` plate; a slate pill with crossed-sword sockets would match better).
-- [ ] An arena-ground-matched portrait for each boss (the boss frame shows a
-      skull for every foe; a boss round could show that boss's face).
+- [x] Sheet 9 families: re-rolled 2026-12-13 with a plain-ring prompt (clean, no letters), cut to `images/legion/ui/families/<id>`, wired into the trait chips (the medallion replaces the drawn disc + glyph).
+- [x] Sheet 13 `rune-kit-fight` (`reports/smash-b/kit4.mjs`), painted 2026-12-13: in-battle FIGHT pill (`fight-pill`, the blades stand in its sockets), boss-round iron pill (`fight-pill-boss`), HUD chip with a left socket (`hud-chip`: rank, league and gold chips, one height with the round buttons). The return drew white grid lines between cells: cut with `cut.clearRects`.
+- [x] Sheet 14 `rune-kit-pads` (`reports/smash-b/kit5.mjs`), painted 2026-12-13 (roadmap #7): carved slate line pads with a bronze rim, amber rune circle for the front row (`pad-front`), cyan for the back row (`pad-back`), under every line slot in `LineView`. The two "active" pads came back with translucent light beams and are not cut (the code's beam carries the glow).
+- [x] Boss portrait in the army bar's boss frame: no painting needed — a boss
+      round shows that boss's shipped painting (`boss-<id>`, the VS card's
+      portrait), clipped to the frame; every other foe keeps the skull.
 
 ## Painted but not used yet (spare parts, kept)
 

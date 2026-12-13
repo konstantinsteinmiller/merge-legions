@@ -25,6 +25,7 @@
 import { ART_PATHS, type ArtKey } from '@/game/artCatalogue'
 import { INGREDIENTS, ELEMENTAL_FIRST_TIER, ELEMENTAL_LAST_TIER } from '@/game/ingredients'
 import en from '@/i18n/locales/en'
+import { FAMILIES, FAMILY_LINE_ORDER } from '@/game/legion/families'
 
 export type ArtGroup = 'unit' | 'enemy' | 'boss' | 'projectile' | 'vfx' | 'spell' | 'world' | 'backdrop'
   | 'icons' | 'status' | 'decal' | 'fx-sprite'
@@ -294,32 +295,28 @@ const unitColour = (tier: number): string => {
 const BADGE_NOTE = 'The game paints its own round tier badge over the BOTTOM-RIGHT corner (about a quarter of the width), so keep that corner free of the face and of any important detail. Draw no number or badge yourself.'
 const FLOAT_NOTE = 'It is a NEW fighter that has never been painted: the reference is the game\'s own placeholder drawing of it. It FLOATS — no legs and no feet; its lower edge ends exactly as the reference draws it (a tail, trail, drip, flame or dangling part), because the game bobs and squashes the whole sprite and nothing may look like it stands on the ground.'
 
-const UNITS: ArtDrawable[] = Array.from({ length: ELEMENTAL_LAST_TIER }, (_, i) => {
-  const tier = i + 1
-  const fresh = tier >= ELEMENTAL_FIRST_TIER
-  return {
-    id: `unit-fighter-${tier}`,
-    keys: [`fighter-${tier}` as ArtKey],
-    group: 'unit',
-    doc: 'PROMPTS-UNITS.md',
-    title: `Fighter tier ${tier} — ${codexName(tier)}`,
-    blurb: UNIT_BLURBS[tier]!,
-    colour: unitColour(tier),
-    view: 'front-on, like the reference. If it turns at all it turns toward the RIGHT — the army marches right.',
-    panel: { w: 256, h: 256 },
-    cols: 1,
-    rows: 1,
-    refScale: 2,
-    bg: 'magenta',
-    note: fresh ? `${FLOAT_NOTE} ${BADGE_NOTE}` : BADGE_NOTE,
-    fresh,
-    refFrom: fresh ? 'drawing' : 'shipped',
-    // art-style §12: Frost Whirl ships with soft GREY linework, the one
-    // portrait without the black ink every other fighter wears.
-    ...(tier === 2 ? { inkFix: 'its soft GREY outline and grey inner lines' } : {}),
-    output: SQUARE_OUT
-  }
-})
+// The fighters: every family's ten-form Rune Forge line (families.ts). They are
+// painted as one 3×3 sheet per family (reports/family-lines/*.mjs), so the
+// bench only re-exports the shipped portraits as references.
+const UNITS: ArtDrawable[] = FAMILY_LINE_ORDER.flatMap((family) => FAMILIES[family].forms.map((tier, i) => ({
+  id: `unit-fighter-${tier}`,
+  keys: [`fighter-${tier}` as ArtKey],
+  group: 'unit' as const,
+  doc: 'PROMPTS-UNITS.md' as const,
+  title: `Fighter ${family} rank ${i + 1} — ${codexName(tier)}`,
+  blurb: `rank ${i + 1} of 10 of the ${family} family's Rune Forge evolution line (reports/family-lines/concepts.md): the same creature as the rank before it, grown bigger and better equipped`,
+  colour: `the ${family} family colours, ${FAMILIES[family].color} and ${FAMILIES[family].colorDeep}`,
+  view: 'three-quarter front view, like the reference.',
+  panel: { w: 256, h: 256 },
+  cols: 1,
+  rows: 1,
+  refScale: 2,
+  bg: 'magenta' as const,
+  note: BADGE_NOTE,
+  fresh: false,
+  refFrom: 'shipped' as const,
+  output: SQUARE_OUT
+})))
 
 interface Creature { key: ArtKey; id: string; title: string; blurb: string; colour: string; view?: string; boss?: boolean }
 
@@ -533,7 +530,7 @@ const LEGION_BACKDROPS: ArtDrawable[] = [
     panel: { w: 1080, h: 1920 },
     output: { w: 1080, h: 1920, ratio: '9:16 (portrait)' },
     brief: {
-      styleRefs: ['images/units/fighter-1.webp', 'enemies/bosses/fire-dragon_256x256.webp'],
+      styleRefs: ['images/units/fighter-101.webp', 'enemies/bosses/fire-dragon_256x256.webp'],
       covers: [
         'The top 6% sits under the HUD (hearts, win pips, gold, a settings button): plain dark sky there.',
         'From 6% to 46% of the height the battle-arena window covers almost the full width (3% to 97%) — only its edges show. Paint nothing that matters there: simple sky and the far ridge, no focal point.',
@@ -593,7 +590,7 @@ const LEGION_BACKDROPS: ArtDrawable[] = [
     panel: { w: 1920, h: 1080 },
     output: { w: 1920, h: 1080, ratio: '16:9 (landscape)' },
     brief: {
-      styleRefs: ['images/units/fighter-1.webp', 'enemies/bosses/fire-dragon_256x256.webp'],
+      styleRefs: ['images/units/fighter-101.webp', 'enemies/bosses/fire-dragon_256x256.webp'],
       covers: [
         'The top 8% sits under the HUD (hearts, win pips, gold, a settings button): plain dark sky there.',
         'The LEFT 58% of the width, from 8% to 97% of the height, is covered by the battle-arena window — only its rim shows. Paint nothing that matters there: sky, the far ridge, atmosphere.',
@@ -649,7 +646,7 @@ const LEGION_BACKDROPS: ArtDrawable[] = [
     panel: { w: ARENA_OUT.w, h: ARENA_OUT.h },
     output: ARENA_OUT,
     brief: {
-      styleRefs: ['images/units/fighter-1.webp', 'enemies/bosses/fire-dragon_256x256.webp'],
+      styleRefs: ['images/units/fighter-101.webp', 'enemies/bosses/fire-dragon_256x256.webp'],
       covers: ARENA_COVERS,
       layout: [
         ...ARENA_LAYOUT,
@@ -698,7 +695,7 @@ const LEGION_BACKDROPS: ArtDrawable[] = [
     panel: { w: ARENA_OUT.w, h: ARENA_OUT.h },
     output: ARENA_OUT,
     brief: {
-      styleRefs: ['images/units/fighter-4.webp', 'images/units/fighter-2.webp'],
+      styleRefs: ['images/units/fighter-112.webp', 'images/units/fighter-111.webp'],
       covers: ARENA_COVERS,
       layout: [
         ...ARENA_LAYOUT,
@@ -743,7 +740,7 @@ const LEGION_BACKDROPS: ArtDrawable[] = [
     panel: { w: ARENA_OUT.w, h: ARENA_OUT.h },
     output: ARENA_OUT,
     brief: {
-      styleRefs: ['images/units/fighter-6.webp', 'images/units/fighter-3.webp'],
+      styleRefs: ['images/units/fighter-122.webp', 'images/units/fighter-121.webp'],
       covers: ARENA_COVERS,
       layout: [
         ...ARENA_LAYOUT,
@@ -791,7 +788,7 @@ const LEGION_BACKDROPS: ArtDrawable[] = [
     panel: { w: ARENA_OUT.w, h: ARENA_OUT.h },
     output: ARENA_OUT,
     brief: {
-      styleRefs: ['images/units/fighter-8.webp', 'images/units/fighter-7.webp'],
+      styleRefs: ['images/units/fighter-172.webp', 'images/units/fighter-171.webp'],
       covers: ARENA_COVERS,
       layout: [
         ...ARENA_LAYOUT,
@@ -837,7 +834,7 @@ const LEGION_BACKDROPS: ArtDrawable[] = [
     panel: { w: ARENA_OUT.w, h: ARENA_OUT.h },
     output: ARENA_OUT,
     brief: {
-      styleRefs: ['enemies/bosses/fire-dragon_256x256.webp', 'images/units/fighter-11.webp'],
+      styleRefs: ['enemies/bosses/fire-dragon_256x256.webp', 'images/units/fighter-103.webp'],
       covers: [
         ...ARENA_COVERS,
         'On boss rounds ONE huge boss stands on the RIGHT half — centred at about 76% of the width and 52% of the height, filling most of that half — with a small escort, while the player\'s line stands on the left.'
@@ -890,7 +887,7 @@ const LEGION_BACKDROPS: ArtDrawable[] = [
     panel: { w: 1920, h: 1080 },
     output: { w: 1920, h: 1080, ratio: '16:9 (landscape)' },
     brief: {
-      styleRefs: ['images/units/fighter-10.webp', 'images/units/fighter-4.webp'],
+      styleRefs: ['images/units/fighter-102.webp', 'images/units/fighter-112.webp'],
       covers: [
         'The game\'s logo — a square about 40% of the screen\'s short side — sits dead centre, with the loading percentage just below it. Behind the logo (the middle 25% of the width, 30% to 70% of the height) the painting must be a soft, even glow: no detail, no shapes, no hard edges, so the colourful logo reads cleanly on it.',
         'PORTRAIT PHONES SEE ONLY THE MIDDLE THIRD: held upright, a phone shows just the central 32% of the width, full height. That central strip must work as a complete picture on its own — sky above, the radiant centre, ground below — and the wide sides are a bonus for landscape screens.',
@@ -945,7 +942,7 @@ const LEGION_BACKDROPS: ArtDrawable[] = [
     panel: { w: 1080, h: 1920 },
     output: { w: 1080, h: 1920, ratio: '9:16 (portrait)' },
     brief: {
-      styleRefs: ['images/units/fighter-16.webp', 'images/units/fighter-10.webp'],
+      styleRefs: ['images/units/fighter-143.webp', 'images/units/fighter-102.webp'],
       covers: [
         'The game draws a large crown in the centre (about 25% to 55% of the height), a victory title above it (6% to 18%), and the run\'s rewards and two or three buttons below it (60% to 95%), all across the middle 85% of the width.',
         'Put the brightest light exactly behind the crown: a radiant core at 50% of the width and 40% of the height.',
@@ -1006,7 +1003,7 @@ const LEGION_BACKDROPS: ArtDrawable[] = [
     panel: { w: 1200, h: 600 },
     output: { w: 1200, h: 600, ratio: '2:1 (landscape)' },
     brief: {
-      styleRefs: ['images/units/fighter-6.webp', 'images/units/fighter-9.webp'],
+      styleRefs: ['images/units/fighter-122.webp', 'images/units/fighter-141.webp'],
       covers: [
         'It is the header of the Garrison report — a wide strip at the top of a panel. The report\'s title and its "defended / won" tally may be drawn over the lower third, so the lower 35% is calmer and darker: the shadowed foot of the wall and the ground before it, with little detail.',
         'The image may be cropped to a slightly different shape: nothing important within 8% of any edge.'
@@ -1229,7 +1226,7 @@ const SETS: ArtDrawable[] = [
     id: 'legion-ground-decals',
     // Re-roll (2026-09-24): the first return was a near-flat trace. Painted
     // rock, molten edges and goo to match: a golem, a fire burst, an acid flask.
-    styleRefs: ['images/units/fighter-6.webp', 'images/attacks/animations/fire-splitter-vfx-9-frames_384x384.webp', 'images/units/fighter-26.webp'],
+    styleRefs: ['images/units/fighter-122.webp', 'images/attacks/animations/fire-splitter-vfx-9-frames_384x384.webp', 'images/units/fighter-135.webp'],
     group: 'decal',
     doc: 'PROMPTS-LEGIONS-VFX.md',
     noun: 'ground marks',
@@ -1286,14 +1283,14 @@ const fxGrid = (d: Omit<ArtDrawable, 'cols' | 'rows' | 'bg' | 'output' | 'panel'
 const BURST_TAIL = 'Read left to right along the top row, then the middle row, then the bottom.'
 
 const LEGION_VFX: ArtDrawable[] = [
-  fxGrid({ id: 'vfx-proj-anim-water', styleRefs: [FX_REF.cosmicFlight, FX_REF.iceBurst, 'images/units/fighter-5.webp'], keys: ['proj-anim-water'], title: 'Water projectile — flight loop (3×3), the Tide family', blurb: 'a glossy water orb in flight: a round drop of ocean blue with its point at the top, one white gloss highlight, a trail of three shrinking droplets below it and a few specks of spray circling it', colour: 'ocean blue (#2fa8f0) shading to deep sea blue (#0c3f6a), pale aqua highlights, white gloss', view: 'pointing straight UP (north) in every panel.', readPanels: FLIGHT_PANELS, note: 'The Tide family\'s healers throw this. Until it is painted they throw a blue-tinted ICE shard, so it must read as WATER at a glance: round, glossy, liquid — no facets, no crystal.' }),
-  fxGrid({ id: 'vfx-impact-water', styleRefs: ['images/units/fighter-5.webp', 'images/units/fighter-35.webp', 'images/attacks/ice-projectile_128x128.webp'], keys: ['impact-water'], title: 'Water impact splash (3×3), the Tide family', blurb: 'a water splash: the water orb lands, flattens into a crown of splash, throws droplets outward in a ring, and ends as a thin mist of specks', colour: 'ocean blue (#2fa8f0), deep sea blue (#0c3f6a), pale aqua spray, white foam', view: 'front-on; the splash spreads evenly from the panel centre.', readPanels: IMPACT_PANELS, gridCheck: 'nominal' }),
-  fxGrid({ id: 'vfx-heal-burst', styleRefs: ['images/attacks/heal_128x128.webp', 'images/units/fighter-45.webp', 'images/units/fighter-29.webp'], keys: ['vfx-heal-burst'], title: 'Heal burst (3×3) — the Heal relic, the dryad\'s pulse, Tide heals', blurb: 'a healing burst: a chunky green plus sign pops, a ring of green light spreads at its feet, small leaves and little plus signs fly out and upward, and gold sparkles are left hanging', colour: 'mint and heal green (#6dff9c, #6fe0a0), leaf green (#7fd66a), pale gold sparkles (#fff7b0), dark green outlines', view: 'front-on; the burst rises from the lower middle of the panel.', readPanels: `Panel 1: the plus sign pops, small. Panels 2 and 3: it is at full size and the first leaves and little plus signs fly out. Panels 4 to 6: it rises and SHRINKS, breaking into small plus signs, while the leaves spread and the green ring widens. Panels 7 and 8: only leaves and sparkles are left, fewer and smaller each panel. Panel 9 is a few tiny sparkles, almost empty — that near-empty last panel is correct, do NOT fill it. ${BURST_TAIL}`, gridCheck: 'nominal' }),
-  fxGrid({ id: 'vfx-regrow', styleRefs: ['images/units/fighter-27.webp', 'images/units/fighter-45.webp', 'images/units/fighter-18.webp'], keys: ['vfx-regrow'], title: 'Regrowth burst (3×3) — the Wild family springing back', blurb: 'a sprout bursting back to life: a small mound of earth, three green vines curling up out of it with leaves along them and a sparkle at their tips, then leaves tearing loose and spiralling up and away', colour: 'leaf green (#7fd66a), deep forest green (#1f5a1a), brown soil (#6a5038), pale gold sparkles', view: 'front-on; the vines grow up from the bottom middle of the panel.', readPanels: `Panel 1: a mound of earth with the first green tip. Panels 2 to 4: the vines grow up and curl, leaves unfolding along them. Panels 5 and 6: fully grown, the first leaves tear loose. Panels 7 and 8: the vines BREAK APART into loose leaves and shrink back into the mound while the leaves spiral up — fewer, smaller pieces each panel. Panel 9 is a few leaves, almost empty — do NOT fill it. ${BURST_TAIL}`, gridCheck: 'nominal' }),
-  fxGrid({ id: 'vfx-frost-nova', styleRefs: [FX_REF.iceBurst, 'images/units/fighter-4.webp'], keys: ['vfx-frost-nova'], title: 'Frost nova (3×3) — ice bursts and the frost dragon', blurb: 'a frost nova: a white-blue flash bursts, a ring of faceted ice shards flies outward with a racing ring of frost, and snowflake specks are left hanging', colour: 'white, pale ice blue (#bfe6ff), icy cyan (#8fd3ff), deep ice-blue outlines (#1f5a8a)', view: 'front-on; the burst spreads evenly from the panel centre.', readPanels: `Panel 1: a bright white-blue flash, the shards just forming around it. Panels 2 and 3: the shards fly out in a ring. Panels 4 to 6: the ring of shards is at its widest, a ring of frost racing out with it. Panels 7 and 8: the shards shrink and fade, snowflakes hang in the air. Panel 9 is a few faint snowflakes, almost empty — do NOT fill it. ${BURST_TAIL}`, gridCheck: 'nominal' }),
-  fxGrid({ id: 'vfx-revive', styleRefs: ['images/attacks/revive_128x128.webp', 'images/units/fighter-16.webp', 'images/units/fighter-10.webp'], keys: ['vfx-revive'], title: 'Revive burst (3×3) — Revive Guard and the Wild sprout', blurb: 'a golden revive: a bright four-point spark, hard-edged golden rays, two wings of solid golden feathers spreading wide, a golden halo above them, then drifting feathers and sparkles. The light is ONLY the spark and its hard rays: behind and between the wings there is bare background — no glowing disc, no soft light, no rose or pink tint anywhere', colour: 'warm gold (#ffd23a, #ffe27a), cream white light (#fff0b4), amber-brown outlines', view: 'front-on and mirror-symmetrical; the burst spreads from the panel centre.', readPanels: `Panel 1: a small bright spark. Panels 2 and 3: rays flare and the two light wings spread. Panels 4 and 5: the wings fully open, the halo above them. Panels 6 and 7: the wings BREAK UP into drifting golden feathers — fewer and smaller each panel, every feather solid gold. Panels 8 and 9: a few sparkles, the last one almost empty — do NOT fill it. ${BURST_TAIL}`, gridCheck: 'nominal' }),
+  fxGrid({ id: 'vfx-proj-anim-water', styleRefs: [FX_REF.cosmicFlight, FX_REF.iceBurst, 'images/units/fighter-131.webp'], keys: ['proj-anim-water'], title: 'Water projectile — flight loop (3×3), the Tide family', blurb: 'a glossy water orb in flight: a round drop of ocean blue with its point at the top, one white gloss highlight, a trail of three shrinking droplets below it and a few specks of spray circling it', colour: 'ocean blue (#2fa8f0) shading to deep sea blue (#0c3f6a), pale aqua highlights, white gloss', view: 'pointing straight UP (north) in every panel.', readPanels: FLIGHT_PANELS, note: 'The Tide family\'s healers throw this. Until it is painted they throw a blue-tinted ICE shard, so it must read as WATER at a glance: round, glossy, liquid — no facets, no crystal.' }),
+  fxGrid({ id: 'vfx-impact-water', styleRefs: ['images/units/fighter-131.webp', 'images/units/fighter-132.webp', 'images/attacks/ice-projectile_128x128.webp'], keys: ['impact-water'], title: 'Water impact splash (3×3), the Tide family', blurb: 'a water splash: the water orb lands, flattens into a crown of splash, throws droplets outward in a ring, and ends as a thin mist of specks', colour: 'ocean blue (#2fa8f0), deep sea blue (#0c3f6a), pale aqua spray, white foam', view: 'front-on; the splash spreads evenly from the panel centre.', readPanels: IMPACT_PANELS, gridCheck: 'nominal' }),
+  fxGrid({ id: 'vfx-heal-burst', styleRefs: ['images/attacks/heal_128x128.webp', 'images/units/fighter-156.webp', 'images/units/fighter-154.webp'], keys: ['vfx-heal-burst'], title: 'Heal burst (3×3) — the Heal relic, the dryad\'s pulse, Tide heals', blurb: 'a healing burst: a chunky green plus sign pops, a ring of green light spreads at its feet, small leaves and little plus signs fly out and upward, and gold sparkles are left hanging', colour: 'mint and heal green (#6dff9c, #6fe0a0), leaf green (#7fd66a), pale gold sparkles (#fff7b0), dark green outlines', view: 'front-on; the burst rises from the lower middle of the panel.', readPanels: `Panel 1: the plus sign pops, small. Panels 2 and 3: it is at full size and the first leaves and little plus signs fly out. Panels 4 to 6: it rises and SHRINKS, breaking into small plus signs, while the leaves spread and the green ring widens. Panels 7 and 8: only leaves and sparkles are left, fewer and smaller each panel. Panel 9 is a few tiny sparkles, almost empty — that near-empty last panel is correct, do NOT fill it. ${BURST_TAIL}`, gridCheck: 'nominal' }),
+  fxGrid({ id: 'vfx-regrow', styleRefs: ['images/units/fighter-153.webp', 'images/units/fighter-156.webp', 'images/units/fighter-152.webp'], keys: ['vfx-regrow'], title: 'Regrowth burst (3×3) — the Wild family springing back', blurb: 'a sprout bursting back to life: a small mound of earth, three green vines curling up out of it with leaves along them and a sparkle at their tips, then leaves tearing loose and spiralling up and away', colour: 'leaf green (#7fd66a), deep forest green (#1f5a1a), brown soil (#6a5038), pale gold sparkles', view: 'front-on; the vines grow up from the bottom middle of the panel.', readPanels: `Panel 1: a mound of earth with the first green tip. Panels 2 to 4: the vines grow up and curl, leaves unfolding along them. Panels 5 and 6: fully grown, the first leaves tear loose. Panels 7 and 8: the vines BREAK APART into loose leaves and shrink back into the mound while the leaves spiral up — fewer, smaller pieces each panel. Panel 9 is a few leaves, almost empty — do NOT fill it. ${BURST_TAIL}`, gridCheck: 'nominal' }),
+  fxGrid({ id: 'vfx-frost-nova', styleRefs: [FX_REF.iceBurst, 'images/units/fighter-112.webp'], keys: ['vfx-frost-nova'], title: 'Frost nova (3×3) — ice bursts and the frost dragon', blurb: 'a frost nova: a white-blue flash bursts, a ring of faceted ice shards flies outward with a racing ring of frost, and snowflake specks are left hanging', colour: 'white, pale ice blue (#bfe6ff), icy cyan (#8fd3ff), deep ice-blue outlines (#1f5a8a)', view: 'front-on; the burst spreads evenly from the panel centre.', readPanels: `Panel 1: a bright white-blue flash, the shards just forming around it. Panels 2 and 3: the shards fly out in a ring. Panels 4 to 6: the ring of shards is at its widest, a ring of frost racing out with it. Panels 7 and 8: the shards shrink and fade, snowflakes hang in the air. Panel 9 is a few faint snowflakes, almost empty — do NOT fill it. ${BURST_TAIL}`, gridCheck: 'nominal' }),
+  fxGrid({ id: 'vfx-revive', styleRefs: ['images/attacks/revive_128x128.webp', 'images/units/fighter-143.webp', 'images/units/fighter-102.webp'], keys: ['vfx-revive'], title: 'Revive burst (3×3) — Revive Guard and the Wild sprout', blurb: 'a golden revive: a bright four-point spark, hard-edged golden rays, two wings of solid golden feathers spreading wide, a golden halo above them, then drifting feathers and sparkles. The light is ONLY the spark and its hard rays: behind and between the wings there is bare background — no glowing disc, no soft light, no rose or pink tint anywhere', colour: 'warm gold (#ffd23a, #ffe27a), cream white light (#fff0b4), amber-brown outlines', view: 'front-on and mirror-symmetrical; the burst spreads from the panel centre.', readPanels: `Panel 1: a small bright spark. Panels 2 and 3: rays flare and the two light wings spread. Panels 4 and 5: the wings fully open, the halo above them. Panels 6 and 7: the wings BREAK UP into drifting golden feathers — fewer and smaller each panel, every feather solid gold. Panels 8 and 9: a few sparkles, the last one almost empty — do NOT fill it. ${BURST_TAIL}`, gridCheck: 'nominal' }),
   fxGrid({ id: 'vfx-summon', styleRefs: ['images/arena/portal.webp', 'images/attacks/legion-call_128x128.webp'], onGround: true, keys: ['vfx-summon'], title: 'Legion Call portal (3×3) — spectral warriors rising', blurb: 'a spectral portal opening flat on the ground: a glowing cyan ellipse whose dark teal CENTRE holds a swirl of light (no heart shape, no symbol, no object inside it), pale wisps of light rising out of it while it is open', colour: 'deep teal (#021a2a, #0b5f86) centre, bright cyan (#3fd8ff) rim, pale cyan-white (#b8f6ff) light and wisps', view: 'a low side view: the portal lies FLAT on the ground as a wide ellipse, low in the panel, in every panel.', readPanels: `Panel 1: a small slit of light on the ground. Panels 2 and 3: the portal opens wide. Panels 4 to 6: fully open, wisps of light rising out of it. Panels 7 and 8: it closes. Panel 9 is a thin fading line, almost empty — do NOT fill it. ${BURST_TAIL}`, gridCheck: 'nominal' }),
-  fxGrid({ id: 'vfx-execute', styleRefs: ['images/attacks/executioners-mark_128x128.webp', FX_REF.shadowBurst, 'images/units/fighter-8.webp'], keys: ['vfx-execute'], title: 'Execute strike (3×3) — the Executioner\'s Mark', blurb: 'an execution strike: a crimson dashed target ring snaps shut, then two white-hot slashes with red edges cross in an X, a white flash where they cross, and red shards burst out', colour: 'crimson (#ff2d4a), white-hot cores, deep blood-red outlines (#4a0010)', view: 'front-on; the strike is centred in the panel.', readPanels: `Panel 1: the red target ring, wide, a small white glint in its middle. Panel 2: the ring tightens and the first slash starts, top left to bottom right. Panel 3: the first slash complete. Panels 4 and 5: the second slash crosses it and the X flashes white. Panels 6 and 7: red shards burst out. Panels 8 and 9: the shards fall and fade, the last one almost empty — do NOT fill it. ${BURST_TAIL}`, gridCheck: 'nominal' })
+  fxGrid({ id: 'vfx-execute', styleRefs: ['images/attacks/executioners-mark_128x128.webp', FX_REF.shadowBurst, 'images/units/fighter-172.webp'], keys: ['vfx-execute'], title: 'Execute strike (3×3) — the Executioner\'s Mark', blurb: 'an execution strike: a crimson dashed target ring snaps shut, then two white-hot slashes with red edges cross in an X, a white flash where they cross, and red shards burst out', colour: 'crimson (#ff2d4a), white-hot cores, deep blood-red outlines (#4a0010)', view: 'front-on; the strike is centred in the panel.', readPanels: `Panel 1: the red target ring, wide, a small white glint in its middle. Panel 2: the ring tightens and the first slash starts, top left to bottom right. Panel 3: the first slash complete. Panels 4 and 5: the second slash crosses it and the X flashes white. Panels 6 and 7: red shards burst out. Panels 8 and 9: the shards fall and fade, the last one almost empty — do NOT fill it. ${BURST_TAIL}`, gridCheck: 'nominal' })
 ]
 
 // ─── Effects that need IDENTITY from frame to frame: ONE sprite + code motion ─
@@ -1312,7 +1309,7 @@ const LEGION_FX_SPRITES: ArtDrawable[] = [
     doc: 'PROMPTS-LEGIONS-VFX.md',
     fresh: true,
     refFrom: 'drawing',
-    styleRefs: ['images/units/fighter-50.webp', 'images/units/fighter-49.webp', FX_REF.shadowBurst],
+    styleRefs: ['images/units/fighter-178.webp', 'images/units/fighter-177.webp', FX_REF.shadowBurst],
     title: 'Black hole vortex — ONE sprite the game spins (the Void family\'s artillery)',
     blurb: 'a black hole seen straight from the front: a perfectly black round core with a thin, bright lilac-white rim, four spiral arms of glowing, streaming gas curling around it — pale lilac-white where they leave the core, blue-violet, then deep indigo at their tails — inside a dark indigo disc of gas, and small pale specks being drawn inward along the arms',
     colour: 'a pure black core; blue-leaning violet (#6a4cff), lilac (#a898ff) and pale lilac-white (#e6e0ff) gas; deep indigo (#35258a, #1a1050) at the edges. NO pink, rose or magenta-leaning purple anywhere: the background key removes anything close to magenta, and a pinkish violet comes back half transparent',

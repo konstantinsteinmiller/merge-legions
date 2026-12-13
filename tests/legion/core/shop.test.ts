@@ -261,9 +261,9 @@ describe('relic offers', () => {
 
 describe('twin helpers', () => {
   it('capstones never merge', () => {
-    expect(isTwin({ family: 'ember', rank: 5 }, { family: 'ember', rank: 5 })).toBe(true)
-    expect(canMergePair({ family: 'ember', rank: 5 }, { family: 'ember', rank: 5 })).toBe(false)
-    expect(canMergePair({ family: 'ember', rank: 4 }, { family: 'ember', rank: 4 })).toBe(true)
+    expect(isTwin({ family: 'ember', rank: 10 }, { family: 'ember', rank: 10 })).toBe(true)
+    expect(canMergePair({ family: 'ember', rank: 10 }, { family: 'ember', rank: 10 })).toBe(false)
+    expect(canMergePair({ family: 'ember', rank: 9 }, { family: 'ember', rank: 9 })).toBe(true)
     expect(canMergePair({ family: 'ember', rank: 1 }, { family: 'frost', rank: 1 })).toBe(false)
   })
 })

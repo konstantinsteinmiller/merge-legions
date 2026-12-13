@@ -21,9 +21,35 @@ export const RUNE_KIT_PARTS = [
   'modal', 'title-plaque', 'btn-close', 'tab', 'tab-on', 'row', 'bar-well', 'knob', 'dropdown',
   'badge-dot', 'ribbon', 'reward-tile', 'seal', 'bar-fill',
   // kit sheet 11 (kit4.mjs): battle HP bars, commander portrait frames, rank plate
-  'hpbar-frame', 'unitbar-frame', 'hp-fill', 'frame-boss', 'frame-hero', 'rank-plate'
+  'hpbar-frame', 'unitbar-frame', 'hp-fill', 'frame-boss', 'frame-hero', 'rank-plate',
+  // sheet 13: the in-battle FIGHT pill (and its boss-round iron), the HUD chip with a socket
+  'fight-pill', 'fight-pill-boss', 'hud-chip',
+  // roadmap #7 (reports/smash-b/kit5.mjs): the line's front / back ground pads
+  'pad-front', 'pad-back'
 ] as const
 export type RuneKitPart = typeof RUNE_KIT_PARTS[number]
+
+/**
+ * #hot-1 — the kit parts the first shop screen paints (measured: the 15 the
+ * browser fetches on a fresh boot). Preloaded the moment the scene's code has
+ * arrived so the scene can wait for them and appear dressed, not pop in.
+ */
+export const FIRST_SCREEN_KIT: readonly RuneKitPart[] = [
+  'panel', 'hud-plate', 'hud-chip', 'socket', 'ring', 'card', 'nameplate', 'chip',
+  'btn-primary-off', 'btn-round', 'pip-off', 'plus', 'arrow', 'pad-front', 'pad-back'
+]
+
+/** Fetch + decode the first-screen kit; settles when all are done or failed. */
+export const preloadFirstScreenKit = (): Promise<void> => {
+  if (typeof Image === 'undefined') return Promise.resolve()
+  return Promise.all(FIRST_SCREEN_KIT.map((part) => {
+    const src = runeKitSrc(part)
+    if (!src) return Promise.resolve()
+    const img = new Image()
+    img.src = src
+    return img.decode().catch(() => undefined)
+  })).then(() => undefined)
+}
 
 const absolute = (src: string): string => {
   try {

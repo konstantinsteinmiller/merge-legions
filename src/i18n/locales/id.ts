@@ -137,7 +137,7 @@ export default {
     },
     'codex': {
       'title': 'Kodeks Unit',
-      'names': { 't1': 'Percik Magma', 't2': 'Pusaran Beku', 't3': 'Bruto Batu', 't4': 'Penjaga Gletser', 't5': 'Tetes Pasang', 't6': 'Kolosus Batu', 't7': 'Mata Nebula', 't8': 'Arwah Kehampaan', 't9': 'Cakar Emas', 't10': 'Penguasa Feniks', 't11': 'Panglima Obsidian', 't12': "Kenari Merah Muda", 't13': "Peri Biru", 't14': "Burung Hantu Bintang", 't15': "Tetes Tinta", 't16': "Anak Ayam Suci", 't17': "Golem Kristal", 't18': "Peri Ngengat", 't19': "Kristal Kosmik", 't20': "Burung Hantu Sesepuh", 't21': "Penjaga Baja", 't22': "Penipu Raksa", 't23': "Tiran Magnet", 't24': "Wali Ambar", 't25': "Jin Gurun", 't26': "Labu Kaustik", 't27': "Hati Duri", 't28': "Raja Karang", 't29': "Petapa Jamur Bercahaya", 't30': "Amukan Badai", 't31': "Orakel Giok", 't32': "Monolit Rune", 't33': "Mesin Kronos", 't34': "Roh Origami", 't35': "Peri Gelembung", 't36': "Kubus Glitch", 't37': "Lonceng Gema", 't38': "Lentera Roh", 't39': "Hantu Cermin", 't40': "Hati Delima", 't41': "Api Salju", 't42': "Berlian Sempurna", 't43': "Dinamo Plasma", 't44': "Bentara Komet", 't45': "Serafim Aurora", 't46': "Kaisar Surya", 't47': "Bintang Harapan", 't48': "Suar Pulsar", 't49': "Materi Gelap", 't50': "Singularitas Agung" },
+      'names': { 't1': 'Percik Magma', 't2': 'Pusaran Beku', 't3': 'Bruto Batu', 't4': 'Penjaga Gletser', 't5': 'Tetes Pasang', 't6': 'Kolosus Batu', 't7': 'Mata Nebula', 't8': 'Arwah Kehampaan', 't9': 'Cakar Emas', 't10': 'Penguasa Feniks', 't11': 'Panglima Obsidian', 't12': "Kenari Merah Muda", 't13': "Peri Biru", 't14': "Burung Hantu Bintang", 't15': "Tetes Tinta", 't16': "Anak Ayam Suci", 't17': "Golem Kristal", 't18': "Peri Ngengat", 't19': "Kristal Kosmik", 't20': "Burung Hantu Sesepuh", 't21': "Penjaga Baja", 't22': "Penipu Raksa", 't23': "Tiran Magnet", 't24': "Wali Ambar", 't25': "Jin Gurun", 't26': "Labu Kaustik", 't27': "Hati Duri", 't28': "Raja Karang", 't29': "Petapa Jamur Bercahaya", 't30': "Amukan Badai", 't31': "Orakel Giok", 't32': "Monolit Rune", 't33': "Mesin Kronos", 't34': "Roh Origami", 't35': "Peri Gelembung", 't36': "Kubus Glitch", 't37': "Lonceng Gema", 't38': "Lentera Roh", 't39': "Hantu Cermin", 't40': "Hati Delima", 't41': "Api Salju", 't42': "Berlian Sempurna", 't43': "Dinamo Plasma", 't44': "Bentara Komet", 't45': "Serafim Aurora", 't46': "Kaisar Surya", 't47': "Bintang Harapan", 't48': "Suar Pulsar", 't49': "Materi Gelap", 't50': "Singularitas Agung", 't101': 'Percik Magma', 't102': "Anak Bara", 't103': "Petarung Magma", 't104': "Pembawa Perisai Lava", 't105': "Penjaga Jambul Api", 't106': "Ksatria Unggun", 't107': "Penghancur Inferno", 't108': "Raja Magma", 't109': "Titan Gunung Api", 't110': "Kolosus Matahari", 't111': 'Pusaran Beku', 't112': "Pusaran Hujan Es", 't113': "Hembusan Serpih", 't114': "Badai Tongkat Es", 't115': "Penjaga Embun Beku", 't116': "Penyihir Badai Salju", 't117': "Jubah Gletser", 't118': "Raja Es Runcing", 't119': "Badai Beku", 't120': "Titan Gletser", 't121': 'Bruto Batu', 't122': "Penjaga Kerikil", 't123': "Tinju Batu", 't124': "Tebing Perisai", 't125': "Pemecah Pilar", 't126': "Benteng Perunggu", 't127': "Palu Lumut", 't128': "Raja Tebing", 't129': "Penjaga Gunung", 't130': "Gunung Hidup", 't131': 'Tetes Pasang', 't132': "Cipratan Cangkang", 't133': "Pelempar Koral", 't134': "Penjaga Gelembung", 't135': "Mistikus Mutiara", 't136': "Bijak Air Terjun", 't137': "Raja Karang", 't138': "Badai Mutiara", 't139': "Penguasa Pasang", 't140': "Titan Samudra", 't141': 'Cakar Emas', 't142': "Anak Burung Bulu", 't143': "Pemanah Bulu", 't144': "Anak Ayam Berhelm", 't145': "Sayap Percik", 't146': "Pemanah Badai", 't147': "Raja Guntur", 't148': "Elang Awan", 't149': "Penguasa Badai", 't150': "Titan Burung Guntur", 't151': "Peri Biru", 't152': "Tunas Sulur", 't153': "Tombak Duri", 't154': "Sayap Kristal", 't155': "Duri Kembar", 't156': "Hutan Tanduk", 't157': "Raja Bulan", 't158': "Penjaga Daun", 't159': "Pelindung Cahaya Bulan", 't160': "Titan Purnama", 't161': "Roh Origami", 't162': "Lipatan Kertas", 't163': "Penipu Kipas", 't164': "Pedagang Glif", 't165': "Penyihir Berjubah", 't166': "Pemanggil Bangau", 't167': "Raja Lipatan", 't168': "Bijak Kertas", 't169': "Seribu Bangau", 't170': "Titan Origami", 't171': 'Mata Nebula', 't172': "Cangkang Bintang", 't173': "Penembak Bola", 't174': "Meriam Hampa", 't175': "Peluncur Kembar", 't176': "Inti Galaksi", 't177': "Raja Bintang Gelap", 't178': "Penguasa Hampa", 't179': "Cakrawala Peristiwa", 't180': "Titan Lubang Hitam" },
       'locked': 'Gabungkan dua Tingkat {n} untuk menemukan!',
       'effects': { 'none': "Serangan cepat — gesit dan tanpa ampun.", 'burn': "Serangan meninggalkan damage yang terus berjalan.", 'knockback': "Pukulan berat melempar musuh ke belakang.", 'heal': "Setiap serangan menyembuhkan sekutu terlemahmu.", 'splash': "Setiap serangan meledak ke semua musuh di dekatnya.", 'poison': "Serangan menumpuk damage seiring waktu.", 'chain': "Serangan melompat ke tiga musuh lagi.", 'frost': "Memperlambat saat kena; denyut membuat kerumunan terdekat pingsan.", 'midas': "Peluang kritis tinggi dan emas bonus setiap serangan.", 'eruption': "Meledak saat menghantam dan membakar semua musuh di dekatnya." },
       'abilities': {
@@ -201,7 +201,7 @@ export default {
     }
   },
   'options': {
-    'title': 'Opsi', 'general': 'Umum', 'audio': 'Audio', 'language': 'Bahasa', 'difficulty': 'Kesulitan', 'soundEffects': 'Efek Suara', 'mute': 'Matikan suara', 'unmute': 'Nyalakan suara', 'music': 'Musik', 'musicTrack': 'Trek Musik', 'musicTracks': { 'legions': 'Tema Legiun', 'cozy': 'Harmoni Nyaman', 'battle': 'Tema Pertempuran' }, 'close': 'Simpan & Tutup',
+    'title': 'Opsi', 'general': 'Umum', 'audio': 'Audio', 'language': 'Bahasa', 'difficulty': 'Kesulitan', 'soundEffects': 'Efek Suara', 'mute': 'Matikan suara', 'unmute': 'Nyalakan suara', 'music': 'Musik', 'musicTrack': 'Trek Musik', 'graphics': 'Grafis', 'graphicsModes': { 'auto': 'Otomatis', 'full': 'Penuh', 'reduced': 'Dikurangi' }, 'graphicsHints': { 'auto': 'Beralih sendiri ke efek lebih sedikit di perangkat lambat.', 'full': 'Semua efek, selalu.', 'reduced': 'Lebih sedikit efek bergerak agar main lebih lancar di perangkat lambat.' }, 'musicTracks': { 'legions': 'Tema Legiun', 'cozy': 'Harmoni Nyaman', 'battle': 'Tema Pertempuran' }, 'close': 'Simpan & Tutup',
     'difficulties': { 'easy': 'Mudah', 'medium': 'Sedang', 'hard': 'Sulit' },
     'difficultyHints': { 'easy': 'Kecepatan gerak lebih lambat — lebih banyak waktu untuk bereaksi.', 'medium': 'Kecepatan standar yang seimbang.', 'hard': 'Kecepatan gerak lebih cepat — waktu yang lebih ketat dan presisi.' }
   },
@@ -248,7 +248,7 @@ export default {
     'hud': { 'lives': 'Nyawa', 'wins': 'Menang {n}/{max}' },
     'rival': { 'unknown': 'Legiun saingan', 'round': 'Ronde {n}', 'aria': 'Lawan berikutnya: {name}, ronde {n}' },
     'hint': { 'merge': 'Dua yang sama jadi satu yang lebih kuat!' },
-    'rows': { 'front': 'Depan +20% HP', 'back': 'Belakang +20% DMG' },
+    'rows': { 'front': 'Depan +20% HP', 'back': 'Belakang +20% DMG' }, 'nudge': { 'benchTitle': 'Unit di bangku tidak bertarung', 'benchBody': 'Seret ke barisan!', 'emptyTitle': 'Barisanmu kosong', 'emptyBody': 'Seret satu unit ke barisan!' },
     'fight': 'Tempur',
     'recap': {
       'win': 'Menang!',
@@ -344,11 +344,11 @@ export default {
     },
     'walkers': {
       'slime': 'Lendir',
-      'caterpillar': 'Ulat',
+      'caterpillar': "Laba-laba",
       'goblin': 'Goblin Pelari',
-      'ogre': 'Raksasa Buas',
-      'centaur': 'Kentaur Peludah',
-      'dryad': 'Peri Pohon'
+      'ogre': "Golem Batu",
+      'centaur': "Orc Pelempar",
+      'dryad': "Dukun Goblin"
     }
   },
   // Run end, garrison, leagues, codex, rewarded offers.

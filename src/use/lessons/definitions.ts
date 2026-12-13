@@ -112,7 +112,13 @@ const twinVisual = (c: LessonCtx): LessonPlan | null => {
       { anchor: from, color, mode: 'twin' },
       { anchor: to, color, mode: 'twin' }
     ],
-    arcs: [{ from, to, color, color2: '#fff4d6', echo: { kind: 'unit', tier: tierOf(pair.from.unit) } }],
+    // Roadmap #4: don't trust the player to find the drag — a ghost hand drags
+    // one twin onto the other and the next tier pops out where they meet.
+    arcs: [{
+      from, to, color, color2: '#fff4d6',
+      echo: { kind: 'unit', tier: tierOf(pair.from.unit) },
+      demo: { result: { kind: 'unit', tier: tierOf({ ...pair.to.unit, rank: pair.to.unit.rank + 1 }) } }
+    }],
     requires: [from, to]
   }
 }

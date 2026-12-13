@@ -144,7 +144,8 @@ describe('sanitizeProfile', () => {
     expect(p.bestTrophies).toBe(12)
     expect(p.unlockedFamilies).toEqual(['ember', 'frost', 'stone', 'sky', 'void'])
     expect(p.unlockedRelics).toEqual([...STARTER_RELICS])
-    expect(p.discovered).toEqual([1, 3])
+    // Old Merge Idle War ids carry over to the same family + rank of the new lines.
+    expect(p.discovered).toEqual([101, 121])
   })
 
   it('round-trips a real profile', () => {

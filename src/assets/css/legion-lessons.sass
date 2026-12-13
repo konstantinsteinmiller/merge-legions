@@ -24,7 +24,11 @@
 @use 'sass:map'
 
 $pop: lsn-reveal-pop 0.78s cubic-bezier(0.3, 0.8, 0.35, 1) both
-$fresh: lsn-reveal-fresh 2.6s ease-in-out 0.78s infinite
+// Three pulses, then it rests (#perf-2, 2026-12-13): `filter` can never run on
+// the compositor, so while this glow runs the whole page restyles AND repaints
+// every frame — it alone was ~90 % of the idle shop's main-thread time at 4×
+// CPU throttle (≈ 340 of 377 ms/s). Three pulses still flag a new control.
+$fresh: lsn-reveal-fresh 2.6s ease-in-out 0.78s 3
 $beckons: (breathe: (lsn-beckon 6.4s ease-in-out infinite), twin: (lsn-twin 1.6s ease-in-out infinite), wiggle: (lsn-wiggle 6.4s ease-in-out infinite), slot: (lsn-slot 1.6s ease-in-out infinite))
 $beckons-after-pop: (breathe: (lsn-beckon 6.4s ease-in-out 0.78s infinite), twin: (lsn-twin 1.6s ease-in-out 0.78s infinite), wiggle: (lsn-wiggle 6.4s ease-in-out 0.78s infinite), slot: (lsn-slot 1.6s ease-in-out 0.78s infinite))
 

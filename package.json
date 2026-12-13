@@ -1,6 +1,6 @@
 {
   "name": "merge-legions",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -19,6 +19,8 @@
     "build:yandex": "vite build --mode yandex --base=./ && cd dist && tar -a -cf ../merge-legions-yandex.zip * && cd .. && move merge-legions-yandex.zip dist\\",
     "poki:rec-probe": "node tools/poki-recorder/probe.mjs",
     "build:poki": "vite build --mode poki --base=./ && cd dist && tar -a -cf ../merge-legions-poki.zip * && cd .. && move merge-legions-poki.zip dist\\",
+    "deploy:poki": "node tools/poki-deploy/deploy.mjs",
+    "deploy:poki-quick": "node tools/poki-deploy/deploy.mjs --skip-qa-testing",
     "build:poki-playtest": "vite build --mode poki-playtest --base=./ && cd dist && tar -a -cf ../merge-legions-poki-playtest.zip * && cd .. && move merge-legions-poki-playtest.zip dist\\",
     "build-github-main": "vite build --base=/merge-legions/ --outDir=dist",
     "build-github-develop": "vite build --base=/merge-legions/develop/ --outDir=dist/develop",

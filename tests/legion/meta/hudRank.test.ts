@@ -32,7 +32,7 @@ vi.mock('@/use/useReward', async () => {
   const api = { buffsCostCoins: false, rewardAvailable: c(() => true), canRedeem: () => true, redeem: vi.fn(async () => true) }
   return { formatCost: (n: number) => String(n), useReward: () => api, default: () => api }
 })
-vi.mock('@/use/useAds', () => ({ showMidgameAd: vi.fn(async () => {}) }))
+vi.mock('@/use/useAds', () => ({ adProviderName: 'noop', showRewardedAd: vi.fn(async () => false), showMidgameAd: vi.fn(async () => {}) }))
 vi.mock('@/use/useBreakInterstitial', () => ({
   isBreakAdDue: () => false,
   noteExternalInterstitial: vi.fn(),

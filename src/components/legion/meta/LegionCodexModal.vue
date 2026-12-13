@@ -14,7 +14,9 @@ import { FAMILIES, FAMILY_ORDER, ALL_FORM_TIERS, familyOfTier, type FamilyId } f
 import { FAMILY_UNLOCK_RULES } from '@/game/legion/profile'
 import { familyName, formName, traitLine } from '@/components/legion/meta/metaText'
 import useSounds from '@/use/useSound'
-import { artSrc } from '@/use/useArtOverrides'
+/** The painted family medallions (trait chips, battle chips, codex heads). */
+const medalFor = (f: FamilyId): string | null => shippedSrc(`images/legion/ui/families/${f}.webp`)
+import { artSrc, shippedSrc } from '@/use/useArtOverrides'
 
 const props = defineProps<{ modelValue: boolean }>()
 const emit = defineEmits<{ (e: 'update:modelValue', v: boolean): void }>()
@@ -118,7 +120,8 @@ const pick = (tier: number): void => {
         :style="{ '--fc': row.color, '--fcd': row.deep }"
       )
         div.codex__family-head
-          span.codex__chip(aria-hidden="true")
+          img.codex__medal(v-if="medalFor(row.id)" :src="medalFor(row.id) ?? undefined" alt="" draggable="false")
+          span.codex__chip(v-else aria-hidden="true")
           span.codex__family-name.game-text {{ row.name }}
           span.codex__family-count.game-text {{ row.count }}/{{ row.forms.length }}
           span.codex__lock.game-text(v-if="!row.unlocked")
@@ -253,6 +256,14 @@ const pick = (tier: number): void => {
   background: radial-gradient(circle at 40% 35%, #fff 0 12%, var(--fc) 30%, var(--fcd) 100%)
   box-shadow: 0 0 0 0.12rem var(--rk-bronze), 0 0 0 0.2rem var(--rk-ink)
   flex: 0 0 auto
+
+.codex__medal
+  width: 1.6rem
+  height: 1.6rem
+  margin: -0.2rem 0
+  object-fit: contain
+  flex: 0 0 auto
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6))
 
 .codex__family-name
   +rk-display(0.92rem)

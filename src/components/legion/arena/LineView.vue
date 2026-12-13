@@ -55,6 +55,10 @@ const canMergeWith = (u: LegionUnit | null): boolean => {
 const showRows = computed(() => dragActive.value && !!dragUnit.value)
 const rowFrontArt = runeKitSrc('row-front')
 const rowBackArt = runeKitSrc('row-back')
+// Roadmap #7: the painted stone pads (amber front, cyan back) under every slot.
+const padFrontArt = runeKitSrc('pad-front')
+const padBackArt = runeKitSrc('pad-back')
+const padFor = (slot: number): string | null => (isFrontSlot(slot) ? padFrontArt : padBackArt)
 const FRONT_TAG = { x: 30, y: 95 }
 const BACK_TAG = { x: 15, y: 85 }
 
@@ -89,7 +93,9 @@ const slotStyle = (pos: { x: number; y: number }): Record<string, string> => ({
   left: `${pos.x}%`,
   top: `${pos.y}%`,
   zIndex: String(100 + Math.round(pos.y * 10)),
-  '--dc': dragColor.value
+  '--dc': dragColor.value,
+  // room from the slot to the arena's left edge, so an edge pad stays inside the frame
+  '--edge': String(pos.x)
 })
 
 const unitName = (u: LegionUnit): string => t(`battle.codex.names.t${portraitTier(u.family, u.rank)}`)
@@ -154,10 +160,12 @@ onUnmounted(() => {
       :aria-label="ariaFor(s.i, s.unit)"
     )
       div.lv-anchor
+        //- The painted ground pad (roadmap #7), under everything in the slot.
+        img.lv-pad(v-if="padFor(s.i)" :src="padFor(s.i)" alt="" draggable="false" :class="{ 'is-empty': !s.unit }")
         //- Ground glow for every highlight state.
         div.lv-glow
-        //- Empty: a summoning sigil on the ground.
-        div.lv-sigil(v-if="!s.unit")
+        //- Empty: a summoning sigil on the ground (with a pad: its beam only).
+        div.lv-sigil(v-if="!s.unit" :class="{ 'on-pad': !!padFor(s.i) }")
           svg(viewBox="0 0 100 30" preserveAspectRatio="none")
             ellipse.lv-sigil-outer(cx="50" cy="15" rx="47" ry="13")
             ellipse.lv-sigil-inner(cx="50" cy="15" rx="34" ry="9")
@@ -218,6 +226,29 @@ onUnmounted(() => {
   width: 0
   height: 0
   pointer-events: none
+
+// ── Painted pad (roadmap #7) ──
+// 512×292: the top face's centre sits ~40 % down the image; the foot point
+// (the anchor) lands there. A filled pad dims a little so the unit leads.
+.lv-pad
+  position: absolute
+  left: 0
+  top: 0
+  // never wider than twice the room to the arena's left frame (≈ 3.5 % rim)
+  width: min(calc(var(--u, 56px) * 1.12), calc((var(--edge, 50) - 3.5) * 2cqw))
+  // the anchor is 0 px wide: the global img max-width would clamp it to 0
+  max-width: none
+  height: auto
+  transform: translate(-50%, -40%)
+  pointer-events: none
+  -webkit-user-drag: none
+  filter: brightness(0.82) saturate(0.9) drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45))
+  // (no animated filter: it repaints every frame — the beam carries the pulse)
+  &.is-empty
+    filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45))
+// On a pad the drawn ellipses step aside (the pad has its own rune circle).
+.lv-sigil.on-pad svg
+  display: none
 
 // ── Empty sigil ──
 .lv-sigil
@@ -389,15 +420,27 @@ onUnmounted(() => {
   filter: grayscale(0.6)
   transition: opacity 0.12s ease
 
-// Merge-able twin: a slow gold shimmer on its ring.
+// Merge-able twin: a slow gold shimmer on its ring. The glow is a STATIC
+// box-shadow on a pseudo-element whose opacity pulses (#perf-2): an animated
+// box-shadow repaints every frame on the main thread (≈ 230 ms/s at 4× CPU in
+// a shop with a twin pair), an opacity pulse runs on the compositor.
 .is-twin .lv-unit :deep(.au-ring)
   border-color: #ffd23c
-  animation: lv-twin 1.6s ease-in-out infinite
+  box-shadow: 0 0 6px rgba(255, 210, 60, 0.5)
+  &::after
+    content: ''
+    position: absolute
+    inset: -2px
+    border-radius: inherit
+    box-shadow: 0 0 14px rgba(255, 210, 60, 0.95)
+    opacity: 0
+    animation: lv-twin 1.6s ease-in-out infinite
+    will-change: opacity
 @keyframes lv-twin
   0%, 100%
-    box-shadow: 0 0 6px rgba(255, 210, 60, 0.5)
+    opacity: 0
   50%
-    box-shadow: 0 0 14px rgba(255, 210, 60, 0.95)
+    opacity: 1
 
 // Swap arrows.
 .lv-swap

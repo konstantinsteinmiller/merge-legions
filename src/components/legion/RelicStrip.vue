@@ -69,16 +69,17 @@ const onTap = (id: RelicId | null, ev: Event): void => {
 .relic-strip
   display: flex
   gap: clamp(3px, 1vw, 6px)
-  padding: 3px
+  // the painted HUD plate behind the sockets (Rune Forge), not a drawn pill
+  padding: 0 2px
+  +rk-art(hud-plate, 30% 10%, 3px 7px)
   border-radius: 999px
-  background: linear-gradient(180deg, rgba(20, 29, 44, 0.85), rgba(11, 17, 27, 0.85))
-  box-shadow: inset 0 0 0 1.5px var(--rk-bronze-deep), 0 0 0 1px var(--rk-ink)
-  transition: box-shadow 0.15s ease, background 0.15s ease
+  background: var(--rk-hud-plate-clear, linear-gradient(180deg, rgba(20, 29, 44, 0.85), rgba(11, 17, 27, 0.85)))
+  box-shadow: var(--rk-hud-plate-clear, inset 0 0 0 1.5px var(--rk-bronze-deep), 0 0 0 1px var(--rk-ink))
+  transition: filter 0.15s ease
   &.is-target
-    box-shadow: inset 0 0 0 2px var(--rk-gold), 0 0 12px rgba(255, 200, 70, 0.5)
+    filter: drop-shadow(0 0 6px rgba(255, 200, 70, 0.75))
   &.is-hover
-    background: rgba(60, 40, 6, 0.75)
-    box-shadow: inset 0 0 0 2.5px #fff4b0, 0 0 18px rgba(255, 210, 60, 0.85)
+    filter: drop-shadow(0 0 10px rgba(255, 210, 60, 0.95)) brightness(1.15)
 
 .relic-socket
   position: relative

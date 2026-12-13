@@ -35,7 +35,7 @@ import { runeIconSrc } from '@/use/useRuneKit'
 import { ref, shallowRef, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import useSounds from '@/use/useSound'
-import { artSrc } from '@/use/useArtOverrides'
+import { artSrc, shippedSrc } from '@/use/useArtOverrides'
 import type { ElementKind } from '@/game/ingredients'
 import type { ArtKey } from '@/game/artCatalogue'
 import { isVfxSprite, paintVfxSheet, paintVfxSprite } from '@/game/vfxPainters'
@@ -44,7 +44,9 @@ import { PLAYER_SLOT_POS } from '@/game/legion/layout'
 import { BLACK_HOLE_SECS, METEOR_FALL_SECS, BODY_RISE } from '@/game/legion/battle'
 import { RELIC_NUMBERS } from '@/game/legion/relics'
 import { BOSS_DEFS, type BossSpecial } from '@/game/legion/enemies'
-import ArenaUnit from '@/components/legion/arena/ArenaUnit.vue'
+import { ArenaUnitLayer, CanvasUnit, NO_POSE, pose as mkPose, type Pose } from '@/components/legion/arena/arenaCanvas'
+import { runeKitSrc } from '@/use/useRuneKit'
+import { lowFx, noteBattleFrame } from '@/use/useQuality'
 import VsBanner from '@/components/legion/arena/VsBanner.vue'
 import ResultBanner from '@/components/legion/arena/ResultBanner.vue'
 import FamilyGlyph from '@/components/legion/FamilyGlyph.vue'
@@ -54,11 +56,13 @@ import { ArenaParticles } from '@/components/legion/arena/arenaParticles'
 import { createArenaSfx, impactKindFor } from '@/components/legion/arena/arenaSfx'
 import { FOURTH_DOWN, FOURTH_UP } from '@/use/legionSfxPitch'
 import { publishBattleEvents } from '@/use/lessons/battleTap'
+import { adChordAvailable, registerArmyBarChordTap } from '@/use/useAdDebugChord'
 import type { ArenaBattle, ArenaOpponent, CreateBattleFn, PortalState } from '@/components/legion/arena/arenaTypes'
 import {
   PORTAL_POS, SLOWMO_SECS, SLOWMO_RATE, SLOWMO_WIN_SECS, SLOWMO_WIN_RATE, WALK_BACK_SECS, RELIC_ART, RELIC_ACCENT,
   ELEMENT_GLOW, familyColor, projectileArt, impactArt, ownProjectileArt, ownImpactArt, hitVariant, fmtAmount, introProgress,
-  easeOutCubic, easeOutBack, easeInOutCubic, clamp01, type NumVariant
+  easeOutCubic, easeOutBack, easeInOutCubic, clamp01, bossArt, type NumVariant,
+  lookArtKey, isMirrored, lookVariant, familyColorDeep
 } from '@/components/legion/arena/arenaLook'
 
 const props = withDefaults(defineProps<{
@@ -104,6 +108,22 @@ const fxEl = ref<HTMLElement | null>(null)
 const decalEl = ref<HTMLElement | null>(null)
 const chainSvg = ref<SVGSVGElement | null>(null)
 const canvasEl = ref<HTMLCanvasElement | null>(null)
+/** The arena's unit layer: every battle unit drawn on one canvas (arenaCanvas.ts). */
+const unitCanvasEl = ref<HTMLCanvasElement | null>(null)
+const layer = new ArenaUnitLayer()
+const unitSrc = (u: CanvasUnit): string | null => artSrc(lookArtKey(u.look))
+const refreshLayerArt = (): void => {
+  layer.art = {
+    portrait: null,
+    flame: artSrc('status-flame'), bubble: artSrc('status-bubble'), ice: artSrc('status-ice'),
+    shield: artSrc('status-shield'), stun: artSrc('status-stun'),
+    wings: artSrc('revive-wings'), crest: artSrc('spell-defender'),
+    hpFrame: runeKitSrc('unitbar-frame'), hpFill: runeKitSrc('hp-fill')
+  }
+}
+/** Health as a clip: keep the left part (`cutRight`) or the right part (`cutLeft`). */
+const cutRight = (f: number): string => `inset(0 ${((1 - Math.min(1, Math.max(0, f))) * 100).toFixed(2)}% 0 0)`
+const cutLeft = (f: number): string => `inset(0 0 0 ${((1 - Math.min(1, Math.max(0, f))) * 100).toFixed(2)}%)`
 const barPFill = ref<HTMLElement | null>(null)
 const barPTrail = ref<HTMLElement | null>(null)
 const barEFill = ref<HTMLElement | null>(null)
@@ -118,7 +138,13 @@ type SimLike = BattleEntity & { tell?: number; burrowed?: boolean }
 // ─── Timeline ────────────────────────────────────────────────────────────────
 const clock = new FxClock()
 const particles = new ArenaParticles(240)
-particles.thin = reduced
+particles.thin = reduced || lowFx.value
+// #perf-1: weak devices (or Options → Reduced) still the unit layer's idle
+// motion and thin the particles; LegionScene pauses the ambient CSS around it.
+watch(lowFx, (on) => {
+  particles.thin = reduced || on
+  layer.reduced = reduced || on
+})
 
 const outcome = ref<BattleOutcome | null>(null)
 const bannerGone = ref(false)
@@ -153,13 +179,9 @@ type SpecialKind = BossSpecial['kind']
 
 interface EntView {
   e: SimLike
+  /** The empty lesson anchor box (the unit itself is drawn on the canvas). */
   root: HTMLElement
-  lungeEl: HTMLElement | null
-  bodyEl: HTMLElement | null
-  ringEl: HTMLElement | null
-  shieldEl: HTMLElement | null
-  hpFill: HTMLElement | null
-  hpShield: HTMLElement | null
+  cu: CanvasUnit
   special: SpecialKind | null
   /** Sim position at the previous / latest observed step (interpolation). */
   px: number
@@ -175,7 +197,7 @@ interface EntView {
   lunge: number
   /** The lunge is in its wind-up (rising) rather than the strike / recoil (decaying). */
   rising: boolean
-  pose: string
+  pose: Pose
   tell: number
   tellEl: HTMLElement | null
   burrowed: boolean
@@ -197,17 +219,31 @@ const attach = (id: number, el: HTMLElement): void => {
   if (cur && cur.root === el) return
   const e = entById.get(id) as SimLike | undefined
   if (!e) return
-  const q = (s: string): HTMLElement | null => el.querySelector<HTMLElement>(s)
+  if (cur) layer.units = layer.units.filter((u) => u !== cur.cu)
+  const cu = new CanvasUnit({
+    look: e.look, side: e.side, family: e.family, rank: e.rank, scale: e.scale,
+    summoned: e.summoned && e.look.kind === 'fighter', variant: lookVariant(e.look, e.side),
+    color: e.family ? familyColor(e.family) : e.side === 'enemy' ? '#ff5a5a' : '#8fd3ff',
+    colorDeep: e.family ? familyColorDeep(e.family) : '#3a0c10', showPips: true
+  })
+  cu.anchor = el.querySelector<HTMLElement>('.au')
+  cu.pipsAnchor = el.querySelector<HTMLElement>('[data-rank-pips]')
+  cu.x = X(e.x)
+  cu.y = Y(e.y)
+  cu.facing = e.facing
+  cu.mirrored = isMirrored(e.look, e.facing)
+  layer.units.push(cu)
   views.set(id, {
-    e, root: el,
-    lungeEl: q('.au-lunge'), bodyEl: q('.au-body'), ringEl: q('.au-ring'), shieldEl: q('.au-shield'),
-    hpFill: q('.au-hp-fill'), hpShield: q('.au-hp-shield'),
+    e, root: el, cu,
     special: e.look.kind === 'boss' ? BOSS_DEFS[e.look.boss]?.special.kind ?? null : null,
     px: e.x, py: e.y, cx: e.x, cy: e.y, dx: e.x, dy: e.y,
-    z: -1, hpW: -1, shW: -1, lunge: 0, rising: false, pose: '', tell: 0, tellEl: null, burrowed: false, moundEl: null,
+    z: -1, hpW: -1, shW: -1, lunge: 0, rising: false, pose: { ...NO_POSE }, tell: 0, tellEl: null, burrowed: false, moundEl: null,
     bits: 0, vel: 0, moving: false, hidden: false, landed: false, opa: -1, flashAt: -1e9, healAt: -1e9
   })
-  if (started && e.summoned) el.classList.add(e.look.kind === 'fighter' ? 'bv-rise' : 'bv-birth')
+  if (started && e.summoned) {
+    if (e.look.kind === 'fighter') cu.rise(clock.now)
+    else cu.birth(clock.now)
+  }
   dirty = true
 }
 const entRef = (id: number): ((el: unknown) => void) => {
@@ -215,7 +251,11 @@ const entRef = (id: number): ((el: unknown) => void) => {
   if (!fn) {
     fn = (el: unknown) => {
       if (el instanceof HTMLElement) attach(id, el)
-      else views.delete(id)
+      else {
+        const v = views.get(id)
+        if (v) layer.units = layer.units.filter((u) => u !== v.cu)
+        views.delete(id)
+      }
     }
     refFns.set(id, fn)
   }
@@ -244,6 +284,9 @@ const cacheRect = (): void => {
     ctx = c.getContext('2d')
     ctx?.setTransform(dpr, 0, 0, dpr, 0, 0)
   }
+  layer.u = uPx
+  const uc = unitCanvasEl.value
+  if (uc && boxW && boxH) layer.attach(uc, boxW, boxH)
   dirty = true
 }
 const X = (x: number): number => (x / 100) * boxW
@@ -256,7 +299,7 @@ const pxToX = (px: number): number => (boxW ? (px / boxW) * 100 : 0)
 const shakeScale = (): number => Math.max(0.6, Math.min(1.8, uPx / 56))
 
 // ─── Status classes ──────────────────────────────────────────────────────────
-const ST_CLASSES = ['st-burn', 'st-poison', 'st-slow', 'st-frozen', 'st-stun', 'st-marked', 'st-taunt', 'st-revive', 'st-shield', 'st-warcry'] as const
+// Status bits, in arenaCanvas.ts's `ST` order (burn poison slow frozen stun marked taunt revive shield warcry).
 const warcryUntil: Record<Side, number> = { player: -1, enemy: -1 }
 const statusBits = (e: SimLike): number => {
   if (!e.alive || e.burrowed || returning.value) return 0
@@ -277,13 +320,11 @@ const statusBits = (e: SimLike): number => {
 const applyBits = (v: EntView, b: number): void => {
   const diff = b ^ v.bits
   if (!diff) return
-  for (let i = 0; i < ST_CLASSES.length; i++) {
-    if (diff & (1 << i)) v.root.classList.toggle(ST_CLASSES[i]!, (b & (1 << i)) !== 0)
-  }
+  v.cu.bits = b
   v.bits = b
 }
 
-// ─── WAAPI helper: new animations honour the current bullet-time rate ───────
+// ─── WAAPI helper (DOM effects, numbers): new animations honour bullet time ──
 let animRate = 1
 const anim = (el: Element | null | undefined, kf: Keyframe[], opts: KeyframeAnimationOptions): Animation | null => {
   if (!el || typeof (el as HTMLElement).animate !== 'function') return null
@@ -503,10 +544,13 @@ const renderBars = (dt: number): void => {
   const lag = Math.min(1, dt * 2.6)
   trailP = !snap && trailP > fp ? trailP + (fp - trailP) * lag : fp
   trailE = !snap && trailE > fe ? trailE + (fe - trailE) * lag : fe
-  if (Math.abs(fp - fracP) > 0.0005 && barPFill.value) { fracP = fp; barPFill.value.style.transform = `scaleX(${fp.toFixed(4)})` }
-  if (Math.abs(fe - fracE) > 0.0005 && barEFill.value) { fracE = fe; barEFill.value.style.transform = `scaleX(${fe.toFixed(4)})` }
-  if (barPTrail.value) barPTrail.value.style.transform = `scaleX(${trailP.toFixed(4)})`
-  if (barETrail.value) barETrail.value.style.transform = `scaleX(${trailE.toFixed(4)})`
+  // A CUT, not a squeeze: the fill keeps its full-width painting and is clipped
+  // at the health line, so the edge is flat and only a full bar shows the
+  // rounded cap (scaleX shrank the whole rounded capsule).
+  if (Math.abs(fp - fracP) > 0.0005 && barPFill.value) { fracP = fp; barPFill.value.style.clipPath = cutRight(fp) }
+  if (Math.abs(fe - fracE) > 0.0005 && barEFill.value) { fracE = fe; barEFill.value.style.clipPath = cutLeft(fe) }
+  if (barPTrail.value) barPTrail.value.style.clipPath = cutRight(trailP)
+  if (barETrail.value) barETrail.value.style.clipPath = cutLeft(trailE)
 }
 
 // ─── Meteor button (reactive, written only on change) ───────────────────────
@@ -571,13 +615,12 @@ const tickShake = (dt: number): void => {
 
 // ─── Effects ─────────────────────────────────────────────────────────────────
 const flashHit = (v: EntView | undefined, strong: boolean): void => {
-  if (!v || !v.bodyEl) return
+  if (!v) return
   if (clock.now - v.flashAt < 70) return
   v.flashAt = clock.now
-  anim(v.bodyEl, [
-    { filter: `brightness(${strong ? 3 : 2.3}) saturate(0.3)` },
-    { filter: 'brightness(1) saturate(1)' }
-  ], { duration: strong ? 240 : 150, easing: 'ease-out' })
+  v.cu.flash(clock.now, strong)
+  v.cu.facing = v.e.facing
+  v.cu.hurt(clock.now, strong)
 }
 
 const impact = (element: ElementKind, x: number, y: number, size = 1): void => {
@@ -604,85 +647,16 @@ const slash = (x: number, y: number, dir: 1 | -1, color: string): void => {
   spawnFx(art ? 'lgx-slash lgx-art' : 'lgx-slash', x, y, 260, art ?? base)
 }
 
-const shatter = (v: EntView, big: boolean): boolean => {
-  const world = worldEl.value
-  const body = v.root.querySelector<HTMLElement>('.unit-body')
-  if (!world || !body || liveFx > FX_CAP - 16) return false
-  const r = body.getBoundingClientRect()
-  if (r.width < 1 || r.height < 1) return false
-  const wr = world.getBoundingClientRect()
-  const box = document.createElement('div')
-  box.className = 'lgx-shatter'
-  box.style.cssText = `left:${(r.left - wr.left).toFixed(1)}px;top:${(r.top - wr.top).toFixed(1)}px;width:${r.width.toFixed(1)}px;height:${r.height.toFixed(1)}px`
-  const G = 4
-  const grid: [number, number][][] = []
-  for (let rr = 0; rr <= G; rr++) {
-    const row: [number, number][] = []
-    for (let cc = 0; cc <= G; cc++) {
-      const edge = rr === 0 || rr === G || cc === 0 || cc === G
-      const jx = edge ? 0 : (Math.random() - 0.5) * 0.16
-      const jy = edge ? 0 : (Math.random() - 0.5) * 0.16
-      row.push([(cc / G + jx) * 100, (rr / G + jy) * 100])
-    }
-    grid.push(row)
-  }
-  for (let rr = 0; rr < G; rr++) {
-    for (let cc = 0; cc < G; cc++) {
-      const a = grid[rr]![cc]!, b = grid[rr]![cc + 1]!, c = grid[rr + 1]![cc + 1]!, d = grid[rr + 1]![cc]!
-      const poly = `polygon(${a[0].toFixed(1)}% ${a[1].toFixed(1)}%, ${b[0].toFixed(1)}% ${b[1].toFixed(1)}%, ${c[0].toFixed(1)}% ${c[1].toFixed(1)}%, ${d[0].toFixed(1)}% ${d[1].toFixed(1)}%)`
-      const shard = document.createElement('div')
-      shard.style.cssText = `position:absolute;inset:0;clip-path:${poly};-webkit-clip-path:${poly};will-change:transform,opacity`
-      const vis = body.cloneNode(true) as HTMLElement
-      vis.style.animation = 'none'
-      vis.style.transform = 'none'
-      vis.style.filter = 'none'
-      shard.appendChild(vis)
-      box.appendChild(shard)
-      const ox = (cc + 0.5) / G - 0.5
-      const oy = (rr + 0.5) / G - 0.5
-      const ang = Math.atan2(oy, ox) + (Math.random() - 0.5) * 0.7
-      const dist = (big ? 1.9 : 1) * (r.width / 56) * (24 + Math.random() * 30)
-      const ddx = Math.cos(ang) * dist
-      const ddy = Math.sin(ang) * dist
-      const spin = (Math.random() - 0.5) * 260
-      anim(shard, [
-        { transform: 'translate(0,0) rotate(0deg)', opacity: 1 },
-        { transform: `translate(${(ddx * 0.55).toFixed(1)}px,${(ddy * 0.55 - 10).toFixed(1)}px) rotate(${(spin * 0.5).toFixed(0)}deg)`, opacity: 1, offset: 0.55 },
-        { transform: `translate(${ddx.toFixed(1)}px,${(ddy + 22).toFixed(1)}px) rotate(${spin.toFixed(0)}deg)`, opacity: 0 }
-      ], { duration: 460 + Math.random() * 260, easing: 'cubic-bezier(0.2,0.7,0.3,1)', fill: 'forwards' })
-    }
-  }
-  world.appendChild(box)
-  liveFx += 16
-  clock.after(760, () => { box.remove(); liveFx -= 16 })
-  return true
-}
+/** A unit breaks into 16 tumbling shards of its own portrait (canvas debris). */
+const shatter = (v: EntView, big: boolean): boolean => layer.shatter(v.cu, unitSrc(v.cu), clock.now, big)
 
 /** A spectral warrior (or a withdrawing summon) thins out and rises away. */
-const dissolve = (v: EntView): void => {
-  const world = worldEl.value
-  const body = v.root.querySelector<HTMLElement>('.unit-body')
-  if (!world || !body) return
-  const r = body.getBoundingClientRect()
-  if (r.width < 1) return
-  const wr = world.getBoundingClientRect()
-  const box = document.createElement('div')
-  box.className = 'lgx-shatter'
-  box.style.cssText = `left:${(r.left - wr.left).toFixed(1)}px;top:${(r.top - wr.top).toFixed(1)}px;width:${r.width.toFixed(1)}px;height:${r.height.toFixed(1)}px`
-  const vis = body.cloneNode(true) as HTMLElement
-  vis.style.animation = 'none'
-  box.appendChild(vis)
-  world.appendChild(box)
-  anim(box, [
-    { transform: 'translateY(0) scale(1)', opacity: 0.85, filter: 'brightness(1.3)' },
-    { transform: `translateY(${(-r.height * 0.6).toFixed(1)}px) scale(0.7, 1.4)`, opacity: 0, filter: 'brightness(2.4) blur(2px)' }
-  ], { duration: 700, easing: 'ease-in', fill: 'forwards' })
-  clock.after(720, () => box.remove())
-}
+const dissolve = (v: EntView): void => { layer.dissolve(v.cu, unitSrc(v.cu), clock.now) }
 
 const hide = (v: EntView): void => {
   if (v.hidden) return
   v.hidden = true
+  v.cu.hidden = true
   v.root.classList.add('bv-dead')
   applyBits(v, 0)
   clearTell(v)
@@ -690,18 +664,11 @@ const hide = (v: EntView): void => {
 const show = (v: EntView): void => {
   if (!v.hidden) return
   v.hidden = false
+  v.cu.hidden = false
   v.root.classList.remove('bv-dead')
 }
 
-const hop = (v: EntView, height = 0.28, delay = 0): void => {
-  anim(v.lungeEl, [
-    { transform: 'translateY(0) scale(1, 1)' },
-    { transform: 'translateY(0) scale(1.12, 0.88)', offset: 0.18 },
-    { transform: `translateY(-${(height * 100).toFixed(0)}%) scale(0.94, 1.08)`, offset: 0.5 },
-    { transform: 'translateY(0) scale(1.1, 0.9)', offset: 0.82 },
-    { transform: 'translateY(0) scale(1, 1)' }
-  ], { duration: 480, delay, easing: 'ease-in-out' })
-}
+const hop = (v: EntView, height = 0.28, delay = 0): void => { v.cu.hop(clock.now, height, delay) }
 
 const chainNS = 'http://www.w3.org/2000/svg'
 const jagged = (pts: { x: number; y: number }[]): string => {
@@ -879,13 +846,13 @@ const mouthOf = (v: EntView): { x: number; y: number } => ({
   x: v.dx + pxToX(v.e.facing * uPx * v.e.scale * 0.3),
   y: v.dy - rise(v.e.scale) * 1.15
 })
-const tellPose = (kind: SpecialKind, k: number, facing: number): string => {
+const tellPose = (kind: SpecialKind, k: number, facing: number): Pose => {
   switch (kind) {
-    case 'slam': return `translateY(${(k * 5).toFixed(1)}%) scale(${(1 + 0.06 * k).toFixed(3)}, ${(1 - 0.1 * k).toFixed(3)})`
-    case 'breath': return `translateX(${(-facing * k * 7).toFixed(1)}%) rotate(${(-facing * k * 7).toFixed(1)}deg)`
-    case 'burrow': return `translateY(${(k * 16).toFixed(1)}%) scale(${(1 + 0.05 * k).toFixed(3)}, ${(1 - 0.12 * k).toFixed(3)})`
-    case 'spawn': return `scale(${(1 + 0.12 * k).toFixed(3)}, ${(1 + 0.06 * k).toFixed(3)})`
-    default: return ''
+    case 'slam': return mkPose(0, k * 0.05, 0, 1 + 0.06 * k, 1 - 0.1 * k)
+    case 'breath': return mkPose(-facing * k * 0.07, 0, -facing * k * 7)
+    case 'burrow': return mkPose(0, k * 0.16, 0, 1 + 0.05 * k, 1 - 0.12 * k)
+    case 'spawn': return mkPose(0, 0, 0, 1 + 0.12 * k, 1 + 0.06 * k)
+    default: return NO_POSE
   }
 }
 const updateTell = (v: EntView, k: number): void => {
@@ -960,6 +927,8 @@ const healPlus = (x: number, y: number): void => {
 
 // ─── Trait chips (enemy side; the scene's TraitChips shows the player's) ─────
 interface Chip { id: number; side: Side; family: FamilyId; level: 2 | 4 }
+/** The painted family medallions (the shop's trait chips wear them too). */
+const medalFor = (f: FamilyId): string | null => shippedSrc(`images/legion/ui/families/${f}.webp`)
 interface RelicPop { id: number; relic: RelicId; art: string | null; accent: string; x: number; y: number }
 const chips = ref<Chip[]>([])
 const relicPops = ref<RelicPop[]>([])
@@ -1035,13 +1004,9 @@ const onEvent = (ev: BattleEvent): void => {
       for (const v of views.values()) {
         if (v.e.side !== ev.side || v.e.family !== ev.family || v.hidden) continue
         const d = order++ * 80
-        anim(v.ringEl, [
-          { transform: 'translate(-50%, -50%) scale(1)', opacity: 0.8 },
-          { transform: 'translate(-50%, -50%) scale(1.55)', opacity: 1, boxShadow: `0 0 18px 4px ${color}`, offset: 0.35 },
-          { transform: 'translate(-50%, -50%) scale(1)', opacity: 0.8 }
-        ], { duration: 700, delay: d, easing: 'ease-out' })
+        v.cu.ringPulse(clock.now, d, color)
         clock.after(d, () => {
-          spawnFx('lgx-traitring', v.dx, v.dy, 800, { width: px(uPx * 1.2), height: px(uPx * 0.38), '--c': color })
+          if (!lowFx.value) spawnFx('lgx-traitring', v.dx, v.dy, 800, { width: px(uPx * 1.2), height: px(uPx * 0.38), '--c': color })
           particles.burst('spark', X(v.dx), Y(v.dy) - uPx * 0.1, color, { count: ev.level === 4 ? 8 : 5, speed: 0.8, up: 1.6 })
         })
       }
@@ -1169,11 +1134,7 @@ const onEvent = (ev: BattleEvent): void => {
     case 'shield': {
       const tv = views.get(ev.target)
       if (!tv) break
-      clock.after(16, () => anim(tv.shieldEl, [
-        { transform: 'translate(-50%, -50%) scale(0.5)', opacity: 0 },
-        { transform: 'translate(-50%, -50%) scale(1.15)', opacity: 1, offset: 0.6 },
-        { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 }
-      ], { duration: 320, easing: 'ease-out' }))
+      tv.cu.shieldPop(clock.now)
       particles.burst('spark', X(tv.dx), Y(tv.dy - rise(tv.e.scale)), '#cfeaff', { count: 6, speed: 0.9 })
       if (started) sfx.throttled('shield', 'shield-up', 0.02, 1, 250)
       break
@@ -1186,7 +1147,8 @@ const onEvent = (ev: BattleEvent): void => {
       switch (ev.status) {
         case 'burn': particles.burst('ember', X(bx), Y(by), '#ff8a1f', { count: 6 }); break
         case 'poison': particles.burst('bubble', X(bx), Y(by), '#b6ff5c', { count: 5 }); break
-        case 'slow': spawnFx('lgx-traitring', tv.dx, tv.dy, 600, { width: px(uPx * 1.1), height: px(uPx * 0.34), '--c': '#8fd3ff' }); break
+        // reduced tier: the canvas already rings a slowed unit; skip the DOM echo
+        case 'slow': if (!lowFx.value) spawnFx('lgx-traitring', tv.dx, tv.dy, 600, { width: px(uPx * 1.1), height: px(uPx * 0.34), '--c': '#8fd3ff' }); break
         case 'frozen':
           particles.burst('snow', X(bx), Y(by), '#e8f8ff', { count: 10, speed: 1.2 })
           sfx.throttled('freeze', 'freeze', 0.03, 1, 150)
@@ -1223,11 +1185,8 @@ const onEvent = (ev: BattleEvent): void => {
       const tv = views.get(ev.target)
       if (!tv) break
       particles.burst('dust', X(tv.dx), Y(tv.dy), 'rgba(120, 105, 90, 1)', { count: 6, speed: 1, size: uPx * 0.1 })
-      anim(tv.bodyEl, [
-        { transform: 'scale(1, 1) rotate(0deg)' },
-        { transform: `scale(0.86, 1.12) rotate(${(-tv.e.facing * 10).toFixed(0)}deg)`, offset: 0.3 },
-        { transform: 'scale(1, 1) rotate(0deg)' }
-      ], { duration: 320, easing: 'ease-out' })
+      tv.cu.facing = tv.e.facing
+      tv.cu.knock(clock.now)
       sfx.throttled('knock', 'stone-cut', 0.022, 1.2, 150)
       break
     }
@@ -1252,11 +1211,7 @@ const onEvent = (ev: BattleEvent): void => {
         spawnFx('lgx-revive', bx, by, 700, { width: px(s), height: px(s) })
       }
       particles.burst('spark', X(bx), Y(by), wasDown ? '#9bff8a' : '#ffe27a', { count: 16, speed: 1.5 })
-      anim(v.lungeEl, [
-        { transform: 'translateY(30%) scale(0.5, 0.2)', opacity: wasDown ? 0 : 1 },
-        { transform: 'translateY(-6%) scale(1.08)', opacity: 1, offset: 0.6 },
-        { transform: 'translateY(0) scale(1)', opacity: 1 }
-      ], { duration: 650, easing: 'cubic-bezier(0.2, 1.2, 0.4, 1)' })
+      v.cu.revive(clock.now, wasDown)
       sfx.once('rally-revive', 0.05)
       break
     }
@@ -1442,7 +1397,8 @@ const walkBack = (): Promise<void> => {
   for (const v of views.values()) {
     applyBits(v, 0)
     clearTell(v)
-    if (v.lungeEl) { v.lungeEl.style.transform = ''; v.pose = '' }
+    v.pose = { ...NO_POSE }
+    v.cu.pose = v.pose
     const e = v.e
     if (e.summoned) {
       if (!v.hidden) {
@@ -1457,7 +1413,7 @@ const walkBack = (): Promise<void> => {
       if (!slot) continue
       if (v.hidden) {
         show(v)
-        v.root.classList.remove('bv-burrowed')
+        v.cu.burrowed = false
         legs.push({ v, fx: slot.x, fy: slot.y, tx: slot.x, ty: slot.y, mode: 'rise' })
       } else legs.push({ v, fx: v.dx, fy: v.dy, tx: slot.x, ty: slot.y, mode: 'walk' })
     } else if (!v.hidden) {
@@ -1481,9 +1437,12 @@ const tickReturn = (dt: number): void => {
     if (l.mode === 'rise') o = easeOutCubic(k)
     else if (l.mode === 'leave') { o = 1 - ke; s = 1 - 0.5 * ke }
     writePos(v, x, y, s)
-    if (v.opa !== o) { v.opa = o; v.root.style.opacity = o >= 1 ? '' : o.toFixed(3) }
+    v.opa = o
+    v.cu.opa = o
+    v.cu.returning = true
     const mv = l.mode !== 'rise' && k < 1
-    if (mv !== v.moving) { v.moving = mv; v.root.classList.toggle('is-moving', mv) }
+    v.moving = mv
+    v.cu.moving = mv
   }
   if (k >= 1) {
     const r = returnResolve
@@ -1498,8 +1457,9 @@ const writePos = (v: EntView, x: number, y: number, s: number): void => {
   v.dy = y
   const sc = s !== 1 ? ` scale(${s.toFixed(3)})` : ''
   v.root.style.transform = `translate3d(${X(x).toFixed(1)}px, ${Y(y).toFixed(1)}px, 0)${sc}`
-  const z = 100 + Math.round(y * 10)
-  if (z !== v.z) { v.z = z; v.root.style.zIndex = String(z) }
+  v.cu.x = X(x)
+  v.cu.y = Y(y)
+  v.cu.s = s
 }
 
 /**
@@ -1507,18 +1467,18 @@ const writePos = (v: EntView, x: number, y: number, s: number): void => {
  * DECAYS after the blow. Melee: rock back while it rises, snap forward at the
  * strike, glide home. Ranged: lean into the aim, then recoil.
  */
-const lungePose = (v: EntView, lg: number): string => {
-  if (lg <= 0.001) return ''
+const lungePose = (v: EntView, lg: number): Pose => {
+  if (lg <= 0.001) return NO_POSE
   const f = v.e.facing
   const rising = v.rising
   if (v.e.ranged) {
     return rising
-      ? `translateX(${(f * lg * 5).toFixed(1)}%) scale(${(1 + lg * 0.04).toFixed(3)})`
-      : `translateX(${(-f * lg * 12).toFixed(1)}%) rotate(${(-f * lg * 4).toFixed(1)}deg)`
+      ? mkPose(f * lg * 0.05, 0, 0, 1 + lg * 0.04)
+      : mkPose(-f * lg * 0.12, 0, -f * lg * 4)
   }
   return rising
-    ? `translateX(${(-f * lg * 9).toFixed(1)}%) rotate(${(-f * lg * 7).toFixed(1)}deg) scale(${(1 - lg * 0.04).toFixed(3)}, ${(1 + lg * 0.03).toFixed(3)})`
-    : `translateX(${(f * lg * 30).toFixed(1)}%) rotate(${(f * lg * 6).toFixed(1)}deg) scale(${(1 + lg * 0.1).toFixed(3)})`
+    ? mkPose(-f * lg * 0.09, 0, -f * lg * 7, 1 - lg * 0.04, 1 + lg * 0.03)
+    : mkPose(f * lg * 0.3, 0, f * lg * 6, 1 + lg * 0.1)
 }
 
 const render = (dt: number, stepped: boolean): void => {
@@ -1538,7 +1498,7 @@ const render = (dt: number, stepped: boolean): void => {
     const burrowed = !!e.burrowed
     if (burrowed !== v.burrowed) {
       v.burrowed = burrowed
-      v.root.classList.toggle('bv-burrowed', burrowed)
+      v.cu.burrowed = burrowed
       particles.burst('dust', X(v.dx), Y(v.dy), 'rgba(120, 100, 82, 1)', { count: 12, speed: 1.4, size: uPx * 0.12 })
       if (burrowed) {
         const box = { width: px(uPx * e.scale * 1.1), height: px(uPx * e.scale * 0.35) }
@@ -1565,6 +1525,7 @@ const render = (dt: number, stepped: boolean): void => {
       s = 0.4 + 0.6 * easeOutBack(k)
       if (k >= 1 && !v.landed) {
         v.landed = true
+        v.cu.land(clock.now, boss)
         particles.burst('dust', X(x), Y(y), 'rgba(120, 100, 130, 1)', { count: boss ? 14 : 5, speed: boss ? 1.6 : 0.8, size: uPx * (boss ? 0.16 : 0.09) })
         if (boss) {
           shake('strong')
@@ -1578,15 +1539,18 @@ const render = (dt: number, stepped: boolean): void => {
       const inst = Math.hypot(x - v.dx, y - v.dy) / dt
       v.vel = v.vel * 0.8 + inst * 0.2
       const mv = v.vel > (v.moving ? 1.2 : 2.2)
-      if (mv !== v.moving) { v.moving = mv; v.root.classList.toggle('is-moving', mv) }
+      v.moving = mv
+      v.cu.moving = mv
     }
     writePos(v, x, y, s)
-    if (o !== v.opa) { v.opa = o; v.root.style.opacity = o >= 1 ? '' : o.toFixed(3) }
+    v.opa = o
+    v.cu.opa = o
+    v.cu.returning = false
+    v.cu.facing = e.facing
+    v.cu.mirrored = isMirrored(e.look, e.facing)
     // HP + shield
-    const hp = e.maxHp > 0 ? clamp01(e.hp / e.maxHp) : 0
-    if (Math.abs(hp - v.hpW) > 0.002 && v.hpFill) { v.hpW = hp; v.hpFill.style.transform = `scaleX(${hp.toFixed(3)})` }
-    const sh = e.maxHp > 0 ? clamp01((e.hp + e.shield) / e.maxHp) : 0
-    if (Math.abs(sh - v.shW) > 0.002 && v.hpShield) { v.shW = sh; v.hpShield.style.transform = `scaleX(${sh.toFixed(3)})` }
+    v.cu.hp = e.maxHp > 0 ? clamp01(e.hp / e.maxHp) : 0
+    v.cu.sh = e.maxHp > 0 ? clamp01((e.hp + e.shield) / e.maxHp) : 0
     // Pose: a boss tell (charge-up) wins over the attack lunge.
     const tell = e.alive ? e.tell ?? 0 : 0
     if (tell > 0 && v.special) updateTell(v, tell)
@@ -1594,8 +1558,8 @@ const render = (dt: number, stepped: boolean): void => {
     const lg = Math.round(e.lunge * 1000) / 1000
     // Direction only changes when the sim stepped the value (render runs faster than 30 Hz).
     if (lg !== v.lunge) v.rising = lg > v.lunge && lg < 0.999
-    const pose = tell > 0 && v.special ? tellPose(v.special, tell, e.facing) : lungePose(v, lg)
-    if (pose !== v.pose && v.lungeEl) { v.pose = pose; v.lungeEl.style.transform = pose }
+    v.pose = tell > 0 && v.special ? tellPose(v.special, tell, e.facing) : lungePose(v, lg)
+    v.cu.pose = v.pose
     // (read by releasedBoss() on the NEXT drain, so keep the previous tell until then)
     v.tell = tell
     v.lunge = lg
@@ -1623,6 +1587,7 @@ const frame = (now: number): void => {
   const vr = director.visualRate
   const before = director.phase
   if (!returning.value) director.frame(dt, props.speed)
+  if (director.phase === 'fight') noteBattleFrame(dt)
   if (director.phase !== before) emit('phase', director.phase)
   const stepped = props.battle.stepIndex !== lastStep
   if (stepped) lastStep = props.battle.stepIndex
@@ -1647,6 +1612,8 @@ const frame = (now: number): void => {
     else render(dt, stepped)
     dirty = false
   }
+  // the unit layer keeps drawing while idle too: units breathe on the result
+  layer.draw(clock.now, dt * vr, unitSrc)
   if (ctx && (particles.alive > 0 || dirty)) {
     particles.update(dt * 1000 * vr)
     ctx.clearRect(0, 0, boxW, boxH)
@@ -1680,6 +1647,7 @@ const stepOnce = (): void => {
   tickFalls()
   tickHoles()
   render(1 / 30, stepped)
+  layer.draw(clock.now, 1 / 30, unitSrc)
   if (ctx) {
     particles.update(1000 / 30)
     ctx.clearRect(0, 0, boxW, boxH)
@@ -1689,12 +1657,15 @@ const stepOnce = (): void => {
 
 let resizeObs: ResizeObserver | null = null
 onMounted(() => {
+  layer.reduced = reduced || lowFx.value
+  refreshLayerArt()
   cacheRect()
   if (typeof ResizeObserver !== 'undefined' && rootEl.value) {
     resizeObs = new ResizeObserver(() => {
       cacheRect()
       // Keep a held / paused frame correct while the arena grows or shrinks.
       if (!returning.value) render(0, false)
+      layer.draw(clock.now, 0, unitSrc)
     })
     resizeObs.observe(rootEl.value)
   }
@@ -1746,7 +1717,13 @@ const bossName = computed(() => (props.opponent?.boss ? props.opponent.name : ''
 // Army bar portraits: the hero frame wears the player's shield, the boss frame
 // a skull (the painted HUD icons; the frames themselves are kit parts).
 const heroIconArt = computed(() => artSrc('icon-shield'))
-const bossIconArt = computed(() => artSrc('icon-skull'))
+// On a boss round the boss frame shows that boss's own painting (the VS card's
+// portrait); every other foe a skull.
+const bossIconArt = computed(() => {
+  const boss = props.opponent?.boss
+  return (boss && artSrc(bossArt(boss))) || artSrc('icon-skull')
+})
+const bossFace = computed(() => !!props.opponent?.boss && !!artSrc(bossArt(props.opponent.boss)))
 // The painted lightning of the kit (sheet 7) on the 2× toggle.
 const speedArt = runeIconSrc('speed')
 </script>
@@ -1768,10 +1745,12 @@ const speedArt = runeIconSrc('speed')
           :data-entity-id="e.id"
           :data-lesson="e.side === 'player' && e.slot >= 0 && !e.summoned ? 'fighter-' + e.slot : undefined"
         )
-          ArenaUnit(
-            :look="e.look" :family="e.family" :rank="e.rank" :side="e.side" :facing="e.facing"
-            :summoned="e.summoned && e.look.kind === 'fighter'" :scale="e.scale" :battle="true"
-          )
+          //- An EMPTY anchor box for lessons (`.au`, `.au-body`, `[data-rank-pips]`):
+          //- the unit itself is drawn on the unit canvas below.
+          div.au.bv-anchor(:style="{ '--scale': e.scale }")
+            div.au-body
+            div.bv-anchor-pips(v-if="e.family" data-rank-pips :style="{ '--pips': Math.min(8, Math.floor(e.rank)) }")
+        canvas.bv-units(ref="unitCanvasEl")
         canvas.bv-particles(ref="canvasEl")
         //- ── Projectiles (pooled) ──
         div.bv-proj(v-for="i in PROJ_POOL" :key="'p' + i" :ref="projRefs[i - 1]" style="display: none")
@@ -1800,7 +1779,14 @@ const speedArt = runeIconSrc('speed')
         div.bv-army
           span.bv-face.bv-face--hero(aria-hidden="true")
             img(v-if="heroIconArt" :src="heroIconArt" alt="" draggable="false")
-          div.bv-bar(:aria-label="t('legionArena.yourArmy')" role="img")
+          div.bv-bar(
+            :aria-label="t('legionArena.yourArmy')"
+            role="img"
+            :class="{ 'is-chord': adChordAvailable }"
+            @pointerdown="adChordAvailable && registerArmyBarChordTap()"
+            @touchstart.passive="adChordAvailable && registerArmyBarChordTap()"
+            @click="adChordAvailable && registerArmyBarChordTap()"
+          )
             div.bv-bar-groove
               div.bv-bar-trail(ref="barPTrail")
               div.bv-bar-fill(ref="barPFill")
@@ -1818,12 +1804,13 @@ const speedArt = runeIconSrc('speed')
               div.bv-bar-trail(ref="barETrail")
               div.bv-bar-fill(ref="barEFill")
               span.bv-bar-marks
-          span.bv-face.bv-face--boss(aria-hidden="true")
+          span.bv-face.bv-face--boss(aria-hidden="true" :class="{ 'is-portrait': bossFace }")
             img(v-if="bossIconArt" :src="bossIconArt" alt="" draggable="false")
         div.bv-chips
           TransitionGroup(name="chip")
-            div.bv-chip(v-for="c in chipsFor('enemy')" :key="c.id" :style="{ '--fc': familyColor(c.family) }")
-              FamilyGlyph.bv-chip-glyph(:family="c.family")
+            div.bv-chip(v-for="c in chipsFor('enemy')" :key="c.id" :style="{ '--fc': familyColor(c.family) }" :class="{ 'has-medal': !!medalFor(c.family) }")
+              img.bv-chip-medal(v-if="medalFor(c.family)" :src="medalFor(c.family) ?? undefined" alt="" draggable="false")
+              FamilyGlyph.bv-chip-glyph(v-else :family="c.family")
               span.bv-chip-n {{ c.level }}
 
     //- Banners
@@ -1922,6 +1909,32 @@ const speedArt = runeIconSrc('speed')
   top: 0
   will-change: transform
   pointer-events: none
+.bv-anchor
+  position: absolute
+  left: 0
+  top: 0
+  width: calc(var(--u, 56px) * var(--scale, 1))
+  height: calc(var(--u, 56px) * var(--scale, 1))
+  transform: translate(-50%, -88%)
+  pointer-events: none
+.bv-anchor .au-body
+  position: absolute
+  inset: 0
+.bv-anchor-pips
+  position: absolute
+  left: 50%
+  top: 95%
+  transform: translateX(-50%)
+  width: calc(var(--u, 56px) * (0.155 * var(--pips, 1) + 0.06))
+  height: calc(var(--u, 56px) * 0.17)
+// Every battle unit, drawn (arenaCanvas.ts) — where the unit DOM used to stack.
+.bv-units
+  position: absolute
+  inset: 0
+  width: 100%
+  height: 100%
+  pointer-events: none
+  z-index: 1000
 .bv-ent.bv-dead
   opacity: 0 !important
   visibility: hidden
@@ -2228,6 +2241,12 @@ const speedArt = runeIconSrc('speed')
   min-width: 0
 .bv-side-e .bv-army
   justify-content: flex-end
+// Ad builds only: the tester's interstitial chord (#ad-trigger-1) listens on
+// the player's bar. Silent: no cursor, no highlight.
+.bv-bar.is-chord
+  pointer-events: auto
+  touch-action: manipulation
+  -webkit-tap-highlight-color: transparent
 // Commander portraits: the painted hero / boss frames, or a drawn bronze /
 // spiked-iron ring; they overlap the bar's end cap a little.
 .bv-face
@@ -2252,6 +2271,13 @@ const speedArt = runeIconSrc('speed')
   box-shadow: var(--rk-frame-hero-clear, 0 0 0 2px var(--rk-bronze), 0 0 0 3.5px var(--rk-ink), inset 0 0 0 1px var(--rk-bronze-deep))
 .bv-face--boss
   margin-left: calc(var(--face) * -0.18)
+  // a boss portrait fills the frame's dark middle (clipped to it)
+  &.is-portrait img
+    width: 64%
+    height: 64%
+    border-radius: 50%
+    object-fit: cover
+    object-position: 50% 30%
   border-image: var(--rk-frame-boss) 50% fill / 50% stretch
   background: var(--rk-frame-boss-clear, radial-gradient(circle, #241018 55%, transparent 56%))
   box-shadow: var(--rk-frame-boss-clear, 0 0 0 2px #5a5f6e, 0 0 0 3.5px var(--rk-ink), 0 0 8px rgba(255, 60, 60, 0.45))
@@ -2355,6 +2381,30 @@ const speedArt = runeIconSrc('speed')
   border: 1.5px solid var(--fc)
   box-shadow: 0 0 8px color-mix(in srgb, var(--fc) 70%, transparent)
   color: #fff
+// Rune Forge: the painted medallion stands for the family, the level sits on
+// a small slate tab beside it (no drawn pill).
+.bv-chip.has-medal
+  padding: 0 calc(var(--chip-m) * 0.22) 0 0
+  gap: 0
+  border: 0
+  border-radius: 0
+  background: none
+  box-shadow: none
+  --chip-m: clamp(18px, 5cqmin, 26px)
+  .bv-chip-n
+    margin-left: calc(var(--chip-m) * -0.18)
+    padding: 1px 4px 1px calc(var(--chip-m) * 0.22)
+    border-radius: 0 6px 6px 0
+    background: linear-gradient(180deg, #2f4262, #1a2436)
+    box-shadow: inset 0 0 0 1px var(--rk-bronze), 0 0 0 1px var(--rk-ink)
+    color: var(--rk-cream)
+.bv-chip-medal
+  position: relative
+  z-index: 1
+  width: var(--chip-m)
+  height: var(--chip-m)
+  object-fit: contain
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.7))
 .bv-chip-glyph
   width: clamp(10px, 3.2cqmin, 16px)
   height: clamp(10px, 3.2cqmin, 16px)
@@ -2423,43 +2473,48 @@ const speedArt = runeIconSrc('speed')
 
 // ── HUD: speed toggle (bottom-left), meteor (bottom-right) ──
 .bv-speed
+  // The painted HUD chip (the rank / gold chips' plate: an icon socket on the
+  // left), so the speed toggle is one family with the HUD. --b is its height.
+  --b: clamp(40px, 12cqmin, 52px)
   position: absolute
   left: 2.5%
   bottom: 3%
   z-index: 1240
-  min-width: 44px
-  min-height: 44px
-  padding: 0 10px
+  height: var(--b)
+  min-width: calc(var(--b) * 1.9)
+  padding: 0 calc(var(--b) * 0.3) 0 calc(var(--b) * 0.16)
   display: inline-flex
   align-items: center
   justify-content: center
-  gap: 2px
-  border-radius: 9999px
-  // the kit's slate chip in bronze (Rune Forge)
-  background: linear-gradient(180deg, #2f4262, #1a2436)
-  border: 2px solid var(--rk-bronze)
+  gap: calc(var(--b) * 0.12)
+  border: 0 solid transparent
+  border-radius: 999px
+  border-image: var(--rk-hud-chip, var(--rk-hud-plate)) 25% 9% 25% 33% fill / calc(var(--b) * 0.25) calc(var(--b) * 0.21) calc(var(--b) * 0.25) calc(var(--b) * 0.75) stretch
+  background: var(--rk-hud-plate-clear, linear-gradient(180deg, #2f4262, #1a2436))
+  box-shadow: var(--rk-hud-plate-clear, inset 0 0 0 2px var(--rk-bronze), 0 0 0 1.5px var(--rk-ink))
   color: var(--rk-cream)
   font-weight: 900
-  font-size: 15px
+  font-size: calc(var(--b) * 0.42)
   cursor: pointer
   pointer-events: auto
-  box-shadow: inset 0 0 0 1px var(--rk-bronze-deep), 0 0 0 1px var(--rk-ink), 0 3px 0 rgba(3, 6, 12, 0.5)
-  transition: transform 0.1s ease, border-color 0.2s ease
+  filter: drop-shadow(0 3px 2px rgba(3, 6, 12, 0.5))
+  transition: transform 0.1s ease, filter 0.2s ease
   -webkit-tap-highlight-color: transparent
   svg
-    width: 16px
-    height: 16px
+    width: calc(var(--b) * 0.4)
+    height: calc(var(--b) * 0.4)
   .bv-speed__bolt
-    width: 20px
-    height: 20px
+    flex: none
+    width: calc(var(--b) * 0.58)
+    height: calc(var(--b) * 0.58)
     object-fit: contain
-    filter: grayscale(0.7) brightness(0.85)
+    filter: grayscale(0.6) brightness(0.8)
   &:active
     transform: scale(0.92)
+// 2×: the bolt lights up, the numeral turns gold and the chip glows
 .bv-speed.is-fast
-  border-color: var(--rk-gold)
   color: var(--rk-gold-hi)
-  box-shadow: inset 0 0 0 1px var(--rk-bronze-deep), 0 0 0 1px var(--rk-ink), 0 0 12px rgba(255, 200, 70, 0.55), 0 3px 0 rgba(3, 6, 12, 0.5)
+  filter: drop-shadow(0 3px 2px rgba(3, 6, 12, 0.5)) drop-shadow(0 0 8px rgba(255, 200, 70, 0.55))
   .bv-speed__bolt
     filter: none
 

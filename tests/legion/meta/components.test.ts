@@ -42,6 +42,8 @@ vi.mock('@/use/useReward', async () => {
 
 const ad = vi.hoisted(() => ({ resolve: null as null | (() => void), calls: 0, due: true }))
 vi.mock('@/use/useAds', () => ({
+  adProviderName: 'noop',
+  showRewardedAd: async () => false,
   showMidgameAd: () => new Promise<void>((resolve) => { ad.calls++; ad.resolve = resolve })
 }))
 vi.mock('@/use/useBreakInterstitial', () => ({

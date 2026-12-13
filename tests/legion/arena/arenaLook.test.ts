@@ -40,7 +40,7 @@ describe('arena looks', () => {
       { kind: 'walker', walker: 'centaur' }, { kind: 'boss', boss: 'worm' }
     ]
     for (const l of looks) expect(ART_PATHS[lookArtKey(l)]).toBeTruthy()
-    expect(lookArtKey(fighterLook('ember', 2))).toBe('fighter-10')
+    expect(lookArtKey(fighterLook('ember', 2))).toBe('fighter-102')
   })
 
   it('mirrors paintings so each side faces the other', () => {

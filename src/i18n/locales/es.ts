@@ -183,7 +183,7 @@ export default {
     },
     'codex': {
       'title': 'Códice de unidades',
-      'names': { 't1': 'Chispa de Magma', 't2': 'Torbellino Glacial', 't3': 'Bruto de Roca', 't4': 'Guardián Glaciar', 't5': 'Gota de Marea', 't6': 'Coloso Pétreo', 't7': 'Ojo de Nebulosa', 't8': 'Espectro del Vacío', 't9': 'Garra Dorada', 't10': 'Soberano Fénix', 't11': 'Señor de la Guerra de Obsidiana', 't12': "Pájaro Cantor Rosa", 't13': "Hada Azul", 't14': "Búho Estelar", 't15': "Gota de Tinta", 't16': "Pollito Aureolado", 't17': "Gólem de Cristal", 't18': "Duendecillo Polilla", 't19': "Cristal Cósmico", 't20': "Búho Anciano", 't21': "Centinela de Acero", 't22': "Embaucador de Mercurio", 't23': "Tirano Magnético", 't24': "Guardián de Ámbar", 't25': "Genio de las Dunas", 't26': "Frasco Cáustico", 't27': "Corazón de Zarzas", 't28': "Monarca de Coral", 't29': "Sabio Fulgoseta", 't30': "Furia Tormentosa", 't31': "Oráculo de Jade", 't32': "Monolito Rúnico", 't33': "Motor Crono", 't34': "Espíritu Origami", 't35': "Duendecillo Burbuja", 't36': "Cubo Glitch", 't37': "Campana Eco", 't38': "Farol Espiritual", 't39': "Espectro Espejo", 't40': "Corazón de Rubí", 't41': "Fuego Fatuo Helado", 't42': "Diamante Parangón", 't43': "Dínamo de Plasma", 't44': "Heraldo Cometa", 't45': "Serafín Aurora", 't46': "Emperador Solar", 't47': "Estrella de los Deseos", 't48': "Faro Púlsar", 't49': "Materia Oscura", 't50': "Singularidad Suprema" },
+      'names': { 't1': 'Chispa de Magma', 't2': 'Torbellino Glacial', 't3': 'Bruto de Roca', 't4': 'Guardián Glaciar', 't5': 'Gota de Marea', 't6': 'Coloso Pétreo', 't7': 'Ojo de Nebulosa', 't8': 'Espectro del Vacío', 't9': 'Garra Dorada', 't10': 'Soberano Fénix', 't11': 'Señor de la Guerra de Obsidiana', 't12': "Pájaro Cantor Rosa", 't13': "Hada Azul", 't14': "Búho Estelar", 't15': "Gota de Tinta", 't16': "Pollito Aureolado", 't17': "Gólem de Cristal", 't18': "Duendecillo Polilla", 't19': "Cristal Cósmico", 't20': "Búho Anciano", 't21': "Centinela de Acero", 't22': "Embaucador de Mercurio", 't23': "Tirano Magnético", 't24': "Guardián de Ámbar", 't25': "Genio de las Dunas", 't26': "Frasco Cáustico", 't27': "Corazón de Zarzas", 't28': "Monarca de Coral", 't29': "Sabio Fulgoseta", 't30': "Furia Tormentosa", 't31': "Oráculo de Jade", 't32': "Monolito Rúnico", 't33': "Motor Crono", 't34': "Espíritu Origami", 't35': "Duendecillo Burbuja", 't36': "Cubo Glitch", 't37': "Campana Eco", 't38': "Farol Espiritual", 't39': "Espectro Espejo", 't40': "Corazón de Rubí", 't41': "Fuego Fatuo Helado", 't42': "Diamante Parangón", 't43': "Dínamo de Plasma", 't44': "Heraldo Cometa", 't45': "Serafín Aurora", 't46': "Emperador Solar", 't47': "Estrella de los Deseos", 't48': "Faro Púlsar", 't49': "Materia Oscura", 't50': "Singularidad Suprema", 't101': 'Chispa de Magma', 't102': "Cachorro de Ceniza", 't103': "Peleador de Magma", 't104': "Escudero de Lava", 't105': "Guardia Cresta Ígnea", 't106': "Caballero de la Pira", 't107': "Aplastador Infernal", 't108': "Rey de Magma", 't109': "Titán Volcánico", 't110': "Coloso Solar", 't111': 'Torbellino Glacial', 't112': "Remolino de Aguanieve", 't113': "Ráfaga de Esquirlas", 't114': "Borrasca de Hielo", 't115': "Guardián de Escarcha", 't116': "Mago Ventisca", 't117': "Manto Glaciar", 't118': "Rey Carámbano", 't119': "Tempestad Helada", 't120': "Titán Glaciar", 't121': 'Bruto de Roca', 't122': "Guardia Guijarro", 't123': "Puño de Roca", 't124': "Peñasco Escudo", 't125': "Rompepilares", 't126': "Baluarte de Bronce", 't127': "Martillo de Musgo", 't128': "Rey Peñasco", 't129': "Guardián del Monte", 't130': "Montaña Viviente", 't131': 'Gota de Marea', 't132': "Salpicón de Concha", 't133': "Lanzador de Coral", 't134': "Guardia Burbuja", 't135': "Místico de Perlas", 't136': "Sabio Cascada", 't137': "Rey del Arrecife", 't138': "Tempestad de Perlas", 't139': "Señor de las Mareas", 't140': "Titán Oceánico", 't141': 'Garra Dorada', 't142': "Polluelo Plumón", 't143': "Arquero Pluma", 't144': "Pollito con Yelmo", 't145': "Ala Chispa", 't146': "Arquero Tormenta", 't147': "Rey del Trueno", 't148': "Halcón Nube", 't149': "Soberano Tormenta", 't150': "Titán Pájaro Trueno", 't151': "Hada Azul", 't152': "Brote de Enredadera", 't153': "Lanza Espina", 't154': "Ala de Cristal", 't155': "Espina Gemela", 't156': "Arboleda Astada", 't157': "Rey Luna", 't158': "Guardián de Hojas", 't159': "Guardián Lunar", 't160': "Titán Luna Llena", 't161': "Espíritu Origami", 't162': "Pliegue de Papel", 't163': "Embaucador del Abanico", 't164': "Mercader de Glifos", 't165': "Conjurador de Capa", 't166': "Llamador de Grullas", 't167': "Rey Pliegue", 't168': "Sabio de Papel", 't169': "Mil Grullas", 't170': "Titán Origami", 't171': 'Ojo de Nebulosa', 't172': "Caparazón Estelar", 't173': "Artillero de Orbes", 't174': "Cañón del Vacío", 't175': "Lanzador Gemelo", 't176': "Núcleo Galáctico", 't177': "Rey Estrella Oscura", 't178': "Señor del Vacío", 't179': "Horizonte de Sucesos", 't180': "Titán Agujero Negro" },
       'locked': '¡Fusiona dos de nivel {n} para descubrirla!',
       'effects': { 'none': "Golpes rápidos: veloces e implacables.", 'burn': "Los golpes dejan daño que sigue haciendo efecto.", 'knockback': "Golpes contundentes que hacen retroceder a los enemigos.", 'heal': "Cada golpe cura a tu aliado más débil.", 'splash': "Cada golpe estalla sobre todos los enemigos cercanos.", 'poison': "Los golpes acumulan daño con el tiempo.", 'chain': "Los ataques saltan a tres enemigos más.", 'frost': "Ralentiza al golpear; un pulso aturde a los grupos cercanos.", 'midas': "Alta probabilidad de crítico y oro extra en cada golpe.", 'eruption': "Explota al impactar y quema a todos los enemigos cercanos." },
       'abilities': {
@@ -276,6 +276,17 @@ export default {
     'unmute': "Activar sonido",
     'music': 'Música',
     'musicTrack': 'Pista de música',
+    'graphics': 'Gráficos',
+    'graphicsModes': {
+      'auto': 'Automático',
+      'full': 'Completo',
+      'reduced': 'Reducido'
+    },
+    'graphicsHints': {
+      'auto': 'Usa menos efectos por sí solo en dispositivos lentos.',
+      'full': 'Todos los efectos, siempre.',
+      'reduced': 'Menos efectos en movimiento para jugar con más fluidez en dispositivos lentos.'
+    },
     'musicTracks': {
       'legions': 'Tema de las Legiones',
       'cozy': 'Armonía Acogedora',
@@ -332,7 +343,7 @@ export default {
     'hud': { 'lives': 'Vidas', 'wins': 'Victorias {n}/{max}' },
     'rival': { 'unknown': 'Legión rival', 'round': 'Ronda {n}', 'aria': 'Próximo rival: {name}, ronda {n}' },
     'hint': { 'merge': '¡Dos iguales forman uno más fuerte!' },
-    'rows': { 'front': 'Delante +20% PV', 'back': 'Detrás +20% DAÑO' },
+    'rows': { 'front': 'Delante +20% PV', 'back': 'Detrás +20% DAÑO' }, 'nudge': { 'benchTitle': 'Las unidades del banco no luchan', 'benchBody': '¡Arrástrala a la línea!', 'emptyTitle': 'Tu línea está vacía', 'emptyBody': '¡Arrastra una unidad a la línea!' },
     // The one word on the thumb-zone button.
     'fight': 'Luchar',
     'recap': {
@@ -447,11 +458,11 @@ export default {
     // PvE walker names (FTUE bots, boss escorts).
     'walkers': {
       'slime': 'Limo',
-      'caterpillar': 'Oruga',
+      'caterpillar': "Araña",
       'goblin': 'Goblin Corredor',
-      'ogre': 'Ogro Bruto',
-      'centaur': 'Centauro Escupidor',
-      'dryad': 'Dríade'
+      'ogre': "Gólem de Piedra",
+      'centaur': "Orco Lanzador",
+      'dryad': "Chamán Goblin"
     }
   },
   // Run end, garrison, leagues, codex, rewarded offers. Owner: meta.

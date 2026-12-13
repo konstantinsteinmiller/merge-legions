@@ -289,18 +289,19 @@ const pipCount = computed(() => (props.pips && props.family ? Math.max(0, Math.m
   50%
     opacity: 1
 
-// ── HP bar (widths are written as scaleX by the battle view) ──
+// ── HP bar (the battle view clips the fill at the health line: a flat edge) ──
 .au-hp
   // a slim framed bar: the painted capsule frame (336×60: a 22 % rim, 7 %
   // caps), or a drawn bronze rim, round a dark groove with 25/50/75 % notches
   position: absolute
   left: 14%
   right: 14%
-  top: -5%
-  height: max(5px, 7%)
+  // big enough to read at a glance on a phone (owner: the 3× bar was 25 % too thick)
+  top: -12%
+  height: max(9px, 14%)
   border: 0 solid transparent
-  border-width: 2px 4px
-  border-image: var(--rk-unitbar-frame) 22% 7% fill / 2px 4px stretch
+  border-width: 2px 5px
+  border-image: var(--rk-unitbar-frame) 22% 7% fill / 2px 5px stretch
   border-radius: 9999px
   background: var(--rk-unitbar-frame-clear, linear-gradient(180deg, var(--rk-bronze-hi), var(--rk-bronze-deep)))
   box-shadow: var(--rk-unitbar-frame-clear, 0 0 0 1px var(--rk-ink))
@@ -320,16 +321,19 @@ const pipCount = computed(() => (props.pips && props.family ? Math.max(0, Math.m
 .au-boss .au-hp
   left: 26%
   right: 26%
-  height: max(6px, 4.5%)
+  top: -7%
+  height: max(11px, 9%)
 .au-hp-fill, .au-hp-shield
   position: absolute
   inset: 0
   transform-origin: 0 50%
   border-radius: inherit
 .au-hp-fill
-  background: linear-gradient(180deg, #8ff08f 0%, #3fc75a 60%, #2a9a42 100%)
+  // a red health gem like the army bars (the painted fill, else a glossy crimson);
+  // the foe's runs a shade deeper so the sides still read apart
+  background: var(--rk-hp-fill, none) center / 100% 100%, var(--rk-hp-fill-clear, linear-gradient(180deg, #ffb3a6 0%, #ff4d4d 38%, #c41e2a 72%, #7a0f1c 100%))
 .au-side-enemy .au-hp-fill
-  background: linear-gradient(180deg, #ff9a8a 0%, #ff4b4b 60%, #c02424 100%)
+  filter: saturate(1.15) brightness(0.86)
 .au-v-corrupted .au-hp-fill
   background: linear-gradient(180deg, #e0a0ff 0%, #b04bff 60%, #6a1fb8 100%)
 .au-summoned .au-hp-fill

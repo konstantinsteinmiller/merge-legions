@@ -43,6 +43,7 @@ import { haptic } from '@/use/useHaptics'
 import { isCrazyWeb, isCompactHud, isRoomyHud } from '@/use/useUser'
 import { artSrc, shippedSrc } from '@/use/useArtOverrides'
 import { SHIPPED_ICON } from '@/game/legionArtKeys'
+import { adChordAvailable, registerRankChordTap } from '@/use/useAdDebugChord'
 
 defineProps<{ stacked: boolean }>()
 const emit = defineEmits<{ (e: 'settings'): void }>()
@@ -361,8 +362,11 @@ defineExpose({ goldEl })
       div.hud-rank(
         v-if="showRank"
         ref="rankEl"
-        :class="{ 'reveal-pop reveal-fresh': rankFresh, 'is-tucked': rankTucked }"
+        :class="{ 'reveal-pop reveal-fresh': rankFresh, 'is-tucked': rankTucked, 'is-chord': adChordAvailable }"
         :style="{ '--league-cx': leagueCx + 'px', '--rank-shift': rankShift + 'px' }"
+        @pointerdown="adChordAvailable && registerRankChordTap()"
+        @touchstart.passive="adChordAvailable && registerRankChordTap()"
+        @click="adChordAvailable && registerRankChordTap()"
       )
         RankBadge(variant="chip" :tucked="rankTucked" :score="rankedTrophies")
       LeagueBadge.hud-league
@@ -388,8 +392,8 @@ defineExpose({ goldEl })
   --heart: 21px
   --pip: 11px
   --crown: 23px
-  --gold-h: 32px
   --btn: 40px
+  --gold-h: var(--btn)
   display: flex
   align-items: center
   justify-content: space-between
@@ -399,29 +403,17 @@ defineExpose({ goldEl })
   --heart: 18px
   --pip: 9px
   --crown: 18px
-  --gold-h: 28px
   --btn: 36px
+  --gold-h: var(--btn)
   gap: 6px
   .hud-right
-    gap: 4px
-  .hud-gold
-    padding: 0 7px 0 2px
-  // The league badge (meta) follows the HUD tier so the row never overflows
-  // a 320-px phone.
-  .hud-league :deep(.league-badge)
-    font-size: 11px
-    min-height: var(--btn)
-    min-width: var(--btn)
-  .hud-rank :deep(.rank-badge--chip)
-    font-size: 11px
-  .hud-rank:not(.is-tucked) :deep(.rank-badge--chip)
-    min-height: var(--btn)
+    gap: calc(var(--btn) * 0.26)
 .hud--roomy
   --heart: 28px
   --pip: 14px
   --crown: 30px
-  --gold-h: 40px
   --btn: 48px
+  --gold-h: var(--btn)
 
 .hud-left
   display: flex
@@ -718,7 +710,8 @@ img.heart__half, .heart__img
 .hud-right
   display: flex
   align-items: center
-  gap: 6px
+  // room between the painted chips and buttons: their bronze rims touched
+  gap: calc(var(--btn, 40px) * 0.26)
   flex-shrink: 0
   position: relative
 // The chip is `v-if`-gated inside RankBadge (no placing yet → nothing), so the
@@ -740,6 +733,12 @@ img.heart__half, .heart__img
   transform: translateX(calc(-50% + var(--rank-shift, 0px)))
   z-index: -1
   pointer-events: none
+// Ad builds only: the tester's rewarded-ad chord (#ad-trigger-1) listens here,
+// so the chip takes taps even when tucked. No cursor, no feedback: silent.
+.hud-rank.is-chord
+  pointer-events: auto
+  touch-action: manipulation
+  -webkit-tap-highlight-color: transparent
 .hud-gold
   position: relative
   display: flex
@@ -799,6 +798,50 @@ img.heart__half, .heart__img
   100%
     transform: translate(var(--dx), 330%) rotate(var(--rot)) scale(0.6)
     opacity: 0
+
+// ── One HUD chip family ──
+// Rank, league and gold are ONE design: the painted HUD plate (the hearts
+// plate's painting) at the round buttons' height, an icon socket on the left
+// at the same size in each, one numeral size. They were three different pills
+// (a bronze pill, a glowing ring, the plate) at three heights.
+.hud-rank:not(.is-tucked) :deep(.rank-badge--chip), .hud-league :deep(.league-badge), .hud-gold
+  box-sizing: border-box
+  height: var(--btn)
+  min-height: 0
+  min-width: 0
+  // the painted HUD chip (332×144: a round socket in its left end, slices
+  // 33 % left / 9 % right / 25 % rim); the icon sits centred in that socket
+  padding: 0 calc(var(--btn) * 0.3) 0 calc(var(--btn) * 0.2)
+  border: 0 solid transparent
+  border-radius: 999px
+  border-image: var(--rk-hud-chip, var(--rk-hud-plate)) 25% 9% 25% 33% fill / calc(var(--btn) * 0.25) calc(var(--btn) * 0.21) calc(var(--btn) * 0.25) calc(var(--btn) * 0.75) stretch
+  background: var(--rk-hud-plate-clear, linear-gradient(180deg, #2f4262, #1a2436))
+  box-shadow: var(--rk-hud-plate-clear, inset 0 0 0 2px var(--rk-bronze), 0 0 0 1.5px var(--rk-ink), 0 2px 0 rgba(3, 6, 12, 0.55))
+  gap: calc(var(--btn) * 0.1)
+  font-size: calc(var(--btn) * 0.42)
+// the same icon size in every chip
+.hud-rank:not(.is-tucked) :deep(.rank-badge__icon), .hud-gold__coin.hud-gold__coin
+  flex: none
+  width: calc(var(--btn) * 0.58)
+  height: calc(var(--btn) * 0.58)
+.hud-league :deep(.league-badge__emblem)
+  flex: none
+  width: calc(var(--btn) * 0.64)
+  height: calc(var(--btn) * 0.64)
+  margin: 0 calc(var(--btn) * -0.03)
+// one numeral: bold, the HUD's warm white, gold for the gold
+.hud-league :deep(.league-badge__count), .hud-rank:not(.is-tucked) :deep(.rank-badge__rank), .hud-gold__num
+  font-size: calc(var(--btn) * 0.46)
+  font-weight: 900
+  line-height: 1
+.hud-league :deep(.league-badge__count), .hud-rank:not(.is-tucked) :deep(.rank-badge__rank)
+  color: #fffaf0
+.hud-rank:not(.is-tucked) :deep(.rank-badge__rank)
+  font-size: calc(var(--btn) * 0.36)
+.hud-rank:not(.is-tucked) :deep(.rank-badge__of)
+  font-size: calc(var(--btn) * 0.22)
+.hud-rank:not(.is-tucked) :deep(.rank-badge__text)
+  gap: calc(var(--btn) * 0.04)
 
 .hud-gear
   width: var(--btn)

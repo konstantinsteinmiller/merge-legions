@@ -14,7 +14,7 @@ describe('world helpers', () => {
     const p = twinPair(w)!
     expect(p.to.loc).toEqual({ zone: 'line', index: 1 })
     expect(p.from.loc.zone).toBe('bench')
-    expect(twinPair(world({ bench: slots(BENCH_SIZE, { 0: u('sky', 5), 1: u('sky', 5) }) }))).toBeNull()
+    expect(twinPair(world({ bench: slots(BENCH_SIZE, { 0: u('sky', 10), 1: u('sky', 10) }) }))).toBeNull()
   })
 
   it('rangedBeforeMelee finds a ranged unit standing in front of a melee one', () => {

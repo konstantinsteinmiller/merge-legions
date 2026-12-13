@@ -38,7 +38,7 @@ describe('traitHint — anticipation in the shop', () => {
       { anchor: 'trait-chip-ember', color: '#ff6a1f', mode: 'twin', strong: false },
       { anchor: 'line-1', color: '#ff6a1f', mode: 'slot' }
     ])
-    expect(a?.plan.arcs?.[0]).toMatchObject({ from: 'shop-card-2', to: 'line-1', echo: { kind: 'unit', tier: 1 } })
+    expect(a?.plan.arcs?.[0]).toMatchObject({ from: 'shop-card-2', to: 'line-1', echo: { kind: 'unit', tier: 101 } })
   })
 
   it('never in round 1 of the first run (buy → merge → deploy → FIGHT own it)', () => {

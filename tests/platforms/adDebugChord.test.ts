@@ -186,3 +186,40 @@ describe('the ad debug chord', () => {
     expect(mockProvider.showMidgameAd).toHaveBeenCalledTimes(2)
   })
 })
+
+// ─── #ad-trigger-1: the silent Legion chords ────────────────────────────────
+describe('Legion chords (rank chip → rewarded, army bar → interstitial)', () => {
+  it('fires on the 20th tap inside 25 s, not the 19th, and only the right kind', async () => {
+    vi.useFakeTimers()
+    const chord = await import('@/use/useAdDebugChord')
+    chord.resetAdDebugChord()
+    mockProvider.showRewardedAd.mockClear(); mockProvider.showMidgameAd.mockClear()
+    expect(chord.adChordAvailable).toBe(true) // the mock provider counts as real
+    for (let i = 0; i < 19; i++) { expect(chord.registerRankChordTap()).toBe(false); vi.advanceTimersByTime(200) }
+    expect(chord.registerRankChordTap()).toBe(true)
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(mockProvider.showRewardedAd).toHaveBeenCalledTimes(1)
+    expect(mockProvider.showMidgameAd).not.toHaveBeenCalled()
+    for (let i = 0; i < 19; i++) { chord.registerArmyBarChordTap(); vi.advanceTimersByTime(200) }
+    expect(chord.registerArmyBarChordTap()).toBe(true)
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(mockProvider.showMidgameAd).toHaveBeenCalledTimes(1)
+    vi.useRealTimers()
+  })
+
+  it('taps older than 25 s stop counting, and one physical tap counts once', async () => {
+    vi.useFakeTimers()
+    const chord = await import('@/use/useAdDebugChord')
+    chord.resetAdDebugChord()
+    mockProvider.showMidgameAd.mockClear()
+    for (let i = 0; i < 19; i++) { chord.registerArmyBarChordTap(); vi.advanceTimersByTime(1500) }
+    // 19 taps over 27 s: the first two have aged out, so the 20th does not fire
+    expect(chord.registerArmyBarChordTap()).toBe(false)
+    // pointerdown + touchstart + click of one finger press
+    vi.advanceTimersByTime(300)
+    expect(chord.registerArmyBarChordTap()).toBe(false)
+    expect(chord.registerArmyBarChordTap()).toBe(false)
+    expect(mockProvider.showMidgameAd).not.toHaveBeenCalled()
+    vi.useRealTimers()
+  })
+})

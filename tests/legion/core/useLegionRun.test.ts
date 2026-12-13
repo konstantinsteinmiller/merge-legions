@@ -64,7 +64,7 @@ describe('boot', () => {
 })
 
 describe('shop actions + events', () => {
-  it('the FTUE opening: buy, buy, merge → discovery reveal of the Phoenix (tier 10)', async () => {
+  it('the FTUE opening: buy, buy, merge → discovery reveal of the ember rank-2 form', async () => {
     const { api, events, types } = await load()
     events.length = 0
     expect(api.buy(0)).toBe(true)
@@ -73,13 +73,13 @@ describe('shop actions + events', () => {
     expect(api.mergeTargets.value).toEqual(new Set(['bench-0', 'bench-1']))
     // Buying a rank-1 marks the codex silently.
     expect(types('discover')).toHaveLength(0)
-    expect(api.profile.value.discovered).toEqual([1])
+    expect(api.profile.value.discovered).toEqual([101])
 
     expect(api.moveUnit({ zone: 'bench', index: 0 }, { zone: 'bench', index: 1 })).toBe('merged')
     expect(api.bench.value[1]).toMatchObject({ family: 'ember', rank: 2 })
     expect(types('merge')).toEqual([{ type: 'merge', result: { family: 'ember', rank: 2 }, at: { zone: 'bench', index: 1 }, discovered: true }])
-    expect(types('discover')).toEqual([{ type: 'discover', tier: 10 }])
-    expect(api.profile.value.discovered).toEqual([1, 10])
+    expect(types('discover')).toEqual([{ type: 'discover', tier: 102 }])
+    expect(api.profile.value.discovered).toEqual([101, 102])
     // merge before discover
     const order = events.map((e) => e.type)
     expect(order.indexOf('merge')).toBeLessThan(order.indexOf('discover'))
@@ -93,7 +93,7 @@ describe('shop actions + events', () => {
     // reuse the third card + a rank-1 already on board: buy → bench-0.
     api.buy(2)
     expect(types('merge')).toHaveLength(1)
-    expect(api.profile.value.discovered).toEqual([1, 10])
+    expect(api.profile.value.discovered).toEqual([101, 102])
   })
 
   it('bench → line emits move + place; two of a family in the line → traitActive', async () => {
@@ -207,7 +207,7 @@ describe('relic / soul pact / gesture events', () => {
     expect(api.buy(0, { zone: 'line', index: 0 })).toBe(true)
     expect(types('buy')).toEqual([{ type: 'buy', unit: { family: 'sky', rank: 2 }, to: { zone: 'line', index: 0 }, offerIndex: 0 }])
     expect(types('merge')).toEqual([{ type: 'merge', result: { family: 'sky', rank: 3 }, at: { zone: 'line', index: 0 }, discovered: true }])
-    expect(types('discover')).toEqual([{ type: 'discover', tier: 16 }])
+    expect(types('discover')).toEqual([{ type: 'discover', tier: 143 }])
     expect(types('place')).toHaveLength(0) // a merge, not a placement
     expect(api.line.value[0]).toMatchObject({ family: 'sky', rank: 3 })
   })
@@ -360,7 +360,7 @@ describe('persistence', () => {
     expect(second.api.run.value).toEqual(snapshot)
     expect(second.types('runStart')).toEqual([{ type: 'runStart', runIndex: 1, resumed: true }])
     expect(second.api.profile.value.runsStarted).toBe(1)
-    expect(second.api.profile.value.discovered).toEqual([1])
+    expect(second.api.profile.value.discovered).toEqual([101])
   })
 
   it('a reload mid-battle stays in battle with the same opponent and EMPTY inputs', async () => {
@@ -418,7 +418,7 @@ describe('cloud hydration', () => {
     expect(ctx.api.round.value).toBe(7)
     expect(ctx.api.wins.value).toBe(5)
     expect(ctx.api.profile.value.trophies).toBe(12)
-    expect(ctx.api.profile.value.discovered).toEqual([1, 2, 3])
+    expect(ctx.api.profile.value.discovered).toEqual([101, 111, 121])
   })
 
   it('a pristine auto-started run yields to the player\'s real cloud run of equal progress', async () => {
@@ -438,7 +438,7 @@ describe('cloud hydration', () => {
     const prof = { ...ctx.api.profile.value, discovered: [1, 4] }
     await hydrate(ctx, { legion_run: other, legion_profile: prof })
     expect(ctx.api.run.value.runId).not.toBe('other')
-    expect(ctx.api.profile.value.discovered).toEqual([1, 4])
+    expect(ctx.api.profile.value.discovered).toEqual([101, 112])
   })
 
   it('a snapshot without any legion keys leaves the run alone and restores the keys', async () => {

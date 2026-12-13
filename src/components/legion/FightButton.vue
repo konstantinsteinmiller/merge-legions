@@ -15,7 +15,9 @@ import { useI18n } from 'vue-i18n'
 import useLegionRun from '@/use/useLegionRun'
 import useSounds from '@/use/useSound'
 import { haptic } from '@/use/useHaptics'
-import { denyShake } from '@/use/useLegionFx'
+import { denyShake, showTip } from '@/use/useLegionFx'
+import { BECKON_ATTR, findAnchor } from '@/use/lessons/anchors'
+import { FAMILIES } from '@/game/legion/families'
 import { isBossRound } from '@/game/legion/constants'
 import { artSrc } from '@/use/useArtOverrides'
 import { runeKitSrc } from '@/use/useRuneKit'
@@ -52,13 +54,52 @@ watch(() => legion.canFight.value && phase.value === 'shop', (on, was) => {
   wakeTimer = window.setTimeout(() => { waking.value = false }, 700)
 })
 
+// ── The bench nudge (#playtest-flaws) ───────────────────────────────────────
+// Units on the bench sit a fight out, and nothing said so: first-timers paid
+// for units that never fought, and an empty-line FIGHT only shook. Now the
+// first unit on the bench and the first empty pad breathe together and a short
+// tip says what to do. With units already in the line it asks ONCE per round,
+// in the first rounds only; the second press fights.
+const NUDGE_UNTIL_ROUND = 3
+const NUDGE_MS = 3200
+let nudgedRound = -1
+const nudgeBenchToLine = (title: string, body: string): boolean => {
+  const run = legion.run.value
+  const bi = run.bench.findIndex((u) => !!u)
+  const li = run.line.findIndex((u) => !u)
+  const unit = bi >= 0 ? run.bench[bi] : null
+  if (!unit || li < 0) return false
+  const benchEl = findAnchor(`bench-${bi}`)
+  const lineEl = findAnchor(`line-${li}`)
+  if (!benchEl || !lineEl) return false
+  const marked: Element[] = []
+  for (const [el, mode] of [[benchEl, 'twin'], [lineEl, 'slot']] as const) {
+    if (el.hasAttribute(BECKON_ATTR)) continue // a lesson owns it already
+    el.setAttribute(BECKON_ATTR, mode)
+    marked.push(el)
+  }
+  window.setTimeout(() => { for (const el of marked) el.removeAttribute(BECKON_ATTR) }, NUDGE_MS)
+  showTip(benchEl, title, body, FAMILIES[unit.family]?.color)
+  return true
+}
+
 const onPress = async (): Promise<void> => {
   if (quiet.value || pressing.value) return
   if (!ready.value) {
     denyShake(btnEl.value)
     playSound('ui-deny', 0.025)
     haptic('blocked')
+    nudgeBenchToLine(t('legion.nudge.emptyTitle'), t('legion.nudge.emptyBody'))
     return
+  }
+  const round = legion.round.value
+  if (round <= NUDGE_UNTIL_ROUND && nudgedRound !== round && phase.value === 'shop') {
+    if (nudgeBenchToLine(t('legion.nudge.benchTitle'), t('legion.nudge.benchBody'))) {
+      nudgedRound = round
+      playSound('ui-tap', 0.03)
+      haptic('tick')
+      return
+    }
   }
   pressing.value = true
   haptic('heavy')
@@ -252,22 +293,27 @@ const onPress = async (): Promise<void> => {
   left: 50%
   top: 50%
   translate: -50% -50%
-  width: min(52%, 190px)
-  height: min(78%, 46px)
-  // the Rune Forge chip plate (slate in bronze), or the drawn version
-  border: 0 solid transparent
-  border-width: 0 18px
+  // the painted battle pill (two sword sockets in a bronze rim; iron with red
+  // gems on a boss round), or the kit's chip plate, or the drawn slate pill
+  height: min(80%, 50px)
+  aspect-ratio: 3.5 / 1
+  // one stretched image (a 9-slice split it with a seam down the middle)
+  background-image: var(--rk-fight-pill, linear-gradient(180deg, #2f4262, #1a2436))
+  background-size: 100% 100%
+  background-repeat: no-repeat
+  box-shadow: var(--rk-fight-pill-clear, inset 0 0 0 2px var(--rk-bronze), 0 0 0 1.5px var(--rk-ink), 0 3px 0 rgba(3, 6, 12, 0.55))
   border-radius: 999px
-  border-image: var(--rk-chip) 0 25% fill / 0 18px stretch
-  background: var(--rk-chip-clear, linear-gradient(180deg, #2f4262, #1a2436))
-  box-shadow: var(--rk-chip-clear, inset 0 0 0 2px var(--rk-bronze), 0 0 0 1.5px var(--rk-ink), 0 3px 0 rgba(3, 6, 12, 0.55))
-  box-sizing: border-box
+  gap: 0
   display: flex
   align-items: center
   justify-content: center
+.is-boss .fight-btn__quiet
+  background-image: var(--rk-fight-pill-boss, var(--rk-fight-pill, linear-gradient(180deg, #3a2030, #1a1020)))
+// the blades stand in the pill's two sword sockets
 .quiet-blade
   width: auto
-  height: 70%
+  height: 76%
+  margin: 0 -2.5%
   aspect-ratio: 1 / 1
 .quiet-blade--l
   animation: blade-l 1.8s ease-in-out infinite

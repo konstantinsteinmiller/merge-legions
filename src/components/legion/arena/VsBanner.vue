@@ -55,7 +55,9 @@ const trophyArt = shippedSrc(SHIPPED_ICON.trophy)
 .vs
   position: absolute
   left: 50%
-  top: 16%
+  // below the army HP bars and their portraits (the bars sit at --bv-top), so
+  // the VS card never covers them
+  top: max(22%, calc(var(--bv-top, clamp(40px, 10.5cqh, 60px)) + clamp(34px, 10cqmin, 56px)))
   display: flex
   align-items: center
   gap: clamp(6px, 2cqw, 14px)

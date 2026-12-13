@@ -142,7 +142,7 @@ describe('buy', () => {
   })
 
   it('refuses a buy-merge onto a capstone twin', () => {
-    const s = withBoard(freshRun(), { line: [u('ember', 5)], offers: [unitCard(1, 'ember', 5)] })
+    const s = withBoard(freshRun(), { line: [u('ember', 10)], offers: [unitCard(1, 'ember', 10)] })
     expect(buy(s, 0, { zone: 'line', index: 0 })).toMatchObject({ ok: false, reason: 'maxRank' })
   })
 
@@ -247,7 +247,7 @@ describe('moveUnit', () => {
   })
 
   it('refuses a capstone merge', () => {
-    const s = withBoard(freshRun(), { bench: [u('sky', 5), u('sky', 5)] })
+    const s = withBoard(freshRun(), { bench: [u('sky', 10), u('sky', 10)] })
     expect(moveUnit(s, { zone: 'bench', index: 0 }, { zone: 'bench', index: 1 })).toMatchObject({ ok: false, reason: 'maxRank' })
   })
 
@@ -513,7 +513,7 @@ describe('closeRecap / crown / hearts / second chance', () => {
 describe('derived helpers', () => {
   it('mergeTargets marks every unit that has a mergeable twin', () => {
     const s = withBoard(freshRun(), {
-      bench: [u('ember', 1), u('frost', 1), u('sky', 5), u('sky', 5)],
+      bench: [u('ember', 1), u('frost', 1), u('sky', 10), u('sky', 10)],
       line: [u('ember', 1), u('stone', 2)]
     })
     expect([...mergeTargetKeys(s)].sort()).toEqual(['bench-0', 'line-0'])

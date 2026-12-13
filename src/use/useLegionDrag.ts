@@ -122,7 +122,38 @@ interface Gesture {
   src: DragSourceInfo | null
 }
 
-interface DropRect { key: string; l: number; t: number; r: number; b: number; area: number }
+interface DropRect {
+  key: string; l: number; t: number; r: number; b: number; area: number
+  /** The point a player aims at (a line slot: its unit's body above the pad). */
+  ax: number; ay: number; w: number; h: number
+}
+
+/**
+ * Pick the drop target under (x, y). Line slots overlap (their boxes are wider
+ * than the pad spacing on small screens), so "smallest box wins" handed a drop
+ * beside an empty pad to the NEIGHBOUR — swapping the player's best unit out
+ * (playtest #playtest-flaws, all three devices). Rules:
+ *  1. a box nested inside a bigger one wins (a slot inside a zone);
+ *  2. otherwise the box whose aim point is nearest, in units of its own size;
+ *  3. the dragged unit's own slot only when nothing else is under the point
+ *     (a line-to-line merge kept resolving onto the source slot).
+ * Pure, so the rule is pinned by a test.
+ */
+export const pickDropTarget = (rects: readonly DropRect[], x: number, y: number, srcKey: string | null = null): string | null => {
+  const under = rects.filter((d) => x >= d.l && x <= d.r && y >= d.t && y <= d.b)
+  if (!under.length) return null
+  const others = under.filter((d) => d.key !== srcKey)
+  const pool = others.length ? others : under
+  const inside = (a: DropRect, b: DropRect): boolean => a !== b && a.l >= b.l && a.r <= b.r && a.t >= b.t && a.b <= b.b
+  const innermost = pool.filter((d) => !pool.some((o) => inside(o, d)))
+  let best: DropRect | null = null
+  let bestD = Infinity
+  for (const d of innermost) {
+    const dist = ((x - d.ax) / d.w) ** 2 + ((y - d.ay) / d.h) ** 2
+    if (dist < bestD) { bestD = dist; best = d }
+  }
+  return best ? best.key : null
+}
 
 const TAP_SLOP_TOUCH = 10
 const TAP_SLOP_MOUSE = 5
@@ -209,18 +240,16 @@ export default function useLegionDrag(rootRef: Ref<HTMLElement | null>, opts: Le
       // A little forgiveness around small targets.
       const px = Math.min(10, r.width * 0.08)
       const py = Math.min(10, r.height * 0.08)
-      rects.push({ key, l: r.left - px, t: r.top - py, r: r.right + px, b: r.bottom + py, area: r.width * r.height })
+      // A line slot's box stands on its pad (translate -85 %): aim at the body.
+      const ay = key.startsWith('line-') ? r.top + r.height * 0.6 : r.top + r.height / 2
+      rects.push({
+        key, l: r.left - px, t: r.top - py, r: r.right + px, b: r.bottom + py, area: r.width * r.height,
+        ax: r.left + r.width / 2, ay, w: r.width, h: r.height
+      })
     }
   }
 
-  const hitAt = (x: number, y: number): string | null => {
-    let best: DropRect | null = null
-    for (const d of rects) {
-      if (x < d.l || x > d.r || y < d.t || y > d.b) continue
-      if (!best || d.area < best.area) best = d
-    }
-    return best ? best.key : null
-  }
+  const hitAt = (x: number, y: number): string | null => pickDropTarget(rects, x, y, g?.srcKey ?? null)
 
   /** What is under the carried unit: the ghost's centre first (that is what the
    *  player aims), the fingertip second. */

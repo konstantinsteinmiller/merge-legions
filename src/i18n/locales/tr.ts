@@ -183,7 +183,7 @@ export default {
     },
     'codex': {
       'title': 'Birim Kodeksi',
-      'names': { 't1': 'Magma Kıvılcımı', 't2': 'Buz Kasırgası', 't3': 'Kaya Kabadayısı', 't4': 'Buzul Muhafızı', 't5': 'Gelgit Damlası', 't6': 'Taş Devi', 't7': 'Bulutsu Gözü', 't8': 'Boşluk Hayaleti', 't9': 'Altın Pençe', 't10': 'Anka Hükümdarı', 't11': 'Obsidyen Savaş Lordu', 't12': "Pembe Ötücü", 't13': "Mavi Peri", 't14': "Yıldız Baykuşu", 't15': "Mürekkep Damlası", 't16': "Haleli Civciv", 't17': "Kristal Golem", 't18': "Güve Perisi", 't19': "Kozmik Kristal", 't20': "Kadim Baykuş", 't21': "Çelik Nöbetçi", 't22': "Cıva Hilebazı", 't23': "Mıknatıs Zorbası", 't24': "Kehribar Muhafızı", 't25': "Kum Cini", 't26': "Yakıcı Şişe", 't27': "Diken Yürek", 't28': "Mercan Hükümdarı", 't29': "Işıkmantar Bilgesi", 't30': "Fırtına Öfkesi", 't31': "Yeşim Kâhini", 't32': "Rün Monoliti", 't33': "Krono Motoru", 't34': "Origami Ruhu", 't35': "Baloncuk Perisi", 't36': "Glitch Küpü", 't37': "Yankı Çanı", 't38': "Ruh Feneri", 't39': "Ayna Hayaleti", 't40': "Yakut Yürek", 't41': "Buz Ateşi Perisi", 't42': "Kusursuz Elmas", 't43': "Plazma Dinamosu", 't44': "Kuyruklu Yıldız Habercisi", 't45': "Kutup Işığı Serafı", 't46': "Güneş İmparatoru", 't47': "Dilek Yıldızı", 't48': "Pulsar Işığı", 't49': "Karanlık Madde", 't50': "Yüce Tekillik" },
+      'names': { 't1': 'Magma Kıvılcımı', 't2': 'Buz Kasırgası', 't3': 'Kaya Kabadayısı', 't4': 'Buzul Muhafızı', 't5': 'Gelgit Damlası', 't6': 'Taş Devi', 't7': 'Bulutsu Gözü', 't8': 'Boşluk Hayaleti', 't9': 'Altın Pençe', 't10': 'Anka Hükümdarı', 't11': 'Obsidyen Savaş Lordu', 't12': "Pembe Ötücü", 't13': "Mavi Peri", 't14': "Yıldız Baykuşu", 't15': "Mürekkep Damlası", 't16': "Haleli Civciv", 't17': "Kristal Golem", 't18': "Güve Perisi", 't19': "Kozmik Kristal", 't20': "Kadim Baykuş", 't21': "Çelik Nöbetçi", 't22': "Cıva Hilebazı", 't23': "Mıknatıs Zorbası", 't24': "Kehribar Muhafızı", 't25': "Kum Cini", 't26': "Yakıcı Şişe", 't27': "Diken Yürek", 't28': "Mercan Hükümdarı", 't29': "Işıkmantar Bilgesi", 't30': "Fırtına Öfkesi", 't31': "Yeşim Kâhini", 't32': "Rün Monoliti", 't33': "Krono Motoru", 't34': "Origami Ruhu", 't35': "Baloncuk Perisi", 't36': "Glitch Küpü", 't37': "Yankı Çanı", 't38': "Ruh Feneri", 't39': "Ayna Hayaleti", 't40': "Yakut Yürek", 't41': "Buz Ateşi Perisi", 't42': "Kusursuz Elmas", 't43': "Plazma Dinamosu", 't44': "Kuyruklu Yıldız Habercisi", 't45': "Kutup Işığı Serafı", 't46': "Güneş İmparatoru", 't47': "Dilek Yıldızı", 't48': "Pulsar Işığı", 't49': "Karanlık Madde", 't50': "Yüce Tekillik", 't101': 'Magma Kıvılcımı', 't102': "Kül Yavrusu", 't103': "Magma Kavgacısı", 't104': "Lav Kalkancısı", 't105': "Alev İbiği Muhafızı", 't106': "Odun Yığını Şövalyesi", 't107': "Cehennem Ezicisi", 't108': "Magma Kralı", 't109': "Volkan Titanı", 't110': "Güneş Devi", 't111': 'Buz Kasırgası', 't112': "Sulu Kar Girdabı", 't113': "Kıymık Rüzgârı", 't114': "Buz Asası Fırtınası", 't115': "Kırağı Bekçisi", 't116': "Tipi Büyücüsü", 't117': "Buzul Pelerini", 't118': "Saçak Buzu Kralı", 't119': "Ayaz Fırtınası", 't120': "Buzul Titanı", 't121': 'Kaya Kabadayısı', 't122': "Çakıl Muhafızı", 't123': "Kaya Yumruk", 't124': "Kalkan Kayalık", 't125': "Sütun Kıran", 't126': "Tunç Siper", 't127': "Yosun Çekiç", 't128': "Kayalık Kralı", 't129': "Dağ Bekçisi", 't130': "Yaşayan Dağ", 't131': 'Gelgit Damlası', 't132': "Kabuk Sıçraması", 't133': "Mercan Atıcısı", 't134': "Kabarcık Muhafızı", 't135': "İnci Mistiği", 't136': "Çağlayan Bilgesi", 't137': "Resif Kralı", 't138': "İnci Fırtınası", 't139': "Gelgit Lordu", 't140': "Okyanus Titanı", 't141': 'Altın Pençe', 't142': "Tüylü Yavru Kuş", 't143': "Tüy Okçusu", 't144': "Miğferli Civciv", 't145': "Kıvılcım Kanat", 't146': "Fırtına Okçusu", 't147': "Gök Gürültüsü Kralı", 't148': "Bulut Şahini", 't149': "Fırtına Hükümdarı", 't150': "Gök Gürültüsü Kuşu Titanı", 't151': "Mavi Peri", 't152': "Sarmaşık Filizi", 't153': "Diken Mızrak", 't154': "Kristal Kanat", 't155': "İkiz Diken", 't156': "Boynuzlu Koru", 't157': "Ay Kralı", 't158': "Yaprak Bekçisi", 't159': "Mehtap Koruyucusu", 't160': "Dolunay Titanı", 't161': "Origami Ruhu", 't162': "Kâğıt Kıvrım", 't163': "Yelpazeli Hileci", 't164': "Glif Tüccarı", 't165': "Pelerinli Büyücü", 't166': "Turna Çağıran", 't167': "Kıvrım Kralı", 't168': "Kâğıt Bilge", 't169': "Bin Turna", 't170': "Origami Titanı", 't171': 'Bulutsu Gözü', 't172': "Yıldız Kabuk", 't173': "Küre Topçusu", 't174': "Boşluk Topu", 't175': "İkiz Fırlatıcı", 't176': "Galaksi Çekirdeği", 't177': "Kara Yıldız Kralı", 't178': "Boşluk Lordu", 't179': "Olay Ufku", 't180': "Kara Delik Titanı" },
       'locked': 'Keşfetmek için iki Seviye {n} birleştir!',
       'effects': { 'none': "Seri darbeler — hızlı ve amansız.", 'burn': "Vuruşlar işlemeye devam eden hasar bırakır.", 'knockback': "Ağır darbeler düşmanları geri savurur.", 'heal': "Her vuruş en zayıf müttefikini iyileştirir.", 'splash': "Her vuruş yakındaki tüm düşmanlara sıçrar.", 'poison': "Vuruşlar zamanla biriken hasar verir.", 'chain': "Saldırılar üç düşmana daha sıçrar.", 'frost': "Vuruşta yavaşlatır; bir dalga yakındaki grupları sersemletir.", 'midas': "Yüksek kritik şansı ve her vuruşta bonus altın.", 'eruption': "Çarpınca patlar ve yakındaki tüm düşmanları yakar." },
       'abilities': {
@@ -276,6 +276,17 @@ export default {
     'unmute': "Sesi aç",
     'music': 'Müzik',
     'musicTrack': 'Müzik Parçası',
+    'graphics': 'Grafik',
+    'graphicsModes': {
+      'auto': 'Otomatik',
+      'full': 'Tam',
+      'reduced': 'Azaltılmış'
+    },
+    'graphicsHints': {
+      'auto': 'Yavaş cihazlarda kendiliğinden daha az efekte geçer.',
+      'full': 'Tüm efektler, her zaman.',
+      'reduced': 'Yavaş cihazlarda daha akıcı oyun için daha az hareketli efekt.'
+    },
     'musicTracks': {
       'legions': 'Lejyon Teması',
       'cozy': 'Huzurlu Uyum',
@@ -332,7 +343,7 @@ export default {
     'hud': { 'lives': 'Can', 'wins': 'Galibiyet {n}/{max}' },
     'rival': { 'unknown': 'Rakip lejyon', 'round': 'Tur {n}', 'aria': 'Sıradaki rakip: {name}, tur {n}' },
     'hint': { 'merge': 'İki aynısı daha güçlü bir tane yapar!' },
-    'rows': { 'front': 'Ön +%20 CAN', 'back': 'Arka +%20 HASAR' },
+    'rows': { 'front': 'Ön +%20 CAN', 'back': 'Arka +%20 HASAR' }, 'nudge': { 'benchTitle': 'Yedekteki birimler savaşmaz', 'benchBody': 'Onu hatta sürükle!', 'emptyTitle': 'Hattın boş', 'emptyBody': 'Bir birimi hatta sürükle!' },
     'fight': 'Savaş',
     'recap': {
       'win': 'Zafer!',
@@ -430,11 +441,11 @@ export default {
     },
     'walkers': {
       'slime': 'Balçık',
-      'caterpillar': 'Tırtıl',
+      'caterpillar': "Örümcek",
       'goblin': 'Goblin Koşucu',
-      'ogre': 'Ogre Kabadayı',
-      'centaur': 'Tükürgen Sentor',
-      'dryad': 'Driad'
+      'ogre': "Taş Golem",
+      'centaur': "Ork Mızrakçı",
+      'dryad': "Goblin Şaman"
     }
   },
   // Run end, garrison, leagues, codex, rewarded offers. Owner: meta.

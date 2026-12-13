@@ -9,6 +9,7 @@ import { ELEMENTAL_ART_TIERS, elementalArt } from '@/game/elementalArt'
 import { ART_KEYS } from '@/game/artCatalogue'
 import { ART_DRAWABLES, promptFor } from '@/game/artSheet'
 import en from '@/i18n/locales/en'
+import { ALL_FORM_TIERS } from '@/game/legion/families'
 
 describe('formatBig — past trillions', () => {
   it('keeps the old K/M/B/T and small numbers', () => {
@@ -161,23 +162,14 @@ describe('the elemental drawings', () => {
   })
 })
 
-describe('the art pipeline knows the new tiers', () => {
+describe('the art pipeline knows every family form', () => {
+  // The fighters are the families' Rune Forge lines (ids 101–180); the Merge
+  // Idle War tiers 1–50 left the catalogue with their portraits.
   it('has a catalogue slot and a drawable for each', () => {
-    for (let t = 21; t <= 50; t++) {
+    for (const t of ALL_FORM_TIERS) {
       expect(ART_KEYS).toContain(`fighter-${t}`)
       expect(ART_DRAWABLES.some((d) => d.id === `unit-fighter-${t}`)).toBe(true)
     }
   })
 
-  it('asks for the NEW design painted, floating, not a repaint of the placeholder', () => {
-    const fresh = ART_DRAWABLES.find((d) => d.id === 'unit-fighter-42')!
-    const old = ART_DRAWABLES.find((d) => d.id === 'unit-fighter-7')!
-    const p = promptFor(fresh)
-    expect(p).toContain('PLACEHOLDER')
-    expect(p).toContain('no legs and no feet')
-    expect(p).toContain('brilliant-cut diamond')
-    expect(p).not.toContain('This is a repaint of that picture')
-    expect(promptFor(old)).toContain('This is a repaint of that picture')
-    expect(promptFor(old)).not.toContain('PLACEHOLDER')
-  })
 })

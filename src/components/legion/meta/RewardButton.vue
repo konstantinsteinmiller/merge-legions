@@ -13,6 +13,9 @@
  */
 import { computed } from 'vue'
 import IconMovie from '@/components/icons/IconMovie.vue'
+import { runeIconSrc } from '@/use/useRuneKit'
+/** The painted film icon (Rune Forge helper icons) for "watch an ad". */
+const filmArt = runeIconSrc('film')
 import IconWarChest from '@/components/icons/IconWarChest.vue'
 import useReward, { formatCost } from '@/use/useReward'
 
@@ -55,7 +58,8 @@ const onClick = (ev: MouseEvent): void => {
     span.reward-btn__shine(aria-hidden="true")
     //- Ad mode: the movie glyph, then what it grants. Coin mode: what it grants,
     //- then the price as a pill — "2× Gold (24)" rather than "24 2× Gold".
-    IconMovie.reward-btn__icon(v-if="!buffsCostCoins")
+    img.reward-btn__icon(v-if="!buffsCostCoins && filmArt" :src="filmArt" alt="" draggable="false")
+    IconMovie.reward-btn__icon(v-else-if="!buffsCostCoins")
     span.reward-btn__glyph(v-else-if="stacked && $slots.glyph" aria-hidden="true")
       slot(name="glyph")
     span.reward-btn__label.game-text(v-if="!buffsCostCoins || !stacked") {{ label }}
@@ -80,12 +84,16 @@ const onClick = (ev: MouseEvent): void => {
   overflow: hidden
   -webkit-tap-highlight-color: transparent
   touch-action: manipulation
-  // rewarded = the moss gem, set in the kit's bronze (one material with the
-  // amber and blue gems; green keeps meaning "free, watch an ad")
+  // rewarded = the painted cyan gem slab (Rune Forge's secondary button); the
+  // drawn moss gem stays the fallback without the art
   --rk-fill: var(--rk-grad-moss)
   --rk-lip: #2f8a24
   +rk-candy(0.9em)
-  box-shadow: inset 0 0 0 0.11em var(--rk-bronze), inset 0 -0.2em 0 #2f8a24, 0 0.16em 0 var(--rk-ink), 0 0.3em 0 rgba(3, 6, 12, 0.3)
+  border-image: var(--rk-btn-secondary) 30% 24% fill / 0.6em 0.9em stretch
+  background: var(--rk-btn-secondary-clear, var(--rk-grad-moss))
+  box-shadow: var(--rk-btn-secondary-clear, inset 0 0 0 0.11em var(--rk-bronze), inset 0 -0.2em 0 #2f8a24, 0 0.16em 0 var(--rk-ink))
+  border-radius: 0
+  filter: drop-shadow(0 0.14em 0 rgba(3, 6, 12, 0.55))
   +rk-display
   +rk-press
   +rk-focus
@@ -141,13 +149,11 @@ const onClick = (ev: MouseEvent): void => {
   display: inline-flex
   align-items: center
   gap: 0.2em
-  padding: 0.1em 0.45em 0.1em 0.15em
-  border-radius: 999px
-  // The war chest's royal violet (art-style §4) — never round-gold yellow.
-  background: linear-gradient(180deg, #8a5ae8, #3c1a78)
-  box-shadow: inset 0 0 0 1.5px var(--rk-bronze), 0 0 0 1px var(--rk-ink)
+  padding: 0 0.45em 0 0.15em
+  // the painted chip plate (the old violet pill is gone with the old skin)
+  +rk-chip(1.6em)
   font-variant-numeric: tabular-nums
-  color: #f6ecff
+  color: var(--rk-cream)
 
 .reward-btn__coin
   width: 1.3em
@@ -157,7 +163,7 @@ const onClick = (ev: MouseEvent): void => {
   white-space: nowrap
   text-transform: uppercase
   letter-spacing: 0.02em
-  text-shadow: rk-outline(0.08em, #14420c), 0 0.1em 0 #0c2a06
+  text-shadow: rk-outline(0.08em, #0b2a44), 0 0.1em 0 #06182a
 
 .reward-btn__shine
   position: absolute

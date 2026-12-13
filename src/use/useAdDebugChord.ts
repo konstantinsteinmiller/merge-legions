@@ -169,3 +169,65 @@ export const resetAdDebugChord = (): void => {
   lastTapAt = 0
   isAdChordFiring.value = false
 }
+
+// ─── Merge Legions chords (#ad-trigger-1) ───────────────────────────────────
+//
+// Two more tester shortcuts, each a fixed ad kind, with NO on-screen counter:
+//   • 20 taps on the HUD's global-rank chip inside 25 s → a REWARDED ad
+//   • 20 taps on the player's army HP bar during a battle → an INTERSTITIAL
+// Only on builds that carry a real ad provider: on a dev / noop build nothing
+// listens, so the chip and the bar behave exactly as before (labels whose taps
+// fall through). Both go through `fireDebug*`, i.e. the real placement path.
+
+/** Taps one Legion chord needs. */
+export const LEGION_CHORD_TAPS = 20
+/** Rolling window those taps must land inside. */
+export const LEGION_CHORD_WINDOW_MS = 25_000
+
+/** True on builds whose ad provider is a real portal SDK. */
+export const adChordAvailable: boolean = adProviderName !== '' && adProviderName !== 'noop'
+
+/**
+ * A silent tap chord: returns a tap handler that fires `fire` on the
+ * `taps`-th tap inside `windowMs`. Same coalescing as the gold badge (one
+ * physical tap raises pointerdown + touchstart + click), same refusal while
+ * any ad is on screen, and it disarms before firing.
+ */
+export const createTapChord = (opts: {
+  taps: number
+  windowMs: number
+  fire: () => Promise<void>
+  enabled?: () => boolean
+}): (() => boolean) => {
+  const times: number[] = []
+  let last = 0
+  return (): boolean => {
+    if (opts.enabled && !opts.enabled()) return false
+    if (isAdChordFiring.value || isAdShowing.value) return false
+    const now = Date.now()
+    if (now - last < COALESCE_MS) return false
+    last = now
+    times.push(now)
+    while (times.length > 0 && now - times[0]! > opts.windowMs) times.shift()
+    if (times.length < opts.taps) return false
+    times.length = 0
+    void opts.fire()
+    return true
+  }
+}
+
+/** HUD rank chip → rewarded ad. */
+export const registerRankChordTap = createTapChord({
+  taps: LEGION_CHORD_TAPS,
+  windowMs: LEGION_CHORD_WINDOW_MS,
+  fire: fireDebugRewarded,
+  enabled: () => adChordAvailable
+})
+
+/** Player army HP bar (battle) → interstitial. */
+export const registerArmyBarChordTap = createTapChord({
+  taps: LEGION_CHORD_TAPS,
+  windowMs: LEGION_CHORD_WINDOW_MS,
+  fire: fireDebugInterstitial,
+  enabled: () => adChordAvailable
+})

@@ -89,31 +89,82 @@ const probeOne = (key: ArtKey, ext: 'webp' | 'png'): void => {
   const base = prependBaseUrl(`${ART_PATHS[key]}.${ext}`)
   const src = generation > 0 ? `${base}?v=${generation}` : base
   const img = new Image()
-  img.onload = () => {
-    if (img.naturalWidth > 0) {
-      resourceCache.images.set(src, img) // decoded — keep it warm
-      resolved[key] = src
+  pending.set(key, new Promise<void>((done) => {
+    img.onload = () => {
+      if (img.naturalWidth > 0) {
+        resourceCache.images.set(src, img) // decoded — keep it warm
+        resolved[key] = src
+      }
+      done()
     }
-  }
+    img.onerror = () => done()
+  }))
   img.src = src
 }
 
+/** Settles when each key's probe has loaded or failed (keys never probed: at once). */
+const pending = new Map<ArtKey, Promise<void>>()
+export const whenArtSettled = (keys: Iterable<ArtKey>): Promise<void> =>
+  Promise.all([...keys].map((k) => pending.get(k) ?? Promise.resolve())).then(() => undefined)
+
+/** Keys already requested this generation (each is fetched at most once). */
+let probed = new Set<ArtKey>()
+
+const probeKey = (key: ArtKey): void => {
+  if (probed.has(key)) return
+  probed.add(key)
+  const base = ART_PATHS[key]
+  if (publicAssetExists(`${base}.webp`)) probeOne(key, 'webp')
+  else if (publicAssetExists(`${base}.png`)) probeOne(key, 'png')
+  // else: unfilled slot → component keeps its vector fallback, no request.
+}
+
+/**
+ * #hot-1 — what the FIRST screen can show is fetched at boot; everything else
+ * waits for `releaseArtProbe()` (the scene's first interactive frame) so it
+ * never shares the link with the scene's own code and UI kit. Measured on a
+ * 1.6 Mbit phone link: probing all ~200 slots at boot (plus the SFX warm-up)
+ * held the shop's first frame back to ≈ 17 s.
+ *
+ * First wave: the first two ranks of every family line (a fresh shop), the
+ * portal's walkers (the arena previews them) and the scene's own chrome. The
+ * units a SAVE shows come in through `probeArtKeys` at scene mount. Deferred:
+ * higher ranks, bosses, projectiles and impact animations, spells, status
+ * overlays and decals — battle-only or later in a run.
+ */
+export const isFirstWaveKey = (key: string): boolean => {
+  const m = /^fighter-(\d+)$/.exec(key)
+  if (m) return (Number(m[1]) - 1) % 10 < 2 // 101,102 · 111,112 · … (ten forms per line)
+  return !/^(boss-|proj-|impact-|vfx-|spell-|status-|decal-)/.test(key)
+    && !['revive-wings', 'meteor-button', 'fx-slash', 'flying-chest'].includes(key)
+}
+
 const probeAll = (): void => {
-  for (const key of ART_KEYS) {
-    const base = ART_PATHS[key]
-    if (publicAssetExists(`${base}.webp`)) probeOne(key, 'webp')
-    else if (publicAssetExists(`${base}.png`)) probeOne(key, 'png')
-    // else: unfilled slot → component keeps its vector fallback, no request.
-  }
+  for (const key of ART_KEYS) probeKey(key)
 }
 
 let probeStarted = false
-/** Fire-and-forget probe of every override slot that ACTUALLY shipped (per the
- *  build-time manifest — an unfilled slot is never requested, so no 404). Only
- *  the format present is fetched; `.webp` wins when both exist. Idempotent;
- *  kicked off in parallel with the hot-path preload. */
+let released = false
+/** Probe the first-wave slots that ACTUALLY shipped (per the build-time
+ *  manifest — an unfilled slot is never requested, so no 404). Only the format
+ *  present is fetched; `.webp` wins when both exist. Idempotent. The rest
+ *  follows on `releaseArtProbe()`. */
 export const probeArtOverrides = (): void => {
   if (probeStarted || typeof window === 'undefined') return
+  probeStarted = true
+  for (const key of ART_KEYS) if (isFirstWaveKey(key)) probeKey(key)
+}
+
+/** Probe these slots now (the units on a saved board / bench / shop). */
+export const probeArtKeys = (keys: Iterable<ArtKey>): void => {
+  if (typeof window === 'undefined') return
+  for (const key of keys) if (key in ART_PATHS) probeKey(key)
+}
+
+/** Probe every remaining slot. Idempotent; called once the scene is interactive. */
+export const releaseArtProbe = (): void => {
+  if (released || typeof window === 'undefined') return
+  released = true
   probeStarted = true
   probeAll()
 }
@@ -127,6 +178,8 @@ export const refreshArtOverrides = (): void => {
   if (typeof window === 'undefined') return
   generation++
   probeStarted = true
+  released = true
+  probed = new Set()
   probeAll()
 }
 

@@ -43,9 +43,13 @@ let seq = 0
 const uid = `lsa${Date.now().toString(36)}${(seq++).toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`
 
 const soft = computed(() => !!props.spec.soft)
-const PERIOD = computed(() => (props.spec.once ? 2600 : soft.value ? 4200 : 3400))
+const demo = computed(() => !!props.spec.demo && !props.spec.once)
+// The merge demo holds its result a beat longer before the loop fades.
+const DEMO_HOLD = 900
+const PERIOD = computed(() => (props.spec.once ? 2600 : soft.value ? 4200 : 3400) + (demo.value ? DEMO_HOLD : 0))
 const T = computed(() => {
   const k = soft.value ? 1.2 : 1
+  const hold = demo.value ? DEMO_HOLD : 0
   return {
     drawEnd: 900 * k,
     echoStart: 450 * k,
@@ -53,8 +57,8 @@ const T = computed(() => {
     // A fly-in lands the moment the spark arrives; a suggestion lands with the echo.
     landStart: props.spec.once ? 840 : 1880 * k,
     landEnd: props.spec.once ? 1500 : 2450 * k,
-    fadeStart: props.spec.once ? 1900 : 3000 * k,
-    fadeEnd: props.spec.once ? 2500 : 3380 * k
+    fadeStart: props.spec.once ? 1900 : 3000 * k + hold,
+    fadeEnd: props.spec.once ? 2500 : 3380 * k + hold
   }
 })
 
@@ -74,6 +78,9 @@ const echoSize = computed(() => Math.max(34, Math.min(118, Math.min(props.from.w
 const landSize = computed(() => Math.max(40, Math.min(150, Math.min(props.to.w, props.to.h) * 1.05)))
 
 const echoArt = computed(() => (props.spec.echo?.kind === 'art' ? artSrc(props.spec.echo.key) : null))
+const result = computed(() => props.spec.demo?.result ?? null)
+const resultSize = computed(() => landSize.value * 1.1)
+const handSize = computed(() => Math.max(30, Math.min(64, echoSize.value * 0.62)))
 
 // ── Per-frame refs ──────────────────────────────────────────────────────────
 const maskPath = ref<SVGPathElement | null>(null)
@@ -84,6 +91,9 @@ const arrow = ref<SVGGElement | null>(null)
 const spark = ref<HTMLElement | null>(null)
 const echo = ref<HTMLElement | null>(null)
 const land = ref<HTMLElement | null>(null)
+const hand = ref<HTMLElement | null>(null)
+const fuse = ref<HTMLElement | null>(null)
+const resultEl = ref<HTMLElement | null>(null)
 
 let landedFired = false
 let stop: (() => void) | null = null
@@ -146,6 +156,39 @@ const frame = (now: number): void => {
     echo.value.style.opacity = String(vis)
   }
 
+  // ── The merge demo (roadmap #4) ──
+  // The hand: in over the source, PRESSES (the pick-up), rides with the echo,
+  // lets go on the target (the drop), then lifts away.
+  if (hand.value) {
+    const appear = k.echoStart - 320
+    const e = unit01((t - k.echoStart) / (k.echoEnd - k.echoStart))
+    const p = t < k.echoStart ? pointAt(a.full, a.table, 0) : pointAt(a.full, a.table, easeInOutCubic(e))
+    const inA = unit01((t - appear) / 220)
+    const outA = 1 - unit01((t - k.echoEnd - 260) / 260)
+    const press = t < k.echoStart ? unit01((t - appear - 120) / 180) : 1 - unit01((t - k.echoEnd) / 160)
+    const lift = Math.sin(Math.PI * e)
+    const hs = handSize.value
+    // the fingertip (10.5, 3 of 24) sits on the carried unit's centre
+    const x = p.x - hs * (10.5 / 24) + hs * 0.08
+    const y = p.y - hs * (3 / 24) - 6 * lift + hs * 0.06 + (1 - outA) * -14
+    hand.value.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${1 - 0.14 * press})`
+    hand.value.style.opacity = String(Math.min(inA, outA) * fade)
+  }
+  // The fusion: a white flash where the twins meet…
+  if (fuse.value) {
+    const f = unit01((t - k.landStart) / 380)
+    const on = f > 0 && f < 1 ? 1 - easeOutCubic(f) : 0
+    fuse.value.style.transform = `translate(-50%, -50%) scale(${0.4 + 1.1 * easeOutCubic(f)})`
+    fuse.value.style.opacity = String(on)
+  }
+  // …and the next tier pops out of it, held until the loop fades.
+  if (resultEl.value) {
+    const r = unit01((t - k.landStart - 120) / 420)
+    const pop = r <= 0 ? 0 : r < 0.6 ? 0.35 + 0.85 * easeOutCubic(r / 0.6) : 1.2 - 0.2 * easeOutCubic((r - 0.6) / 0.4)
+    resultEl.value.style.transform = `translate(-50%, -78%) scale(${pop})`
+    resultEl.value.style.opacity = String(r > 0 ? fade * 0.9 : 0)
+  }
+
   // Landing ring.
   if (land.value) {
     const l = unit01((t - k.landStart) / (k.landEnd - k.landStart))
@@ -163,6 +206,9 @@ const applyStatic = (): void => {
   if (spark.value) spark.value.style.opacity = '0'
   if (echo.value) echo.value.style.opacity = '0'
   if (land.value) land.value.style.opacity = '0'
+  if (hand.value) hand.value.style.opacity = '0'
+  if (fuse.value) fuse.value.style.opacity = '0'
+  if (resultEl.value) resultEl.value.style.opacity = '0'
   if (trail.value) trail.value.style.opacity = '0'
   if (trail2.value) trail2.value.style.opacity = '0'
 }
@@ -219,6 +265,20 @@ onUnmounted(() => { stop?.(); stop = null })
       IngredientUnit(v-if="spec.echo.kind === 'unit'" :tier="spec.echo.tier" bare still)
       img.lsn-arc-echo-img(v-else-if="echoArt" :src="echoArt" alt="" draggable="false")
       div.lsn-arc-echo-orb(v-else)
+  //- Roadmap #4 merge demo: the fusion flash, the next tier, the ghost hand.
+  template(v-if="demo")
+    div.lsn-arc-fuse(ref="fuse" :style="{ left: dst.x + 'px', top: dst.y + 'px', width: landSize + 'px', height: landSize + 'px', '--c': spec.color }")
+    div.lsn-arc-result(
+      v-if="result" ref="resultEl"
+      :style="{ left: dst.x + 'px', top: dst.y + 'px', width: resultSize + 'px', height: resultSize + 'px', '--c': spec.color }"
+    )
+      div.lsn-arc-result-glow
+      div.lsn-arc-result-body
+        IngredientUnit(v-if="result.kind === 'unit'" :tier="result.tier" bare still)
+    div.lsn-arc-hand(ref="hand" :style="{ width: handSize + 'px', height: handSize + 'px' }")
+      svg(viewBox="0 0 24 24")
+        path(d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10h.5V8.5a1.5 1.5 0 0 1 3 0V10h.5V9.5a1.5 1.5 0 0 1 3 0V15c0 3.3-2.2 6-5.5 6h-1.2c-1.8 0-3.2-.8-4.2-2.2L5 15.2a1.4 1.4 0 0 1 2.2-1.7L9 15Z" fill="#fffaf0" stroke="#141a26" stroke-width="1.5" stroke-linejoin="round")
+        path(d="M12 10v3.2M15.5 10v3.2" stroke="#141a26" stroke-width="0.9" stroke-linecap="round" opacity="0.45")
   //- A ring of light lands on the target.
   div.lsn-arc-land(
     ref="land"
@@ -291,4 +351,42 @@ onUnmounted(() => { stop?.(); stop = null })
   border: 2.5px solid var(--c)
   box-shadow: 0 0 12px 3px color-mix(in srgb, var(--c) 70%, transparent), inset 0 0 10px 2px color-mix(in srgb, var(--c) 45%, transparent)
   will-change: transform, opacity
+.lsn-arc-hand
+  position: absolute
+  left: 0
+  top: 0
+  opacity: 0
+  pointer-events: none
+  z-index: 3
+  transform-origin: 44% 12%
+  filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.55))
+  will-change: transform, opacity
+  svg
+    width: 100%
+    height: 100%
+    display: block
+.lsn-arc-fuse
+  position: absolute
+  opacity: 0
+  pointer-events: none
+  border-radius: 50%
+  background: radial-gradient(closest-side, #fff 0%, color-mix(in srgb, var(--c) 80%, white) 35%, transparent 72%)
+  mix-blend-mode: screen
+  will-change: transform, opacity
+.lsn-arc-result
+  position: absolute
+  opacity: 0
+  pointer-events: none
+  z-index: 2
+  will-change: transform, opacity
+.lsn-arc-result-glow
+  position: absolute
+  inset: -14%
+  border-radius: 50%
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 60%, transparent), transparent)
+.lsn-arc-result-body
+  position: absolute
+  inset: 0
+  opacity: 0.78
+  filter: brightness(1.25) saturate(1.1) drop-shadow(0 0 6px #fff4d6)
 </style>

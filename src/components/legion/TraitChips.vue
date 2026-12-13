@@ -22,9 +22,13 @@ import { FAMILIES, FAMILY_ORDER } from '@/game/legion/families'
 import { emitSparkle } from '@/use/usePrismParticles'
 import { showTip, elRect, centerOf, reducedMotion } from '@/use/useLegionFx'
 import FamilyGlyph from '@/components/legion/FamilyGlyph.vue'
+import { shippedSrc } from '@/use/useArtOverrides'
 import TraitEffectGlyph from '@/components/legion/TraitEffectGlyph.vue'
 import type { FamilyId } from '@/game/legion/types'
 
+// The painted family medallions (kit sheet 9): a bronze ring with the family's
+// symbol; where one ships it stands in for the drawn disc + glyph.
+const medals = Object.fromEntries(FAMILY_ORDER.map((f) => [f, shippedSrc(`images/legion/ui/families/${f}.webp`)])) as Record<string, string | null>
 const legion = useLegionRun()
 const { t, familyName, traitDesc } = useLegionText()
 const { playSound } = useSounds()
@@ -100,10 +104,11 @@ const onTap = (c: ChipView, ev: Event): void => {
         :style="{ '--fc': c.color, '--fd': c.deep }"
         @click="onTap(c, $event)"
       )
-        span.trait-chip__disc
+        span.trait-chip__disc(:class="{ 'has-medal': !!medals[c.family] }")
           span.trait-chip__ring(v-if="c.level === 4")
           span.trait-chip__flare(v-if="ignite[c.family]" :key="ignite[c.family]")
           TraitEffectGlyph.trait-chip__glyph.trait-chip__effect(v-if="ignite[c.family]" :key="'fx' + ignite[c.family]" :family="c.family")
+          img.trait-chip__medal(v-else-if="medals[c.family]" :src="medals[c.family]" alt="" draggable="false")
           FamilyGlyph.trait-chip__glyph(v-else :family="c.family")
         span.trait-chip__pips
           span.trait-pip(v-for="i in c.slots" :key="i" :class="{ 'is-on': i <= c.count, 'is-next': i === c.count + 1 }")
@@ -146,6 +151,17 @@ const onTap = (c: ChipView, ev: Event): void => {
   box-shadow: 0 0 0 1.5px var(--rk-bronze), 0 0 0 2.5px var(--rk-ink), 0 2px 0 rgba(3, 6, 12, 0.5)
   filter: saturate(0.4) brightness(0.8)
   transition: filter 0.3s ease, box-shadow 0.3s ease
+// the medallion covers the drawn disc and its ring (it IS the ring)
+.trait-chip__medal
+  position: absolute
+  inset: -8%
+  width: 116%
+  height: 116%
+  object-fit: contain
+  -webkit-user-drag: none
+.trait-chip__disc.has-medal
+  box-shadow: 0 2px 0 rgba(3, 6, 12, 0.5)
+  background: none
 .trait-chip__glyph
   width: 62%
   height: 62%

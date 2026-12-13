@@ -183,7 +183,7 @@ export default {
     },
     'codex': {
       'title': 'Kodeks jednostek',
-      'names': { 't1': 'Iskra Magmy', 't2': 'Lodowy Wir', 't3': 'Skalny Brutal', 't4': 'Lodowcowy Strażnik', 't5': 'Kropla Przypływu', 't6': 'Kamienny Kolos', 't7': 'Oko Mgławicy', 't8': 'Widmo Pustki', 't9': 'Złoty Szpon', 't10': 'Władca Feniks', 't11': 'Obsydianowy Wódz', 't12': "Różowy Śpiewak", 't13': "Niebieska Wróżka", 't14': "Gwiezdna Sowa", 't15': "Kropla Atramentu", 't16': "Pisklę z Aureolą", 't17': "Kryształowy Golem", 't18': "Ćmi Duszek", 't19': "Kosmiczny Kryształ", 't20': "Sędziwa Sowa", 't21': "Stalowy Strażnik", 't22': "Rtęciowy Psotnik", 't23': "Tyran Magnetu", 't24': "Bursztynowy Opiekun", 't25': "Dżin Wydm", 't26': "Żrąca Kolba", 't27': "Cierniowe Serce", 't28': "Koralowy Monarcha", 't29': "Grzybowy Mędrzec", 't30': "Burzowa Furia", 't31': "Jadeitowa Wyrocznia", 't32': "Runiczny Monolit", 't33': "Silnik Chrono", 't34': "Duch Origami", 't35': "Bańkowy Chochlik", 't36': "Kostka Glitch", 't37': "Dzwon Echa", 't38': "Latarnia Duchów", 't39': "Lustrzana Zjawa", 't40': "Rubinowe Serce", 't41': "Mroźny Błędny Ognik", 't42': "Diament Doskonały", 't43': "Plazmowe Dynamo", 't44': "Herold Komety", 't45': "Serafin Zorzy", 't46': "Słoneczny Cesarz", 't47': "Gwiazda Życzeń", 't48': "Sygnał Pulsara", 't49': "Ciemna Materia", 't50': "Najwyższa Osobliwość" },
+      'names': { 't1': 'Iskra Magmy', 't2': 'Lodowy Wir', 't3': 'Skalny Brutal', 't4': 'Lodowcowy Strażnik', 't5': 'Kropla Przypływu', 't6': 'Kamienny Kolos', 't7': 'Oko Mgławicy', 't8': 'Widmo Pustki', 't9': 'Złoty Szpon', 't10': 'Władca Feniks', 't11': 'Obsydianowy Wódz', 't12': "Różowy Śpiewak", 't13': "Niebieska Wróżka", 't14': "Gwiezdna Sowa", 't15': "Kropla Atramentu", 't16': "Pisklę z Aureolą", 't17': "Kryształowy Golem", 't18': "Ćmi Duszek", 't19': "Kosmiczny Kryształ", 't20': "Sędziwa Sowa", 't21': "Stalowy Strażnik", 't22': "Rtęciowy Psotnik", 't23': "Tyran Magnetu", 't24': "Bursztynowy Opiekun", 't25': "Dżin Wydm", 't26': "Żrąca Kolba", 't27': "Cierniowe Serce", 't28': "Koralowy Monarcha", 't29': "Grzybowy Mędrzec", 't30': "Burzowa Furia", 't31': "Jadeitowa Wyrocznia", 't32': "Runiczny Monolit", 't33': "Silnik Chrono", 't34': "Duch Origami", 't35': "Bańkowy Chochlik", 't36': "Kostka Glitch", 't37': "Dzwon Echa", 't38': "Latarnia Duchów", 't39': "Lustrzana Zjawa", 't40': "Rubinowe Serce", 't41': "Mroźny Błędny Ognik", 't42': "Diament Doskonały", 't43': "Plazmowe Dynamo", 't44': "Herold Komety", 't45': "Serafin Zorzy", 't46': "Słoneczny Cesarz", 't47': "Gwiazda Życzeń", 't48': "Sygnał Pulsara", 't49': "Ciemna Materia", 't50': "Najwyższa Osobliwość", 't101': 'Iskra Magmy', 't102': "Szczeniak Popiołu", 't103': "Magmowy Zabijaka", 't104': "Lawowy Tarczownik", 't105': "Strażnik Płomiennego Grzebienia", 't106': "Rycerz Stosu", 't107': "Piekielny Miażdżyciel", 't108': "Król Magmy", 't109': "Wulkaniczny Tytan", 't110': "Słoneczny Kolos", 't111': 'Lodowy Wir', 't112': "Wir Krupy", 't113': "Odłamkowy Podmuch", 't114': "Szkwał Lodowej Laski", 't115': "Strażnik Szronu", 't116': "Mag Zamieci", 't117': "Płaszcz Lodowca", 't118': "Król Sopli", 't119': "Mroźna Nawałnica", 't120': "Tytan Lodowca", 't121': 'Skalny Brutal', 't122': "Strażnik Kamyk", 't123': "Skalna Pięść", 't124': "Tarczowa Turnia", 't125': "Łamacz Filarów", 't126': "Brązowy Bastion", 't127': "Mszysty Młot", 't128': "Król Turni", 't129': "Strażnik Gór", 't130': "Żywa Góra", 't131': 'Kropla Przypływu', 't132': "Muszlowy Plusk", 't133': "Koralowy Miotacz", 't134': "Strażnik Bańka", 't135': "Perłowy Mistyk", 't136': "Mędrzec Kaskady", 't137': "Król Rafy", 't138': "Perłowa Nawałnica", 't139': "Władca Pływów", 't140': "Oceaniczny Tytan", 't141': 'Złoty Szpon', 't142': "Puchate Pisklę", 't143': "Pierzasty Łucznik", 't144': "Pisklę w Hełmie", 't145': "Iskrzące Skrzydło", 't146': "Burzowy Łucznik", 't147': "Król Gromu", 't148': "Chmurny Jastrząb", 't149': "Władca Burzy", 't150': "Tytan Ptak Gromu", 't151': "Niebieska Wróżka", 't152': "Pęd Pnącza", 't153': "Ciernista Włócznia", 't154': "Kryształowe Skrzydło", 't155': "Bliźniaczy Cierń", 't156': "Gaj Poroży", 't157': "Król Księżyca", 't158': "Strażnik Liści", 't159': "Strażnik Księżycowej Nocy", 't160': "Tytan Pełni", 't161': "Duch Origami", 't162': "Papierowy Zagięciec", 't163': "Kuglarz z Wachlarzem", 't164': "Handlarz Glifów", 't165': "Zaklinacz w Pelerynie", 't166': "Wołacz Żurawi", 't167': "Król Zagięć", 't168': "Papierowy Mędrzec", 't169': "Tysiąc Żurawi", 't170': "Tytan Origami", 't171': 'Oko Mgławicy', 't172': "Gwiezdna Skorupa", 't173': "Kulowy Kanonier", 't174': "Działo Pustki", 't175': "Bliźniaczy Miotacz", 't176': "Rdzeń Galaktyki", 't177': "Król Ciemnej Gwiazdy", 't178': "Władca Pustki", 't179': "Horyzont Zdarzeń", 't180': "Tytan Czarnej Dziury" },
       'locked': 'Połącz dwie jednostki poziomu {n}, aby odkryć!',
       'effects': { 'none': "Szybkie ciosy — zwinne i bezlitosne.", 'burn': "Trafienia zostawiają obrażenia, które wciąż narastają.", 'knockback': "Potężne ciosy odrzucają wrogów.", 'heal': "Każde trafienie leczy twojego najsłabszego sojusznika.", 'splash': "Każde trafienie rozchodzi się na wszystkich pobliskich wrogów.", 'poison': "Trafienia kumulują obrażenia w czasie.", 'chain': "Ataki przeskakują na trzech kolejnych wrogów.", 'frost': "Spowalnia przy trafieniu; impuls ogłusza pobliskie grupy.", 'midas': "Duża szansa na krytyk i dodatkowe złoto przy każdym trafieniu.", 'eruption': "Wybucha przy uderzeniu i podpala pobliskich wrogów." },
       'abilities': {
@@ -276,6 +276,17 @@ export default {
     'unmute': "Włącz dźwięk",
     'music': 'Muzyka',
     'musicTrack': 'Ścieżka muzyczna',
+    'graphics': 'Grafika',
+    'graphicsModes': {
+      'auto': 'Automatycznie',
+      'full': 'Pełna',
+      'reduced': 'Ograniczona'
+    },
+    'graphicsHints': {
+      'auto': 'Na wolnych urządzeniach sama przełącza się na mniej efektów.',
+      'full': 'Wszystkie efekty, zawsze.',
+      'reduced': 'Mniej ruchomych efektów dla płynniejszej gry na wolnych urządzeniach.'
+    },
     'musicTracks': {
       'legions': 'Motyw Legionów',
       'cozy': 'Przytulna Harmonia',
@@ -332,7 +343,7 @@ export default {
     'hud': { 'lives': 'Życia', 'wins': 'Wygrane {n}/{max}' },
     'rival': { 'unknown': 'Wrogi legion', 'round': 'Runda {n}', 'aria': 'Następny rywal: {name}, runda {n}' },
     'hint': { 'merge': 'Dwa takie same dają jednego silniejszego!' },
-    'rows': { 'front': 'Przód +20% PŻ', 'back': 'Tył +20% OBR' },
+    'rows': { 'front': 'Przód +20% PŻ', 'back': 'Tył +20% OBR' }, 'nudge': { 'benchTitle': 'Jednostki z ławki nie walczą', 'benchBody': 'Przeciągnij ją na linię!', 'emptyTitle': 'Twoja linia jest pusta', 'emptyBody': 'Przeciągnij jednostkę na linię!' },
     'fight': 'Walcz',
     'recap': {
       'win': 'Zwycięstwo!',
@@ -430,11 +441,11 @@ export default {
     },
     'walkers': {
       'slime': 'Szlam',
-      'caterpillar': 'Gąsienica',
+      'caterpillar': "Pająk",
       'goblin': 'Goblin Biegacz',
-      'ogre': 'Ogr Osiłek',
-      'centaur': 'Plujący Centaur',
-      'dryad': 'Driada'
+      'ogre': "Kamienny Golem",
+      'centaur': "Ork Miotacz",
+      'dryad': "Szaman Goblinów"
     }
   },
   // Run end, garrison, leagues, codex, rewarded offers. Owner: meta.

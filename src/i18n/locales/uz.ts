@@ -183,7 +183,7 @@ export default {
     },
     'codex': {
       'title': 'Birliklar kodeksi',
-      'names': { 't1': 'Magma uchquni', 't2': 'Muzli quyun', 't3': 'Tosh gʻaddori', 't4': 'Muzlik posboni', 't5': 'Toshqin tomchisi', 't6': 'Qoyatosh koloss', 't7': 'Tumanlik koʻzi', 't8': 'Boʻshliq arvohi', 't9': 'Oltin panja', 't10': 'Feniks hukmdori', 't11': 'Obsidian sarkardasi', 't12': "Pushti Sayroqi", 't13': "Moviy Pari", 't14': "Yulduz Boyqushi", 't15': "Siyoh Tomchisi", 't16': "Nurli Joʻja", 't17': "Billur Golem", 't18': "Kapalak Parisi", 't19': "Kosmik Billur", 't20': "Oqsoqol Boyqush", 't21': "Po'lat Soqchi", 't22': "Simob Hiylakor", 't23': "Magnit Zolim", 't24': "Qahrabo Posboni", 't25': "Qum Jini", 't26': "O'yuvchi Kolba", 't27': "Tikan Yurak", 't28': "Marjon Hukmdor", 't29': "Nurqo'ziqorin Donishmand", 't30': "Bo'ron G'azabi", 't31': "Nefrit Bashoratchi", 't32': "Runa Monoliti", 't33': "Xrono Mexanizmi", 't34': "Origami Ruhi", 't35': "Pufak Parisi", 't36': "Glitch Kub", 't37': "Aks-sado Qo'ng'irog'i", 't38': "Ruh Chirog'i", 't39': "Ko'zgu Arvohi", 't40': "Yoqut Yurak", 't41': "Ayoz Olovi", 't42': "Benuqson Olmos", 't43': "Plazma Dinamosi", 't44': "Kometa Jarchisi", 't45': "Qutb Nuri Serafimi", 't46': "Quyosh Imperatori", 't47': "Tilak Yulduzi", 't48': "Pulsar Mayoq", 't49': "Qorong'u Materiya", 't50': "Oliy Singulyarlik" },
+      'names': { 't1': 'Magma uchquni', 't2': 'Muzli quyun', 't3': 'Tosh gʻaddori', 't4': 'Muzlik posboni', 't5': 'Toshqin tomchisi', 't6': 'Qoyatosh koloss', 't7': 'Tumanlik koʻzi', 't8': 'Boʻshliq arvohi', 't9': 'Oltin panja', 't10': 'Feniks hukmdori', 't11': 'Obsidian sarkardasi', 't12': "Pushti Sayroqi", 't13': "Moviy Pari", 't14': "Yulduz Boyqushi", 't15': "Siyoh Tomchisi", 't16': "Nurli Joʻja", 't17': "Billur Golem", 't18': "Kapalak Parisi", 't19': "Kosmik Billur", 't20': "Oqsoqol Boyqush", 't21': "Po'lat Soqchi", 't22': "Simob Hiylakor", 't23': "Magnit Zolim", 't24': "Qahrabo Posboni", 't25': "Qum Jini", 't26': "O'yuvchi Kolba", 't27': "Tikan Yurak", 't28': "Marjon Hukmdor", 't29': "Nurqo'ziqorin Donishmand", 't30': "Bo'ron G'azabi", 't31': "Nefrit Bashoratchi", 't32': "Runa Monoliti", 't33': "Xrono Mexanizmi", 't34': "Origami Ruhi", 't35': "Pufak Parisi", 't36': "Glitch Kub", 't37': "Aks-sado Qo'ng'irog'i", 't38': "Ruh Chirog'i", 't39': "Ko'zgu Arvohi", 't40': "Yoqut Yurak", 't41': "Ayoz Olovi", 't42': "Benuqson Olmos", 't43': "Plazma Dinamosi", 't44': "Kometa Jarchisi", 't45': "Qutb Nuri Serafimi", 't46': "Quyosh Imperatori", 't47': "Tilak Yulduzi", 't48': "Pulsar Mayoq", 't49': "Qorong'u Materiya", 't50': "Oliy Singulyarlik", 't101': 'Magma uchquni', 't102': "Cho'g' kuchukchasi", 't103': "Magma mushtlashchisi", 't104': "Lava qalqondori", 't105': "Olov toji qo'riqchisi", 't106': "Gulxan ritsari", 't107': "Do'zax yanchuvchisi", 't108': "Magma qiroli", 't109': "Vulqon titani", 't110': "Quyosh devi", 't111': 'Muzli quyun', 't112': "Qor-yomg'ir quyuni", 't113': "Siniq shamoli", 't114': "Muz tayoq bo'roni", 't115': "Qirov qo'riqchisi", 't116': "Bo'ron sehrgari", 't117': "Muzlik plashi", 't118': "Sumalak qiroli", 't119': "Ayoz bo'roni", 't120': "Muzlik titani", 't121': 'Tosh gʻaddori', 't122': "Shag'al qo'riqchisi", 't123': "Tosh musht", 't124': "Qalqon qoya", 't125': "Ustun buzar", 't126': "Bronza qo'rg'on", 't127': "Mox bolg'a", 't128': "Qoya qiroli", 't129': "Tog' qo'riqchisi", 't130': "Tirik tog'", 't131': 'Toshqin tomchisi', 't132': "Chig'anoq chayqalishi", 't133': "Marjon sehrgari", 't134': "Pufak qo'riqchisi", 't135': "Marvarid tasavvufchisi", 't136': "Sharshara donishmandi", 't137': "Rif qiroli", 't138': "Marvarid bo'roni", 't139': "To'lqin hukmdori", 't140': "Okean titani", 't141': 'Oltin panja', 't142': "Paxmoq jo'ja", 't143': "Pat kamonchi", 't144': "Dubulg'ali jo'ja", 't145': "Uchqun qanot", 't146': "Bo'ron kamonchisi", 't147': "Momaqaldiroq qiroli", 't148': "Bulut lochini", 't149': "Bo'ron hukmdori", 't150': "Momaqaldiroq qushi titani", 't151': "Moviy Pari", 't152': "Pechak nihol", 't153': "Tikan nayza", 't154': "Billur qanot", 't155': "Egizak tikan", 't156': "Shox to'qay", 't157': "Oy qiroli", 't158': "Barg qo'riqchisi", 't159': "Oy nuri himoyachisi", 't160': "To'lin oy titani", 't161': "Origami Ruhi", 't162': "Qog'oz buklama", 't163': "Yelpig'ich hiylakori", 't164': "Belgi savdogari", 't165': "Plashli sehrgar", 't166': "Turna chaqiruvchi", 't167': "Buklama qiroli", 't168': "Qog'oz donishmandi", 't169': "Ming turna", 't170': "Origami titani", 't171': 'Tumanlik koʻzi', 't172': "Yulduz qobiq", 't173': "Shar to'pchisi", 't174': "Bo'shliq to'pi", 't175': "Egizak otgich", 't176': "Galaktika yadrosi", 't177': "Qora yulduz qiroli", 't178': "Bo'shliq hukmdori", 't179': "Hodisalar ufqi", 't180': "Qora tuynuk titani" },
       'locked': 'Kashf qilish uchun ikkita {n}-daraja birlashtiring!',
       'effects': { 'none': "Tezkor zarbalar — chaqqon va shafqatsiz.", 'burn': "Zarbalar davom etuvchi zarar qoldiradi.", 'knockback': "Kuchli zarbalar dushmanlarni orqaga uloqtiradi.", 'heal': "Har bir zarba eng zaif ittifoqchingizni davolaydi.", 'splash': "Har bir zarba yaqindagi barcha dushmanlarga tegadi.", 'poison': "Zarbalar vaqt o'tishi bilan zarar to'playdi.", 'chain': "Hujumlar yana uchta dushmanga sakraydi.", 'frost': "Zarbada sekinlashtiradi; to'lqin yaqindagi guruhlarni karaxt qiladi.", 'midas': "Yuqori krit ehtimoli va har zarbada bonus oltin.", 'eruption': "Tekkanida portlab, yaqindagi barcha dushmanlarni yondiradi." },
       'abilities': {
@@ -274,6 +274,17 @@ export default {
     'soundEffects': 'Ovoz effektlari', 'mute': 'Ovozni oʻchirish', 'unmute': 'Ovozni yoqish',
     'music': 'Musiqa',
     'musicTrack': 'Musiqa treki',
+    'graphics': 'Grafika',
+    'graphicsModes': {
+      'auto': 'Avto',
+      'full': 'Toʻliq',
+      'reduced': 'Kamaytirilgan'
+    },
+    'graphicsHints': {
+      'auto': 'Sekin qurilmalarda oʻzi kamroq effektga oʻtadi.',
+      'full': 'Barcha effektlar, doimo.',
+      'reduced': 'Sekin qurilmalarda silliqroq oʻyin uchun kamroq harakatli effektlar.'
+    },
     'musicTracks': {
       'legions': 'Legionlar ohangi',
       'cozy': 'Qulay ohang',
@@ -330,7 +341,7 @@ export default {
     'hud': { 'lives': 'Jonlar', 'wins': 'G‘alaba {n}/{max}' },
     'rival': { 'unknown': 'Raqib legioni', 'round': '{n}-raund', 'aria': 'Keyingi raqib: {name}, {n}-raund' },
     'hint': { 'merge': 'Ikki bir xil bitta kuchliroqqa aylanadi!' },
-    'rows': { 'front': 'Old +20% HP', 'back': 'Orqa +20% ZARAR' },
+    'rows': { 'front': 'Old +20% HP', 'back': 'Orqa +20% ZARAR' }, 'nudge': { 'benchTitle': 'Zaxiradagi birliklar jang qilmaydi', 'benchBody': 'Uni safga torting!', 'emptyTitle': 'Safingiz bo\'sh', 'emptyBody': 'Bir birlikni safga torting!' },
     'fight': 'Jang',
     'recap': {
       'win': 'Gʻalaba!',
@@ -426,11 +437,11 @@ export default {
     },
     'walkers': {
       'slime': 'Shilimshiq',
-      'caterpillar': 'Kapalak Qurti',
+      'caterpillar': "O'rgimchak",
       'goblin': 'Chopqir Goblin',
-      'ogre': 'Qoʻpol Dev',
-      'centaur': 'Tupuruvchi Kentavr',
-      'dryad': 'Oʻrmon Parisi'
+      'ogre': "Tosh golem",
+      'centaur': "Ork nayza otuvchi",
+      'dryad': "Goblin shomon"
     }
   },
   // Run end, garrison, leagues, codex, rewarded offers.

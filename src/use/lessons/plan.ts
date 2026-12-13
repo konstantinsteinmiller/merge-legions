@@ -53,6 +53,10 @@ export interface ArcSpec {
   soft?: boolean
   /** Phase offset, ms (the two legs of a swap start together; others can stagger). */
   delayMs?: number
+  /** Roadmap #4, the wordless merge demo: a ghost HAND presses on the source,
+   *  drags the echo along the arc and lets go on the target, where the two
+   *  fuse in a flash and a ghost of `result` (the next tier) pops up. */
+  demo?: { result?: EchoSpec }
 }
 
 export interface RippleSpec { anchor: string; color: string }

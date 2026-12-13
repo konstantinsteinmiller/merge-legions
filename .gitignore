@@ -92,3 +92,8 @@ __pycache__/
 /description
 /hooks/
 /info/
+
+# Poki team / game ids stay local (public repo)
+/tools/poki-deploy/poki.config.mjs
+/poki-qa-report.json
+/reports/playtest-flaws/shots/

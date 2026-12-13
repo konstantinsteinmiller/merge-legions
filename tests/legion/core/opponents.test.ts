@@ -184,7 +184,7 @@ describe('ghosts', () => {
     expect(g.side.units).toEqual([{ kind: 'fighter', family: 'sky', rank: 2 }, null, null, null, { kind: 'fighter', family: 'void', rank: 3 }])
     expect(g.side.relics).toEqual(['meteor', 'heal', 'warcry'])
     expect(g.side.power).toBe(1)
-    expect(g.banner).toEqual({ kind: 'fighter', tier: 19 })
+    expect(g.banner).toEqual({ kind: 'fighter', tier: 173 })
     expect(sanitizeGhost({ side: { units: [null, { kind: 'walker', walker: 'slime', level: 1 }], relics: [] } })).toBeNull()
     // Nameless ghosts get a generated (untranslated) commander name.
     const anon = sanitizeGhost({ ghostId: 'row-9', side: { units: [{ kind: 'fighter', family: 'ember', rank: 1 }], relics: [] } })!

@@ -27,6 +27,9 @@ import FamilyGlyph from '@/components/legion/FamilyGlyph.vue'
 import { FAMILIES } from '@/game/legion/families'
 import { featureVisible, featureFresh } from '@/use/useFeatureReveal'
 import type { ShopOffer } from '@/game/legion/types'
+import { runeIconSrc } from '@/use/useRuneKit'
+/** The painted snowflake (Rune Forge helper icons); the SVG stays the fallback. */
+const freezeArt = runeIconSrc('freeze')
 
 const props = defineProps<{
   offer: ShopOffer
@@ -118,7 +121,8 @@ const markTappable = (): void => {}
       :class="{ 'is-on': offer.frozen, 'reveal-pop reveal-fresh': featureFresh('freeze') }"
       @click.stop="emit('freeze', index)"
     )
-      svg(viewBox="0 0 24 24" aria-hidden="true")
+      img.freeze-btn__art(v-if="freezeArt" :src="freezeArt" alt="" draggable="false")
+      svg(v-else viewBox="0 0 24 24" aria-hidden="true")
         g(stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none")
           path(d="M12 3 V21 M4.2 7.5 L19.8 16.5 M4.2 16.5 L19.8 7.5")
           path(d="M9.5 4.6 L12 6.8 L14.5 4.6 M9.5 19.4 L12 17.2 L14.5 19.4")
@@ -350,14 +354,22 @@ const markTappable = (): void => {}
   display: grid
   place-items: center
   color: #bfe8ff
-  background: rgba(8, 20, 40, 0.92)
-  box-shadow: 0 0 0 1.5px rgba(160, 215, 255, 0.55), 0 2px 4px rgba(0, 0, 0, 0.5)
+  // the painted bronze ring (Rune Forge) round the painted snowflake
+  border-image: var(--rk-ring) 50% fill / 50% stretch
+  background: var(--rk-ring-clear, rgba(8, 20, 40, 0.92))
+  box-shadow: var(--rk-ring-clear, 0 0 0 1.5px rgba(160, 215, 255, 0.55))
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.5))
   cursor: pointer
   z-index: 3
   transition: transform 0.15s ease, background 0.15s ease
   svg
     width: 64%
     height: 64%
+  .freeze-btn__art
+    width: 72%
+    height: 72%
+    object-fit: contain
+    filter: grayscale(0.5) brightness(0.85)
   // A bigger target for a finger aimed at the badge — outward only (up into
   // the gap above the card, a little to the right), never over the card body
   // it sits on nor into the neighbour card. The pointer pipeline treats this
@@ -372,7 +384,9 @@ const markTappable = (): void => {}
     opacity: 1
     color: #0b2a44
     background: radial-gradient(circle at 40% 35%, #ffffff, #9fdcff 70%)
-    box-shadow: 0 0 0 1.5px #fff, 0 0 10px rgba(160, 220, 255, 0.9)
+    filter: drop-shadow(0 0 6px rgba(160, 220, 255, 0.95))
+    .freeze-btn__art
+      filter: none
 
 @media (prefers-reduced-motion: reduce)
   .offer-card

@@ -183,7 +183,7 @@ export default {
     },
     'codex': {
       'title': 'Einheiten-Kodex',
-      'names': { 't1': 'Magmafunke', 't2': 'Frostwirbel', 't3': 'Felsbrocken', 't4': 'Gletscherwächter', 't5': 'Flutentropfen', 't6': 'Felskoloss', 't7': 'Sternennebel', 't8': 'Leerenschemen', 't9': 'Goldkralle', 't10': 'Phönixherrscher', 't11': 'Obsidian-Kriegsfürst', 't12': "Rosa Singvogel", 't13': "Blaue Fee", 't14': "Sterneneule", 't15': "Tintentropfen", 't16': "Heiligenschein-Küken", 't17': "Kristallgolem", 't18': "Mottenkobold", 't19': "Kosmischer Kristall", 't20': "Uralte Eule", 't21': "Stahlwächter", 't22': "Quecksilber-Schelm", 't23': "Magnettyrann", 't24': "Bernsteinhüter", 't25': "Dünen-Dschinn", 't26': "Ätzkolben", 't27': "Dornenherz", 't28': "Korallenmonarch", 't29': "Leuchtpilz-Weiser", 't30': "Sturmwolkenzorn", 't31': "Jade-Orakel", 't32': "Runenmonolith", 't33': "Chronowerk", 't34': "Origami-Geist", 't35': "Seifenblasen-Kobold", 't36': "Glitch-Würfel", 't37': "Echoglocke", 't38': "Geisterlaterne", 't39': "Spiegelgeist", 't40': "Rubinherz", 't41': "Frostfeuer-Irrlicht", 't42': "Makelloser Diamant", 't43': "Plasma-Dynamo", 't44': "Kometenherold", 't45': "Polarlicht-Seraph", 't46': "Sonnenkaiser", 't47': "Wunschstern", 't48': "Pulsar-Leuchtfeuer", 't49': "Dunkle Materie", 't50': "Ur-Singularität" },
+      'names': { 't1': 'Magmafunke', 't2': 'Frostwirbel', 't3': 'Felsbrocken', 't4': 'Gletscherwächter', 't5': 'Flutentropfen', 't6': 'Felskoloss', 't7': 'Sternennebel', 't8': 'Leerenschemen', 't9': 'Goldkralle', 't10': 'Phönixherrscher', 't11': 'Obsidian-Kriegsfürst', 't12': "Rosa Singvogel", 't13': "Blaue Fee", 't14': "Sterneneule", 't15': "Tintentropfen", 't16': "Heiligenschein-Küken", 't17': "Kristallgolem", 't18': "Mottenkobold", 't19': "Kosmischer Kristall", 't20': "Uralte Eule", 't21': "Stahlwächter", 't22': "Quecksilber-Schelm", 't23': "Magnettyrann", 't24': "Bernsteinhüter", 't25': "Dünen-Dschinn", 't26': "Ätzkolben", 't27': "Dornenherz", 't28': "Korallenmonarch", 't29': "Leuchtpilz-Weiser", 't30': "Sturmwolkenzorn", 't31': "Jade-Orakel", 't32': "Runenmonolith", 't33': "Chronowerk", 't34': "Origami-Geist", 't35': "Seifenblasen-Kobold", 't36': "Glitch-Würfel", 't37': "Echoglocke", 't38': "Geisterlaterne", 't39': "Spiegelgeist", 't40': "Rubinherz", 't41': "Frostfeuer-Irrlicht", 't42': "Makelloser Diamant", 't43': "Plasma-Dynamo", 't44': "Kometenherold", 't45': "Polarlicht-Seraph", 't46': "Sonnenkaiser", 't47': "Wunschstern", 't48': "Pulsar-Leuchtfeuer", 't49': "Dunkle Materie", 't50': "Ur-Singularität", 't101': 'Magmafunke', 't102': "Glutwelpe", 't103': "Magmaraufbold", 't104': "Lavaschildträger", 't105': "Flammenkamm-Wache", 't106': "Scheiterhaufenritter", 't107': "Infernobrecher", 't108': "Magmakönig", 't109': "Vulkantitan", 't110': "Sonnenkoloss", 't111': 'Frostwirbel', 't112': "Graupelwirbel", 't113': "Splitterbö", 't114': "Eisstab-Sturm", 't115': "Raureifwächter", 't116': "Blizzardmagier", 't117': "Gletschermantel", 't118': "Eiszapfenkönig", 't119': "Froststurm", 't120': "Gletschertitan", 't121': 'Felsbrocken', 't122': "Kieselwache", 't123': "Felsfaust", 't124': "Schildfels", 't125': "Säulenbrecher", 't126': "Bronzebollwerk", 't127': "Moosshammer", 't128': "Felsenkönig", 't129': "Bergwächter", 't130': "Lebender Berg", 't131': 'Flutentropfen', 't132': "Muschelspritzer", 't133': "Korallenwirker", 't134': "Blasenwache", 't135': "Perlenmystiker", 't136': "Kaskadenweiser", 't137': "Riffkönig", 't138': "Perlensturm", 't139': "Gezeitenfürst", 't140': "Ozeantitan", 't141': 'Goldkralle', 't142': "Flauschküken", 't143': "Federschütze", 't144': "Helmküken", 't145': "Funkenflügel", 't146': "Sturmbogner", 't147': "Donnerkönig", 't148': "Wolkenfalke", 't149': "Sturmherrscher", 't150': "Donnervogel-Titan", 't151': "Blaue Fee", 't152': "Rankenspross", 't153': "Dornenspeer", 't154': "Kristallflügel", 't155': "Zwillingsdorn", 't156': "Geweihhain", 't157': "Mondkönig", 't158': "Blattwächter", 't159': "Mondlichthüter", 't160': "Vollmondtitan", 't161': "Origami-Geist", 't162': "Papierfalter", 't163': "Fächergaukler", 't164': "Glyphenhändler", 't165': "Umhangbeschwörer", 't166': "Kranichrufer", 't167': "Faltkönig", 't168': "Papierweiser", 't169': "Tausend Kraniche", 't170': "Origamititan", 't171': 'Sternennebel', 't172': "Sternenpanzer", 't173': "Kugelschütze", 't174': "Leerenkanone", 't175': "Zwillingswerfer", 't176': "Galaxienkern", 't177': "Dunkelsternkönig", 't178': "Leerenfürst", 't179': "Ereignishorizont", 't180': "Schwarzes-Loch-Titan" },
       'locked': 'Verschmilz zwei Stufe-{n}-Einheiten zum Entdecken!',
       'effects': { 'none': "Blitzschnelle Schläge — schnell und unerbittlich.", 'burn': "Treffer hinterlassen Schaden, der weiter tickt.", 'knockback': "Wuchtige Hiebe stoßen Feinde zurück.", 'heal': "Jeder Treffer heilt deinen schwächsten Verbündeten.", 'splash': "Jeder Treffer trifft alle Feinde in der Nähe.", 'poison': "Treffer stapeln Schaden über Zeit.", 'chain': "Angriffe springen auf drei weitere Feinde über.", 'frost': "Verlangsamt bei Treffern; ein Puls betäubt Gruppen in der Nähe.", 'midas': "Hohe Krit-Chance und Bonusgold bei jedem Treffer.", 'eruption': "Explodiert beim Aufprall und setzt nahe Feinde in Brand." },
       'abilities': {
@@ -276,6 +276,17 @@ export default {
     'unmute': "Ton an",
     'music': 'Musik',
     'musicTrack': 'Musiktitel',
+    'graphics': 'Grafik',
+    'graphicsModes': {
+      'auto': 'Automatisch',
+      'full': 'Voll',
+      'reduced': 'Reduziert'
+    },
+    'graphicsHints': {
+      'auto': 'Schaltet auf langsamen Geräten von selbst auf weniger Effekte.',
+      'full': 'Alle Effekte, immer.',
+      'reduced': 'Weniger bewegte Effekte für flüssigeres Spielen auf langsamen Geräten.'
+    },
     'musicTracks': {
       'legions': 'Legionen-Thema',
       'cozy': 'Gemütliche Harmonie',
@@ -332,7 +343,7 @@ export default {
     'hud': { 'lives': 'Leben', 'wins': 'Siege {n}/{max}' },
     'rival': { 'unknown': 'Rivalen-Legion', 'round': 'Runde {n}', 'aria': 'Nächster Gegner: {name}, Runde {n}' },
     'hint': { 'merge': 'Zwei gleiche ergeben einen stärkeren!' },
-    'rows': { 'front': 'Vorne +20% LP', 'back': 'Hinten +20% SCH' },
+    'rows': { 'front': 'Vorne +20% LP', 'back': 'Hinten +20% SCH' }, 'nudge': { 'benchTitle': 'Bankeinheiten kämpfen nicht', 'benchBody': 'Zieh sie in die Reihe!', 'emptyTitle': 'Deine Reihe ist leer', 'emptyBody': 'Zieh eine Einheit in die Reihe!' },
     // The one word on the thumb-zone button.
     'fight': 'Kämpfen',
     'recap': {
@@ -447,11 +458,11 @@ export default {
     // PvE walker names (FTUE bots, boss escorts).
     'walkers': {
       'slime': 'Schleim',
-      'caterpillar': 'Raupe',
+      'caterpillar': "Spinne",
       'goblin': 'Goblin-Läufer',
-      'ogre': 'Oger-Rohling',
-      'centaur': 'Zentaur-Spucker',
-      'dryad': 'Dryade'
+      'ogre': "Steingolem",
+      'centaur': "Ork-Speerwerfer",
+      'dryad': "Goblin-Schamane"
     }
   },
   // Run end, garrison, leagues, codex, rewarded offers. Owner: meta.

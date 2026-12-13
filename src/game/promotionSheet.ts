@@ -96,12 +96,12 @@ export interface CoverAspect {
 
 const U = (tier: number): string => `images/units/fighter-${tier}.webp`
 
-const HERO = U(10)              // Phoenix Sovereign
-const MOTE = U(1)               // Magma Mote — what the phoenix was merged from
+const HERO = U(102)              // Phoenix Sovereign
+const MOTE = U(101)               // Magma Mote — what the phoenix was merged from
 const BOSS = 'enemies/bosses/silver-dragon_256x256.webp'
-const BRUTE = U(3)              // Boulder Brute (stone)
-const WISP = U(41)              // Frostfire Wisp (frost)
-const OWL = U(14)               // Star Owl (sky)
+const BRUTE = U(121)              // Boulder Brute (stone)
+const WISP = U(113)              // Frostfire Wisp (frost)
+const OWL = U(144)               // Star Owl (sky)
 const GOBLIN = 'enemies/goblin_256x256.webp'
 
 const BG_WIDE = 'images/legion/bg-landscape.webp'

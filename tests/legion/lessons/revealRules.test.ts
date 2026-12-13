@@ -124,10 +124,10 @@ describe('codex — the first discovery reveal ends', () => {
     expect(r.visible.has('codex')).toBe(true)
   })
   it('a profile with a merged form (reload / hydration) catches up; a bought rank-1 form does not count', () => {
-    const r1 = rig({ world: world({ profile: { runsStarted: 1, runsFinished: 0, trophies: 0, discovered: [1, 2, 3] } }) })
+    const r1 = rig({ world: world({ profile: { runsStarted: 1, runsFinished: 0, trophies: 0, discovered: [101, 111, 121] } }) })
     r1.advance(2000)
     expect(r1.visible.has('codex')).toBe(false)
-    const r2 = rig({ world: world({ profile: { runsStarted: 1, runsFinished: 0, trophies: 0, discovered: [1, 10] } }) })
+    const r2 = rig({ world: world({ profile: { runsStarted: 1, runsFinished: 0, trophies: 0, discovered: [101, 102] } }) })
     r2.advance(2000)
     expect(r2.visible.has('codex')).toBe(true)
   })

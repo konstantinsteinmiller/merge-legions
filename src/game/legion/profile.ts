@@ -29,7 +29,7 @@
  * | executionersMark  | 6 finished runs OR 70 trophies         | an answer to the big-unit metas |
  * | soulPact          | 8 finished runs OR 110 trophies        | the advanced comeback tool     |
  */
-import { FAMILIES, FAMILY_ORDER, FAMILY_UNLOCK_ORDER, STARTER_FAMILIES, isFamilyId, type FamilyId } from '@/game/legion/families'
+import { FAMILIES, FAMILY_ORDER, FAMILY_UNLOCK_ORDER, STARTER_FAMILIES, isFamilyId, migrateTier, type FamilyId } from '@/game/legion/families'
 import { WINS_TO_CROWN } from '@/game/legion/constants'
 import { leagueFor } from '@/game/legion/leagues'
 import type { LegionProfile, RelicId, RunState } from '@/game/legion/types'
@@ -103,8 +103,10 @@ export const sanitizeProfile = (raw: unknown): LegionProfile => {
   const discovered = new Set<number>()
   if (Array.isArray(r.discovered)) {
     for (const t of r.discovered) {
-      const n = Math.floor(Number(t))
-      if (Number.isFinite(n) && n >= 1 && n <= 999) discovered.add(n)
+      // An id from before the Rune Forge lines (1–50) carries over to the new
+      // line's form at the same family and rank (families.ts, LEGACY_FORMS).
+      const n = migrateTier(Math.floor(Number(t)))
+      if (n !== null) discovered.add(n)
     }
   }
   const trophies = nat(r.trophies)

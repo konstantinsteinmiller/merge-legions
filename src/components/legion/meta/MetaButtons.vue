@@ -292,15 +292,16 @@ const cellStyle = (i: number): Record<string, string> | undefined => {
   left: 50%
   bottom: -7px
   translate: -50% 0
-  min-width: 70%
-  padding: 0 6px
-  border-radius: 999px
-  // the war chest's violet, set in the kit's bronze
-  background: linear-gradient(180deg, #8a5ae8, #3c1a78)
-  box-shadow: inset 0 0 0 1.5px var(--rk-bronze), 0 0 0 1px var(--rk-ink), 0 2px 0 rgba(3, 6, 12, 0.55)
+  min-width: 78%
+  padding: 0 4px
+  // the painted chip plate (Rune Forge), not the old violet pill
+  +rk-chip(17px)
+  display: grid
+  place-items: center
+  filter: drop-shadow(0 2px 0 rgba(3, 6, 12, 0.55))
   +rk-display(10px)
-  color: #f6ecff
-  line-height: 15px
+  color: var(--rk-gold-hi)
+  line-height: 1
   text-align: center
   white-space: nowrap
   font-variant-numeric: tabular-nums

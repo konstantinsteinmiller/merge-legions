@@ -7,6 +7,7 @@ import FModal from '@/components/molecules/FModal.vue'
 import FButton from '@/components/atoms/FButton.vue'
 import FSlider from '@/components/atoms/FSlider.vue'
 import FSelect from '@/components/atoms/FSelect.vue'
+import { GRAPHICS_MODES, graphicsMode, setGraphicsMode, type GraphicsMode } from '@/use/useQuality'
 import { LANGUAGES, LANGUAGE_AUTONYMS, DIFFICULTY } from '@/utils/enums'
 
 defineProps<{
@@ -75,6 +76,11 @@ const difficultyList = computed(() => [
 const difficultyHint = computed(() => t('options.difficultyHints.' + userDifficulty.value))
 
 // Background-music track picker — Legions Theme (default), Battle Theme, Cozy Harmony.
+// #perf-1: Auto (detect weak devices) / Full / Reduced effects.
+const graphicsList = computed(() => GRAPHICS_MODES.map((m) => ({ value: m, label: t('options.graphicsModes.' + m) })))
+const graphicsHint = computed(() => t('options.graphicsHints.' + graphicsMode.value))
+const onGraphics = (v: unknown): void => { if (GRAPHICS_MODES.includes(v as GraphicsMode)) setGraphicsMode(v as GraphicsMode) }
+
 const musicTrackList = computed(() => [
   { value: 'legions', label: t('options.musicTracks.legions') },
   { value: 'battle', label: t('options.musicTracks.battle') },
@@ -124,6 +130,15 @@ const musicTrackList = computed(() => [
             :model-value="userMusicTrack"
             @update:model-value="setSettingValue('musicTrack', $event)"
           )
+        div(class="z-[4] flex flex-col gap-1" :class="{ 'scale-80 sm:scale-100': !isMobileLandscape }")
+          FSelect(
+            class="!text-[10px] md:text-[12px]"
+            :label="t('options.graphics')"
+            :options="graphicsList"
+            :model-value="graphicsMode"
+            @update:model-value="onGraphics"
+          )
+          p.opt-hint.px-1(class="text-[10px] md:text-xs") {{ graphicsHint }}
 
     //div(v-else-if="currentTab === 'audio'").flex.flex-col.justify-between.items-center
     //  FSlider.px-4(class="!py-1 !pb-3 !max-w-[300px]" :model-value="userSoundVolume" @update:modelValue="setSettingValue('sound', $event)" :label="t('options.soundEffects')" :min="0" :max="1" :step="0.01")

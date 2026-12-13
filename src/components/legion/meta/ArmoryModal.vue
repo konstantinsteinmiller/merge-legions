@@ -389,11 +389,11 @@ const onBuy = (c: CardView, ev: MouseEvent): void => {
   height: 1.05rem
   color: var(--cc)
 .arm-card__role
+  // the painted chip plate, the role read in the family's colour
   font-size: 0.62rem
-  padding: 0.08rem 0.45rem
-  border-radius: 999px
-  background: color-mix(in srgb, var(--cc) 22%, var(--rk-night-1))
-  box-shadow: inset 0 0 0 0.08rem var(--rk-bronze-deep)
+  display: inline-flex
+  align-items: center
+  +rk-chip(1.7em)
   color: color-mix(in srgb, var(--cc) 60%, #fff)
   text-transform: uppercase
   letter-spacing: 0.03em
@@ -479,16 +479,18 @@ const onBuy = (c: CardView, ev: MouseEvent): void => {
   cursor: pointer
   touch-action: manipulation
   -webkit-tap-highlight-color: transparent
-  // the war chest's own gem: violet (never the coin's amber), bronze-rimmed
-  --rk-fill: var(--rk-grad-violet)
-  --rk-lip: #5a2eaa
-  +rk-candy(0.85rem)
-  box-shadow: inset 0 0 0 0.1em var(--rk-bronze), inset 0 -0.2em 0 #5a2eaa, 0 0.16em 0 var(--rk-ink), 0 0.3em 0 rgba(3, 6, 12, 0.3), 0 0 12px rgba(185, 140, 255, 0.4)
+  // the painted amber gem slab (FIGHT / Continue wear it); the slate slab
+  // when the chest cannot pay
+  +rk-slab
+  padding: 0 0.35rem
+  min-height: 2.6rem
+  filter: drop-shadow(0 0.14em 0 rgba(3, 6, 12, 0.55))
   +rk-display(1rem)
   +rk-press
   &.is-poor
     cursor: default
-    filter: grayscale(0.55) brightness(0.75)
+    +rk-slab(true)
+    filter: none
 
 .arm-btn__chest
   width: 1.55rem

@@ -8,11 +8,14 @@ import { SHIPPED_ICON } from '@/game/legionArtKeys'
  * modal: the placing and the population are the part players read, and "of
  * 2,345" is what makes the placing mean something.
  *
- * Two shapes (`variant`):
- *   • `tag`  — hung from an edge: flush top, rounded bottom, the two numbers
- *              stacked under the trophy (the run-end card re-rims it into a pill);
- *   • `chip` — the HUD pill beside the league badge (`LegionHud`): trophy on
- *              the left, the rank over a small "of 2,345" on the right.
+ * Two shapes (`variant`), one layout — the trophy, then the rank over a small
+ * "of 2,345":
+ *   • `tag`  — the run-end card's badge;
+ *   • `chip` — the HUD pill beside the league badge (`LegionHud`), on the
+ *              painted `chip` plate like the gold badge beside it.
+ * The tag and the TUCKED chip (hanging under the league badge) wear the
+ * painted leaderboard plate (`rank-plate`, kit sheet 11: bronze, a gold laurel
+ * round its left end, the trophy set in the laurel's curl).
  *
  * THREE STATES, and only one of them is a number:
  *
@@ -121,7 +124,7 @@ const trophyArt = shippedSrc(SHIPPED_ICON.trophy)
   Transition(:name="variant === 'chip' ? 'rank-pop' : 'rank-hang'" appear)
     div.rank-badge(
       v-if="rank > 0 || waiting"
-      :class="[`rank-badge--${variant}`, { 'rank-badge--tucked': tucked && variant === 'chip', 'rank-badge--glint': glint }]"
+      :class="[`rank-badge--${variant}`, { 'rank-badge--tucked': tucked && variant === 'chip', 'rank-badge--plate': variant === 'tag' || tucked, 'rank-badge--glint': glint }]"
       role="img"
       :aria-label="rank > 0 ? ariaLabel : undefined"
       :aria-hidden="rank > 0 ? undefined : 'true'"
@@ -132,11 +135,9 @@ const trophyArt = shippedSrc(SHIPPED_ICON.trophy)
         img.rank-badge__icon.rank-badge__icon--art(v-if="trophyArt" :src="trophyArt" alt="" draggable="false")
         svg.rank-badge__icon(v-else viewBox="0 0 24 24" fill="currentColor" aria-hidden="true")
           path(d="M6 3h12v2h3v3a5 5 0 0 1-4.6 5A6 6 0 0 1 13 16.9V19h3.5v2h-9v-2H11v-2.1a6 6 0 0 1-3.4-3.9A5 5 0 0 1 3 8V5h3V3Zm0 4H5v1a3 3 0 0 0 1.6 2.7A8 8 0 0 1 6 8V7Zm12 0v1a8 8 0 0 1-.6 2.7A3 3 0 0 0 19 8V7h-1Z")
-        span.rank-badge__rank.game-text(v-if="variant === 'tag'") {{ rank > 0 ? rankText : '…' }}
-        span.rank-badge__text(v-else)
+        span.rank-badge__text
           span.rank-badge__rank.game-text {{ rank > 0 ? rankText : '…' }}
           span.rank-badge__of.game-text(v-if="showTotal") {{ ofText }}
-      span.rank-badge__of.game-text(v-if="variant === 'tag' && showTotal") {{ ofText }}
       //- Ranked up: a small chevron drifts off the badge.
       svg.rank-badge__up(v-if="glint" viewBox="0 0 12 8" aria-hidden="true")
         path(d="M1 7 L6 2 L11 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round")
@@ -225,18 +226,57 @@ const trophyArt = shippedSrc(SHIPPED_ICON.trophy)
   .rank-badge__of
     font-size: max(8px, 0.6em)
 
-// Tucked: the top ~8 px sit behind the badge above, so the pill loses its top
-// rim and its top rounding and pads that part out. Horizontal metrics are
-// untouched — the width must match the pill's (see the `tucked` prop).
+// Tucked: hangs from behind the badge above, on the leaderboard plate (below).
 .rank-badge--tucked
-  // half hidden under the badge above: the drawn pill, never the plate art
-  border-image: none
-  background: linear-gradient(180deg, #2f4262, #1a2436)
   min-height: 0
-  padding-top: calc(8px + 0.2em)
-  padding-bottom: 0.3em
-  border-top: 0
-  border-radius: 0 0 0.9em 0.9em
+
+// ── The painted leaderboard plate: the run-end tag and the tucked chip ──
+// Slices measured on the painting (516×196): the frame's inner face starts
+// 24 % down and ends 22.5 % up; the left 25 % holds the laurel, the right
+// 5.5 % the frame. The border widths keep the painting's own proportions at a
+// plate ~3 em tall. Without the art, the slate + bronze drawing stands in.
+.rank-badge--plate
+  flex-direction: row
+  gap: 0
+  min-height: 0
+  border-style: solid
+  border-color: var(--rk-bronze)
+  border-width: 0.62em 0.42em 0.58em 1.5em
+  border-radius: 0.5em
+  border-image: var(--rk-rank-plate) 24% 5.5% 22.5% 25% fill / 0.62em 0.42em 0.58em 1.5em stretch
+  background: var(--rk-rank-plate-clear, linear-gradient(180deg, #2f4262, #1a2436))
+  box-shadow: var(--rk-rank-plate-clear, inset 0 0 0 1px var(--rk-bronze-deep), 0 0 0 1px var(--rk-ink))
+  filter: drop-shadow(0 2px 1.5px rgba(3, 6, 12, 0.6))
+  padding: 0 calc(0.58em + 4px) 0 0
+  transform-origin: 50% 0
+
+  .rank-badge__row
+    gap: 0.3em
+
+  // In the laurel's curl.
+  .rank-badge__icon
+    width: 1.3em
+    height: 1.3em
+    margin-left: -0.75em
+  .rank-badge__icon--art
+    object-fit: contain
+
+  .rank-badge__text
+    display: flex
+    flex-direction: column
+    align-items: flex-start
+    gap: 0.12em
+
+  .rank-badge__of
+    font-size: max(8px, 0.6em)
+    color: #c9d8ef
+
+// Tucked: the plate's top frame slides behind the league badge it hangs from.
+// Horizontal metrics equal the pill's (border + padding + trophy + gap: 3.35 em
+// + 4 px), so the HUD's fit measurement reads one width in both placements.
+.rank-badge--plate.rank-badge--tucked
+  padding-top: 0
+  padding-bottom: 0
 
 // ── Placing improved: a gold bloom + a small bump, then back to rest ──
 // The bloom is pre-drawn on its own layer; only its opacity moves.

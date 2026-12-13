@@ -304,16 +304,11 @@ describe('the prompt documents', () => {
   })
 
   it('quote the measured box once the bench has measured one', () => {
-    const d = ART_DRAWABLES.find((x) => x.id === 'unit-fighter-3')!
+    const d = ART_DRAWABLES.find((x) => x.id === 'unit-fighter-121')!
     const p = promptFor(d, { w: 0.62, h: 0.71, cx: 0.5, cy: 0.52, bottom: 0.87 })
     expect(p).toContain('spans 62% of the canvas\'s width and 71% of its height')
   })
 
-  it('tell the Frost Whirl repaint to fix its grey line, not to keep it (art-style §12)', () => {
-    const p = promptFor(ART_DRAWABLES.find((x) => x.id === 'unit-fighter-2')!)
-    expect(p).toContain('NOT its line')
-    expect(p).not.toContain('the same outline weight')
-  })
 
   it('quote each panel\'s own measured box for a set', () => {
     const d = ART_DRAWABLES.find((x) => x.id === 'legion-hud-icons')!

@@ -113,16 +113,26 @@ const showChordCount = computed(() => adChordTapCount.value >= AD_CHORD_HINT_AT)
 @use '@/assets/css/rune-kit' as *
 
 .coin-badge
-  // the kit's slate chip in a bronze ring (the coin is its own painted disc)
-  background: linear-gradient(180deg, #2f4262 0%, #1a2436 100%)
-  border: 2px solid var(--rk-bronze)
-  box-shadow: 0 0 0 1px var(--rk-ink), inset 0 0 0 1px var(--rk-bronze-deep), inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 2px 0 rgba(3, 6, 12, 0.55)
+  // The painted HUD chip (Rune Forge): a slate plate in a bronze rim with an
+  // icon socket on its left, the plate the HUD's rank and gold chips wear.
+  // --b is its height; the drawn slate pill stays the fallback without art.
+  --b: 40px
+  height: var(--b)
+  border: 0 solid transparent
+  border-image: var(--rk-hud-chip, var(--rk-hud-plate)) 25% 9% 25% 33% fill / calc(var(--b) * 0.25) calc(var(--b) * 0.21) calc(var(--b) * 0.25) calc(var(--b) * 0.75) stretch
+  background: var(--rk-hud-plate-clear, linear-gradient(180deg, #2f4262 0%, #1a2436 100%))
+  box-shadow: var(--rk-hud-plate-clear, 0 0 0 1px var(--rk-ink), inset 0 0 0 2px var(--rk-bronze))
+  padding-top: 0 !important
+  padding-bottom: 0 !important
+  padding-left: calc(var(--b) * 0.12) !important
+  padding-right: calc(var(--b) * 0.32) !important
+  filter: drop-shadow(0 2px 1px rgba(3, 6, 12, 0.5))
   overflow: hidden
 
   // Thinner frame + tighter tracking on tiny viewports — 2px of border on all
   // four sides is a visible slice of a 20px-tall badge.
   &--compact
-    border-width: 1px
+    --b: 26px
     letter-spacing: 0
 
     .coin-badge__value
@@ -149,8 +159,8 @@ const showChordCount = computed(() => adChordTapCount.value >= AD_CHORD_HINT_AT)
 
 // ── War chest (Merge Legions): the royal violet plate, set in bronze ──
 .coin-badge--chest
-  background: linear-gradient(180deg, #8a5ae8 0%, #5b2aa8 55%, #2e1260 100%)
-  box-shadow: 0 0 0 1px var(--rk-ink), inset 0 0 0 1px var(--rk-bronze-deep), inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 2px 0 rgba(3, 6, 12, 0.55), 0 0 10px rgba(185, 140, 255, 0.4)
+  // the same painted chip as every wallet (the violet plate was the old skin);
+  // the chest in the socket says which purse it is
   // No disc behind the chest: a round, glowing, radially shaded medallion IS the
   // coin's silhouette whatever its colour, and it read as "a coin behind the
   // chest". The painted chest stands on the violet plate on its own.
@@ -160,7 +170,7 @@ const showChordCount = computed(() => adChordTapCount.value >= AD_CHORD_HINT_AT)
     border-radius: 0
     box-shadow: none
   .coin-badge__value
-    color: #f6ecff
+    color: var(--rk-cream)
   &.is-gain
     animation: chest-gain 0.7s cubic-bezier(0.3, 1.5, 0.5, 1)
 .coin-badge__chest
@@ -173,7 +183,7 @@ const showChordCount = computed(() => adChordTapCount.value >= AD_CHORD_HINT_AT)
   inset: 0
   border-radius: 999px
   pointer-events: none
-  box-shadow: inset 0 0 0 2px var(--rk-gold-hi), inset 0 0 12px 4px var(--rk-violet)
+  box-shadow: inset 0 0 0 2px var(--rk-gold-hi), inset 0 0 12px 4px rgba(255, 200, 80, 0.6)
   animation: chest-ring 0.8s ease-out forwards
 @keyframes chest-gain
   0%

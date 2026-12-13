@@ -27,6 +27,7 @@
  * TierRevealFx, the FX layer (ghost, flights, tips), LessonLayer, RunEndModal,
  * GarrisonReportModal, MetaButtons and the Options modal.
  */
+import { lowFx as lowFxRef } from '@/use/useQuality'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import useLegionRun from '@/use/useLegionRun'
 import useLegionDrag from '@/use/useLegionDrag'
@@ -36,7 +37,12 @@ import { useMusic } from '@/use/useSound'
 import useScreenshake from '@/use/useScreenshake'
 import { showTip } from '@/use/useLegionFx'
 import { sourceFromKey } from '@/use/legionDragIntent'
-import { FAMILIES } from '@/game/legion/families'
+import { FAMILIES, portraitTier } from '@/game/legion/families'
+import type { FamilyId } from '@/game/legion/types'
+import { ART_CATALOGUE, type ArtKey } from '@/game/artCatalogue'
+import { probeArtKeys, whenArtSettled } from '@/use/useArtOverrides'
+import { preloadFirstScreenKit } from '@/use/useRuneKit'
+import { releaseDeferredLoading } from '@/use/useAssets'
 import { RELIC_OFFER_FROM_ROUND, RELIC_SLOTS, unitOffersForRound } from '@/game/legion/constants'
 import { featureVisible } from '@/use/useFeatureReveal'
 import { windowWidth, windowHeight, androidNavBarPx, isRoomyHud } from '@/use/useUser'
@@ -75,6 +81,8 @@ const showOptions = ref(false)
 
 const phase = computed(() => legion.phase.value)
 const inBattle = computed(() => phase.value === 'battle')
+// #perf-1: a weak device pauses the ambient CSS animations while a battle runs
+const lowFx = lowFxRef
 const showRecap = computed(() => phase.value === 'recap' && !!legion.lastRound.value)
 // Poki playtest recorder (utils/pokiRecording.ts): its DOM snapshots freeze the main thread for a second or more, so they are
 // taken while the game waits for the player — the shop or the recap, and no press for AWAIT_QUIET_MS (never mid-drag).
@@ -343,7 +351,42 @@ const padStyle = computed(() => ({
 // CSS instead (the paintings stay on disk for the promotion art).
 const bgStyle = computed<Record<string, string>>(() => ({}))
 
+// #hot-1: the units this save shows are fetched first; the rest of the art and
+// the SFX warm-up follow once the scene has painted and the link is quiet.
+const DRESS_CAP_MS = 1200
+const dressing = ref(true)
+const releaseWhenSettled = (): void => {
+  const s = legion.run.value
+  const keys = new Set<ArtKey>()
+  const add = (u: { family: FamilyId; rank: number } | null | undefined): void => {
+    if (u && FAMILIES[u.family]) keys.add(`fighter-${portraitTier(u.family, u.rank)}` as ArtKey)
+  }
+  for (const u of s.line) add(u)
+  for (const u of s.bench) add(u)
+  for (const o of s.shop.offers) {
+    add(o.unit)
+    // …and the form it merges into: the first merge lesson shows it as the hint's result.
+    if (o.unit) add({ family: o.unit.family, rank: o.unit.rank + 1 })
+  }
+  probeArtKeys(keys)
+  // Appear dressed: wait (≤ 1.2 s) for the first screen's kit parts and these
+  // portraits, then fade in. Behind it the splash backdrop is still showing.
+  const cap = new Promise<void>((done) => window.setTimeout(done, DRESS_CAP_MS))
+  // The portal walkers too: the arena previews the next foes during the shop.
+  const walkers = ART_CATALOGUE.enemies ?? []
+  probeArtKeys(walkers)
+  void Promise.race([Promise.all([preloadFirstScreenKit(), whenArtSettled(keys), whenArtSettled(walkers)]), cap])
+    .then(() => { dressing.value = false })
+  // Two frames (the scene painted), then the first idle slot or 2.5 s.
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback
+    const go = (): void => { window.setTimeout(releaseDeferredLoading, 1200) }
+    if (ric) ric(go, { timeout: 2500 }); else go()
+  }))
+}
+
 onMounted(() => {
+  releaseWhenSettled()
   startBattleMusic()
   // DEV only: `window.__video`, the gameplay-video pipeline's scripting seam.
   if (import.meta.env.DEV) void import('@/dev/videoSeam')
@@ -364,7 +407,7 @@ onBeforeUnmount(() => {
   div.legion-scene.relative.w-screen.overflow-hidden(
     ref="rootEl"
     class="h-screen h-dvh"
-    :class="['phase-' + phase, sideBySide ? 'is-sbs' : 'is-stacked', { 'is-sbs-compact': dims.compact, 'has-art': !!bgStyle.backgroundImage }]"
+    :class="['phase-' + phase, sideBySide ? 'is-sbs' : 'is-stacked', { 'is-sbs-compact': dims.compact, 'has-art': !!bgStyle.backgroundImage, 'is-lowfx': lowFx && inBattle, 'is-dressing': dressing }]"
     :style="[shakeStyle, bgStyle]"
     @contextmenu.prevent
   )
@@ -529,7 +572,8 @@ onBeforeUnmount(() => {
   position: absolute
   left: 0
   right: 0
-  top: 18%
+  // mid-arena: the VS card and the army bars own the top band
+  top: 44%
   display: flex
   justify-content: center
   z-index: 7
@@ -565,6 +609,7 @@ onBeforeUnmount(() => {
 
 .bench-box
   position: relative
+  transition: opacity 0.3s ease
   flex: 1 1 0
   min-height: 0
   container-type: size
@@ -638,7 +683,7 @@ onBeforeUnmount(() => {
   grid-template-columns: 1fr minmax(0, 3.2fr) 1fr
   align-items: stretch
   gap: var(--gap)
-  transition: height 0.4s ease
+  transition: height 0.4s ease, opacity 0.3s ease
 .phase-battle .bottom-row, .phase-recap .bottom-row
   height: calc(var(--fight-h) * 0.72)
 .bottom-side
@@ -665,19 +710,12 @@ onBeforeUnmount(() => {
   top: 0
   left: auto
   width: var(--cw)
-// A scrim over what the card leaves showing, so the shop underneath recedes
-// instead of peeking out half-covered.
-.recap-zone::before
-  content: ''
-  position: absolute
-  inset: 0
-  border-radius: clamp(12px, 3vmin, 22px)
-  background: linear-gradient(180deg, rgba(5, 8, 18, 0) 0%, rgba(5, 8, 18, 0.72) 22%, rgba(5, 8, 18, 0.85) 100%)
-  animation: scrim-in 0.35s ease-out both
-  pointer-events: auto
-@keyframes scrim-in
-  from
-    opacity: 0
+// No scrim (a dark slab covered the arena frame's rim and showed hard square
+// edges round the painted card): the next shop fades out under the recap and
+// back in when it closes, so only the card stands on the console.
+.phase-recap .bench-box, .phase-recap .shop-box, .phase-recap .bottom-row
+  opacity: 0
+  pointer-events: none
 
 .fade-enter-active, .fade-leave-active
   transition: opacity 0.3s ease
@@ -687,4 +725,21 @@ onBeforeUnmount(() => {
 @media (prefers-reduced-motion: reduce)
   .arena-wrap, .shop-box, .bottom-row
     transition: none
+</style>
+
+<style lang="sass">
+// #perf-1 — weak devices during a battle: every ambient, looping CSS animation
+// around the fight holds still (backdrop fog / haze / portal, HUD chips, the
+// folded side panels, the in-arena HUD). The fight's own transient effects
+// (impacts, numbers, banners, relic pops) keep playing: they are short, and a
+// frozen impact sprite would read as a bug. Unscoped: it reaches into children.
+// #hot-1: invisible until the first screen's art has decoded (capped), then a
+// short fade — the splash backdrop shows through meanwhile, so nothing pops in.
+.legion-scene
+  transition: opacity 0.22s ease-out
+.legion-scene.is-dressing
+  opacity: 0
+.legion-scene.is-lowfx
+  .scene-atmos, .scene-atmos *, .ab, .ab *, .scene-hud, .scene-hud *, .controls *, .arena-top *, .bv-top *, .bv-speed, .bv-speed *, .bv-meteor, .bv-meteor *, .trait-chip__disc
+    animation-play-state: paused !important
 </style>

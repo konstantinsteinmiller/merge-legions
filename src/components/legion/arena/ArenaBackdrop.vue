@@ -13,9 +13,14 @@
  * shop (breathing in fog, a boss silhouette looming inside on boss rounds),
  * `flare` as the opponent steps out, `open` during the fight, `closing` as the
  * enemies walk back into it.
+ *
+ * Weak devices (`lowFx`) get the portal without its glow: the breathing halo,
+ * the ground spill and the light behind the painting are big blended
+ * gradients repainted every frame, for a mood the painting carries alone.
  */
 import { computed } from 'vue'
 import { artSrc } from '@/use/useArtOverrides'
+import { lowFx } from '@/use/useQuality'
 import type { ArtKey } from '@/game/artCatalogue'
 import type { BossId } from '@/game/legion/types'
 import type { PortalState } from '@/components/legion/arena/arenaTypes'
@@ -38,7 +43,7 @@ const portalStyle = { left: `${PORTAL_POS.x}%`, top: `${PORTAL_POS.y}%` }
 </script>
 
 <template lang="pug">
-  div.ab(:class="['ab-theme-' + theme, 'ab-portal-' + portal, { 'ab-boss': boss, 'ab-painted': !!art }]")
+  div.ab(:class="['ab-theme-' + theme, 'ab-portal-' + portal, { 'ab-boss': boss, 'ab-painted': !!art, 'ab-weak': lowFx }]")
     //- ── Painted backdrop, or the CSS scene ──
     div.ab-art(v-if="art" :style="{ backgroundImage: 'url(' + art + ')' }")
     template(v-else)
@@ -54,8 +59,9 @@ const portalStyle = { left: `${PORTAL_POS.x}%`, top: `${PORTAL_POS.y}%` }
     div.ab-fog.ab-fog-1
     div.ab-fog.ab-fog-2
     div.ab-portal(:style="portalStyle")
-      div.ab-portal-spill
-      div.ab-portal-halo
+      template(v-if="!lowFx")
+        div.ab-portal-spill
+        div.ab-portal-halo
       div.ab-portal-oval
         img.ab-portal-img(v-if="portalArt" :src="portalArt" alt="" draggable="false")
         template(v-else)
@@ -284,7 +290,18 @@ const portalStyle = { left: `${PORTAL_POS.x}%`, top: `${PORTAL_POS.y}%` }
   border-radius: 50%
   // A disc seen edge-on: the spin below reads as a standing, swirling rift.
   transform: scaleX(0.6)
-  box-shadow: 0 0 26px 8px rgba(90, 170, 255, 0.4)
+  // The mythic glow starts INSIDE the painting: its spiral arms leave
+  // transparent gaps from ~85 % of the radius out, so a rim shadow on the box
+  // edge left them see-through. This light sits behind the painting, solid to
+  // 0.8 of its radius, and fades out well past the rim.
+  &::before
+    content: ''
+    position: absolute
+    inset: -25%
+    border-radius: 50%
+    // 53 % = 0.8 of the painting's radius, 67 % = its rim (the box is 1.5×)
+    background: radial-gradient(closest-side, rgba(40, 110, 230, 0.95) 0%, rgba(60, 140, 255, 0.9) 53%, rgba(110, 190, 255, 0.5) 67%, rgba(110, 190, 255, 0.16) 84%, transparent 100%)
+    animation: ab-breathe 3.2s ease-in-out infinite
 .ab-portal-img
   position: absolute
   inset: 0
@@ -330,8 +347,13 @@ const portalStyle = { left: `${PORTAL_POS.x}%`, top: `${PORTAL_POS.y}%` }
 // the rim glow is set red directly — a hue-rotate would turn it green).
 .ab-boss .ab-portal-img, .ab-boss .ab-portal-core, .ab-boss .ab-portal-swirl, .ab-boss .ab-portal-halo, .ab-boss .ab-portal-spill
   filter: hue-rotate(150deg) saturate(1.5)
-.ab-boss .ab-portal-oval
-  box-shadow: 0 0 26px 8px rgba(255, 50, 40, 0.5)
+.ab-boss .ab-portal-oval::before
+  background: radial-gradient(closest-side, rgba(150, 20, 20, 0.95) 0%, rgba(220, 40, 30, 0.9) 53%, rgba(255, 90, 60, 0.5) 67%, rgba(255, 90, 60, 0.16) 84%, transparent 100%)
+
+// Weak devices: no light behind the painting either (the halo and spill are
+// not rendered at all).
+.ab-weak .ab-portal-oval::before
+  content: none
 
 // States
 .ab-portal-dormant .ab-portal

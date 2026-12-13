@@ -41,7 +41,7 @@ describe('buy — the very first beat', () => {
     expect(a?.id).toBe('buy')
     expect(a?.plan.beckon?.[0]?.anchor).toBe('shop-card-0')
     expect(a?.plan.arcs?.[0]).toMatchObject({ from: 'shop-card-0', to: 'bench-0' })
-    expect(a?.plan.arcs?.[0]?.echo).toEqual({ kind: 'unit', tier: 1 })
+    expect(a?.plan.arcs?.[0]?.echo).toEqual({ kind: 'unit', tier: 101 })
   })
 
   it('retires the instant the player buys, emits lessonDone and persists', () => {
@@ -223,7 +223,7 @@ describe('merge', () => {
   })
 
   it('never suggests merging capstones', () => {
-    const h = harness({ learned: ['buy'], world: world({ gold: 0, bench: slots(BENCH_SIZE, { 0: u('ember', 5), 1: u('ember', 5) }) }) })
+    const h = harness({ learned: ['buy'], world: world({ gold: 0, bench: slots(BENCH_SIZE, { 0: u('ember', 10), 1: u('ember', 10) }) }) })
     h.advance(1000)
     expect(h.activeId()).not.toBe('merge')
   })

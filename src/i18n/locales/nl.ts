@@ -183,7 +183,7 @@ export default {
     },
     'codex': {
       'title': 'Eenhedencodex',
-      'names': { 't1': 'Magmavonk', 't2': 'Vorstwerveling', 't3': 'Rotsbruut', 't4': 'Gletsjerwachter', 't5': 'Vloeddruppel', 't6': 'Rotskolos', 't7': 'Neveloog', 't8': 'Leegteschim', 't9': 'Gouden Klauw', 't10': 'Feniksvorst', 't11': 'Obsidiaan-Krijgsheer', 't12': "Roze Zangvogel", 't13': "Blauwe Fee", 't14': "Sterrenuil", 't15': "Inktdruppel", 't16': "Halokuiken", 't17': "Kristalgolem", 't18': "Motgeest", 't19': "Kosmisch Kristal", 't20': "Oeruil", 't21': "Stalen Schildwacht", 't22': "Kwikzilveren Schelm", 't23': "Magneettiran", 't24': "Barnsteenhoeder", 't25': "Duinendjinn", 't26': "Bijtende Fles", 't27': "Doornhart", 't28': "Koraalvorst", 't29': "Lichtzwam-Wijze", 't30': "Stormwolkfurie", 't31': "Jade-Orakel", 't32': "Runenmonoliet", 't33': "Chronomachine", 't34': "Origamigeest", 't35': "Zeepbelkobold", 't36': "Glitchkubus", 't37': "Echoklok", 't38': "Geestlantaarn", 't39': "Spiegelschim", 't40': "Robijnhart", 't41': "Vorstvuur-Dwaallicht", 't42': "Volmaakte Diamant", 't43': "Plasmadynamo", 't44': "Komeetheraut", 't45': "Poollichtserafijn", 't46': "Zonnekeizer", 't47': "Wensster", 't48': "Pulsarbaken", 't49': "Donkere Materie", 't50': "Oppersingulariteit" },
+      'names': { 't1': 'Magmavonk', 't2': 'Vorstwerveling', 't3': 'Rotsbruut', 't4': 'Gletsjerwachter', 't5': 'Vloeddruppel', 't6': 'Rotskolos', 't7': 'Neveloog', 't8': 'Leegteschim', 't9': 'Gouden Klauw', 't10': 'Feniksvorst', 't11': 'Obsidiaan-Krijgsheer', 't12': "Roze Zangvogel", 't13': "Blauwe Fee", 't14': "Sterrenuil", 't15': "Inktdruppel", 't16': "Halokuiken", 't17': "Kristalgolem", 't18': "Motgeest", 't19': "Kosmisch Kristal", 't20': "Oeruil", 't21': "Stalen Schildwacht", 't22': "Kwikzilveren Schelm", 't23': "Magneettiran", 't24': "Barnsteenhoeder", 't25': "Duinendjinn", 't26': "Bijtende Fles", 't27': "Doornhart", 't28': "Koraalvorst", 't29': "Lichtzwam-Wijze", 't30': "Stormwolkfurie", 't31': "Jade-Orakel", 't32': "Runenmonoliet", 't33': "Chronomachine", 't34': "Origamigeest", 't35': "Zeepbelkobold", 't36': "Glitchkubus", 't37': "Echoklok", 't38': "Geestlantaarn", 't39': "Spiegelschim", 't40': "Robijnhart", 't41': "Vorstvuur-Dwaallicht", 't42': "Volmaakte Diamant", 't43': "Plasmadynamo", 't44': "Komeetheraut", 't45': "Poollichtserafijn", 't46': "Zonnekeizer", 't47': "Wensster", 't48': "Pulsarbaken", 't49': "Donkere Materie", 't50': "Oppersingulariteit", 't101': 'Magmavonk', 't102': "Sintelpup", 't103': "Magmavechter", 't104': "Lavaschilddrager", 't105': "Vlammenkamwacht", 't106': "Brandstapelridder", 't107': "Infernoverpletteraar", 't108': "Magmakoning", 't109': "Vulkaantitan", 't110': "Zonnekolos", 't111': 'Vorstwerveling', 't112': "Natte-sneeuwwervel", 't113': "Scherfvlaag", 't114': "IJsstafbui", 't115': "Rijpwachter", 't116': "Sneeuwstormmagiër", 't117': "Gletsjermantel", 't118': "IJspegelkoning", 't119': "Vorststorm", 't120': "Gletsjertitan", 't121': 'Rotsbruut', 't122': "Kiezelwacht", 't123': "Rotsvuist", 't124': "Schildrots", 't125': "Pilaarbreker", 't126': "Bronzen Bolwerk", 't127': "Moshamer", 't128': "Rotskoning", 't129': "Berghoeder", 't130': "Levende Berg", 't131': 'Vloeddruppel', 't132': "Schelpspetter", 't133': "Koraalwerper", 't134': "Bellenwacht", 't135': "Parelmysticus", 't136': "Watervalwijze", 't137': "Rifkoning", 't138': "Parelstorm", 't139': "Getijdenheer", 't140': "Oceaantitan", 't141': 'Gouden Klauw', 't142': "Donskuiken", 't143': "Veerschutter", 't144': "Helmkuiken", 't145': "Vonkvleugel", 't146': "Stormboogschutter", 't147': "Donderkoning", 't148': "Wolkenhavik", 't149': "Stormvorst", 't150': "Dondervogeltitan", 't151': "Blauwe Fee", 't152': "Rankscheut", 't153': "Doornspeer", 't154': "Kristalvleugel", 't155': "Tweelingdoorn", 't156': "Geweibosje", 't157': "Maankoning", 't158': "Bladwachter", 't159': "Maanlichthoeder", 't160': "Volle-maantitan", 't161': "Origamigeest", 't162': "Papiervouw", 't163': "Waaierbedrieger", 't164': "Glyfenhandelaar", 't165': "Capebezweerder", 't166': "Kraanvogelroeper", 't167': "Vouwkoning", 't168': "Papierwijze", 't169': "Duizend Kraanvogels", 't170': "Origamititan", 't171': 'Neveloog', 't172': "Sterrenschild", 't173': "Bolschutter", 't174': "Leegtekanon", 't175': "Tweelingwerper", 't176': "Melkwegkern", 't177': "Donkere-sterkoning", 't178': "Leegteheer", 't179': "Waarnemingshorizon", 't180': "Zwart-gattitan" },
       'locked': 'Fuseer twee tier {n} om te ontdekken!',
       'effects': { 'none': "Snelle slagen — vlug en meedogenloos.", 'burn': "Treffers laten schade achter die blijft doortikken.", 'knockback': "Zware klappen slaan vijanden terug.", 'heal': "Elke treffer geneest je zwakste bondgenoot.", 'splash': "Elke treffer spat uit over alle vijanden in de buurt.", 'poison': "Treffers stapelen schade over tijd.", 'chain': "Aanvallen springen over naar nog drie vijanden.", 'frost': "Vertraagt bij een treffer; een puls verdooft groepen in de buurt.", 'midas': "Grote kans op kritiek en extra goud bij elke treffer.", 'eruption': "Ontploft bij inslag en zet alle vijanden in de buurt in brand." },
       'abilities': {
@@ -276,6 +276,17 @@ export default {
     'unmute': "Geluid aan",
     'music': 'Muziek',
     'musicTrack': 'Muziektrack',
+    'graphics': 'Graphics',
+    'graphicsModes': {
+      'auto': 'Automatisch',
+      'full': 'Volledig',
+      'reduced': 'Beperkt'
+    },
+    'graphicsHints': {
+      'auto': 'Schakelt op trage apparaten vanzelf naar minder effecten.',
+      'full': 'Alle effecten, altijd.',
+      'reduced': 'Minder bewegende effecten voor soepeler spelen op trage apparaten.'
+    },
     'musicTracks': {
       'legions': 'Thema van de Legioenen',
       'cozy': 'Gezellige Harmonie',
@@ -332,7 +343,7 @@ export default {
     'hud': { 'lives': 'Levens', 'wins': 'Winst {n}/{max}' },
     'rival': { 'unknown': 'Rivaliserend legioen', 'round': 'Ronde {n}', 'aria': 'Volgende tegenstander: {name}, ronde {n}' },
     'hint': { 'merge': 'Twee gelijke worden één sterkere!' },
-    'rows': { 'front': 'Voor +20% HP', 'back': 'Achter +20% SCHADE' },
+    'rows': { 'front': 'Voor +20% HP', 'back': 'Achter +20% SCHADE' }, 'nudge': { 'benchTitle': 'Bankeenheden vechten niet', 'benchBody': 'Sleep hem naar de linie!', 'emptyTitle': 'Je linie is leeg', 'emptyBody': 'Sleep een eenheid naar de linie!' },
     'fight': 'Vecht',
     'recap': {
       'win': 'Overwinning!',
@@ -430,11 +441,11 @@ export default {
     },
     'walkers': {
       'slime': 'Slijm',
-      'caterpillar': 'Rups',
+      'caterpillar': "Spin",
       'goblin': 'Goblinrenner',
-      'ogre': 'Ogerbruut',
-      'centaur': 'Centaurspuwer',
-      'dryad': 'Dryade'
+      'ogre': "Steengolem",
+      'centaur': "Ork-werper",
+      'dryad': "Goblin-sjamaan"
     }
   },
   // Run end, garrison, leagues, codex, rewarded offers. Owner: meta.

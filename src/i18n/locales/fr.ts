@@ -183,7 +183,7 @@ export default {
     },
     'codex': {
       'title': 'Codex des unités',
-      'names': { 't1': 'Étincelle de Magma', 't2': 'Tourbillon de Givre', 't3': 'Brute de Roche', 't4': 'Gardien Glaciaire', 't5': 'Goutte de Marée', 't6': 'Colosse de Pierre', 't7': 'Œil de Nébuleuse', 't8': 'Spectre du Vide', 't9': 'Serre Dorée', 't10': 'Souverain Phénix', 't11': "Seigneur de Guerre d'Obsidienne", 't12': "Oiseau Chanteur Rose", 't13': "Fée Bleue", 't14': "Chouette Étoilée", 't15': "Goutte d'Encre", 't16': "Poussin Auréolé", 't17': "Golem de Cristal", 't18': "Lutin Phalène", 't19': "Cristal Cosmique", 't20': "Hibou Ancestral", 't21': "Sentinelle d'Acier", 't22': "Farceur de Mercure", 't23': "Tyran Magnétique", 't24': "Gardien d'Ambre", 't25': "Djinn des Dunes", 't26': "Fiole Caustique", 't27': "Cœur de Ronces", 't28': "Monarque de Corail", 't29': "Sage Luminescent", 't30': "Furie Orageuse", 't31': "Oracle de Jade", 't32': "Monolithe Runique", 't33': "Moteur Chrono", 't34': "Esprit Origami", 't35': "Lutin Bulle", 't36': "Cube Glitch", 't37': "Cloche Écho", 't38': "Lanterne Spectrale", 't39': "Spectre Miroir", 't40': "Cœur de Rubis", 't41': "Feu Follet Givré", 't42': "Diamant Parangon", 't43': "Dynamo Plasma", 't44': "Héraut Comète", 't45': "Séraphin Aurore", 't46': "Empereur Solaire", 't47': "Étoile à Vœux", 't48': "Phare Pulsar", 't49': "Matière Noire", 't50': "Singularité Suprême" },
+      'names': { 't1': 'Étincelle de Magma', 't2': 'Tourbillon de Givre', 't3': 'Brute de Roche', 't4': 'Gardien Glaciaire', 't5': 'Goutte de Marée', 't6': 'Colosse de Pierre', 't7': 'Œil de Nébuleuse', 't8': 'Spectre du Vide', 't9': 'Serre Dorée', 't10': 'Souverain Phénix', 't11': "Seigneur de Guerre d'Obsidienne", 't12': "Oiseau Chanteur Rose", 't13': "Fée Bleue", 't14': "Chouette Étoilée", 't15': "Goutte d'Encre", 't16': "Poussin Auréolé", 't17': "Golem de Cristal", 't18': "Lutin Phalène", 't19': "Cristal Cosmique", 't20': "Hibou Ancestral", 't21': "Sentinelle d'Acier", 't22': "Farceur de Mercure", 't23': "Tyran Magnétique", 't24': "Gardien d'Ambre", 't25': "Djinn des Dunes", 't26': "Fiole Caustique", 't27': "Cœur de Ronces", 't28': "Monarque de Corail", 't29': "Sage Luminescent", 't30': "Furie Orageuse", 't31': "Oracle de Jade", 't32': "Monolithe Runique", 't33': "Moteur Chrono", 't34': "Esprit Origami", 't35': "Lutin Bulle", 't36': "Cube Glitch", 't37': "Cloche Écho", 't38': "Lanterne Spectrale", 't39': "Spectre Miroir", 't40': "Cœur de Rubis", 't41': "Feu Follet Givré", 't42': "Diamant Parangon", 't43': "Dynamo Plasma", 't44': "Héraut Comète", 't45': "Séraphin Aurore", 't46': "Empereur Solaire", 't47': "Étoile à Vœux", 't48': "Phare Pulsar", 't49': "Matière Noire", 't50': "Singularité Suprême", 't101': 'Étincelle de Magma', 't102': "Chiot de Cendre", 't103': "Cogneur de Magma", 't104': "Porte-bouclier de Lave", 't105': "Garde Crête-de-Feu", 't106': "Chevalier du Bûcher", 't107': "Broyeur Infernal", 't108': "Roi de Magma", 't109': "Titan Volcanique", 't110': "Colosse Solaire", 't111': 'Tourbillon de Givre', 't112': "Tourbillon de Grésil", 't113': "Rafale d'Éclats", 't114': "Bourrasque Glacée", 't115': "Gardien du Givre", 't116': "Mage Blizzard", 't117': "Manteau Glaciaire", 't118': "Roi Stalactite", 't119': "Tempête de Givre", 't120': "Titan Glaciaire", 't121': 'Brute de Roche', 't122': "Garde Caillou", 't123': "Poing de Roc", 't124': "Rocher Bouclier", 't125': "Brise-Pilier", 't126': "Rempart de Bronze", 't127': "Marteau Moussu", 't128': "Roi des Rocs", 't129': "Gardien des Monts", 't130': "Montagne Vivante", 't131': 'Goutte de Marée', 't132': "Éclaboussure de Coquille", 't133': "Lanceur de Corail", 't134': "Garde Bulle", 't135': "Mystique des Perles", 't136': "Sage Cascade", 't137': "Roi du Récif", 't138': "Tempête de Perles", 't139': "Seigneur des Marées", 't140': "Titan Océanique", 't141': 'Serre Dorée', 't142': "Oisillon Duveteux", 't143': "Archer Plume", 't144': "Poussin Casqué", 't145': "Aile d'Étincelle", 't146': "Archer de l'Orage", 't147': "Roi du Tonnerre", 't148': "Faucon des Nuées", 't149': "Souverain de l'Orage", 't150': "Titan Oiseau-Tonnerre", 't151': "Fée Bleue", 't152': "Pousse de Liane", 't153': "Lance d'Épine", 't154': "Aile de Cristal", 't155': "Épine Jumelle", 't156': "Bosquet Bois-de-Cerf", 't157': "Roi Lune", 't158': "Gardien des Feuilles", 't159': "Gardien du Clair de Lune", 't160': "Titan Pleine Lune", 't161': "Esprit Origami", 't162': "Pli de Papier", 't163': "Filou à l'Éventail", 't164': "Marchand de Glyphes", 't165': "Conjureur à la Cape", 't166': "Appel des Grues", 't167': "Roi du Pli", 't168': "Sage de Papier", 't169': "Mille Grues", 't170': "Titan Origami", 't171': 'Œil de Nébuleuse', 't172': "Coquille Stellaire", 't173': "Canonnier à Orbes", 't174': "Canon du Néant", 't175': "Lanceur Jumeau", 't176': "Cœur Galactique", 't177': "Roi Étoile Noire", 't178': "Seigneur du Néant", 't179': "Horizon des Événements", 't180': "Titan Trou Noir" },
       'locked': 'Fusionnez deux unités de niveau {n} pour la découvrir !',
       'effects': { 'none': "Frappes rapides — vives et implacables.", 'burn': "Les coups laissent des dégâts qui continuent d'agir.", 'knockback': "Des coups puissants repoussent les ennemis.", 'heal': "Chaque coup soigne votre allié le plus faible.", 'splash': "Chaque coup éclate sur tous les ennemis proches.", 'poison': "Les coups cumulent des dégâts sur la durée.", 'chain': "Les attaques rebondissent sur trois ennemis de plus.", 'frost': "Ralentit à l'impact ; une onde étourdit les groupes proches.", 'midas': "Fortes chances de critique et or bonus à chaque coup.", 'eruption': "Explose à l'impact et brûle tous les ennemis proches." },
       'abilities': {
@@ -276,6 +276,17 @@ export default {
     'unmute': "Activer le son",
     'music': 'Musique',
     'musicTrack': 'Piste musicale',
+    'graphics': 'Graphismes',
+    'graphicsModes': {
+      'auto': 'Auto',
+      'full': 'Complet',
+      'reduced': 'Réduit'
+    },
+    'graphicsHints': {
+      'auto': 'Passe tout seul à moins d’effets sur les appareils lents.',
+      'full': 'Tous les effets, toujours.',
+      'reduced': 'Moins d’effets animés pour un jeu plus fluide sur les appareils lents.'
+    },
     'musicTracks': {
       'legions': 'Thème des Légions',
       'cozy': 'Harmonie Cosy',
@@ -332,7 +343,7 @@ export default {
     'hud': { 'lives': 'Vies', 'wins': 'Victoires {n}/{max}' },
     'rival': { 'unknown': 'Légion rivale', 'round': 'Manche {n}', 'aria': 'Prochain adversaire : {name}, manche {n}' },
     'hint': { 'merge': 'Deux identiques en font un plus fort !' },
-    'rows': { 'front': 'Avant +20% PV', 'back': 'Arrière +20% DÉG' },
+    'rows': { 'front': 'Avant +20% PV', 'back': 'Arrière +20% DÉG' }, 'nudge': { 'benchTitle': 'Les unités du banc ne combattent pas', 'benchBody': 'Glisse-la sur la ligne !', 'emptyTitle': 'Ta ligne est vide', 'emptyBody': 'Glisse une unité sur la ligne !' },
     // The one word on the thumb-zone button.
     'fight': 'Combattre',
     'recap': {
@@ -447,11 +458,11 @@ export default {
     // PvE walker names (FTUE bots, boss escorts).
     'walkers': {
       'slime': 'Gelée',
-      'caterpillar': 'Chenille',
+      'caterpillar': "Araignée",
       'goblin': 'Gobelin Coureur',
-      'ogre': 'Brute Ogre',
-      'centaur': 'Centaure Cracheur',
-      'dryad': 'Dryade'
+      'ogre': "Golem de Pierre",
+      'centaur': "Orc Lanceur",
+      'dryad': "Chaman Gobelin"
     }
   },
   // Run end, garrison, leagues, codex, rewarded offers. Owner: meta.

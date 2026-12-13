@@ -316,18 +316,8 @@ const onContinue = (): void => {
   justify-content: center
   pointer-events: none
   container-type: size
-  // A slate scrim over the whole zone: the next shop waits underneath, and a
-  // bench row peeking out above the card read as an unfinished layout.
-  &::before
-    content: ''
-    position: absolute
-    inset: 0
-    border-radius: clamp(10px, 2.4vmin, 18px)
-    background: rgba(13, 20, 31, 0.96)
-    animation: recap-scrim 0.3s ease-out both
-@keyframes recap-scrim
-  from
-    opacity: 0
+  // No scrim: a slate slab read as a hard square behind the painted frame.
+  // The scene fades the next shop out while the recap stands (LegionScene).
 
 .recap-card
   pointer-events: auto
@@ -807,7 +797,20 @@ img.stat__icon, img.mvp__star, img.why-icon
   border: clamp(12px, 3.2cqmin, 20px) solid transparent
   border-image: var(--rk-panel) 13% / clamp(12px, 3.2cqmin, 20px) stretch
   border-radius: 0
+  // The fill stays INSIDE the frame (see `.recap .recap-card` below).
   background-clip: padding-box
+  // The shadow follows the painted frame's own outline: a box-shadow drew a
+  // square box behind its notched corners.
+  box-shadow: none
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55))
+// The outcome tints above use the `background` shorthand, which resets the
+// clip to border-box at a higher specificity: put it back for every outcome,
+// or the tint fills the frame's transparent corners as a dark square.
+.recap .recap-card
+  background-clip: padding-box
+.recap--win .recap-card
+  box-shadow: none
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 22px rgba(255, 190, 40, 0.28))
 .recap-continue__base
   display: var(--rk-btn-base, block)
 .recap-continue__face

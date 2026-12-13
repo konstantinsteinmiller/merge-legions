@@ -188,7 +188,7 @@ describe('boss rounds', () => {
 describe('banners', () => {
   it('boss > strongest fighter > first walker', () => {
     expect(bannerFor({ units: [{ kind: 'walker', walker: 'goblin', level: 1 }], relics: [] })).toEqual({ kind: 'walker', walker: 'goblin' })
-    expect(bannerFor({ units: [{ kind: 'fighter', family: 'ember', rank: 1 }, { kind: 'fighter', family: 'stone', rank: 3 }], relics: [] })).toEqual({ kind: 'fighter', tier: 21 })
+    expect(bannerFor({ units: [{ kind: 'fighter', family: 'ember', rank: 1 }, { kind: 'fighter', family: 'stone', rank: 3 }], relics: [] })).toEqual({ kind: 'fighter', tier: 123 })
   })
 })
 
