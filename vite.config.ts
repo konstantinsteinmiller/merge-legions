@@ -1168,8 +1168,10 @@ export default defineConfig(({ mode, command }) => {
       // is served from a public URL, so shipping them publishes the entire
       // original source next to it. Minified-but-readable is the sweet spot —
       // QA still gets a greppable file+line, which is all the last rejection
-      // was missing.
-      sourcemap: !shouldObfuscate && !isPlaygama
+      // was missing. The same holds for EVERY portal build: GamePix also turns
+      // obfuscation off and shipped index-*.js.map in its single-file ZIP. Maps
+      // only for builds that go to no portal.
+      sourcemap: !shouldObfuscate && activePlatforms.length === 0
     }
   }
 })

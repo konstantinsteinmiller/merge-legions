@@ -14,13 +14,28 @@ const baseEnv = (): Record<string, string> => ({})
 
 describe('buildCsp', () => {
   describe('default web (no platform flag)', () => {
-    it('contains base host whitelist', () => {
+    it('lists no portal host off-portal', () => {
       const csp = buildCsp(baseEnv())
-      expect(csp).toContain('https://*.crazygames.com')
-      expect(csp).toContain('https://gamedistribution.com')
-      expect(csp).toContain('https://wavedash.com')
-      expect(csp).toContain('https://itch.io')
-      expect(csp).toContain('https://glitch.fun')
+      for (const h of ['crazygames.com', 'gamedistribution.com', 'wavedash.com', 'itch.io', 'glitch.fun', 'gamepix.com', 'gamemonetize.com', 'yandex', 'playgama.com']) {
+        expect(csp).not.toContain(h)
+      }
+    })
+
+    it('gives each portal build only its own portal hosts', () => {
+      const own: Record<string, string> = {
+        VITE_APP_CRAZY_WEB: 'crazygames.com',
+        VITE_APP_GAME_MONETIZE: 'gamemonetize.com',
+        VITE_APP_GAME_DISTRIBUTION: 'gamedistribution.com',
+        VITE_APP_ITCH: 'itch.io',
+        VITE_APP_GLITCH: 'glitch.fun',
+        VITE_APP_WAVEDASH: 'wavedash.com'
+      }
+      const all = [...Object.values(own), 'gamepix.com', 'yandex', 'playgama.com']
+      for (const [flag, host] of Object.entries(own)) {
+        const csp = buildCsp({ ...baseEnv(), [flag]: 'true' })
+        expect(csp, flag).toContain(host)
+        for (const other of all.filter((h) => h !== host)) expect(csp, `${flag} lists ${other}`).not.toContain(other)
+      }
     })
 
     it('does NOT include GameDistribution partner hosts', () => {

@@ -11,7 +11,7 @@
 //      check `env.VITE_APP_<PLATFORM>` and push into `scriptSrcExtra`.
 //   3. If its bidder waterfall pulls in a long tail of partner CDNs, mirror
 //      the GameDistribution pattern (open the relevant directives to `https:`).
-//   4. Otherwise no change to this file is needed — `'self'` + the BASE_HOSTS
+//   4. Otherwise no change to this file is needed — `'self'` + the build's PLATFORM_HOSTS
 //      cover the rest.
 //
 // POKI IS A DELIBERATE EXCEPTION AND MUST STAY ONE. The Poki build emits NO CSP
@@ -20,56 +20,30 @@
 // own ad stack — GPT, IMA, Amazon TAM, prebid — into our iframe, so a self-imposed
 // policy kills all of it silently (the game runs, `commercialBreak()` resolves,
 // no ad ever plays). Adding `game-cdn.poki.com` or any `*.poki.com` to
-// BASE_HOSTS would therefore do nothing for Poki and would leak a foreign
+// PLATFORM_HOSTS would therefore do nothing for Poki and would leak a foreign
 // hostname string into every OTHER platform's bundle — exactly the "Service
 // storage URL detected" rejection this file's Yandex notes are about.
 
-/** Hosts allowed across every build mode (the platform stays itself when
- *  loaded standalone, and the SDK from each portal can reach its API).
- *  Keep this list short — add platform-specific hosts to PLATFORM_HOSTS. */
-const BASE_HOSTS: ReadonlyArray<string> = [
-  'https://*.crazygames.com',
-  'https://sdk.crazygames.com',
-  'https://wavedash.com',
-  'https://*.wavedash.com',
-  'https://itch.io',
-  'https://*.itch.io',
-  'https://glitch.fun',
-  'https://*.glitch.fun',
-  'https://gamedistribution.com',
-  'https://*.gamedistribution.com',
-  'https://playgama.com',
-  // Covers `api.playgama.com` (the Bridge's analytics/config endpoints) and
-  // any partner subdomain. `bridge.playgama.com` used to be listed here for
-  // the Bridge's CDN <script> tag; since the v2 migration the SDK is bundled
-  // from npm and nothing fetches that host any more.
-  'https://*.playgama.com',
-  'https://gamepix.com',
-  'https://*.gamepix.com',
-  'https://integration.gamepix.com',
-  'https://gamemonetize.com',
-  'https://*.gamemonetize.com',
-  'https://api.gamemonetize.com',
-  'https://html5.gamemonetize.com',
-  // Yandex Games — telemetry / ads beacon through *.yandex.ru / .com / .net,
-  // and the iframe wrapper itself is on yandex.com/games (yandex.ru/games /
-  // .com.tr for regional TLDs). The SDK is loaded via the RELATIVE `/sdk.js`
-  // path which Yandex's wrapper auto-routes to their backing CDN — we MUST NOT
-  // list explicit `*.s3.yandex.*` hosts here. Yandex's moderation scanner
-  // greps the submitted bundle for hardcoded S3 URLs and rejects the draft
-  // with "Service storage URL detected" if it finds any. The wildcard
-  // `https://*.yandex.net` already covers multi-level subdomains like
-  // `sdk.games.s3.yandex.net` at request time, so connectivity isn't impacted.
-  'https://yandex.ru',
-  'https://*.yandex.ru',
-  'https://yandex.com',
-  'https://*.yandex.com',
-  'https://yandex.net',
-  'https://*.yandex.net',
-  'https://an.yandex.ru',
-  'https://www.clarity.ms',
-  'https://api.jsonbin.io'
-]
+/** Each portal's own hosts, and ONLY on that portal's build. A shared list
+ *  put every portal's hostnames (GamePix, Yandex, GameDistribution, …) into
+ *  the CSP tag of the CrazyGames and GameMonetize builds: foreign SDK hosts
+ *  in a bundle are exactly what a portal reviewer greps for (release audit
+ *  2026-12-13). A build with no portal flag gets no extra host. The Yandex
+ *  build builds its own minimal list below. */
+const PLATFORM_HOSTS: Readonly<Record<string, ReadonlyArray<string>>> = {
+  VITE_APP_CRAZY_WEB: ['https://*.crazygames.com', 'https://sdk.crazygames.com'],
+  VITE_APP_WAVEDASH: ['https://wavedash.com', 'https://*.wavedash.com', 'wss://*.wavedash.com'],
+  VITE_APP_ITCH: ['https://itch.io', 'https://*.itch.io'],
+  VITE_APP_GLITCH: ['https://glitch.fun', 'https://*.glitch.fun'],
+  VITE_APP_GAME_DISTRIBUTION: ['https://gamedistribution.com', 'https://*.gamedistribution.com'],
+  // Playgama emits no policy at all (see buildCsp); listed for completeness.
+  VITE_APP_PLAYGAMA: ['https://playgama.com', 'https://*.playgama.com'],
+  VITE_APP_GAMEPIX: ['https://gamepix.com', 'https://*.gamepix.com', 'https://integration.gamepix.com'],
+  VITE_APP_GAME_MONETIZE: ['https://gamemonetize.com', 'https://*.gamemonetize.com', 'https://api.gamemonetize.com', 'https://html5.gamemonetize.com']
+}
+
+const platformHosts = (env: Record<string, string>): string[] =>
+  Object.entries(PLATFORM_HOSTS).flatMap(([flag, hosts]) => (env[flag] === 'true' ? hosts : []))
 
 /** GameDistribution-specific partner ad-tech / analytics CDNs. The GD SDK
  *  loads these at runtime; only ship the long whitelist on GD builds so the
@@ -103,7 +77,7 @@ const GD_PARTNER_HOSTS: ReadonlyArray<string> = [
 ]
 
 /** CrazyGames ad-stack hosts. The portal's `rafvertizing.js` (loaded from
- *  `*.crazygames.com`, already in BASE_HOSTS) injects Google Publisher Tag
+ *  `*.crazygames.com`, in PLATFORM_HOSTS) injects Google Publisher Tag
  *  + a header-bidding waterfall into our iframe. Without these hosts the
  *  CG QA dev console fills with `Refused to connect / load script`
  *  violations. The list is grown empirically — when CG QA reports a new
@@ -148,7 +122,7 @@ const CG_PARTNER_HOSTS: ReadonlyArray<string> = [
 /** Yandex Direct / AdFox / Yandex Ad Exchange hosts. Lifted verbatim from
  *  Yandex's official ad-platform CSP example (yandex.com/support/partner/
  *  en/web/adplatform/csp-configuration). The first four are SEPARATE root
- *  domains from yandex.{ru,com,net} (already in BASE_HOSTS), so the existing
+ *  domains from yandex.{ru,com,net} (in the Yandex list below), so the existing
  *  yandex.* wildcards do NOT cover them. Without these hosts the rewarded /
  *  fullscreen ad chain breaks at the IMA-equivalent layer with no SDK error
  *  surfaced — the ad slot just stays empty.
@@ -156,21 +130,12 @@ const CG_PARTNER_HOSTS: ReadonlyArray<string> = [
  *  - *.adfox.ru             : adfox ad server
  *  - *.yandexadexchange.net : Yandex's RTB ad exchange + nested ad frames
  *  - yandexadexchange.net   : root, hit directly by frame-src
- *  - verify.yandex.ru is already covered by `*.yandex.ru` in BASE_HOSTS. */
+ *  - verify.yandex.ru is already covered by `*.yandex.ru` in the Yandex list. */
 const YANDEX_PARTNER_HOSTS: ReadonlyArray<string> = [
   'https://yastatic.net',
   'https://*.adfox.ru',
   'https://yandexadexchange.net',
   'https://*.yandexadexchange.net'
-]
-
-const CONNECT_BASE_EXTRA: ReadonlyArray<string> = [
-  'https://*.sentry.io',
-  'wss://*.wavedash.com',
-  'wss://0.peerjs.com',
-  'https://0.peerjs.com',
-  'https://getpantry.cloud',
-  'https://*.getpantry.cloud'
 ]
 
 const CSP_DIRECTIVES = [
@@ -253,13 +218,8 @@ export const buildCsp = (env: Record<string, string>): string => {
   const adWaterfallBuild = isGameDistribution || isGamepix || isGameMonetize || isYandex
 
   // Yandex's moderator rejects any third-party "service storage" URL it finds
-  // anywhere in the bundle — including the CSP meta tag. `BASE_HOSTS` contains
-  // a number of legacy storage-service entries (api.jsonbin.io, getpantry.cloud,
-  // peerjs, ...) that other portals' integrations once whitelisted but that no
-  // runtime code on this project actually uses. We can't safely delete them
-  // from BASE_HOSTS without auditing every other platform, so on Yandex builds
-  // we substitute a MINIMAL host list of just Yandex-related origins. Other
-  // builds keep the legacy whitelist untouched.
+  // anywhere in the bundle — including the CSP meta tag — so its build gets a
+  // minimal list of Yandex origins only.
   const hosts: string[] = isYandex
     ? [
       'https://yandex.ru',
@@ -272,7 +232,7 @@ export const buildCsp = (env: Record<string, string>): string => {
       ...YANDEX_PARTNER_HOSTS
     ]
     : [
-      ...BASE_HOSTS,
+      ...platformHosts(env),
       ...(isGameDistribution ? GD_PARTNER_HOSTS : []),
       ...(isCrazyWeb ? CG_PARTNER_HOSTS : [])
     ]
@@ -293,12 +253,6 @@ export const buildCsp = (env: Record<string, string>): string => {
     // list above plus `data:` for inline beacons.
     'img-src': adWaterfallBuild ? ['data:', 'https:', 'blob:'] : ['data:'],
     'connect-src': [
-      // CONNECT_BASE_EXTRA includes getpantry.cloud / peerjs / sentry — all
-      // third-party services. Yandex's moderator flags every "service storage"
-      // URL it finds, so omit the extras entirely on Yandex builds (the
-      // open `https:` / `wss:` added below for ad-waterfall builds still
-      // covers what's actually needed at runtime).
-      ...(isYandex ? [] : CONNECT_BASE_EXTRA),
       // The global leaderboard (`useLeaderboard`) and the ghost service
       // (`useGhosts`). Skipped on Yandex AS WELL AS emptied in
       // `.env.yandex.local`: moderation greps the bundle, CSP tag included, for
