@@ -12,7 +12,7 @@
 import { computed } from 'vue'
 import IngredientUnit from '@/components/organisms/IngredientUnit.vue'
 import { FAMILIES, maxRank, portraitTier } from '@/game/legion/families'
-import { artSrc } from '@/use/useArtOverrides'
+import { artSrc, shippedSrc } from '@/use/useArtOverrides'
 import type { FamilyId } from '@/game/legion/types'
 
 const props = withDefaults(defineProps<{
@@ -35,9 +35,15 @@ const capstone = computed(() => props.rank >= maxRank(props.family))
 const crownArt = computed(() => (capstone.value ? artSrc('icon-crown') : null))
 const pipCount = computed(() => Math.max(1, Math.min(8, Math.floor(props.rank))))
 
+/** The painted Rune Forge base the unit stands on (kit sheet 9: a bronze rim,
+ *  the family's enamel band and gem, a slate face lit in its colour); the drawn
+ *  family-colour ring is the fallback. */
+const baseArt = computed(() => shippedSrc(`images/legion/ui/bases/${props.family}.webp`))
+
 const style = computed(() => ({
   '--fc': fam.value.color,
-  '--fd': fam.value.colorDeep
+  '--fd': fam.value.colorDeep,
+  ...(baseArt.value ? { '--base': `url("${baseArt.value}")` } : {})
 }))
 </script>
 
@@ -47,8 +53,8 @@ const style = computed(() => ({
     :class="{ 'is-capstone': capstone, 'is-corrupted': corrupted, 'is-hi': rank >= 4 }"
     :style="style"
   )
-    div.ut-ring(v-if="!noRing")
-      div.ut-ring__gloss
+    div.ut-ring(v-if="!noRing" :class="{ 'has-art': !!baseArt }")
+      div.ut-ring__gloss(v-if="!baseArt")
     div.ut-portrait
       IngredientUnit(:tier="tier" :still="still" :bare="true")
     div.ut-pips(v-if="!noPips" data-rank-pips :class="{ 'ut-pips--many': pipCount >= 6 }" aria-hidden="true")
@@ -81,6 +87,19 @@ const style = computed(() => ({
   box-shadow: 0 0 0 2px var(--fc), 0 0 0 3.5px rgba(5, 8, 18, 0.85), inset 0 -6px 10px rgba(0, 0, 0, 0.45), 0 4px 8px rgba(0, 0, 0, 0.45)
 .is-hi .ut-ring
   box-shadow: 0 0 0 2px var(--fc), 0 0 0 3.5px rgba(5, 8, 18, 0.85), inset 0 -6px 10px rgba(0, 0, 0, 0.45), 0 0 14px 1px color-mix(in srgb, var(--fc) 70%, transparent)
+// The painted base: its own bronze rim is the ring (a little bigger than the
+// drawn disc, so the rim sits where the drawn ring's edge was).
+.ut-ring.has-art
+  left: 5%
+  right: 5%
+  top: 12%
+  bottom: -2%
+  background: var(--base) center / 100% 100% no-repeat
+  box-shadow: none
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.5))
+.is-hi .ut-ring.has-art
+  box-shadow: none
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--fc) 75%, transparent)) drop-shadow(0 3px 4px rgba(0, 0, 0, 0.5))
 .ut-ring__gloss
   position: absolute
   left: 18%

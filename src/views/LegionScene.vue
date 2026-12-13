@@ -39,6 +39,11 @@ import useScreenshake from '@/use/useScreenshake'
 import { showTip } from '@/use/useLegionFx'
 import { sourceFromKey } from '@/use/legionDragIntent'
 import { FAMILIES, portraitTier } from '@/game/legion/families'
+import { previewOpponent } from '@/game/legion/opponents'
+import { bossFor } from '@/game/legion/bots'
+import { leagueFor, arenaArtKey } from '@/game/legion/leagues'
+import { bossArt, WALKER_ART } from '@/components/legion/arena/arenaLook'
+import type { BattleUnitSpec } from '@/game/legion/types'
 import type { FamilyId } from '@/game/legion/types'
 import { ART_CATALOGUE, type ArtKey } from '@/game/artCatalogue'
 import { probeArtKeys, whenArtSettled } from '@/use/useArtOverrides'
@@ -378,6 +383,34 @@ const bgStyle = computed<Record<string, string>>(() => ({}))
 
 // #hot-1: the units this save shows are fetched first; the rest of the art and
 // the SFX warm-up follow once the scene has painted and the link is quiet.
+const specArt = (u: BattleUnitSpec): ArtKey | null => {
+  if (u.kind === 'fighter') return FAMILIES[u.family] ? `fighter-${portraitTier(u.family, u.rank)}` as ArtKey : null
+  if (u.kind === 'walker') return WALKER_ART[u.walker] ?? null
+  if (u.kind === 'boss') return bossArt(u.boss)
+  return null
+}
+/** Art the coming battle shows, for the save the scene opens on. */
+const battleArtKeys = (): Set<ArtKey> => {
+  const s = legion.run.value
+  const profile = legion.profile.value
+  const out = new Set<ArtKey>()
+  try {
+    for (const u of previewOpponent(s, profile).units ?? []) {
+      const k = u ? specArt(u) : null
+      if (k) out.add(k)
+    }
+  } catch { /* the preview is a nicety here */ }
+  const league = leagueFor(profile.trophies).index
+  out.add(arenaArtKey(league, false))
+  const round = Math.max(1, s.round)
+  const nextBoss = Math.ceil(round / 5) * 5
+  if (nextBoss - round <= 2) {
+    out.add(arenaArtKey(league, true))
+    out.add(bossArt(bossFor(s.runIndex, nextBoss)))
+  }
+  return out
+}
+
 const DRESS_CAP_MS = 1200
 const dressing = ref(true)
 const releaseWhenSettled = (): void => {
@@ -394,13 +427,19 @@ const releaseWhenSettled = (): void => {
     if (o.unit) add({ family: o.unit.family, rank: o.unit.rank + 1 })
   }
   probeArtKeys(keys)
+  // The coming battle too (owner 2026-12-14: a returning player can open on a
+  // boss round, and Glorp's tower drew late): the opponent the shop previews —
+  // its fighters, walkers and boss —, the boss of a boss round within two
+  // rounds, and the league's arena backdrop (and the boss arena).
+  const battle = battleArtKeys()
+  probeArtKeys(battle)
   // Appear dressed: wait (≤ 1.2 s) for the first screen's kit parts and these
   // portraits, then fade in. Behind it the splash backdrop is still showing.
   const cap = new Promise<void>((done) => window.setTimeout(done, DRESS_CAP_MS))
   // The portal walkers too: the arena previews the next foes during the shop.
   const walkers = ART_CATALOGUE.enemies ?? []
   probeArtKeys(walkers)
-  void Promise.race([Promise.all([preloadFirstScreenKit(), whenArtSettled(keys), whenArtSettled(walkers)]), cap])
+  void Promise.race([Promise.all([preloadFirstScreenKit(), whenArtSettled(keys), whenArtSettled(walkers), whenArtSettled(battle)]), cap])
     .then(() => { dressing.value = false })
   // Two frames (the scene painted), then the first idle slot or 2.5 s.
   requestAnimationFrame(() => requestAnimationFrame(() => {

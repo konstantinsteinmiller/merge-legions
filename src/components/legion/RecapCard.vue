@@ -34,9 +34,12 @@ import { emitConfetti, emitSparkle } from '@/use/usePrismParticles'
 import { elRect, centerOf, reducedMotion } from '@/use/useLegionFx'
 import { haptic } from '@/use/useHaptics'
 import { prependBaseUrl } from '@/utils/function'
-import { artSrc } from '@/use/useArtOverrides'
+import { artSrc, shippedSrc } from '@/use/useArtOverrides'
 import { runeIconSrc } from '@/use/useRuneKit'
 import type { FamilyId, RelicId, Side } from '@/game/legion/types'
+// The painted family medallions (kit sheet 9) the trait chips wear: the "why"
+// row shows the same medal, not a drawn disc in a white ring.
+const medalFor = (f: FamilyId): string | null => shippedSrc(`images/legion/ui/families/${f}.webp`)
 
 const legion = useLegionRun()
 const { t, opponentName } = useLegionText()
@@ -280,9 +283,10 @@ const onContinue = (): void => {
             :style="{ animationDelay: 700 + i * 110 + 'ms' }"
           )
             template(v-if="w.kind === 'trait' && w.family")
-              span.why-trait(:style="{ '--fc': FAMILIES[w.family].color, '--fd': FAMILIES[w.family].colorDeep }")
-                FamilyGlyph.why-trait__glyph(:family="w.family")
-              span.why-level(v-if="w.level") {{ w.level === 4 ? '④' : '②' }}
+              span.why-trait(:class="{ 'has-medal': !!medalFor(w.family) }" :style="{ '--fc': FAMILIES[w.family].color, '--fd': FAMILIES[w.family].colorDeep }")
+                img.why-trait__medal(v-if="medalFor(w.family)" :src="medalFor(w.family) ?? ''" alt="" draggable="false")
+                FamilyGlyph.why-trait__glyph(v-else :family="w.family")
+              span.why-level.game-text(v-if="w.level") {{ w.level }}
             template(v-else-if="w.kind === 'shield'")
               img.why-icon(v-if="art.shield" :src="art.shield" alt="" draggable="false")
               svg.why-icon(v-else viewBox="0 0 24 24" aria-hidden="true")
@@ -724,6 +728,9 @@ img.stat__icon, img.mvp__star, img.why-icon
   border-radius: 999px
   border: 0 solid transparent
   border-image: var(--rk-chip) 0 25% fill / 0 clamp(18px, 5.5cqh, 26px) stretch
+  // the plate's bronze ends are as wide as its border: keep the content off them
+  padding: 4px clamp(12px, 3.6cqh, 18px)
+  min-height: calc(clamp(22px, 7cqh, 32px) + 10px)
   background: var(--rk-chip-clear, rgba(0, 0, 0, 0.32))
   box-shadow: var(--rk-chip-clear, inset 0 0 0 1.5px rgba(255, 255, 255, 0.1))
 .why-item
@@ -750,10 +757,32 @@ img.stat__icon, img.mvp__star, img.why-icon
 .why-trait__glyph
   width: 62%
   height: 62%
+// The painted medallion IS the ring.
+.why-trait.has-medal
+  position: relative
+  z-index: 1
+  background: none
+  box-shadow: none
+.why-trait__medal
+  width: 100%
+  height: 100%
+  object-fit: contain
+  -webkit-user-drag: none
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6))
+// The trait level on a small slate tab tucked behind the medal (as on the
+// battle chips), sized to the medal, never a big circled glyph.
 .why-level
-  color: #fff
-  font-size: 12px
-  font-weight: 900
+  margin-left: calc(clamp(22px, 7cqh, 32px) * -0.22)
+  padding: 0 5px 0 calc(clamp(22px, 7cqh, 32px) * 0.26)
+  height: calc(clamp(22px, 7cqh, 32px) * 0.62)
+  display: inline-flex
+  align-items: center
+  border-radius: 0 6px 6px 0
+  background: linear-gradient(180deg, #2f4262, #1a2436)
+  box-shadow: inset 0 0 0 1px var(--rk-bronze), 0 0 0 1px var(--rk-ink)
+  color: var(--rk-cream, #f4ead2)
+  font-size: clamp(10px, 3.2cqh, 13px)
+  line-height: 1
 .why-icon
   width: clamp(18px, 6cqh, 26px)
   height: clamp(18px, 6cqh, 26px)
