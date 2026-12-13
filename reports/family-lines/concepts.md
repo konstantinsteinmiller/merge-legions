@@ -136,7 +136,7 @@ starting upright with its first bronze and ending as a titan with a rune halo at
 - Sky T6 (fighter-146) re-rolled alone (`reroll-sky6.mjs`): its left wing tip
   was cut off.
 - `install-units.py` installs every portrait and mirrors the left-lookers on
-  every install (MIRROR: 101 102 112 113 115 121 139 141 149 150 151 152 153
+  every install (MIRROR: 101 102 111 112 113 115 121 139 141 149 150 151 152 153
   155 161 171).
 
 ## Fusion T5 re-rolls (2026-12-13, after the 23:12 reset)

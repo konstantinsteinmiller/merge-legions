@@ -16,7 +16,7 @@ only = next((set(int(x) for x in a[7:].split(',')) for a in sys.argv[1:] if a.st
 FAMS = ['fire', 'frost', 'stone', 'tide', 'sky', 'wild', 'curio', 'void']
 # (reviewed on a contact sheet 2026-12-13: 111/113/152/153/155 looked left as
 # installed, and 112/115/139/151 were reported looking left by the owner)
-MIRROR = {101, 102, 112, 113, 115, 121, 139, 141, 149, 150, 151, 152, 153, 155, 161, 171}
+MIRROR = {101, 102, 111, 112, 113, 115, 121, 139, 141, 149, 150, 151, 152, 153, 155, 161, 171}
 os.makedirs(OUT, exist_ok=True)
 for k, f in enumerate(FAMS):
     for t in range(1, 11):

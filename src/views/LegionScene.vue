@@ -132,6 +132,15 @@ useLegionDrag(rootEl, {
 // ─── Layout ─────────────────────────────────────────────────────────────────
 /** Arena | console side by side whenever the viewport is clearly landscape. */
 const sideBySide = computed(() => windowWidth.value > windowHeight.value * 1.15)
+/**
+ * Phone portrait (owner, 2026-12-13): the meta buttons covered most of the
+ * arena there. They move to a right sidebar beside the bench and the shop,
+ * which are sized from the width that is left. Every other layout keeps them
+ * on the arena's right edge (tablets have the room).
+ */
+const metaSide = computed(() => !sideBySide.value && windowWidth.value < 600)
+/** MetaButtons' own size: clamp(44px, 10.5vw, 50px); the sidebar is one button wide. */
+const metaSize = computed(() => clamp(windowWidth.value * 0.105, 44, 50))
 
 const stageW = ref(0)
 const stageH = ref(0)
@@ -252,21 +261,24 @@ const dims = computed(() => {
   const gap = clamp(H * 0.011, 4, 9)
   const benchGap = clamp(W * 0.016, 4, 8)
   const fightH = clamp(H * 0.075, 46, 66)
-  const cellFull = Math.min(cellMax, (Math.min(W, 520) - benchGap * 3) / 4)
-  const cellMin = Math.min(cellFull, Math.max(60, W * 0.2))
+  // Bench and shop share the width the meta sidebar leaves (phone portrait).
+  const side = metaSide.value ? metaSize.value + 6 : 0
+  const Wc = W - side
+  const cellFull = Math.min(cellMax, (Math.min(Wc, 520) - benchGap * 3) / 4)
+  const cellMin = Math.min(cellFull, Math.max(60, Wc * 0.2))
 
   // Shop grid: one row while every card still gets a real size (3 cards, or a
   // tablet), otherwise two rows of up to ⌈slots / 2⌉ (3 + 3, 3 + 2).
   const slots = shopSlots.value
-  const rowW = W - 2 * SHOP_PAD_X
+  const rowW = Wc - 2 * SHOP_PAD_X
   const cardGap = clamp(W * 0.03, 6, 14)
-  const floorW = Math.min(cardMax, W * 0.236)
+  const floorW = Math.min(cardMax, Wc * 0.236)
   const oneRowW = (rowW - (slots - 1) * cardGap - (slots > 3 ? cardGap : 0)) / slots
   const rows = oneRowW >= Math.min(floorW, 96) ? 1 : 2
   const cols = rows === 1 ? slots : Math.ceil(slots / 2)
   // Two rows: the relic takes no extra gap, so the columns line up.
   const capW = Math.min(cardMax, rows === 1 ? oneRowW : (rowW - (cols - 1) * cardGap) / cols)
-  const wantW = rows === 1 ? capW : Math.min(capW, W * 0.24)
+  const wantW = rows === 1 ? capW : Math.min(capW, Wc * 0.24)
   const lowW = Math.min(wantW, floorW)
   const perCardW = shopHeight(1, rows) - shopHeight(0, rows)
 
@@ -301,7 +313,7 @@ const dims = computed(() => {
   const arenaShop = clamp(arena, arenaMin, arenaMax)
   const shopH = shopHeight(cardW, rows)
   const arenaBattle = H * 0.6
-  return { sbs: false, compact: false, gap, benchGap, shopH, fightH, cellMax, cardMax, cw: W, arenaH: inBattle.value ? arenaBattle : arenaShop, arenaW: W, arenaShop, rows, cols, cardW, cardGap, benchCols: 4, benchColW: 0, shopColW: 0 }
+  return { sbs: false, compact: false, gap, benchGap, shopH, fightH, cellMax, cardMax, cw: W, arenaH: inBattle.value ? arenaBattle : arenaShop, arenaW: W, arenaShop, rows, cols, cardW, cardGap, benchCols: 4, benchColW: 0, shopColW: 0, side }
 })
 
 /** Meta buttons the arena's right edge has room for in one column (below the
@@ -311,6 +323,16 @@ const metaRows = computed(() => {
   const size = clamp(windowWidth.value * 0.105, 44, 50)
   const g = clamp(windowHeight.value * 0.014, 6, 10)
   return Math.max(1, Math.floor((dims.value.arenaShop - 50 - 6 + g) / (size + g)))
+})
+
+/** The phone-portrait sidebar: as many buttons per column as fit beside the
+ *  bench and the shop (above the FIGHT row). */
+const metaSideRows = computed(() => {
+  const d = dims.value
+  const H = stageH.value || windowHeight.value * 0.9
+  const g = clamp(windowHeight.value * 0.014, 6, 10)
+  const room = H - d.arenaShop - d.gap * 2 - d.fightH
+  return Math.max(1, Math.floor((room + g) / (metaSize.value + g)))
 })
 
 const stageStyle = computed<Record<string, string>>(() => {
@@ -327,6 +349,7 @@ const stageStyle = computed<Record<string, string>>(() => {
     '--arena-h': `${d.arenaH.toFixed(1)}px`,
     '--arena-shop-h': `${d.arenaShop.toFixed(1)}px`,
     '--arena-w': `${d.arenaW.toFixed(1)}px`,
+    '--meta-side': `${(('side' in d ? d.side : 0) as number).toFixed(1)}px`,
     ...(d.sbs && !d.compact ? {} : { '--shop-card-w': `${d.cardW.toFixed(1)}px`, '--shop-gap': `${d.cardGap.toFixed(1)}px` }),
     ...(d.compact ? { '--bench-col-w': `${d.benchColW.toFixed(1)}px`, '--shop-col-w': `${d.shopColW.toFixed(1)}px` } : {})
   }
@@ -408,7 +431,7 @@ onBeforeUnmount(() => {
   div.legion-scene.relative.w-screen.overflow-hidden(
     ref="rootEl"
     class="h-screen h-dvh"
-    :class="['phase-' + phase, sideBySide ? 'is-sbs' : 'is-stacked', { 'is-sbs-compact': dims.compact, 'has-art': !!bgStyle.backgroundImage, 'is-lowfx': lowFx && inBattle, 'is-dressing': dressing }]"
+    :class="['phase-' + phase, sideBySide ? 'is-sbs' : 'is-stacked', { 'is-sbs-compact': dims.compact, 'has-art': !!bgStyle.backgroundImage, 'is-lowfx': lowFx && inBattle, 'is-dressing': dressing, 'has-meta-side': metaSide }]"
     :style="[shakeStyle, bgStyle]"
     @contextmenu.prevent
   )
@@ -426,13 +449,16 @@ onBeforeUnmount(() => {
             TraitChips
             RelicStrip
           Transition(name="fade")
-            div.arena-meta(v-show="phase === 'shop'")
+            div.arena-meta(v-if="!metaSide" v-show="phase === 'shop'")
               MetaButtons(:max-rows="metaRows")
           div.arena-banner
             ResumeBanner
 
         //- ── Controls ──
         div.controls
+          Transition(name="fade")
+            div.controls-meta(v-if="metaSide" v-show="phase === 'shop'")
+              MetaButtons(:max-rows="metaSideRows")
           div.bench-box
             div.bench-fit
               BenchGrid(:cols="dims.benchCols")
@@ -594,6 +620,21 @@ onBeforeUnmount(() => {
   pointer-events: none
 
 // ── Controls ──
+// Phone portrait: the meta sidebar on the right of the bench and the shop.
+.controls-meta
+  position: absolute
+  right: 0
+  top: 0
+  bottom: calc(var(--fight-h) + var(--gap))
+  width: var(--meta-side)
+  display: flex
+  justify-content: flex-end
+  align-items: flex-start
+  z-index: 6
+  pointer-events: none
+.has-meta-side
+  .bench-box, .shop-box
+    margin-right: var(--meta-side)
 .controls
   position: relative
   flex: 1 1 0
