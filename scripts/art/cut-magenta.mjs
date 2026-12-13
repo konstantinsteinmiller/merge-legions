@@ -12,6 +12,10 @@
  * art-sheets/painted/replaced/ first — painted art is never dropped.
  * Targets named `*_NNNxNNN` are padded to that square, feet at the bottom;
  * so are targets matching a `cut.squareTo` pattern, to its size.
+ * `cut.clearRects` paints bands magenta first (divider lines between cells).
+ * `cut.keepEnclosed` keeps magenta-ish colour INSIDE a silhouette (a violet galaxy
+ * in a crystal shell was keyed to holes): only ground reachable from the sheet's
+ * edge — or near-pure magenta — goes transparent.
  *
  * Node has no image codec here (no sharp), so like the slicer it uses Chrome.
  */
@@ -48,7 +52,7 @@ for (const job of mod.jobs) {
     const hit = t && squareTo.find(([re]) => re.test(t))
     return hit ? hit[1] : 0
   })
-  const res = await page.evaluate(async ({ src, count, maxPx, squares, dilate, dropText, joinRects }) => {
+  const res = await page.evaluate(async ({ src, count, maxPx, squares, dilate, dropText, joinRects, clearRects, keepEnclosed }) => {
     const img = new Image()
     img.src = src
     await img.decode()
@@ -56,8 +60,13 @@ for (const job of mod.jobs) {
     const c = new OffscreenCanvas(W, H)
     const g = c.getContext('2d')
     g.drawImage(img, 0, 0)
+    // `cut.clearRects` ([x0, y0, x1, y1] …): bands painted ground before keying —
+    // divider lines a return drew between its cells.
+    g.fillStyle = '#ff00ff'
+    for (const [x0, y0, x1, y1] of clearRects) g.fillRect(x0, y0, x1 - x0, y1 - y0)
     const id = g.getImageData(0, 0, W, H)
     const d = id.data
+    const orig = keepEnclosed ? new Uint8ClampedArray(d) : null
     // Key: distance from pure magenta; JPEG returns smear it, so a soft ramp.
     for (let i = 0; i < d.length; i += 4) {
       const r = d[i], gg = d[i + 1], b = d[i + 2]
@@ -71,6 +80,30 @@ for (const job of mod.jobs) {
         d[i] = Math.max(0, r - k); d[i + 2] = Math.max(0, b - k)
       }
       d[i + 3] = Math.round(a * 255)
+    }
+    if (orig) {
+      // Flood the ground from the sheet's edge through keyed pixels; a keyed
+      // pixel the flood never reaches is colour inside a silhouette — restore it
+      // unless it is near-pure magenta (a real enclosed gap of ground).
+      const out = new Uint8Array(W * H)
+      const stack = []
+      const low = (i) => d[i * 4 + 3] < 200
+      for (let x = 0; x < W; x++) { stack.push(x, (H - 1) * W + x) }
+      for (let y = 0; y < H; y++) { stack.push(y * W, y * W + W - 1) }
+      while (stack.length) {
+        const i = stack.pop()
+        if (out[i] || !low(i)) continue
+        out[i] = 1
+        const x = i % W, y = (i - x) / W
+        if (x > 0) stack.push(i - 1); if (x < W - 1) stack.push(i + 1)
+        if (y > 0) stack.push(i - W); if (y < H - 1) stack.push(i + W)
+      }
+      for (let i = 0; i < W * H; i++) {
+        if (out[i] || !low(i)) continue
+        const k = i * 4, r = orig[k], gg = orig[k + 1], b = orig[k + 2]
+        if (Math.hypot(255 - r, gg, 255 - b) < 60) continue
+        d[k] = r; d[k + 1] = gg; d[k + 2] = b; d[k + 3] = 255
+      }
     }
     // Edge despill: the JPEG return bleeds the magenta into the OPAQUE ink
     // outline too (a violet rim on every part). Every pixel within 3 px of
@@ -155,7 +188,6 @@ for (const job of mod.jobs) {
       boxes.push(box)
     }
     const total = gw * gh
-    boxes = boxes.filter((b) => b.solid > total * 0.002)
     // `cut.joinRects` ([x0, y0, x1, y1] in sheet px): one element painted in
     // pieces (a laurel over its podium) — every blob centred inside a rect
     // becomes one element. Explicit, so no neighbour is bridged by accident.
@@ -168,6 +200,9 @@ for (const job of mod.jobs) {
       const u = { x0: Math.min(...inside.map((b) => b.x0)), y0: Math.min(...inside.map((b) => b.y0)), x1: Math.max(...inside.map((b) => b.x1)), y1: Math.max(...inside.map((b) => b.y1)), solid: inside.reduce((n, b) => n + b.solid, 0) }
       boxes = boxes.filter((b) => !inside.includes(b)).concat(u)
     }
+    // Noise filter AFTER the joins: a small piece of an element (a floating
+    // runestone) joined into its element counts with it, not as noise.
+    boxes = boxes.filter((b) => b.solid > total * 0.002)
     const found = boxes.length
     if (found !== count) return { error: `found ${found} elements, expected ${count}`, found }
     // Reading order: rows by centre y, then x.
@@ -206,7 +241,7 @@ for (const job of mod.jobs) {
       out.push({ w: ow, h: oh, src: [x0, y0, w, h], b64: btoa(bin) })
     }
     return { out }
-  }, { src: `data:${mime};base64,${bytes.toString('base64')}`, count: job.cut.count, maxPx: job.cut.maxPx, squares, dilate: job.cut.dilate ?? 2, dropText: job.cut.dropText ?? 0, joinRects: job.cut.joinRects ?? [] })
+  }, { src: `data:${mime};base64,${bytes.toString('base64')}`, count: job.cut.count, maxPx: job.cut.maxPx, squares, dilate: job.cut.dilate ?? 2, dropText: job.cut.dropText ?? 0, joinRects: job.cut.joinRects ?? [], clearRects: job.cut.clearRects ?? [], keepEnclosed: !!(job.cut.keepEnclosed || process.env.KEEP_ENCLOSED) })
   if (res.error) { console.log(`! ${job.id}: ${res.error} — not cut`); failed++; continue }
   console.log(`✓ ${job.id} (${file})`)
   for (const [i, o] of res.out.entries()) {

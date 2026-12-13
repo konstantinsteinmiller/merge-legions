@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Merge Legions — smash-success-hit evaluation, 2026-12-13</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bronze: #e0a456; --ink: #e8eef8; --dim: #93a3bd; --panel: #1e2b42; --line: #33445f; --good: #6fd38a; --mid: #f2c14e; --bad: #ff7a6a; }
+  * { box-sizing: border-box }
+  body { margin: 0; background: radial-gradient(ellipse at top, #22324b, #10161f 70%); color: var(--ink); font: 15px/1.55 system-ui, sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 30px 22px 70px; }
+  h1 { color: var(--bronze); font-size: 28px; margin: 0 0 4px }
+  h2 { color: var(--bronze); font-size: 19px; margin: 38px 0 12px; border-bottom: 1px solid var(--line); padding-bottom: 6px }
+  .lead { color: var(--dim); max-width: 920px }
+  .verdict { background: var(--panel); border-left: 4px solid var(--bronze); border-radius: 10px; padding: 14px 18px; margin: 18px 0 }
+  table { width: 100%; border-collapse: collapse; background: var(--panel); border-radius: 10px; overflow: hidden }
+  th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top }
+  th { color: var(--dim); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .5px }
+  td.n { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 700 }
+  .up { color: var(--good) } .same { color: var(--mid) } .low { color: var(--bad) }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 6px; margin-right: 6px }
+  .OPEN { background: #5a2420; color: #ffb3a8 } .PARTLY { background: #5a4a18; color: #ffe08a } .FIXED { background: #1d4a2c; color: #a8f0bd }
+  .shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px }
+  .shots figure, .wide figure { margin: 0; background: var(--panel); border-radius: 10px; padding: 8px }
+  .shots img, .wide img { width: 100%; border-radius: 6px; display: block }
+  figcaption { color: var(--dim); font-size: 13px; padding: 6px 2px 0 }
+  .wide { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px }
+  .line { display: flex; gap: 6px; align-items: flex-end; background: var(--panel); border-radius: 10px; padding: 14px; overflow-x: auto }
+  .line div { text-align: center; flex: 1 0 86px }
+  .line img { height: 100px; max-width: 100%; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(0,0,0,.5)) }
+  .line span { display: block; font-size: 12px; color: var(--dim) }
+  ul { margin: 6px 0 } li { margin: 4px 0 }
+</style>
+</head>
+<body>
+<main>
+  <h1>Merge Legions — smash-success-hit evaluation</h1>
+  <p class="lead">2026-12-13, after roadmap #1 phases A–D, the full Rune Forge UI skin, the wordless merge demo (#4), the painted pads (#7) and today's UI sweep. Scores are per dimension, with the 2026-12-12 Phase 0 value next to each. Everything marked "measured" was measured today on the production build; everything else is judgement and says so.</p>
+
+  <div class="verdict">
+    <b>Verdict.</b> The first minute, the main problem in the 0.1.0 playtests (28 % left within ~70 s), is now fixed on everything a machine can measure. An enemy is on screen at 0 s. A ghost hand shows the merge. The first merge lands at +2.8 s and the first battle at +4.8 s on a phone. The UI is one painted kit. The loop already held people (median ~8 min, a quarter over 17 min).
+    <br><br>
+    <b>What only people can answer:</b> whether the new first minute actually cuts the early exits. "Merge Legions 0.1.1" (the playtest build) is in P4D and Ready. Requesting its playtest is the next step, and the scores below cannot move further without it. I do not certify "fun 9/10".
+  </div>
+
+  <h2>Scores</h2>
+  <table>
+    <tr><th>Dimension</th><th>12 Dec</th><th>Now</th><th>Evidence</th></tr>
+    <tr><td>Core loop</td><td class="n">8</td><td class="n same">8</td><td>Unchanged: no new player data yet. 0.1.0: 6 of 25 sessions ran 17–69 min.</td></tr>
+    <tr><td>First-minute hook</td><td class="n">3</td><td class="n up">7</td><td>Measured (3 runs each, production build): enemy on screen +0.0 s; first merge +2.8 s phone / +3.0 s desktop (target ≤ 15 s); first battle +4.8 s / +5.1 s (target ≤ 25 s); new-form reveal +2.8 s; recap +14.4 s / +13.9 s. Wordless ghost-hand demo of the merge. Not 9: no human has watched it yet.</td></tr>
+    <tr><td>Readability of goal and stakes</td><td class="n">3</td><td class="n up">7</td><td>The rival banner and the enemy line stand in the arena during the shop. Lives and wins are labelled. A VS card plays at fight start, with framed army HP bars (now cut flat at the health line). The merge plate shows the merge chain until the first merge.</td></tr>
+    <tr><td>UI polish</td><td class="n">4</td><td class="n up">8</td><td>Every screen in today's sweep (shop, battle, recap, 6 menus, phone and desktop) wears the painted kit. Today's fixes: 2× speed chip, wallet chips, buy slabs, role tags, battle trait medallions, relic strip, freeze badges, chest count, reward button, victory-card background, chip spacing. Not 9: you found misses twice, and the ad-only buttons can only be checked in a portal build.</td></tr>
+    <tr><td>Juice in the shop and battle</td><td class="n">4</td><td class="n up">7</td><td>Win slow-mo on the killing blow, FIGHT wake-up flare, enemy touchdown dust, merge-plate exit, reveal bursts, a mythic portal glow. Judged by eye in frame grabs, not by a player.</td></tr>
+    <tr><td>Art consistency (units)</td><td class="n">—</td><td class="n low">5</td><td>The kit is consistent; the family lines still mix Merge Idle War units (spirit → owl → golem → heart → sun). #6 is under way: the fire line T2–T10 is painted (below).</td></tr>
+    <tr><td>Playtest recordings usable</td><td class="n">0</td><td class="n up">8</td><td>Phase A recorder fix plus DOM snapshots. To confirm on the first 0.1.1 recordings.</td></tr>
+    <tr><td>Rendering sharpness</td><td class="n">SHARP</td><td class="n up">SHARP</td><td>Blur probe on every shot today: 0.19–0.38 acutance (sharp ≥ 0.18).</td></tr>
+  </table>
+
+  <h2>Targets</h2>
+  <table>
+    <tr><th>Target</th><th>Verdict</th><th>Why</th></tr>
+    <tr><td>8+ min average on Poki</td><td class="up">realistic</td><td>The 0.1.0 median was already ~8 min; the early-exit cohort is what the first-minute work targets.</td></tr>
+    <tr><td>Player Fit Test: ≥ 3 min average and ≥ 25 % of sessions over 3 min</td><td class="up">likely</td><td>0.1.0 already had 18 of 25 sessions over 2 min. To confirm on 0.1.1.</td></tr>
+    <tr><td>10–15 min average</td><td class="same">stretch</td><td>Needs the 2–5 min cohort carried into run 2 (meta: armory, codex, campaign). Only portal data can tell.</td></tr>
+    <tr><td>5 %+ CTR</td><td class="same">unknown</td><td>Cover tests; not measurable here.</td></tr>
+    <tr><td>Fun 9/10</td><td class="same">not mine to certify</td><td>Only people and portal data can say.</td></tr>
+  </table>
+
+  <h2>Findings</h2>
+  <ul>
+    <li><span class="tag FIXED">FIXED</span>Nothing alive on screen in the first seconds: the enemy line and the rival banner are there at 0 s.</li>
+    <li><span class="tag FIXED">FIXED</span>Core verb never shown: a ghost hand drags a twin onto its twin and the next tier pops out (frames below).</li>
+    <li><span class="tag FIXED">FIXED</span>Flat, mixed UI: one painted Rune Forge kit across HUD, arena, shop, recap and menus.</li>
+    <li><span class="tag FIXED">FIXED</span>Black playtest videos (Phase A).</li>
+    <li><span class="tag PARTLY">PARTLY</span>Unit art mixes universes: the fire line is painted; the other 7 families are conceptualised (<code>reports/family-lines/concepts.md</code>) and still to paint, then wire in.</li>
+    <li><span class="tag OPEN">OPEN</span>The 0.1.1 playtest has to be requested in P4D. Then compare versions (events + videos): early exits &lt; 70 s, median, share over 3 min.</li>
+    <li><span class="tag OPEN">OPEN</span>Build size 8.73 MB, over Poki's recommended 8 MB (no hard limit). The new family art adds to it, so compress before release.</li>
+    <li><span class="tag OPEN">OPEN</span>Poki QA: 11 proven · 0 disproved · 3 n/a · 11 assumed. Ad timing is unproven inside a 2-min pass by design (first ad at 240 s).</li>
+  </ul>
+
+  <h2>Evidence</h2>
+  <div class="wide">
+    <figure><img src="img/merge-demo.png" alt=""><figcaption>The merge lesson's ghost hand: press, carry, fuse, next tier (phone frames, 0.4 s apart).</figcaption></figure>
+    <figure><img src="img/desk-shop.jpg" alt=""><figcaption>Desktop shop: painted pads, rival banner, enemy line, meta column, painted chips.</figcaption></figure>
+  </div>
+  <div class="shots" style="margin-top:14px">
+    <figure><img src="img/phone-shop.jpg" alt=""><figcaption>Phone shop, every feature revealed.</figcaption></figure>
+    <figure><img src="img/phone-battle.jpg" alt=""><figcaption>Battle: flat-cut army bars, red unit bars, painted speed chip, mythic portal glow.</figcaption></figure>
+    <figure><img src="img/phone-result.jpg" alt=""><figcaption>Victory card: only the painted frame, no slab behind it.</figcaption></figure>
+  </div>
+  <div class="wide">
+    <figure><img src="img/desk-armory.jpg" alt=""><figcaption>Armory: painted wallet chip, buy slabs, role chips.</figcaption></figure>
+    <figure>
+      <figcaption style="padding-top:0"><b style="color:var(--ink)">#6 — fire line, Rune Forge, T1 kept</b>: one magma-rock creature with its flame crown and fierce eyes at every tier, growing armour, a weapon, a crown, runestones, then wings and a sun core. Weak spot: T2 already has legs, a big jump from the round T1, so a T2 re-roll may be worth it.</figcaption>
+      <div class="line" style="margin-top:10px">
+        <div><img src="img/t1.webp" alt=""><span>T1</span></div><div><img src="img/t2.webp" alt=""><span>T2</span></div><div><img src="img/t3.webp" alt=""><span>T3</span></div><div><img src="img/t4.webp" alt=""><span>T4</span></div><div><img src="img/t5.webp" alt=""><span>T5</span></div>
+      </div>
+      <div class="line" style="margin-top:8px">
+        <div><img src="img/t6.webp" alt=""><span>T6</span></div><div><img src="img/t7.webp" alt=""><span>T7</span></div><div><img src="img/t8.webp" alt=""><span>T8</span></div><div><img src="img/t9.webp" alt=""><span>T9</span></div><div><img src="img/t10.webp" alt=""><span>T10</span></div>
+      </div>
+    </figure>
+  </div>
+
+  <h2>Limits of this evidence</h2>
+  <ul>
+    <li>The replay is a bot on a fast desktop CPU: it proves the first minute is <i>possible</i> that fast, not that a 10-year-old finds it.</li>
+    <li>No new human data since the 0.1.0 playtests. Judgement scores (fun, juice) do not move further without people.</li>
+    <li>Ad-only UI (rewarded reroll, second chance) was checked in code, not on screen; a dev build shows no ads.</li>
+  </ul>
+
+  <h2>Next</h2>
+  <ol>
+    <li>Request the 0.1.1 playtest in P4D, then compare 0.1.0 and 0.1.1 by version.</li>
+    <li>#6: paint the other 7 family lines (one 3×3 sheet each), then wire the lines into the game (families go from 5–8 forms to 10 tiers: a balance and codex change).</li>
+    <li>Compress the art back under 8 MB before the release upload.</li>
+  </ol>
+</main>
+</body>
+</html>

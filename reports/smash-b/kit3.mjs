@@ -106,7 +106,7 @@ export const jobs = [
     'SINGULARITY LEAGUE — a dark cosmic emblem: a black-violet shield with a swirling starry core, gold wings and a radiant halo.'
   ], ICON_STYLE, ['bronze', 'silver', 'gold', 'platinum', 'diamond', 'master', 'grandmaster', 'singularity'].map((t) => `images/legion/leagues/${t}`)),
 
-  job('rune-families', 4, 2, 'Paint a sprite sheet of eight family medallions for a creature-merging game.', [
+  job('rune-families', 4, 2, 'Paint a sprite sheet of eight family medallions for a creature-merging game. EVERY medallion is the SAME simple round polished bronze ring — one smooth unbroken band, nothing attached to it: NO tabs, NO clasps, NO plates, NO studs, NO rune marks, NO letters, NO symbols on the ring at all. The only symbol is the one in the middle.', [
     'EMBER — a round bronze medallion with an orange flame symbol. The bronze ring is PLAIN: no clasps, no marks, no runes, no letters on the ring.',
     'FROST — a round bronze medallion with an ice-blue snowflake symbol.',
     'STONE — a round bronze medallion with a grey boulder symbol.',
@@ -145,8 +145,9 @@ const AS_PAINTED = {
   // the steps), joined by their region on the sheet.
   'rune-icons-menu': { maxPx: 256, joinRects: [[440, 590, 760, 840]] },
   'rune-icons-game': { maxPx: 256 },
-  // rune-families (first return): the clasps carry an 'F' mark (a letter) —
-  // cut to ui/families/ (parked, NOT wired); re-roll with plain clasps.
+  // rune-families (re-roll 2026-12-13, plain rings): 12 medallions, the
+  // third row repeats the second.
+  'rune-families': { count: 12, targets: [...['ember', 'frost', 'stone', 'sky', 'void', 'curio', 'tide', 'wild'].map((f) => `images/legion/ui/families/${f}`), null, null, null, null] },
   // rune-icons-misc: the horn's two sound arcs float beside it.
   'rune-icons-misc': { maxPx: 256, joinRects: [[30, 20, 380, 260]] },
   // rune-leagues: 12 emblems for 8 tiers. Kept by look: bronze, silver, gold,

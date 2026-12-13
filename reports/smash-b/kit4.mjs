@@ -50,10 +50,20 @@ export const jobs = [
   ], ICON_STYLE, ['play', 'fast-forward', 'pause', 'back', 'next', 'swap', 'freeze', 'sell', 'eye'].map(icon), 192)
 ]
 
+// Sheet 13: the in-battle FIGHT pill (the button while the fight runs) and a
+// boss-round variant, plus a HUD chip plate at the round buttons' height.
+jobs.push(job('rune-kit-fight', 3, 1, 'Paint a sprite sheet of three wide interface plates.', [
+  'BATTLE PILL — a wide rounded slate pill, four times as wide as tall, in a polished bronze rim with a small blue gem at each end and a faint cyan rune line along the rim; two small round empty bronze sockets sit side by side in its middle. Otherwise empty.',
+  'BOSS BATTLE PILL — the same pill, but its rim dark iron with small red gems and tiny spikes at the ends; two small empty sockets in its middle.',
+  'HUD CHIP — a short rounded slate plate, three times as wide as tall, with a polished bronze rim and a round empty socket at its left end. Otherwise empty.'
+], KIT_STYLE, [ui('fight-pill'), ui('fight-pill-boss'), ui('hud-chip')], 512))
+
 // As painted (2026-12-12): the bars sheet came back with a spare boss and hero
 // frame (8 parts); the helpers' fast-forward, pause and swap are two pieces each.
 const AS_PAINTED = {
   'rune-kit-bars': { count: 8, targets: [ui('hpbar-frame'), ui('frame-boss'), ui('frame-hero'), ui('unitbar-frame'), null, null, ui('rank-plate'), ui('hp-fill')] },
+  // drawn as a 2×3 grid with white divider lines and repeats (as painted 2026-12-13)
+  'rune-kit-fight': { count: 6, clearRects: [[792, 0, 812, 896], [0, 288, 1200, 306], [0, 589, 1200, 607]], targets: [ui('fight-pill'), ui('hud-chip'), ui('fight-pill-boss'), null, null, null] },
   'rune-icons-helpers': { joinRects: [[420, 10, 770, 290], [880, 10, 1110, 290], [850, 300, 1150, 600]] }
 }
 for (const j of jobs) if (AS_PAINTED[j.id]) Object.assign(j.cut, AS_PAINTED[j.id])
