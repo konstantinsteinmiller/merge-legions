@@ -141,6 +141,7 @@ const checkArt = runeIconSrc('check')
   display: flex
   flex-direction: column
   gap: 0.45rem
+  container-type: inline-size
 
 .ach-row
   display: flex
@@ -181,7 +182,11 @@ const checkArt = runeIconSrc('check')
   min-width: 0
 
 .ach-row__name
-  +rk-display(clamp(0.85rem, 2.6vmin, 1rem))
+  +rk-display(clamp(0.78rem, 2.6vmin, 1rem))
+  // one long German compound ("Ereignishorizont") cannot wrap at a space
+  min-width: 0
+  hyphens: auto
+  overflow-wrap: anywhere
 
 .ach-row__desc
   font-size: clamp(0.62rem, 1.9vmin, 0.75rem)
@@ -213,6 +218,23 @@ const checkArt = runeIconSrc('check')
   flex-direction: column
   align-items: flex-end
   gap: 0.25rem
+
+// A narrow list (phone portrait, ~210 px of row inside the frame): the claim
+// slab took half the row and the text stood one word per line. The reward
+// moves under the text, right-aligned.
+@container (max-width: 340px)
+  .ach-row
+    flex-wrap: wrap
+    gap: 0.35rem 0.55rem
+  .ach-row__text
+    flex: 1 1 0
+  .ach-row__side
+    flex: 1 0 100%
+    flex-direction: row
+    justify-content: flex-end
+  .ach-row__icon
+    width: 2.3rem
+    height: 2.3rem
 
 .ach-row__done
   display: flex

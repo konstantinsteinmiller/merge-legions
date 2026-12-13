@@ -87,14 +87,16 @@ const onReroll = (): void => {
   align-items: center
   justify-content: center
   gap: 1px
+  // the icon and the cost size from BOTH sides of the face: a wide but short
+  // button (landscape, the side-by-side layout) pushed them past its rim
+  container-type: size
   background: linear-gradient(180deg, #6ab8ff 0%, #2e7dff 55%, #1f56d6 100%)
   box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.4)
   transition: transform 0.08s ease
 .reroll-btn:active .reroll-btn__face
   transform: translateY(3px)
 .reroll-btn__icon
-  width: 52%
-  max-width: 30px
+  width: min(46cqw, 44cqh, 30px)
   aspect-ratio: 1 / 1
   animation: reroll-spin 0.45s cubic-bezier(0.3, 1.2, 0.5, 1)
   filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.35))
@@ -109,11 +111,11 @@ const onReroll = (): void => {
   gap: 1px
   color: #fff
   font-weight: 900
-  font-size: 12px
+  font-size: clamp(9px, 22cqh, 12px)
   line-height: 1
 .reroll-btn__coin
-  width: 12px
-  height: 12px
+  width: 1em
+  height: 1em
 // ── Rune Forge (roadmap #1, Phase B): the painted blue-slate gem button with
 // the bronze refresh rune; the CSS button above is the fallback.
 .reroll-btn__base
@@ -124,7 +126,7 @@ const onReroll = (): void => {
   border-image: var(--rk-btn-secondary) 30% 24% fill / 12px 16px stretch
 img.reroll-btn__icon
   object-fit: contain
-  max-width: 34px
+  width: min(46cqw, 44cqh, 30px)
 .is-poor
   filter: saturate(0.3) brightness(0.8)
 @media (prefers-reduced-motion: reduce)

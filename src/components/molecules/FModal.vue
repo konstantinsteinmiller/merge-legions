@@ -286,6 +286,24 @@ const handleTabChange = (val: string | number) => {
 .modal-footer-slot:empty
   display: none
 
+// Footer buttons never leave the frame: the row wraps, and on a narrow window
+// (a phone in portrait) they take the small size — two German captions such as
+// "Intro ansehen" + "Speichern & Schließen" ran past both edges at 390 px.
+.modal-footer-slot
+  flex-wrap: wrap
+  padding-left: 0.5rem
+  padding-right: 0.5rem
+  :deep(> div)
+    flex-wrap: wrap
+    max-width: 100%
+  :deep(.f-button)
+    max-width: 100%
+@media (max-width: 520px)
+  .modal-footer-slot :deep(.f-button)
+    font-size: var(--rk-t-sm)
+    min-width: 0
+    padding: 0.45em 0.95em 0.6em
+
 // ─── Landscape mobile: tighter chrome ────────────────────────────────────────
 //
 // Driven by the JS `isMobileLandscape` flag (mobileCheck + landscape) applied

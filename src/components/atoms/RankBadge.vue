@@ -13,9 +13,10 @@ import { SHIPPED_ICON } from '@/game/legionArtKeys'
  *   • `tag`  — the run-end card's badge;
  *   • `chip` — the HUD pill beside the league badge (`LegionHud`), on the
  *              painted `chip` plate like the gold badge beside it.
- * The tag and the TUCKED chip (hanging under the league badge) wear the
- * painted leaderboard plate (`rank-plate`, kit sheet 11: bronze, a gold laurel
- * round its left end, the trophy set in the laurel's curl).
+ * Every placement wears the painted leaderboard plate (`rank-plate`, kit
+ * sheet 11: bronze, a gold laurel round its left end, the trophy set in the
+ * laurel's curl). The HUD row once used the round-ended chip pill, whose
+ * bronze end sat behind the trophy like a second disc (owner, 2026-12-13).
  *
  * THREE STATES, and only one of them is a number:
  *
@@ -124,7 +125,7 @@ const trophyArt = shippedSrc(SHIPPED_ICON.trophy)
   Transition(:name="variant === 'chip' ? 'rank-pop' : 'rank-hang'" appear)
     div.rank-badge(
       v-if="rank > 0 || waiting"
-      :class="[`rank-badge--${variant}`, { 'rank-badge--tucked': tucked && variant === 'chip', 'rank-badge--plate': variant === 'tag' || tucked, 'rank-badge--glint': glint }]"
+      :class="[`rank-badge--${variant}`, { 'rank-badge--tucked': tucked && variant === 'chip', 'rank-badge--plate': true, 'rank-badge--glint': glint }]"
       role="img"
       :aria-label="rank > 0 ? ariaLabel : undefined"
       :aria-hidden="rank > 0 ? undefined : 'true'"

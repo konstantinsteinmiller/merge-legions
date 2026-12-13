@@ -804,7 +804,7 @@ img.heart__half, .heart__img
 // plate's painting) at the round buttons' height, an icon socket on the left
 // at the same size in each, one numeral size. They were three different pills
 // (a bronze pill, a glowing ring, the plate) at three heights.
-.hud-rank:not(.is-tucked) :deep(.rank-badge--chip), .hud-league :deep(.league-badge), .hud-gold
+.hud-league :deep(.league-badge), .hud-gold
   box-sizing: border-box
   height: var(--btn)
   min-height: 0
@@ -820,7 +820,7 @@ img.heart__half, .heart__img
   gap: calc(var(--btn) * 0.1)
   font-size: calc(var(--btn) * 0.42)
 // the same icon size in every chip
-.hud-rank:not(.is-tucked) :deep(.rank-badge__icon), .hud-gold__coin.hud-gold__coin
+.hud-gold__coin.hud-gold__coin
   flex: none
   width: calc(var(--btn) * 0.58)
   height: calc(var(--btn) * 0.58)
@@ -830,18 +830,20 @@ img.heart__half, .heart__img
   height: calc(var(--btn) * 0.64)
   margin: 0 calc(var(--btn) * -0.03)
 // one numeral: bold, the HUD's warm white, gold for the gold
-.hud-league :deep(.league-badge__count), .hud-rank:not(.is-tucked) :deep(.rank-badge__rank), .hud-gold__num
+.hud-league :deep(.league-badge__count), .hud-gold__num
   font-size: calc(var(--btn) * 0.46)
   font-weight: 900
   line-height: 1
 .hud-league :deep(.league-badge__count), .hud-rank:not(.is-tucked) :deep(.rank-badge__rank)
   color: #fffaf0
-.hud-rank:not(.is-tucked) :deep(.rank-badge__rank)
-  font-size: calc(var(--btn) * 0.36)
-.hud-rank:not(.is-tucked) :deep(.rank-badge__of)
-  font-size: calc(var(--btn) * 0.22)
-.hud-rank:not(.is-tucked) :deep(.rank-badge__text)
-  gap: calc(var(--btn) * 0.04)
+// The rank in the HUD row wears the painted laurel leaderboard plate (owner,
+// 2026-12-13: the HUD chip's round socket sat behind the trophy like a second
+// disc). Its rims are em-based, so the font size sets the plate: ~3.1 em tall
+// fills the round buttons' height.
+.hud-rank:not(.is-tucked) :deep(.rank-badge--plate)
+  box-sizing: border-box
+  height: var(--btn)
+  font-size: calc(var(--btn) * 0.31)
 
 .hud-gear
   width: var(--btn)

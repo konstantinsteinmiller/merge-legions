@@ -215,6 +215,12 @@
 // The painted bar well (or the drawn groove) around a fill.
 =rk-bar-well($inset: 0.22em)
   +rk-art(bar-well, 40% 12%, 0.5em 0.9em)
+  // The rim is PAINTED 0.5em deep but takes only 0.2em of layout: at full
+  // depth it was taller than most bars (12-17 px), the content box collapsed to
+  // 0 px and `overflow: hidden` clipped every fill away — achievements, codex,
+  // battle pass and the run-end league bar all read empty. The fill now sits
+  // over the rim's inner groove, as in a real gauge.
+  border-width: 0.2em 0.45em
   border-radius: var(--rk-r-pill)
   background: var(--rk-bar-well-clear, linear-gradient(180deg, #05080e 0%, #141d2c 100%))
   box-shadow: var(--rk-bar-well-clear, inset 0 0.14em 0.3em rgba(0, 0, 0, 0.6), 0 0 0 0.1em var(--rk-bronze), 0 0 0 0.17em var(--rk-bronze-deep))

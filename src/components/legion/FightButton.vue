@@ -219,7 +219,7 @@ const onPress = async (): Promise<void> => {
     transform: translateX(84%)
 .fight-btn__icon
   position: relative
-  height: 62%
+  height: var(--icon-h, 62cqh)
   aspect-ratio: 1 / 1
   filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.3))
 .fight-btn__art, .quiet-blade--art
@@ -239,7 +239,7 @@ const onPress = async (): Promise<void> => {
   // the word's length (a capital + letter-spacing ≈ 0.72 em in the game face),
   // capped by the height-led size it always had. KÄMPFEN, СРАЖЕНИЕ and
   // COMBATTRE overflowed on narrow buttons with the height rule alone.
-  --fit-w: calc(100cqi - 62cqh - 0.5rem - 8px)
+  --fit-w: calc(100cqi - var(--icon-h, 62cqh) - 0.5rem - 8px)
   font-size: clamp(11px, min(clamp(18px, 4.2vh, 30px), 58cqh, calc(var(--fit-w) / (var(--fit-len, 5) * 0.72))), 30px)
   line-height: 1
   white-space: nowrap
@@ -383,9 +383,12 @@ const onPress = async (): Promise<void> => {
     border-image: var(--rk-btn-primary) 26% 19% fill / calc(var(--fight-h, 56px) * 0.24) calc(var(--fight-h, 56px) * 0.5) stretch
   .fight-btn__shine
     display: none
+  // On the painted slab the swords and the word sat almost rim to rim: both
+  // come down to read as a label ON the slab (owner, 2026-12-13).
+  --icon-h: 50cqh
   .fight-btn__label
     color: #fffaf0
-    font-size: clamp(11px, min(clamp(20px, 4.6vh, 34px), 58cqh, calc(var(--fit-w) / (var(--fit-len, 5) * 0.72))), 34px)
+    font-size: clamp(11px, min(clamp(16px, 3.6vh, 26px), 44cqh, calc(var(--fit-w) / (var(--fit-len, 5) * 0.72))), 26px)
     -webkit-text-stroke: 1.5px #5a2a00
     paint-order: stroke fill
     text-shadow: 0 2px 0 #7a3a00, 0 0 10px rgba(255, 230, 150, 0.55)

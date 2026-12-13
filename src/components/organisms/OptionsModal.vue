@@ -155,9 +155,9 @@ const musicTrackList = computed(() => [
     //  hr(class="border-slate-600 my-1 md:my-2 pt-0")
 
     template(#footer)
-      div.flex.items-center.justify-center.gap-3
-        FButton(v-if="INTRO_ENABLED" tone="gem" class="px-4 sm:px-6" @click="emit('close'); replayIntro()") {{ t('legionIntro.watch') }}
-        FButton(class="px-6 sm:px-8" @click="emit('close')") {{ t('options.close') }}
+      div.flex.flex-wrap.items-center.justify-center.gap-2(class="sm:gap-3")
+        FButton(v-if="INTRO_ENABLED" tone="gem" @click="emit('close'); replayIntro()") {{ t('legionIntro.watch') }}
+        FButton(@click="emit('close')") {{ t('options.close') }}
 </template>
 
 <style lang="sass" scoped>

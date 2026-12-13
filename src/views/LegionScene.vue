@@ -523,7 +523,9 @@ onBeforeUnmount(() => {
 .arena-frame
   position: absolute
   inset: 0
-  border-radius: clamp(12px, 3vmin, 22px)
+  // A small radius: the painted frame covers the corners, and a large clip
+  // left the page showing inside the frame's square inner corner.
+  border-radius: 6px
   overflow: hidden
   // Its own stacking context: the battle's layers (z 1200+) stay INSIDE it,
   // under the painted frame (.arena-wrap::after, z 4) — they painted over the
@@ -544,7 +546,11 @@ onBeforeUnmount(() => {
   z-index: 4
   pointer-events: none
   border: 0 solid transparent
-  border-image: var(--rk-panel) 13% / clamp(14px, 3.6vmin, 24px) stretch
+  // Sliced exactly where the painting's slate face begins (measured on
+  // panel.webp: left 11.9 %, right 12.6 %, top/bottom 12.5 %). A flat 13 % cut
+  // stretched a 1-3 px band of the dark face along every inner edge — a black
+  // strip between the bronze rim and the arena, and a dark L in each corner.
+  border-image: var(--rk-panel) 12.4% 12.5% 12.4% 11.8% / clamp(14px, 3.6vmin, 24px) stretch
 .arena-top
   // inside the painted frame's rim, never on its corner gems
   --arena-rim: clamp(14px, 3.6vmin, 24px)

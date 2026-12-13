@@ -609,7 +609,8 @@ img.hero-crown
   display: flex
   align-items: center
   gap: 5px
-  padding: 4px 16px 4px 12px
+  // even on both sides: the content (crown + "6 /10") sits in the pill's middle
+  padding: 4px 15px
   border-radius: 999px
   background: var(--rk-chip-clear, rgba(0, 0, 0, 0.38))
   box-shadow: var(--rk-chip-clear, inset 0 0 0 1.5px rgba(255, 255, 255, 0.12))
@@ -859,7 +860,8 @@ img.stat__icon, img.mvp__star, img.why-icon
 // above stays. The tinted gradients stay underneath (win gold, loss red).
 .recap-card
   border: clamp(12px, 3.2cqmin, 20px) solid transparent
-  border-image: var(--rk-panel) 13% / clamp(12px, 3.2cqmin, 20px) stretch
+  // cut where panel.webp's slate face begins (see LegionScene .arena-wrap::after)
+  border-image: var(--rk-panel) 12.4% 12.5% 12.4% 11.8% / clamp(12px, 3.2cqmin, 20px) stretch
   border-radius: 0
   // The fill stays INSIDE the frame (see `.recap .recap-card` below).
   background-clip: padding-box

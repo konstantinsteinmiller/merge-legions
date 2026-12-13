@@ -923,6 +923,10 @@ img.re-league__trophy
   align-items: center
   gap: 0.2rem
   padding: 0.5rem 0.35rem 0.55rem
+  min-width: 0
+  // the title and name size from the CARD's width (cqi), so "FREIGESCHALTET"
+  // fits a 4.6 rem landscape card and a wide tablet one alike
+  container-type: inline-size
   +rk-tile(0.8rem)
   background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--cc) 34%, transparent), transparent 72%), var(--rk-reward-tile-clear, var(--rk-grad-stone))
   opacity: 0
@@ -947,14 +951,20 @@ img.re-league__trophy
     object-fit: contain
 
 .re-card__title
-  font-size: 0.6rem
   +rk-label
+  // after the mixin, which sets its own size: ~14 capitals across the card
+  font-size: clamp(7px, 10.5cqi, 0.72rem)
+  letter-spacing: 0.02em
+  max-width: 100%
+  white-space: nowrap
   text-transform: uppercase
   color: color-mix(in srgb, var(--cc) 65%, #fff)
   text-align: center
 
 .re-card__label
-  +rk-display(0.75rem)
+  +rk-display(clamp(8px, 12.5cqi, 0.8rem))
+  max-width: 100%
+  overflow-wrap: anywhere
   text-align: center
   line-height: 1.1
 
