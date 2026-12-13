@@ -28,6 +28,8 @@ import { FAMILIES } from '@/game/legion/families'
 import { featureVisible, featureFresh } from '@/use/useFeatureReveal'
 import type { ShopOffer } from '@/game/legion/types'
 import { runeIconSrc } from '@/use/useRuneKit'
+import { shippedSrc } from '@/use/useArtOverrides'
+import type { FamilyId } from '@/game/legion/types'
 /** The painted snowflake (Rune Forge helper icons); the SVG stays the fallback. */
 const freezeArt = runeIconSrc('freeze')
 
@@ -48,12 +50,23 @@ const { t, unitName, relicName } = useLegionText()
 const isUnit = computed(() => props.offer.kind === 'unit' && !!props.offer.unit)
 const isPact = computed(() => props.offer.kind === 'relic' && props.offer.relic === 'soulPact')
 const lessonAnchor = computed(() => (isUnit.value ? `shop-card-${props.index}` : 'shop-relic'))
+/** The painted card per family, and one for skills (`reports/smash-b/kit7.mjs`).
+ *  ABSOLUTE: a custom property's relative url() resolves against the stylesheet
+ *  that uses it, which a `--base=./` portal build moves (see useRuneKit). */
+const cardArtUrl = (name: FamilyId | 'skill'): string | null => {
+  const src = shippedSrc(`images/legion/ui/cards/${name}.webp`)
+  if (!src) return null
+  try { return new URL(src, document.baseURI).href } catch { return src }
+}
 const famStyle = computed(() => {
   const u = props.offer.unit
-  if (!u) return {}
+  const art = cardArtUrl(u ? u.family : 'skill')
+  const vars: Record<string, string> = art ? { '--card-art': `url("${art}")` } : {}
+  if (!u) return vars
   const f = FAMILIES[u.family]
-  return { '--fc': f.color, '--fd': f.colorDeep }
+  return { ...vars, '--fc': f.color, '--fd': f.colorDeep }
 })
+const hasArt = computed(() => '--card-art' in famStyle.value)
 
 const ariaLabel = computed(() => {
   const o = props.offer
@@ -84,7 +97,8 @@ const markTappable = (): void => {}
       'is-poor': !affordable && !offer.sold,\
       'is-selected': selected,\
       'is-carried': carried,\
-      'is-first-relic': firstRelic\
+      'is-first-relic': firstRelic,\
+      'has-art': hasArt\
     }"
     @click="markTappable"
   )
@@ -178,6 +192,34 @@ const markTappable = (): void => {}
 .is-pact .card-face
   background: radial-gradient(110% 70% at 50% 10%, #5a2a9a 0%, #1a0c30 65%), #12081f
   box-shadow: inset 0 0 0 2px #c38bff, inset 0 0 0 3.5px rgba(0, 0, 0, 0.5), inset 0 -8px 14px rgba(0, 0, 0, 0.35)
+
+// ── Painted cards (owner, 2026-12-13): each family wears its own painted card,
+// skills (Soul Pact too) the golden one. The art IS the frame, so the drawn
+// coloured borders go; the gradients above stay the fallback without it.
+.has-art
+  .card-base
+    border-radius: 9%/7%
+  .card-face
+    border-radius: 9%/7%
+    background: var(--card-art) center / 100% 100% no-repeat
+    box-shadow: none
+  // the nameplate sits in the painted top band, over the notch
+  .card-name
+    top: 5%
+    left: 7%
+    right: 7%
+    height: 14%
+    background: linear-gradient(180deg, rgba(20, 28, 44, 0.86), rgba(10, 15, 26, 0.86))
+    box-shadow: inset 0 0 0 1px rgba(224, 164, 86, 0.75), 0 1px 2px rgba(0, 0, 0, 0.5)
+  .relic-socket
+    background: radial-gradient(circle, rgba(255, 220, 120, 0.22), rgba(0, 0, 0, 0) 70%)
+  &.is-pact .relic-socket
+    background: radial-gradient(circle, rgba(200, 140, 255, 0.45), rgba(0, 0, 0, 0) 70%)
+  &.is-pact .card-face
+    // the skill card, but Soul Pact keeps its violet: a soft inner light
+    box-shadow: inset 0 0 18px rgba(170, 110, 255, 0.55)
+  &.is-selected .card-face
+    box-shadow: 0 0 18px 4px rgba(255, 210, 90, 0.85)
 
 // A slow diagonal glint across relic cards — they are the special offer.
 .card-shine
