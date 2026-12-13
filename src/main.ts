@@ -117,6 +117,7 @@ const bootstrap = async () => {
   let yaLocale: string | null = null
   let pgLocale: string | null = null
   let pkLocale: string | null = null
+  let gpLocale: string | null = null
   if (isCrazyWeb) {
     const cg = await import('@/use/useCrazyGames')
     await cg.initCrazyGames()
@@ -149,9 +150,13 @@ const bootstrap = async () => {
     // The `gamePixGameLoadingStart()` follow-up is intentionally
     // NOT awaited — it opens the toolkit's loading bracket but is
     // otherwise side-effect free, so it can race the rest of boot.
-    const { gamepixPlugin, gamePixGameLoadingStart } = await import('@/utils/gamepixPlugin')
+    const { gamepixPlugin, gamePixGameLoadingStart, gamePixLocale } = await import('@/utils/gamepixPlugin')
     await gamepixPlugin()
     gamePixGameLoadingStart()
+    // The portal's language (`GamePix.lang()`), captured during init. It was
+    // read and then never used, so with the browser fallback off on portal
+    // builds every GamePix player got English (release audit, 2026-12-13).
+    gpLocale = gamePixLocale.value
   } else if (isYandex) {
     // **Awaited** init — must finish BEFORE `saveManager.init()` runs hydrate.
     // YandexStrategy's `hydrate()` reads `player.getData()` for the
@@ -419,7 +424,7 @@ const bootstrap = async () => {
   // null on other builds. Yandex returns ISO-639-1 (`en`, `ru`, `tr`, etc.);
   // Playgama's `platform.language` is normalised to two letters in the plugin.
   // Anything we don't ship maps to the resolver's fallback chain.
-  const portalLocaleHint = cgLocale ?? yaLocale ?? pgLocale ?? pkLocale
+  const portalLocaleHint = cgLocale ?? yaLocale ?? pgLocale ?? pkLocale ?? gpLocale
   const portalLocale = portalLocaleHint && LANGUAGES.includes(portalLocaleHint) ? portalLocaleHint : null
 
   // Resolve and LOAD just the initial locale bundle before creating the

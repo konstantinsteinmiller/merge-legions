@@ -1121,7 +1121,17 @@ export default defineConfig(({ mode, command }) => {
           '@/use/ads/GameDistributionProvider': fileURLToPath(new URL('./src/use/ads/GameDistributionProvider.stub.ts', import.meta.url))
         }),
         ...(env.VITE_APP_PLAYGAMA === 'true' ? {} : {
-          '@/use/ads/PlaygamaProvider': fileURLToPath(new URL('./src/use/ads/PlaygamaProvider.stub.ts', import.meta.url))
+          '@/use/ads/PlaygamaProvider': fileURLToPath(new URL('./src/use/ads/PlaygamaProvider.stub.ts', import.meta.url)),
+          // leaderboard.ts, the playgama descriptor and PlaygamaStrategy import
+          // the plugin statically: without this every other build emitted a
+          // playgamaPlugin-*.js chunk of Playgama code (release audit 2026-12).
+          '@/utils/playgamaPlugin': fileURLToPath(new URL('./src/utils/playgamaPlugin.stub.ts', import.meta.url))
+        }),
+        ...(env.VITE_APP_YANDEX === 'true' ? {} : {
+          // Same for Yandex: its plugin (YaGames calls, the an.yandex.ru URL)
+          // sat in the entry chunk of the Poki, CrazyGames and GameMonetize
+          // builds through the same static importers.
+          '@/utils/yandexPlugin': fileURLToPath(new URL('./src/utils/yandexPlugin.stub.ts', import.meta.url))
         }),
         ...(env.VITE_APP_GAMEPIX === 'true' ? {} : {
           '@/use/ads/GamepixProvider': fileURLToPath(new URL('./src/use/ads/GamepixProvider.stub.ts', import.meta.url)),

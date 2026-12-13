@@ -43,10 +43,9 @@ export const platform = {
     hasAds: true,                    // sdk.showAd / sdk.showBanner
     hostnameMatcher: 'gamemonetize', // informational only — NO site-lock applied
     portalEnforcesAgeGate: false,
-    // GameMonetize aggregates traffic from many sites whose visitors include
-    // under-13 players. We pass a child-directed hint to SDK_OPTIONS where the
-    // SDK accepts it (harmless if ignored), mirroring GameDistribution.
-    childDirectedAdSignal: true,
+    // Child-directed ad flags are for app-store builds only (owner decision
+    // 2026-10-02): no web portal build sets one.
+    childDirectedAdSignal: false,
     needsParentOriginCheck: false    // distribution network — no URL gating
   }
 }

@@ -1,3 +1,18 @@
+<script lang="ts">
+// Esc closes the TOPMOST open modal — the same close a backdrop click does
+// (every FModal closes on its backdrop, closable or not). One window listener
+// for all of them; a handler that already took the key (the intro's skip, a
+// dropdown) calls preventDefault and is left alone.
+const escStack: Array<() => void> = []
+if (typeof window !== 'undefined') {
+  window.addEventListener('keydown', (e: KeyboardEvent) => {
+    if (e.key !== 'Escape' || e.defaultPrevented || !escStack.length) return
+    e.preventDefault()
+    escStack[escStack.length - 1]?.()
+  })
+}
+</script>
+
 <script setup lang="ts">
 import { watch, onMounted, onUnmounted } from 'vue'
 import FTabs, { type TabOption } from '@/components/atoms/FTabs.vue'
@@ -46,12 +61,20 @@ const closeArt = runeKitSrc('btn-close')
 // here so every FModal consumer participates without wiring it per-modal.
 // Refcounted release; held once per open and dropped on close or unmount.
 let releaseModalOpen: (() => void) | null = null
+const onEscape = (): void => { close() }
 const markOpen = (): void => {
   if (!releaseModalOpen) {
     releaseModalOpen = acquireModalOpen({ firesGameplayLifecycle: props.firesGameplayLifecycle })
+    escStack.push(onEscape)
   }
 }
-const markClosed = (): void => { releaseModalOpen?.(); releaseModalOpen = null }
+const markClosed = (): void => {
+  if (releaseModalOpen) {
+    const i = escStack.lastIndexOf(onEscape)
+    if (i >= 0) escStack.splice(i, 1)
+  }
+  releaseModalOpen?.(); releaseModalOpen = null
+}
 
 watch(() => props.modelValue, (open, prev) => {
   if (open && !prev) playSound('modal-open', 0.04)
