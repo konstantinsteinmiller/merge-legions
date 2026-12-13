@@ -522,6 +522,11 @@ onBeforeUnmount(() => {
   inset: 0
   border-radius: clamp(12px, 3vmin, 22px)
   overflow: hidden
+  // Its own stacking context: the battle's layers (z 1200+) stay INSIDE it,
+  // under the painted frame (.arena-wrap::after, z 4) — they painted over the
+  // frame's inner rim and its corners looked cut out.
+  isolation: isolate
+  z-index: 0
   background: radial-gradient(ellipse at 50% 70%, #1d2a4a 0%, #0c1222 75%)
   box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.1), inset 0 -18px 30px rgba(0, 0, 0, 0.35), 0 8px 22px rgba(0, 0, 0, 0.45)
 .arena-comp
@@ -740,6 +745,6 @@ onBeforeUnmount(() => {
 .legion-scene.is-dressing
   opacity: 0
 .legion-scene.is-lowfx
-  .scene-atmos, .scene-atmos *, .ab, .ab *, .scene-hud, .scene-hud *, .controls *, .arena-top *, .bv-top *, .bv-speed, .bv-speed *, .bv-meteor, .bv-meteor *, .trait-chip__disc
+  .scene-atmos, .scene-atmos *, .ab, .ab *, .scene-hud, .scene-hud *, .controls *, .arena-top *, .bv-top *, .bv-speed, .bv-speed *, .bv-speed::before, .bv-meteor, .bv-meteor *, .trait-chip__disc
     animation-play-state: paused !important
 </style>

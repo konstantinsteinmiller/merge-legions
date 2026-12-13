@@ -482,6 +482,9 @@ img.hero-crown
   letter-spacing: 0.04em
   font-size: clamp(18px, 6.5cqh, 34px)
   line-height: 1
+  // centred between the crown / heart above and the opponent row below
+  margin-top: clamp(4px, 2.6cqh, 16px)
+  margin-bottom: clamp(-6px, -1cqh, -2px)
   animation: title-in 0.4s cubic-bezier(0.3, 1.5, 0.5, 1) 0.25s both
 .recap--win .hero-title
   color: #ffe27a
@@ -508,26 +511,41 @@ img.hero-crown
   background: var(--rk-chip-clear, rgba(0, 0, 0, 0.35))
   border: 0 solid transparent
   border-image: var(--rk-chip) 0 25% fill / 0 clamp(14px, 4cqh, 20px) stretch
+// The opponent's mark in the kit's painted bronze ring (or a drawn one): the
+// icon sits inside the ring's opening (≈ 64 % of the art), tinted per source.
 .opp-source
-  width: clamp(20px, 5.5cqh, 26px)
-  height: clamp(20px, 5.5cqh, 26px)
+  --os: clamp(22px, 6.2cqh, 30px)
+  position: relative
+  width: var(--os)
+  height: var(--os)
   border-radius: 50%
   display: grid
   place-items: center
   flex-shrink: 0
   color: #fff
-  background: #3a4570
+  background: radial-gradient(circle, var(--os-bg, #2a3658) 0 58%, transparent 60%)
+  box-shadow: var(--rk-ring-clear, 0 0 0 1.5px var(--rk-bronze), 0 0 0 2.5px var(--rk-ink))
+  // the ring art has an opaque slate centre: it goes UNDER the icon
+  isolation: isolate
+  &::after
+    content: ''
+    position: absolute
+    z-index: 0
+    inset: -6%
+    background: var(--rk-ring) center / 100% 100% no-repeat
+    pointer-events: none
   svg, img
-    width: 72%
-    height: 72%
+    position: relative
+    z-index: 1
+    width: 58%
+    height: 58%
   img
     object-fit: contain
+    filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.7))
 .opp-source--ghost
-  background: #9a1f3a
-  box-shadow: 0 0 0 1.5px #ff6a86
+  --os-bg: #7a1830
 .opp-source--boss
-  background: #4a0f5a
-  box-shadow: 0 0 0 1.5px #d27bff
+  --os-bg: #3e0e4c
 .opp-name
   color: #fff
   font-weight: 900
@@ -564,20 +582,22 @@ img.hero-crown
   border: 0 solid transparent
   border-image: var(--rk-chip) 0 25% fill / 0 clamp(18px, 5.5cqh, 26px) stretch
 .stat__icon
-  width: clamp(18px, 6cqh, 28px)
-  height: clamp(18px, 6cqh, 28px)
+  width: clamp(16px, 5.4cqh, 25px)
+  height: clamp(16px, 5.4cqh, 25px)
 img.stat__icon, img.mvp__star, img.why-icon
   object-fit: contain
 .stat__num
   color: #fff
   font-weight: 900
-  font-size: clamp(16px, 5.4cqh, 26px)
+  // the chip plate's slate face is ~60 % of its height: the digits fill about
+  // two thirds of that, not the whole plate
+  font-size: clamp(13px, 4.2cqh, 20px)
   line-height: 1
   font-variant-numeric: tabular-nums
 .stat__of
   color: rgba(255, 255, 255, 0.5)
   font-weight: 900
-  font-size: clamp(11px, 3.4cqh, 15px)
+  font-size: clamp(10px, 3cqh, 13px)
 .is-tick .stat__num
   animation: stat-tick 0.45s cubic-bezier(0.3, 1.6, 0.5, 1)
 @keyframes stat-tick
@@ -594,21 +614,27 @@ img.stat__icon, img.mvp__star, img.why-icon
   100%
     transform: none
 .stat__delta
+  // A small gem tab set on the pill's top-right shoulder, inside its bronze
+  // end: a bronze rim + ink line like every kit part, white digits with an
+  // ink drop. Green for a gain (the old gold tab vanished on the gold crown
+  // pill), crimson for a loss.
   position: absolute
-  right: -6px
-  top: -9px
-  padding: 1px 5px
-  border-radius: 999px
+  right: clamp(4px, 2cqh, 10px)
+  top: 0
+  translate: 0 -55%
+  padding: 0.12em 0.45em 0.16em
+  border-radius: 0.55em
+  color: #fff
   font-weight: 900
-  font-size: 11px
-  line-height: 1.2
+  font-size: clamp(10px, 3cqh, 13px)
+  line-height: 1.1
+  text-shadow: 0 1px 0 rgba(3, 6, 12, 0.85)
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 0 1.5px var(--rk-bronze), 0 0 0 2.5px var(--rk-ink), 0 2px 0 2px rgba(3, 6, 12, 0.45)
   animation: delta-in 0.4s cubic-bezier(0.3, 1.6, 0.5, 1) 0.7s both
 .stat__delta--bad
-  color: #fff
-  background: #d0203c
+  background: linear-gradient(180deg, #ff5a6e, #b3122c)
 .stat__delta--good
-  color: #3a2600
-  background: #ffd23a
+  background: linear-gradient(180deg, #4fe08a, #13874a)
 @keyframes delta-in
   from
     opacity: 0
@@ -654,15 +680,17 @@ img.stat__icon, img.mvp__star, img.why-icon
   img
     object-fit: contain
 .why
+  // the painted chip plate the hearts / wins pills above wear (bronze ends,
+  // slate face), or the drawn pill without the art
   display: flex
   align-items: center
   gap: 5px
-  padding: 4px 8px
-  border-radius: 14px
-  background: rgba(0, 0, 0, 0.32)
-  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.1)
-.why--enemy
-  box-shadow: inset 0 0 0 1.5px rgba(255, 90, 120, 0.4)
+  padding: 4px 6px
+  border-radius: 999px
+  border: 0 solid transparent
+  border-image: var(--rk-chip) 0 25% fill / 0 clamp(18px, 5.5cqh, 26px) stretch
+  background: var(--rk-chip-clear, rgba(0, 0, 0, 0.32))
+  box-shadow: var(--rk-chip-clear, inset 0 0 0 1.5px rgba(255, 255, 255, 0.1))
 .why-item
   display: flex
   align-items: center
@@ -699,12 +727,14 @@ img.stat__icon, img.mvp__star, img.why-icon
   font-weight: 900
   font-size: clamp(12px, 3.8cqh, 16px)
 .why-relic
+  // the relic in the kit's painted bronze ring (like the opponent's mark)
   width: clamp(22px, 7cqh, 32px)
   height: clamp(22px, 7cqh, 32px)
   border-radius: 50%
-  padding: 2px
-  background: radial-gradient(circle, rgba(255, 220, 120, 0.4), rgba(40, 24, 4, 0.9) 75%)
-  box-shadow: inset 0 0 0 1.5px #ffd23a
+  padding: 18%
+  background: var(--rk-ring) center / 112% 112% no-repeat, radial-gradient(circle, #2c3a58 0 60%, transparent 62%)
+  box-shadow: var(--rk-ring-clear, inset 0 0 0 1.5px #ffd23a)
+  object-fit: contain
 
 // ── Relic reward ──
 .recap-reward

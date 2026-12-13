@@ -34,6 +34,13 @@ let lastAt = 0
 export const haptic = (kind: HapticKind): void => {
   if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return
   if (isGamePaused.value || isMobileAudioMuted.value) return
+  // Chrome blocks (and logs an [Intervention] for) vibrate() before the first
+  // tap on the frame. Some ticks come from events, not a pointer handler (a
+  // merge or a lesson firing on load), so ask first instead of being refused.
+  // Sticky activation is the browser's own rule for vibrate; it gates nothing
+  // else here (the Poki gameplayStart gate must not use it, and does not).
+  const ua = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation
+  if (ua && !ua.hasBeenActive) return
   const now = Date.now()
   if (now - lastAt < MIN_GAP_MS) return
   lastAt = now

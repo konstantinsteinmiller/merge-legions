@@ -367,6 +367,9 @@ const useEpicGame = () => {
    *  ignored on desktop / unsupported browsers. */
   const haptic = (pattern: number | number[]): void => {
     try {
+      const ua = typeof navigator !== 'undefined' ? (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation : undefined
+      // Chrome refuses (and logs) vibrate() before the first tap on the frame
+      if (ua && !ua.hasBeenActive) return
       if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
         navigator.vibrate(pattern)
       }

@@ -360,6 +360,8 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped lang="sass">
+@use '@/assets/css/rune-kit' as *
+
 .legion-fx
   position: fixed
   inset: 0
@@ -442,10 +444,9 @@ onBeforeUnmount(() => {
   top: 0
   width: max-content
   max-width: min(260px, calc(100vw - 16px))
-  padding: 7px 11px
-  border-radius: 12px
-  background: rgba(8, 12, 26, 0.96)
-  box-shadow: inset 0 0 0 1.5px var(--tc), 0 8px 20px rgba(0, 0, 0, 0.5)
+  // Rune Forge: the painted panel frame; the family colour lives in the title.
+  +rk-tip(10px)
+  padding: 2px 4px 3px
   color: #fff
   z-index: 4
   visibility: hidden
@@ -456,24 +457,9 @@ onBeforeUnmount(() => {
     transform-origin: var(--arrow-x, 50%) 100%
   &.is-below
     transform-origin: var(--arrow-x, 50%) 0
-  &::after
-    content: ''
-    position: absolute
-    left: var(--arrow-x, 50%)
-    width: 10px
-    height: 10px
-    background: rgba(8, 12, 26, 0.96)
-    translate: -50% 0
-    rotate: 45deg
-  &.is-above::after
-    bottom: -5px
-    box-shadow: 1.5px 1.5px 0 0 var(--tc)
-  &.is-below::after
-    top: -5px
-    box-shadow: -1.5px -1.5px 0 0 var(--tc)
+  +rk-tip-arrow(10px)
 .lg-tip__title
-  font-weight: 900
-  font-size: 14px
+  +rk-display(14px)
   color: var(--tc)
   line-height: 1.15
 .lg-tip__body

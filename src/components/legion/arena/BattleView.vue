@@ -1797,7 +1797,6 @@ const speedArt = runeIconSrc('speed')
         svg(v-else viewBox="0 0 24 24" aria-hidden="true")
           path(d="M4 3 L13 12 L11.5 13.5 L2.5 4.5 V3 Z M20 3 L11 12 L12.5 13.5 L21.5 4.5 V3 Z M9 14 L5 18 M15 14 L19 18 M3.5 19.5 L6.5 16.5 M20.5 19.5 L17.5 16.5" fill="#dfe8f5" stroke="#10182a" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round")
       div.bv-side.bv-side-e
-        span.bv-boss-name.game-text(v-if="bossName") {{ bossName }}
         div.bv-army
           div.bv-bar(:aria-label="t('legionArena.enemyArmy')" role="img")
             div.bv-bar-groove
@@ -1806,6 +1805,8 @@ const speedArt = runeIconSrc('speed')
               span.bv-bar-marks
           span.bv-face.bv-face--boss(aria-hidden="true" :class="{ 'is-portrait': bossFace }")
             img(v-if="bossIconArt" :src="bossIconArt" alt="" draggable="false")
+        //- Under the bar: above it the name sat behind the scene's relic strip.
+        span.bv-boss-name.game-text(v-if="bossName") {{ bossName }}
         div.bv-chips
           TransitionGroup(name="chip")
             div.bv-chip(v-for="c in chipsFor('enemy')" :key="c.id" :style="{ '--fc': familyColor(c.family) }" :class="{ 'has-medal': !!medalFor(c.family) }")
@@ -2351,9 +2352,8 @@ const speedArt = runeIconSrc('speed')
     aspect-ratio: 1
     object-fit: contain
 .bv-boss-name
-  position: absolute
-  right: 0
-  bottom: calc(100% + 2px)
+  // in the flow, right under the enemy bar, clear of the boss frame
+  margin-right: calc(clamp(22px, 7.2cqmin, 40px) * 0.9)
   font-weight: 900
   font-size: clamp(9px, 2.8cqmin, 14px)
   color: #ffb0a0
@@ -2362,7 +2362,7 @@ const speedArt = runeIconSrc('speed')
   white-space: nowrap
   overflow: hidden
   text-overflow: ellipsis
-  max-width: 100%
+  max-width: calc(100% - clamp(22px, 7.2cqmin, 40px) * 0.9)
 
 // Trait chips under each bar.
 .bv-chips
@@ -2473,50 +2473,79 @@ const speedArt = runeIconSrc('speed')
 
 // ── HUD: speed toggle (bottom-left), meteor (bottom-right) ──
 .bv-speed
-  // The painted HUD chip (the rank / gold chips' plate: an icon socket on the
-  // left), so the speed toggle is one family with the HUD. --b is its height.
+  // A BUTTON, not a readout: the kit's gem slab (the FIGHT button's family) —
+  // slate at 1×, lit amber at 2× — with a press, and a slow glow at 1× that
+  // invites the tap. It wore the wallets' chip plate and read as a display.
+  // --b is its height.
   --b: clamp(40px, 12cqmin, 52px)
   position: absolute
   left: 2.5%
   bottom: 3%
   z-index: 1240
   height: var(--b)
-  min-width: calc(var(--b) * 1.9)
-  padding: 0 calc(var(--b) * 0.3) 0 calc(var(--b) * 0.16)
+  min-width: calc(var(--b) * 2.1)
+  padding: 0 calc(var(--b) * 0.08)
   display: inline-flex
   align-items: center
   justify-content: center
-  gap: calc(var(--b) * 0.12)
-  border: 0 solid transparent
-  border-radius: 999px
-  border-image: var(--rk-hud-chip, var(--rk-hud-plate)) 25% 9% 25% 33% fill / calc(var(--b) * 0.25) calc(var(--b) * 0.21) calc(var(--b) * 0.25) calc(var(--b) * 0.75) stretch
-  background: var(--rk-hud-plate-clear, linear-gradient(180deg, #2f4262, #1a2436))
-  box-shadow: var(--rk-hud-plate-clear, inset 0 0 0 2px var(--rk-bronze), 0 0 0 1.5px var(--rk-ink))
+  gap: calc(var(--b) * 0.1)
+  border-style: solid
+  border-color: var(--rk-bronze)
+  border-width: calc(var(--b) * 0.22) calc(var(--b) * 0.42)
+  border-radius: calc(var(--b) * 0.3)
+  border-image: var(--rk-btn-secondary) 26% 19% fill / calc(var(--b) * 0.22) calc(var(--b) * 0.42) stretch
+  background: var(--rk-btn-secondary-clear, linear-gradient(180deg, #4d6a8e, #263850))
+  box-shadow: var(--rk-btn-secondary-clear, inset 0 0 0 2px var(--rk-rune), 0 0 0 1.5px var(--rk-ink))
   color: var(--rk-cream)
   font-weight: 900
-  font-size: calc(var(--b) * 0.42)
+  font-size: calc(var(--b) * 0.4)
   cursor: pointer
   pointer-events: auto
-  filter: drop-shadow(0 3px 2px rgba(3, 6, 12, 0.5))
+  filter: drop-shadow(0 3px 0 rgba(3, 6, 12, 0.6))
   transition: transform 0.1s ease, filter 0.2s ease
   -webkit-tap-highlight-color: transparent
+  // the invitation: a pre-drawn rune glow whose OPACITY breathes (compositor)
+  &::before
+    content: ''
+    position: absolute
+    inset: calc(var(--b) * -0.12) calc(var(--b) * -0.3)
+    border-radius: 40%
+    box-shadow: 0 0 calc(var(--b) * 0.35) rgba(95, 230, 255, 0.55)
+    opacity: 0
+    pointer-events: none
+    animation: bv-speed-invite 2.4s ease-in-out infinite
   svg
     width: calc(var(--b) * 0.4)
     height: calc(var(--b) * 0.4)
   .bv-speed__bolt
     flex: none
-    width: calc(var(--b) * 0.58)
-    height: calc(var(--b) * 0.58)
+    width: calc(var(--b) * 0.56)
+    height: calc(var(--b) * 0.56)
     object-fit: contain
-    filter: grayscale(0.6) brightness(0.8)
+    filter: grayscale(0.35) drop-shadow(0 1px 0 rgba(0, 0, 0, 0.6))
+  > span
+    text-shadow: 0 2px 0 var(--rk-ink), 0 0 2px var(--rk-ink)
+  &:hover
+    filter: drop-shadow(0 3px 0 rgba(3, 6, 12, 0.6)) brightness(1.08)
   &:active
-    transform: scale(0.92)
-// 2×: the bolt lights up, the numeral turns gold and the chip glows
+    transform: translateY(2px) scale(0.95)
+    filter: drop-shadow(0 1px 0 rgba(3, 6, 12, 0.6))
+@keyframes bv-speed-invite
+  0%, 100%
+    opacity: 0
+  50%
+    opacity: 1
+// 2×: the slab lights amber, the numeral turns gold, the glow rests
 .bv-speed.is-fast
+  border-image-source: var(--rk-btn-primary, var(--rk-btn-secondary))
   color: var(--rk-gold-hi)
-  filter: drop-shadow(0 3px 2px rgba(3, 6, 12, 0.5)) drop-shadow(0 0 8px rgba(255, 200, 70, 0.55))
+  &::before
+    animation: none
   .bv-speed__bolt
-    filter: none
+    filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.6))
+@media (prefers-reduced-motion: reduce)
+  .bv-speed::before
+    animation: none
 
 .bv-meteor
   position: absolute

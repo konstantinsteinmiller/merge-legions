@@ -82,6 +82,42 @@
   background: var(--rk-modal-clear, var(--rk-grad-panel))
   box-shadow: var(--rk-modal-clear, var(--rk-rim), var(--rk-glow-inner), var(--rk-depth-3))
 
+// A tooltip / info bubble: the painted panel frame (bronze, corner gems) at a
+// small rim, or the drawn slate panel. The drop shadow is a filter so it
+// follows the painted outline and the pointer. Pair with +rk-tip-arrow.
+=rk-tip($rim: 11px)
+  +rk-art(panel, 13%, $rim)
+  border-radius: var(--rk-r-md)
+  background: var(--rk-panel-clear, var(--rk-grad-panel))
+  box-shadow: var(--rk-panel-clear, inset 0 0 0 2px var(--rk-bronze), 0 0 0 1.5px var(--rk-ink))
+  filter: drop-shadow(0 6px 8px rgba(3, 6, 12, 0.55))
+
+// The tip's pointer: a bronze-rimmed slate gem standing on the frame's outer
+// edge at `--arrow-x` (set by placeTipElement), pointing at the anchor.
+// $rim: the tip's rim width, so the gem sits on the painted edge.
+=rk-tip-arrow($rim: 11px, $pseudo: after)
+  &::#{$pseudo}
+    content: ''
+    position: absolute
+    left: var(--arrow-x, 50%)
+    width: 11px
+    height: 11px
+    background: #24334c
+    border: 2px solid var(--rk-bronze)
+    box-shadow: 0 0 0 1.5px var(--rk-ink)
+    translate: -50% 0
+    rotate: 45deg
+  &.is-above::#{$pseudo}
+    top: auto
+    bottom: calc(-#{$rim} - 8px)
+    border-top-color: transparent
+    border-left-color: transparent
+  &.is-below::#{$pseudo}
+    bottom: auto
+    top: calc(-#{$rim} - 8px)
+    border-bottom-color: transparent
+    border-right-color: transparent
+
 // A carved stone panel inside a window (sections, cards in a list).
 =rk-panel($radius: var(--rk-r-md))
   border: var(--rk-line) solid var(--rk-ink)
@@ -230,5 +266,5 @@
 =rk-scroll
   overflow-y: auto
   overscroll-behavior: contain
-  scrollbar-width: thin
-  scrollbar-color: var(--rk-bronze) rgba(3, 6, 12, 0.5)
+  // the bar itself is the global Rune Forge scrollbar (_scrollbar.sass); a
+  // scrollbar-color here would switch its art off in Chromium

@@ -206,11 +206,9 @@ onUnmounted(() => {
   min-width: min(12.5rem, calc(100vw - 16px))
   max-width: min(18rem, calc(100vw - 16px))
   visibility: hidden
-  padding: 0.6rem 0.7rem 0.55rem
-  border-radius: 0.9rem
-  border: 2px solid var(--rk-bronze)
-  background: var(--rk-grad-panel)
-  box-shadow: var(--rk-rim-thin), var(--rk-depth-2)
+  // Rune Forge: the painted panel frame (corner gems), a gem pointer.
+  +rk-tip(12px)
+  padding: 0.25rem 0.35rem 0.2rem
   color: #fff
   font-size: 0.8rem
 
@@ -221,21 +219,7 @@ onUnmounted(() => {
   &.is-above
     transform-origin: var(--arrow-x, 50%) 100%
 
-  &::before
-    content: ''
-    position: absolute
-    top: -7px
-    left: var(--arrow-x, 50%)
-    width: 12px
-    height: 12px
-    transform: translateX(-50%) rotate(45deg)
-    background: #24334c
-    border-left: 2px solid var(--rk-bronze)
-    border-top: 2px solid var(--rk-bronze)
-  &.is-above::before
-    top: auto
-    bottom: -7px
-    transform: translateX(-50%) rotate(225deg)
+  +rk-tip-arrow(12px, before)
 
 .league-tip__head
   display: flex

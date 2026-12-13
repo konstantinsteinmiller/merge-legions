@@ -91,14 +91,12 @@ const showChordCount = computed(() => adChordTapCount.value >= AD_CHORD_HINT_AT)
         ? 'gap-1 pl-0.5 pr-1.5 py-0 text-[11px] coin-badge--compact'\
         : 'gap-2 pl-1 pr-3 py-1 text-sm sm:text-base', { 'coin-badge--chest': isChest, 'is-gain': gain > 0 }]"
     )
-      div.coin-badge__icon.flex.items-center.justify-center.rounded-full(
-        :class="isCompactHud ? 'w-5 h-5' : 'w-7 h-7 sm:w-8 sm:h-8'"
-      )
+      div.coin-badge__icon.flex.items-center.justify-center.rounded-full
         IconWarChest.coin-badge__chest(v-if="isChest")
         IconCoin(
           v-else
           class="drop-shadow"
-          :class="isCompactHud ? 'w-3.5 h-3.5' : 'w-5 h-5 sm:w-6 sm:h-6'"
+          class="coin-badge__coin"
         )
       span.game-text.coin-badge__value {{ display }}
       span.coin-badge__ring(v-if="gain" :key="gain" aria-hidden="true")
@@ -124,10 +122,13 @@ const showChordCount = computed(() => adChordTapCount.value >= AD_CHORD_HINT_AT)
   box-shadow: var(--rk-hud-plate-clear, 0 0 0 1px var(--rk-ink), inset 0 0 0 2px var(--rk-bronze))
   padding-top: 0 !important
   padding-bottom: 0 !important
-  padding-left: calc(var(--b) * 0.12) !important
+  // the socket (drawn in the plate's left end) holds the icon; the digits start after it
+  padding-left: calc(var(--b) * 0.84) !important
   padding-right: calc(var(--b) * 0.32) !important
   filter: drop-shadow(0 2px 1px rgba(3, 6, 12, 0.5))
-  overflow: hidden
+  // No overflow clip: the icon stands in the plate's socket, which lies in the
+  // left BORDER slice (a clip to the padding box cut it off). The shine is a
+  // background on its own layer and needs no clip.
 
   // Thinner frame + tighter tracking on tiny viewports — 2px of border on all
   // four sides is a visible slice of a 20px-tall badge.
@@ -146,9 +147,19 @@ const showChordCount = computed(() => adChordTapCount.value >= AD_CHORD_HINT_AT)
     background-size: 250% 100%
     animation: coin-shine 3.5s linear infinite
     animation-play-state: var(--rk-idle)
+    border-radius: calc(var(--b) * 0.3)
     pointer-events: none
 
+  // Centred on the painted socket: 0.486 × the plate's height from its left
+  // edge (measured on hud-chip.webp). The plate is a border-image over a
+  // ZERO border, so that edge is the padding box's own.
   &__icon
+    position: absolute
+    left: calc(var(--b) * 0.486)
+    top: 50%
+    width: calc(var(--b) * 0.56)
+    height: calc(var(--b) * 0.56)
+    translate: -50% -50%
     background: none
 
   &__value
@@ -173,9 +184,12 @@ const showChordCount = computed(() => adChordTapCount.value >= AD_CHORD_HINT_AT)
     color: var(--rk-cream)
   &.is-gain
     animation: chest-gain 0.7s cubic-bezier(0.3, 1.5, 0.5, 1)
+.coin-badge__coin
+  width: 82%
+  height: 82%
 .coin-badge__chest
-  width: 124%
-  height: 124%
+  width: 112%
+  height: 112%
   max-width: none
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6))
 .coin-badge__ring

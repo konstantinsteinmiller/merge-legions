@@ -243,7 +243,14 @@ const markTappable = (): void => {}
   align-items: center
   justify-content: center
 .relic-socket
+  // centred in the portrait box both ways (it hugged the box's top-left: the
+  // box is not a flex container, so the spare 14 % all went to the right)
+  position: absolute
+  left: 50%
+  top: 50%
+  translate: -50% -50%
   width: 86%
+  max-height: 100%
   aspect-ratio: 1 / 1
   border-radius: 50%
   padding: 8%

@@ -67,7 +67,7 @@ export const fighterLook = (family: FamilyId, rank: number): UnitLook =>
  * repainted for Merge Legions (roadmap #1, Rune Forge pass) facing RIGHT or
  * frontal, like the fighters; the arena mirrors the enemy side to face left.
  * Every shipped FILE must therefore face right or front: the portraits painted
- * looking left (fighter-111, 112, 115, 121, 141, 149, 150, 161) and the dryad
+ * looking left (fighter-101, 102, 111, 112, 115, 121, 141, 149, 150, 161, 171) and the dryad
  * walker were mirrored on disk (2026-12-13) — mirror a re-cut of them again.
  */
 export const nativeFacing = (_look: UnitLook): 1 | -1 => 1

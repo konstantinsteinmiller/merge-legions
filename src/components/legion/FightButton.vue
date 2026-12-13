@@ -42,6 +42,11 @@ const swordArt = computed(() => artSrc('icon-sword'))
 /** Rune Forge kit: the amber gem slab (ready) and the slate slab (line empty). */
 const kit = !!runeKitSrc('btn-primary') && !!runeKitSrc('btn-primary-off')
 
+/** The label's length in average glyphs, for the CSS fit (`--fit-len`): CJK
+ *  and Hangul glyphs are full-width, about 1.45 Latin capitals each. */
+const fitLen = computed(() => [...t('legion.fight')]
+  .reduce((n, c) => n + (/[\u3000-\u9fff\uac00-\ud7af\uff00-\uffef]/.test(c) ? 1.45 : 1), 0))
+
 /** The moment the line gets its first unit, FIGHT switches on — make it SEEN
  *  (Phase D juice): a bounce, a flare and a soft chime, once per shop phase. */
 const waking = ref(false)
@@ -125,6 +130,7 @@ const onPress = async (): Promise<void> => {
     data-lesson="fight-btn"
     :aria-label="quiet ? t('legion.aria.fighting') : t('legion.fight')"
     :aria-disabled="!ready || quiet"
+    :style="{ '--fit-len': fitLen }"
     :class="{ 'has-kit': kit, 'is-ready': ready && !quiet, 'is-off': !ready && !quiet, 'is-boss': boss && !quiet, 'is-quiet': quiet, 'is-pressing': pressing, 'is-waking': waking }"
     @click="onPress"
   )
@@ -191,6 +197,9 @@ const onPress = async (): Promise<void> => {
   gap: 0.5rem
   border-radius: 18px
   border: 2.5px solid #0f1a30
+  // The label is sized off what is left of this box beside the icon (cq units:
+  // the CONTENT box, so the kit's slab points are already taken out).
+  container-type: size
   overflow: hidden
   background: linear-gradient(180deg, #7cf08c 0%, #3cc55a 45%, #22a043 100%)
   box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), inset 0 -4px 0 rgba(0, 0, 0, 0.18)
@@ -226,8 +235,14 @@ const onPress = async (): Promise<void> => {
   font-weight: 900
   letter-spacing: 0.06em
   text-transform: uppercase
-  font-size: clamp(18px, 4.2vh, 30px)
+  // Fit to the WIDTH left beside the icon (62cqh square + the gap), divided by
+  // the word's length (a capital + letter-spacing ≈ 0.72 em in the game face),
+  // capped by the height-led size it always had. KÄMPFEN, СРАЖЕНИЕ and
+  // COMBATTRE overflowed on narrow buttons with the height rule alone.
+  --fit-w: calc(100cqi - 62cqh - 0.5rem - 8px)
+  font-size: clamp(11px, min(clamp(18px, 4.2vh, 30px), 58cqh, calc(var(--fit-w) / (var(--fit-len, 5) * 0.72))), 30px)
   line-height: 1
+  white-space: nowrap
 
 // The ready pulse: a pre-drawn glow behind the button whose OPACITY pulses (a
 // compositor animation). It was an animated drop-shadow filter — re-blurred on
@@ -370,7 +385,7 @@ const onPress = async (): Promise<void> => {
     display: none
   .fight-btn__label
     color: #fffaf0
-    font-size: clamp(20px, 4.6vh, 34px)
+    font-size: clamp(11px, min(clamp(20px, 4.6vh, 34px), 58cqh, calc(var(--fit-w) / (var(--fit-len, 5) * 0.72))), 34px)
     -webkit-text-stroke: 1.5px #5a2a00
     paint-order: stroke fill
     text-shadow: 0 2px 0 #7a3a00, 0 0 10px rgba(255, 230, 150, 0.55)

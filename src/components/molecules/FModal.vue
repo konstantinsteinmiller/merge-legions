@@ -114,8 +114,8 @@ const handleTabChange = (val: string | number) => {
           //- without consuming layout space below it.
           div(
             v-if="(tabs && tabs.length > 1) || title"
-            class="modal-header flex justify-center shrink-0 relative z-20 -mb-1 sm:-mb-2 translate-y-2"
-            :class="{ 'scale-80 origin-bottom !mb-0': isMobileLandscape }"
+            class="modal-header flex justify-center shrink-0 relative z-20"
+            :class="{ 'scale-80 origin-bottom': isMobileLandscape }"
             @click="close"
           )
             //- One tab is no choice: the window shows its title plaque instead.
@@ -219,14 +219,23 @@ const handleTabChange = (val: string | number) => {
     text-transform: uppercase
     letter-spacing: 0.05em
 
-// ─── Close: the round gem ─────────────────────────────────────────────────
+// ─── Header: the plaque straddles the frame's top edge ────────────────────
+// Its lower half lies over the frame's rim (the frame is pulled up under it),
+// so the title reads as hung ON the window, not floating above it.
+.modal-header
+  margin-bottom: calc(clamp(2.7rem, 7.5vmin, 3.6rem) * -0.5)
+
+// ─── Close: the round gem, centred on the frame's top-right corner ────────
+// Positioned from the padding box (inside the rim): the centre goes a third of
+// the rim in from the outer corner, so the gem covers the painted corner.
 .fm-close
+  --close-s: clamp(2.6rem, 7vmin, 3.3rem)
   position: absolute
   z-index: 30
-  top: calc(var(--rk-frame-w) * -0.9)
-  right: calc(var(--rk-frame-w) * -0.9)
-  width: clamp(2.6rem, 7vmin, 3.3rem)
-  height: clamp(2.6rem, 7vmin, 3.3rem)
+  top: calc(var(--rk-frame-w) * -0.66 - var(--close-s) / 2)
+  right: calc(var(--rk-frame-w) * -0.66 - var(--close-s) / 2)
+  width: var(--close-s)
+  height: var(--close-s)
   padding: 0
   border: 0
   background: none
@@ -271,6 +280,10 @@ const handleTabChange = (val: string | number) => {
 
   .fm-plaque
     height: 2.5rem
+
+  // scale-80 from the bottom: the plaque shows 2 rem tall, half of it on the rim
+  .modal-header
+    margin-bottom: -1rem
 
   // Pull the content slot's padding back so the smaller header (scale-80)
   // doesn't leave a gaping margin under the ribbon, and so more rows fit.

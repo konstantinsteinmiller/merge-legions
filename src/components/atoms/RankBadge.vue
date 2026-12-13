@@ -205,7 +205,9 @@ const trophyArt = shippedSrc(SHIPPED_ICON.trophy)
   box-shadow: var(--rk-chip-clear, inset 0 0 0 1px var(--rk-bronze-deep), 0 0 0 1px var(--rk-ink), 0 2px 0 rgba(3, 6, 12, 0.55))
   padding-left: 0.75em
   padding-right: 0.95em
-  font-size: clamp(12px, 3.6vw, 17px)
+  // the painted chip's slate face is ~60 % of its height: two lines of digits
+  // must stay inside it (17 px ran over the rim on wide screens)
+  font-size: clamp(11px, 2.9vw, 14px)
   transform-origin: 50% 50%
 
   .rank-badge__row
