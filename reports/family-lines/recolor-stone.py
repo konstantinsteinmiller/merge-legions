@@ -4,7 +4,7 @@
 # are kept in art-sheets/concepts/stone-line/grey/ (the source of this run).
 import colorsys, sys
 from PIL import Image
-D = 'art-sheets/concepts/stone-line/'
+D = (sys.argv[1] if len(sys.argv) > 1 else 'art-sheets/concepts') + '/stone-line/'
 t1 = Image.open(D + 't1.webp').convert('RGBA')
 hs, ss, n = 0.0, 0.0, 0
 for r, g, b, a in t1.getdata():

@@ -98,11 +98,33 @@ for (const job of mod.jobs) {
         if (x > 0) stack.push(i - 1); if (x < W - 1) stack.push(i + 1)
         if (y > 0) stack.push(i - W); if (y < H - 1) stack.push(i + W)
       }
-      for (let i = 0; i < W * H; i++) {
-        if (out[i] || !low(i)) continue
-        const k = i * 4, r = orig[k], gg = orig[k + 1], b = orig[k + 2]
-        if (Math.hypot(255 - r, gg, 255 - b) < 60) continue
-        d[k] = r; d[k + 1] = gg; d[k + 2] = b; d[k + 3] = 255
+      // Judge each enclosed REGION as a whole, not pixel by pixel: a pocket of
+      // ground shut in by wings and lightning arcs is mostly near-magenta with a
+      // pink JPEG halo, and a per-pixel test restored that halo as opaque pink
+      // (the sky line, 2026-12-13). A galaxy inside a shell is dark and
+      // blue-heavy on average, far from the ground colour, and is restored.
+      const seen = new Uint8Array(W * H)
+      for (let s0 = 0; s0 < W * H; s0++) {
+        if (out[s0] || seen[s0] || !low(s0)) continue
+        const reg = [], st = [s0]; seen[s0] = 1
+        let sum = 0
+        while (st.length) {
+          const i = st.pop(); reg.push(i)
+          const k = i * 4
+          sum += Math.hypot(255 - orig[k], orig[k + 1], 255 - orig[k + 2])
+          const x = i % W, y = (i - x) / W
+          for (const q of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, y > 0 ? i - W : -1, y < H - 1 ? i + W : -1]) {
+            if (q < 0 || seen[q] || out[q] || !low(q)) continue
+            seen[q] = 1; st.push(q)
+          }
+        }
+        // measured: ground pockets average 56–109 from magenta, galaxies 120–138
+        if (sum / reg.length < 115) continue
+        for (const i of reg) {
+          const k = i * 4, r = orig[k], gg = orig[k + 1], b = orig[k + 2]
+          if (Math.hypot(255 - r, gg, 255 - b) < 60) continue
+          d[k] = r; d[k + 1] = gg; d[k + 2] = b; d[k + 3] = 255
+        }
       }
     }
     // Edge despill: the JPEG return bleeds the magenta into the OPAQUE ink
@@ -174,7 +196,7 @@ for (const job of mod.jobs) {
     for (let s = 0; s < gw * gh; s++) {
       if (!dil[s] || lab[s]) continue
       const n = boxes.length + 1
-      const box = { x0: 1e9, y0: 1e9, x1: -1, y1: -1, solid: 0 }
+      const box = { x0: 1e9, y0: 1e9, x1: -1, y1: -1, solid: 0, ids: [n] }
       const st = [s]; lab[s] = n
       while (st.length) {
         const p = st.pop(), x = p % gw, y = (p / gw) | 0
@@ -197,7 +219,7 @@ for (const job of mod.jobs) {
         return cx >= rx0 && cx <= rx1 && cy >= ry0 && cy <= ry1
       })
       if (inside.length < 2) continue
-      const u = { x0: Math.min(...inside.map((b) => b.x0)), y0: Math.min(...inside.map((b) => b.y0)), x1: Math.max(...inside.map((b) => b.x1)), y1: Math.max(...inside.map((b) => b.y1)), solid: inside.reduce((n, b) => n + b.solid, 0) }
+      const u = { x0: Math.min(...inside.map((b) => b.x0)), y0: Math.min(...inside.map((b) => b.y0)), x1: Math.max(...inside.map((b) => b.x1)), y1: Math.max(...inside.map((b) => b.y1)), solid: inside.reduce((n, b) => n + b.solid, 0), ids: inside.flatMap((b) => b.ids) }
       boxes = boxes.filter((b) => !inside.includes(b)).concat(u)
     }
     // Noise filter AFTER the joins: a small piece of an element (a floating
@@ -230,10 +252,21 @@ for (const job of mod.jobs) {
         const k = Math.min(1, maxPx / Math.max(w, h))
         ow = dw = Math.round(w * k); oh = dh = Math.round(h * k); dx = dy = 0
       }
+      // Only this element's own blobs: the box of an element whose halo or
+      // crown reaches up can hold the foot of the element above, which shipped
+      // as a sliver at the top edge (tide T10, 2026-12-13).
+      const own = new OffscreenCanvas(w, h)
+      const ownG = own.getContext('2d')
+      ownG.drawImage(c, x0, y0, w, h, 0, 0, w, h)
+      const ids = new Set(b.ids)
+      for (let yy = Math.floor(y0 / S); yy * S < y1; yy++) for (let xx = Math.floor(x0 / S); xx * S < x1; xx++) {
+        const l = lab[yy * gw + xx]
+        if (l && !ids.has(l)) ownG.clearRect(xx * S - x0, yy * S - y0, S, S)
+      }
       const o = new OffscreenCanvas(ow, oh)
       const og = o.getContext('2d')
       og.imageSmoothingQuality = 'high'
-      og.drawImage(c, x0, y0, w, h, dx, dy, dw, dh)
+      og.drawImage(own, 0, 0, w, h, dx, dy, dw, dh)
       const blob = await o.convertToBlob({ type: 'image/webp', quality: 0.9 })
       const buf = new Uint8Array(await blob.arrayBuffer())
       let bin = ''

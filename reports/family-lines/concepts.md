@@ -122,3 +122,19 @@ starting upright with its first bronze and ending as a titan with a rune halo at
 | Glacier | frost × tide | the water drop half frozen into faceted ice, a frozen wave crest, orbiting shards |
 | Grovewarden | stone × wild | the stern carved boulder, vines and moss, blue crystal leaf-wings, crescent-moon mark |
 | Starfold | curio × void | the folded origami crystal with a galaxy showing through its facets, red scarf, violet tendrils |
+
+## Re-cut and facing pass (2026-12-13, late)
+
+- Every line sheet except fire was re-cut by shape (`recut.mjs`): the grid cut
+  had wiped a 12 px band along each cell line, so halos, crowns, head tops and
+  the T10 rune ring shipped with a stripe cut out (tide T6/T7/T8/T10; smaller
+  bites in stone, sky, wild, curio). Fire keeps its grid (a hammer touches the
+  next cell; its bands were all vertical).
+- The cutter now keeps only an element's own blobs inside its box (no sliver of
+  the neighbour above) and judges enclosed magenta per pocket (ground between
+  wings and lightning no longer ships pink; galaxies are kept).
+- Sky T6 (fighter-146) re-rolled alone (`reroll-sky6.mjs`): its left wing tip
+  was cut off.
+- `install-units.py` installs every portrait and mirrors the left-lookers on
+  every install (MIRROR: 101 102 112 113 115 121 139 141 149 150 151 152 153
+  155 161 171).

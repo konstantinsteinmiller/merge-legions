@@ -397,6 +397,8 @@ const portalStyle = { left: `${PORTAL_POS.x}%`, top: `${PORTAL_POS.y}%` }
     width: 100%
     height: 100%
     object-fit: contain
+    // enemy side: the painting faces right on disk
+    scale: -1 1
     filter: brightness(0) drop-shadow(0 0 2px rgba(255, 60, 50, 0.95)) drop-shadow(0 0 10px rgba(255, 20, 20, 0.7))
     opacity: 0.9
 .ab-silhouette-blob

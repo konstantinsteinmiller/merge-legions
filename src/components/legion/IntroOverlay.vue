@@ -590,6 +590,9 @@ const progress = computed(() => Math.min(1, time.value / END_S))
   position: absolute
   right: 8%
   top: 0
+  // the boss painting faces right on disk; it looms from the right, so it is
+  // mirrored to face the player's legion (as the arena does)
+  scale: -1 1
   width: min(36vmin, 42vw)
   filter: brightness(0.55) drop-shadow(0 0 2.4vmin rgba(255, 70, 40, 0.8))
   animation: loom 1.2s ease-out 0.35s both
