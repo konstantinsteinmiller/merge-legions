@@ -56,6 +56,7 @@ const onTap = (id: RelicId | null, ev: Event): void => {
       :key="i + '-' + (id || 'empty')"
       type="button"
       :data-relic-slot="i"
+      :data-lesson="id ? undefined : 'relic-slot-' + i"
       :aria-label="id ? relicName(id) || id : t('legion.aria.relicEmpty')"
       :class="{ 'is-filled': !!id, 'is-arrived': !!id && arrived[i] }"
       @click="onTap(id, $event)"

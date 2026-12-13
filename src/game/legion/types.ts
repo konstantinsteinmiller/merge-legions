@@ -327,5 +327,5 @@ export type LessonId =
 export type LessonAnchor =
   | `shop-card-${number}` | 'shop-relic' | 'shop-area' | `bench-${number}` | `line-${number}`
   | 'fight-btn' | 'reroll-btn' | `freeze-${number}` | 'speed-btn' | 'meteor-btn'
-  | 'hearts' | 'wins' | 'gold' | 'trait-chips' | `trait-chip-${FamilyId}` | 'relic-strip' | 'codex-btn' | 'league-badge'
+  | 'hearts' | 'wins' | 'gold' | 'trait-chips' | `trait-chip-${FamilyId}` | 'relic-strip' | `relic-slot-${number}` | 'codex-btn' | 'league-badge'
   | 'armory-btn' | `fighter-${number}` | `entity-${number}`

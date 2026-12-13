@@ -369,13 +369,14 @@ describe('battle lessons', () => {
 describe('earned-feature lessons', () => {
   const basics: LessonId[] = ['buy', 'merge', 'deploy', 'fight']
 
-  it('relic: glints gold and arcs the relic card to the relic strip', () => {
+  it('relic: glints gold and arcs the skill into the first empty slot of the bar', () => {
     const h = harness({ learned: basics, features: ['relics'], world: world({ round: 3, offers: [unitOffer(1, 'ember'), relicOffer(2, 'warcry')] }) })
     h.advance(1000)
     const a = h.engine.active.value
     expect(a?.id).toBe('relic')
     expect(a?.plan.glints?.[0]).toEqual({ anchor: 'shop-relic', tone: 'gold' })
-    expect(a?.plan.arcs?.[0]).toMatchObject({ from: 'shop-relic', to: 'relic-strip', echo: { kind: 'art', key: 'spell-warcry' } })
+    expect(a?.plan.arcs?.[0]).toMatchObject({ from: 'shop-relic', to: 'relic-slot-0', echo: { kind: 'art', key: 'spell-warcry' } })
+    expect(a?.plan.beckon).toContainEqual({ anchor: 'relic-slot-0', color: expect.any(String), mode: 'slot' })
     h.emit({ type: 'relicBuy', relic: 'warcry' })
     expect(h.engine.isLearned('relic')).toBe(true)
   })

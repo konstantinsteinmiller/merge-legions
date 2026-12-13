@@ -515,11 +515,18 @@ export const LESSON_DEFS: readonly LessonDef[] = [
       if (!c.visible('relics') || c.w.relics.length >= RELIC_SLOTS) return null
       const o = c.w.offers.find((x) => x.kind === 'relic' && !x.sold && !!x.relic && x.relic !== 'soulPact')
       if (!o || o.cost > c.w.gold || !c.has('shop-relic')) return null
-      const arcs: ArcSpec[] = c.has('relic-strip')
-        ? [{ from: 'shop-relic', to: 'relic-strip', color: GOLD, color2: '#fff3c4', echo: { kind: 'art', key: RELIC_ART[o.relic!] } }]
+      // The skill's ghost flies into the first EMPTY socket of the 3-slot bar,
+      // and that socket pulses as the drop target (the strip as a whole when
+      // the sockets are not on screen).
+      const slot = `relic-slot-${c.w.relics.length}`
+      const to = c.has(slot) ? slot : c.has('relic-strip') ? 'relic-strip' : null
+      const arcs: ArcSpec[] = to
+        ? [{ from: 'shop-relic', to, color: GOLD, color2: '#fff3c4', echo: { kind: 'art', key: RELIC_ART[o.relic!] } }]
         : []
+      const beckon: BeckonSpec[] = [{ anchor: 'shop-relic', color: GOLD }]
+      if (to) beckon.push({ anchor: to, color: GOLD, mode: 'slot' })
       return {
-        beckon: [{ anchor: 'shop-relic', color: GOLD }],
+        beckon,
         glints: [{ anchor: 'shop-relic', tone: 'gold' }],
         arcs,
         requires: ['shop-relic']
