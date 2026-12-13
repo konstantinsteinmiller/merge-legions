@@ -389,6 +389,7 @@ export default {
     'draw': 'UNENTSCHIEDEN',
     // Speed toggle: visible label and its screen-reader label. {n} = 1 or 2.
     'speedValue': '{n}×',
+    'speedAd': 'Video ansehen: {m} Min. 2× Tempo',
     'speed': 'Kampftempo {n}×',
     // Meteor relic button (screen reader).
     'meteor': 'Meteor auslösen',

@@ -389,6 +389,7 @@ export default {
     'draw': 'EMPATE',
     // Speed toggle: visible label and its screen-reader label. {n} = 1 or 2.
     'speedValue': '{n}×',
+    'speedAd': 'Assistir a um vídeo: velocidade 2× por {m} min',
     'speed': 'Velocidade da batalha {n}×',
     // Meteor relic button (screen reader).
     'meteor': 'Lançar o meteoro',

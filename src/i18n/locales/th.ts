@@ -296,6 +296,7 @@ export default {
     'draw': 'เสมอ',
     // Speed toggle: visible label and its screen-reader label. {n} = 1 or 2.
     'speedValue': '{n}×',
+    'speedAd': 'ดูวิดีโอ: ความเร็ว 2× นาน {m} นาที',
     'speed': 'ความเร็วการต่อสู้ {n}×',
     // Meteor relic button (screen reader).
     'meteor': 'ปล่อยอุกกาบาต',

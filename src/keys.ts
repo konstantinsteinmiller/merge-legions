@@ -26,6 +26,9 @@ export const LEGION_GARRISON_KEY = 'legion_garrison'
 export const LEGION_STATS_KEY = 'legion_stats'
 // Battle speed preference (1 | 2), remembered once the toggle is revealed.
 export const LEGION_SPEED_KEY = 'legion_speed'
+// Banked 2× battle time in ms, bought with a rewarded video on ad builds
+// (`useBattleSpeed`); drains only while a battle runs at 2×.
+export const LEGION_SPEED_BOOST_KEY = 'legion_speed_boost'
 // The ghost service's last posted round per run (so a reload never double-posts).
 export const LEGION_GHOST_POSTED_KEY = 'legion_ghost_posted'
 // Meta-layer bookkeeping (meta workstream; `legion_stats` is core's): counters

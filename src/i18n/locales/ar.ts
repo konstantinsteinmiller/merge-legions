@@ -285,6 +285,7 @@ export default {
     'defeat': 'هزيمة',
     'draw': 'تعادل',
     'speedValue': '{n}×',
+    'speedAd': 'شاهد فيديو: سرعة 2× لمدة {m} دقائق',
     'speed': 'سرعة المعركة {n}×',
     'meteor': 'أطلق النيزك',
     'yourArmy': 'جيشك',

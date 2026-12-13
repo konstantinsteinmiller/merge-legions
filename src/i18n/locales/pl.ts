@@ -381,6 +381,7 @@ export default {
     'defeat': 'PORAŻKA',
     'draw': 'REMIS',
     'speedValue': '{n}×',
+    'speedAd': 'Obejrzyj film: prędkość 2× przez {m} min',
     'speed': 'Prędkość bitwy {n}×',
     'meteor': 'Rzuć meteor',
     'yourArmy': 'Twoja armia',

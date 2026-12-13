@@ -285,6 +285,7 @@ export default {
     'defeat': 'KALAH',
     'draw': 'SERI',
     'speedValue': '{n}×',
+    'speedAd': 'Tonton video: kecepatan 2× selama {m} menit',
     'speed': 'Kecepatan tempur {n}×',
     'meteor': 'Luncurkan meteor',
     'yourArmy': 'Pasukanmu',

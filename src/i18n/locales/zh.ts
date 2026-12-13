@@ -391,6 +391,7 @@ export default {
     'draw': '平局',
     // Speed toggle: visible label and its screen-reader label. {n} = 1 or 2.
     'speedValue': '{n}×',
+    'speedAd': '观看视频：2倍速 {m} 分钟',
     'speed': '战斗速度{n}×',
     // Meteor relic button (screen reader).
     'meteor': '释放陨石',

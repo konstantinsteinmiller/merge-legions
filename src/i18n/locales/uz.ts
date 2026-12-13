@@ -378,6 +378,7 @@ export default {
     'defeat': 'MAGʻLUBIYAT',
     'draw': 'DURANG',
     'speedValue': '{n}×',
+    'speedAd': "Video ko'rish: {m} daqiqa 2× tezlik",
     'speed': 'Jang tezligi {n}×',
     'meteor': 'Meteorni tashlash',
     'yourArmy': 'Sizning qoʻshiningiz',

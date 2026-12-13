@@ -46,6 +46,8 @@ import { RELIC_NUMBERS } from '@/game/legion/relics'
 import { BOSS_DEFS, type BossSpecial } from '@/game/legion/enemies'
 import { ArenaUnitLayer, CanvasUnit, NO_POSE, pose as mkPose, type Pose } from '@/components/legion/arena/arenaCanvas'
 import { runeKitSrc } from '@/use/useRuneKit'
+import IconMovie from '@/components/icons/IconMovie.vue'
+import { canPick2x, speedAdGated, speedBoostMs, SPEED_BOOST_MS, tickSpeedBoost, twoXNeedsAd } from '@/use/useBattleSpeed'
 import { lowFx, noteBattleFrame } from '@/use/useQuality'
 import VsBanner from '@/components/legion/arena/VsBanner.vue'
 import ResultBanner from '@/components/legion/arena/ResultBanner.vue'
@@ -93,7 +95,7 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{
   (e: 'finished', result: BattleResult): void
   (e: 'portal', state: PortalState): void
-  (e: 'toggleSpeed'): void
+  (e: 'pickSpeed', speed: 1 | 2): void
   (e: 'meteorCast', input: BattleInput): void
   (e: 'phase', phase: DirectorPhase): void
 }>()
@@ -1588,6 +1590,8 @@ const frame = (now: number): void => {
   const before = director.phase
   if (!returning.value) director.frame(dt, props.speed)
   if (director.phase === 'fight') noteBattleFrame(dt)
+  // A bought 2× drains only on battle time actually run at 2× (past the pause gate).
+  if (director.phase === 'fight' && props.speed === 2) tickSpeedBoost(dt * 1000)
   if (director.phase !== before) emit('phase', director.phase)
   const stepped = props.battle.stepIndex !== lastStep
   if (stepped) lastStep = props.battle.stepIndex
@@ -1726,6 +1730,21 @@ const bossIconArt = computed(() => {
 const bossFace = computed(() => !!props.opponent?.boss && !!artSrc(bossArt(props.opponent.boss)))
 // The painted lightning of the kit (sheet 7) on the 2× toggle.
 const speedArt = runeIconSrc('speed')
+// The 1× / 2× switch (MergeIdleWar's pattern): 2× wears the movie icon while it
+// still has to be bought with a rewarded video, and is never a dead button.
+const showMovie = computed(() => twoXNeedsAd.value && props.speed !== 2)
+const boostMinutes = SPEED_BOOST_MS / 60_000
+const speedOptions = computed(() => ([1, 2] as const).map((v) => ({
+  v,
+  on: props.speed === v,
+  locked: v === 2 && props.speed !== 2 && !canPick2x.value,
+  movie: v === 2 && showMovie.value
+})))
+const boostClock = computed(() => {
+  if (!speedAdGated || speedBoostMs.value <= 0) return ''
+  const sec = Math.ceil(speedBoostMs.value / 1000)
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
+})
 </script>
 
 <template lang="pug">
@@ -1826,19 +1845,28 @@ const speedArt = runeIconSrc('speed')
 
     //- HUD
     template(v-if="hud")
-      button.bv-speed(
+      div.bv-speed(
         v-if="showSpeed"
-        type="button"
+        role="radiogroup"
         data-lesson="speed-btn"
-        :class="{ 'reveal-pop reveal-fresh': speedFresh, 'is-fast': speed > 1 }"
         :aria-label="t('legionArena.speed', { n: speed })"
-        @click="emit('toggleSpeed')"
+        :class="{ 'reveal-pop reveal-fresh': speedFresh, 'is-fast': speed > 1 }"
       )
-        img.bv-speed__bolt(v-if="speedArt" :src="speedArt" alt="" draggable="false")
-        svg(v-else viewBox="0 0 24 24" aria-hidden="true")
-          path(d="M4 5 L12 12 L4 19 Z" fill="currentColor")
-          path(v-if="speed > 1" d="M12 5 L20 12 L12 19 Z" fill="currentColor")
-        span.game-text {{ t('legionArena.speedValue', { n: speed }) }}
+        button.bv-speed__opt(
+          v-for="o in speedOptions"
+          :key="o.v"
+          type="button"
+          role="radio"
+          :aria-checked="o.on"
+          :disabled="o.locked"
+          :class="{ 'is-on': o.on, 'is-locked': o.locked }"
+          :aria-label="o.movie ? t('legionArena.speedAd', { m: boostMinutes }) : t('legionArena.speed', { n: o.v })"
+          @click="emit('pickSpeed', o.v)"
+        )
+          img.bv-speed__bolt(v-if="o.v === 2 && !o.movie && speedArt" :src="speedArt" alt="" draggable="false")
+          IconMovie.bv-speed__movie(v-if="o.movie")
+          span.game-text {{ t('legionArena.speedValue', { n: o.v }) }}
+        span.bv-speed__clock.game-text(v-if="boostClock" aria-hidden="true") {{ boostClock }}
       Transition(name="bv-fade")
         button.bv-meteor(
           v-if="meteorUi.owned && !meteorUi.cast"
@@ -2471,40 +2499,31 @@ const speedArt = runeIconSrc('speed')
     transform: translate(-50%, -50%) scale(1)
     opacity: 1
 
-// ── HUD: speed toggle (bottom-left), meteor (bottom-right) ──
+// ── HUD: speed switch (bottom-left), meteor (bottom-right) ──
+// One kit slab (slate gem) holding two segments, 1× and 2×; the picked one is
+// the amber gem set into it (MergeIdleWar's switch, in Rune Forge). 2× wears
+// the movie icon while it still costs a rewarded video. --b is its height.
 .bv-speed
-  // A BUTTON, not a readout: the kit's gem slab (the FIGHT button's family) —
-  // slate at 1×, lit amber at 2× — with a press, and a slow glow at 1× that
-  // invites the tap. It wore the wallets' chip plate and read as a display.
-  // --b is its height.
-  --b: clamp(40px, 12cqmin, 52px)
+  --b: clamp(38px, 11cqmin, 50px)
   position: absolute
   left: 2.5%
   bottom: 3%
   z-index: 1240
   height: var(--b)
-  min-width: calc(var(--b) * 2.1)
-  padding: 0 calc(var(--b) * 0.08)
   display: inline-flex
-  align-items: center
-  justify-content: center
-  gap: calc(var(--b) * 0.1)
+  align-items: stretch
+  gap: calc(var(--b) * 0.06)
+  padding: calc(var(--b) * 0.1) calc(var(--b) * 0.14)
   border-style: solid
   border-color: var(--rk-bronze)
-  border-width: calc(var(--b) * 0.22) calc(var(--b) * 0.42)
+  border-width: calc(var(--b) * 0.16) calc(var(--b) * 0.3)
   border-radius: calc(var(--b) * 0.3)
-  border-image: var(--rk-btn-secondary) 26% 19% fill / calc(var(--b) * 0.22) calc(var(--b) * 0.42) stretch
+  border-image: var(--rk-btn-secondary) 26% 19% fill / calc(var(--b) * 0.16) calc(var(--b) * 0.3) stretch
   background: var(--rk-btn-secondary-clear, linear-gradient(180deg, #4d6a8e, #263850))
   box-shadow: var(--rk-btn-secondary-clear, inset 0 0 0 2px var(--rk-rune), 0 0 0 1.5px var(--rk-ink))
-  color: var(--rk-cream)
-  font-weight: 900
-  font-size: calc(var(--b) * 0.4)
-  cursor: pointer
   pointer-events: auto
   filter: drop-shadow(0 3px 0 rgba(3, 6, 12, 0.6))
-  transition: transform 0.1s ease, filter 0.2s ease
-  -webkit-tap-highlight-color: transparent
-  // the invitation: a pre-drawn rune glow whose OPACITY breathes (compositor)
+  // the invitation at 1×: a pre-drawn rune glow whose OPACITY breathes
   &::before
     content: ''
     position: absolute
@@ -2514,35 +2533,71 @@ const speedArt = runeIconSrc('speed')
     opacity: 0
     pointer-events: none
     animation: bv-speed-invite 2.4s ease-in-out infinite
-  svg
-    width: calc(var(--b) * 0.4)
-    height: calc(var(--b) * 0.4)
-  .bv-speed__bolt
-    flex: none
-    width: calc(var(--b) * 0.56)
-    height: calc(var(--b) * 0.56)
-    object-fit: contain
-    filter: grayscale(0.35) drop-shadow(0 1px 0 rgba(0, 0, 0, 0.6))
+.bv-speed__opt
+  position: relative
+  display: inline-flex
+  align-items: center
+  justify-content: center
+  gap: calc(var(--b) * 0.06)
+  min-width: calc(var(--b) * 0.95)
+  margin: calc(var(--b) * -0.06) 0
+  padding: 0 calc(var(--b) * 0.12)
+  border: 0 solid transparent
+  border-radius: calc(var(--b) * 0.2)
+  background: none
+  color: rgba(244, 236, 216, 0.62)
+  font-weight: 900
+  font-size: calc(var(--b) * 0.34)
+  line-height: 1
+  cursor: pointer
+  -webkit-tap-highlight-color: transparent
+  transition: transform 0.1s ease, color 0.15s ease
   > span
     text-shadow: 0 2px 0 var(--rk-ink), 0 0 2px var(--rk-ink)
-  &:hover
-    filter: drop-shadow(0 3px 0 rgba(3, 6, 12, 0.6)) brightness(1.08)
-  &:active
-    transform: translateY(2px) scale(0.95)
-    filter: drop-shadow(0 1px 0 rgba(3, 6, 12, 0.6))
+  &:active:not(:disabled)
+    transform: translateY(1px) scale(0.95)
+  // the picked segment: the amber gem, set into the slab
+  &.is-on
+    color: #fffaf0
+    border-width: calc(var(--b) * 0.12) calc(var(--b) * 0.2)
+    border-image: var(--rk-btn-primary) 26% 19% fill / calc(var(--b) * 0.12) calc(var(--b) * 0.2) stretch
+    background: var(--rk-btn-primary-clear, linear-gradient(180deg, #ffcd00, #f7a000))
+    > span
+      text-shadow: 0 2px 0 #7a3a00, 0 0 2px #5a2a00
+  &.is-locked
+    opacity: 0.45
+    cursor: default
+.bv-speed__bolt
+  flex: none
+  width: calc(var(--b) * 0.36)
+  height: calc(var(--b) * 0.36)
+  object-fit: contain
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.6))
+.bv-speed__movie
+  flex: none
+  width: calc(var(--b) * 0.32)
+  height: calc(var(--b) * 0.32)
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.7))
+// what is left of a bought 2× (m:ss), under the switch
+.bv-speed__clock
+  position: absolute
+  left: 50%
+  top: 100%
+  translate: -50% 0
+  margin-top: calc(var(--b) * 0.1)
+  color: var(--rk-gold-hi)
+  font-weight: 900
+  font-size: calc(var(--b) * 0.24)
+  font-variant-numeric: tabular-nums
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9)
+  pointer-events: none
 @keyframes bv-speed-invite
   0%, 100%
     opacity: 0
   50%
     opacity: 1
-// 2×: the slab lights amber, the numeral turns gold, the glow rests
-.bv-speed.is-fast
-  border-image-source: var(--rk-btn-primary, var(--rk-btn-secondary))
-  color: var(--rk-gold-hi)
-  &::before
-    animation: none
-  .bv-speed__bolt
-    filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.6))
+.bv-speed.is-fast::before
+  animation: none
 @media (prefers-reduced-motion: reduce)
   .bv-speed::before
     animation: none

@@ -243,7 +243,7 @@ const toLine = (): void => { mode.value = 'line'; portal.value = 'dormant' }
 
 const onFinished = (r: BattleResult): void => { result.value = r }
 const onMeteorCast = (i: BattleInput): void => { inputs.value = [...inputs.value, i] }
-const onToggleSpeed = (): void => { speed.value = speed.value >= 2 ? 1 : 2 }
+const onPickSpeed = (v: 1 | 2): void => { speed.value = v }
 
 let pollId = 0
 const poll = (): void => {
@@ -327,7 +327,7 @@ onUnmounted(() => {
           @finished="onFinished"
           @portal="portal = $event"
           @phase="phase = $event"
-          @toggle-speed="onToggleSpeed"
+          @pick-speed="onPickSpeed"
           @meteor-cast="onMeteorCast"
         )
       div.lab-readout

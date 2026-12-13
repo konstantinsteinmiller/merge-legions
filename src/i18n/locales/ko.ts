@@ -391,6 +391,7 @@ export default {
     'draw': '무승부',
     // Speed toggle: visible label and its screen-reader label. {n} = 1 or 2.
     'speedValue': '{n}×',
+    'speedAd': '동영상 보기: {m}분 동안 2배속',
     'speed': '전투 속도 {n}×',
     // Meteor relic button (screen reader).
     'meteor': '유성 발사',

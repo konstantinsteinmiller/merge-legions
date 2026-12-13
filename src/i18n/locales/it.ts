@@ -389,6 +389,7 @@ export default {
     'draw': 'PAREGGIO',
     // Speed toggle: visible label and its screen-reader label. {n} = 1 or 2.
     'speedValue': '{n}×',
+    'speedAd': 'Guarda un video: velocità 2× per {m} min',
     'speed': 'Velocità di battaglia {n}×',
     // Meteor relic button (screen reader).
     'meteor': 'Lancia la meteora',

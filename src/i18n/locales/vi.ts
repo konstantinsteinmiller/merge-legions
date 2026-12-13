@@ -393,6 +393,7 @@ export default {
     'draw': 'HÒA',
     // Speed toggle: visible label and its screen-reader label. {n} = 1 or 2.
     'speedValue': '{n}×',
+    'speedAd': 'Xem video: tốc độ 2× trong {m} phút',
     'speed': 'Tốc độ trận đấu {n}×',
     // Meteor relic button (screen reader).
     'meteor': 'Thả thiên thạch',

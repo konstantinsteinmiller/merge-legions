@@ -36,10 +36,9 @@ import { emitLegionEvent } from '@/game/legion/events'
 import type { BattleInput, BattleResult, BossId, LegionUnit } from '@/game/legion/types'
 import { isGamePaused } from '@/use/useGamePause'
 import { featureVisible, featureFresh, markFeatureSeen } from '@/use/useFeatureReveal'
-import { getState, setState } from '@/use/useEpicState'
 import useSounds from '@/use/useSound'
 import { FOURTH_UP } from '@/use/legionSfxPitch'
-import { LEGION_SPEED_KEY } from '@/keys'
+import { speedPref, selectBattleSpeed, refreshBattleSpeed, type BattleSpeed } from '@/use/useBattleSpeed'
 
 const { t, te } = useI18n()
 const runApi = useLegionRunFn ? useLegionRunFn() : null
@@ -73,16 +72,17 @@ const opponent = computed<ArenaOpponent | null>(() => {
 })
 
 // ─── Battle speed (revealed from the 2nd battle, remembered) ────────────────
-const readSpeed = (): 1 | 2 => (getState<number>(LEGION_SPEED_KEY, 1) === 2 ? 2 : 1)
-const speedPref = ref<1 | 2>(readSpeed())
+// The pick and the 2× bank live in `useBattleSpeed` (2× is a rewarded video on
+// ad builds — owner decision 2026-12-13).
 const showSpeed = computed(() => featureVisible('speed'))
 const speed = computed(() => (showSpeed.value ? speedPref.value : 1))
 const { playSound } = useSounds()
-const onToggleSpeed = (): void => {
-  speedPref.value = speedPref.value === 2 ? 1 : 2
+const onPickSpeed = async (want: BattleSpeed): Promise<void> => {
+  if (want === speedPref.value) return
+  const got = await selectBattleSpeed(want)
+  if (got !== want) return
   // The same tap as every other control; 2× answers a fourth higher (A → D).
   playSound('ui-tap', 0.025, speedPref.value === 2 ? FOURTH_UP : 1)
-  setState(LEGION_SPEED_KEY, speedPref.value)
   emitLegionEvent({ type: 'battleSpeed', speed: speedPref.value })
   markFeatureSeen('speed')
 }
@@ -113,7 +113,7 @@ const startBattle = (key: string, init: ArenaBattleInit, holdFinal: boolean): vo
     console.error('[legion-arena] createBattle failed', err)
     return
   }
-  speedPref.value = readSpeed()
+  refreshBattleSpeed()
   replay.value = inputs
   meteorLocked.value = inputs.some((i) => i.action === 'meteor')
   hold.value = holdFinal
@@ -196,7 +196,7 @@ defineExpose({ rootEl })
       :meteor-locked="meteorLocked"
       @finished="onFinished"
       @portal="onPortal"
-      @toggle-speed="onToggleSpeed"
+      @pick-speed="onPickSpeed"
       @meteor-cast="onMeteorCast"
     )
 </template>

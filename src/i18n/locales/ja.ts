@@ -391,6 +391,7 @@ export default {
     'draw': '引き分け',
     // Speed toggle: visible label and its screen-reader label. {n} = 1 or 2.
     'speedValue': '{n}×',
+    'speedAd': '動画を見る：{m}分間 2倍速',
     'speed': 'バトル速度{n}×',
     // Meteor relic button (screen reader).
     'meteor': 'メテオを放つ',

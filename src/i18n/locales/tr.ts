@@ -381,6 +381,7 @@ export default {
     'defeat': 'YENİLGİ',
     'draw': 'BERABERE',
     'speedValue': '{n}×',
+    'speedAd': 'Video izle: {m} dk 2× hız',
     'speed': 'Savaş hızı {n}×',
     'meteor': 'Meteoru fırlat',
     'yourArmy': 'Ordun',

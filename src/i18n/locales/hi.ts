@@ -285,6 +285,7 @@ export default {
     'defeat': 'हार',
     'draw': 'बराबरी',
     'speedValue': '{n}×',
+    'speedAd': 'वीडियो देखें: {m} मिनट के लिए 2× गति',
     'speed': 'लड़ाई की गति {n}×',
     'meteor': 'उल्का गिराएँ',
     'yourArmy': 'आपकी सेना',

@@ -381,6 +381,7 @@ export default {
     'defeat': 'NEDERLAAG',
     'draw': 'GELIJKSPEL',
     'speedValue': '{n}×',
+    'speedAd': 'Bekijk een video: 2× snelheid voor {m} min',
     'speed': 'Gevechtssnelheid {n}×',
     'meteor': 'Werp de meteoor',
     'yourArmy': 'Jouw leger',
