@@ -3,7 +3,7 @@ export default {
     'watch': '观看', 'revive': '复活', 'secondChance': '第二次机会', 'doubleCoins': '2× 金币', 'plusCoins': '+{n} 金币'
   },
   'achievements': {
-    'title': '成就', 'subtitle': '达成长期里程碑赢取金币。', 'claim': '领取', 'claimed': '已领取', 'progress': '{c} / {t}',
+    'title': '成就', 'subtitle': '达成长期里程碑赢取金币。', 'claim': '领取', 'claimAll': '全部领取', 'claimed': '已领取', 'progress': '{c} / {t}',
     'unlocked': '成就达成！',
     'items': {
       'kills100': { 'name': '首个一百', 'desc': '消灭100名敌人。' },
@@ -612,7 +612,11 @@ export default {
       'buyAria': '花费{n}战争宝箱金币解锁{name}',
       'allUnlocked': '所有派系和遗物均已解锁！',
       'balanceAria': '战争宝箱：{n}金币',
-      'freeSoon': '本局结束时免费'
+      'freeSoon': '本局结束时免费',
+      'guide': { 'unlock': '军械库可以提前解锁新的家族和遗物。', 'pay': '用你战争宝箱里的宝藏支付。', 'free': '或者继续游戏：每张卡牌也会免费解锁。', 'earn': '成就、每日奖励、战争征程、每局结束和宝箱都会充实你的战争宝箱。', 'next': '下一步', 'done': '知道了', 'aria': '军械库指南' },
+      'chestTitle': '宝箱',
+      'chestReady': '宝箱已就绪：+{n}',
+      'chestWait': '宝箱：{time}后就绪'
     },
     // Garrison report. {time} = a formatted absence ("3 h 20 min"); {defended} / {won} integers.
     'garrison': {

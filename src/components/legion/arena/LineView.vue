@@ -59,6 +59,11 @@ const rowBackArt = runeKitSrc('row-back')
 const padFrontArt = runeKitSrc('pad-front')
 const padBackArt = runeKitSrc('pad-back')
 const padFor = (slot: number): string | null => (isFrontSlot(slot) ? padFrontArt : padBackArt)
+// Owner 2026-12-14 (kit sheet 8): a drop-target pad lights up with a PAINTED
+// rune circle (amber front, cyan back) instead of a drawn coloured ring.
+const circleFrontArt = runeKitSrc('pad-circle-front')
+const circleBackArt = runeKitSrc('pad-circle-back')
+const circleFor = (slot: number): string | null => (isFrontSlot(slot) ? circleFrontArt : circleBackArt)
 const FRONT_TAG = { x: 30, y: 95 }
 const BACK_TAG = { x: 15, y: 85 }
 
@@ -162,8 +167,12 @@ onUnmounted(() => {
       div.lv-anchor
         //- The painted ground pad (roadmap #7), under everything in the slot.
         img.lv-pad(v-if="padFor(s.i)" :src="padFor(s.i)" alt="" draggable="false" :class="{ 'is-empty': !s.unit }")
-        //- Ground glow for every highlight state.
+        //- Ground glow for the merge / swap / pact states.
         div.lv-glow
+        //- A place target: the painted rune circle on the pad, turning slowly
+        //- (every free pad while a unit is carried; bright and big under it).
+        div.lv-circle(v-if="dragActive && !s.unit && circleFor(s.i)" aria-hidden="true")
+          img(:src="circleFor(s.i) ?? ''" alt="" draggable="false")
         //- Empty: a summoning sigil on the ground (with a pad: its beam only).
         div.lv-sigil(v-if="!s.unit" :class="{ 'on-pad': !!padFor(s.i) }")
           svg(viewBox="0 0 100 30" preserveAspectRatio="none")
@@ -361,7 +370,7 @@ onUnmounted(() => {
   opacity: 0
   --gc: var(--dc, #fff)
   background: radial-gradient(ellipse at center, color-mix(in srgb, var(--gc) 75%, transparent) 0%, color-mix(in srgb, var(--gc) 30%, transparent) 45%, transparent 72%)
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--gc) 85%, transparent), 0 0 18px 4px color-mix(in srgb, var(--gc) 55%, transparent)
+  // (no drawn ring around it: owner 2026-12-14)
   transition: opacity 0.15s ease, transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1)
   &::after
     // A light column rising from the disc.
@@ -512,6 +521,43 @@ onUnmounted(() => {
     scale: 1
     filter: brightness(1)
 
+// ── Painted rune circle (a place target) ──
+// A square laid flat onto the pad (scaleY), the image turning inside it, so
+// only transform and opacity ever change: compositor work, no repaint.
+.lv-circle
+  position: absolute
+  left: 0
+  top: 0
+  width: calc(var(--u, 56px) * 1.18)
+  aspect-ratio: 1
+  transform: translate(-50%, -50%) scaleY(0.34) scale(0.86)
+  opacity: 0
+  pointer-events: none
+  transition: opacity 0.16s ease, transform 0.22s cubic-bezier(0.3, 1.6, 0.5, 1)
+  img
+    display: block
+    width: 100%
+    height: 100%
+    max-width: none
+    -webkit-user-drag: none
+    animation: lv-circle-turn 14s linear infinite
+// With a painted circle the empty pad needs no beam or flat disc of its own.
+.hl-cand-place, .hl-place
+  .lv-glow, .lv-sigil-beam
+    display: none
+.hl-cand-place .lv-circle
+  opacity: 0.7
+.hl-place .lv-circle
+  opacity: 1
+  transform: translate(-50%, -50%) scaleY(0.34) scale(1.12)
+  img
+    animation-duration: 4s
+.hl-place .lv-pad
+  filter: brightness(1.18) drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45))
+@keyframes lv-circle-turn
+  to
+    rotate: 360deg
+
 // Weak devices (useQuality `lowFx`): no light beams over the pads and no
 // animated glow on the sigils — each one is a translucent layer repainted
 // every frame, eight of them on the line alone.
@@ -522,9 +568,11 @@ onUnmounted(() => {
 :global(html.legion-lowfx .lv-sigil svg)
   animation: none
   filter: none
+:global(html.legion-lowfx .lv-circle img)
+  animation: none
 
 @media (prefers-reduced-motion: reduce)
-  .lv-sigil svg, .lv-sigil-beam, .lv-swap, .hl-merge .lv-unit, .hl-pact .lv-unit, .is-twin .lv-unit :deep(.au-ring)
+  .lv-sigil svg, .lv-sigil-beam, .lv-swap, .lv-circle img, .hl-merge .lv-unit, .hl-pact .lv-unit, .is-twin .lv-unit :deep(.au-ring)
     animation: none
   .fx-land .lv-unit, .fx-merge .lv-unit
     animation-duration: 0.01s

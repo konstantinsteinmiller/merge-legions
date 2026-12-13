@@ -34,6 +34,10 @@ import { spawnCoinExplosion } from '@/use/useCoinExplosion'
 import { emitConfetti, emitSparkle } from '@/use/usePrismParticles'
 import { artSrc } from '@/use/useArtOverrides'
 import useSounds from '@/use/useSound'
+import ArmoryGuide from '@/components/legion/meta/ArmoryGuide.vue'
+import { armoryGuideDue, guideSeen, markGuideSeen } from '@/use/useGuides'
+import { playMs } from '@/use/usePlayClock'
+import { leagueFor } from '@/game/legion/leagues'
 
 const props = defineProps<{ modelValue: boolean }>()
 const emit = defineEmits<{ (e: 'update:modelValue', v: boolean): void }>()
@@ -59,11 +63,30 @@ const bought = ref<Set<string>>(new Set())
 const flipping = ref<Set<string>>(new Set())
 const keyOf = (it: Pick<ArmoryItem, 'kind' | 'id'>): string => `${it.kind}:${it.id}`
 
+// The Armory guide (`useGuides`): once, the first time the Armory opens after
+// the player is invested (8+ min of play, a league up, a crown or 10 wins).
+const rootEl = ref<HTMLElement | null>(null)
+const guiding = ref(false)
+const guideDueNow = (): boolean => {
+  if (guideSeen('armory')) return false
+  const p = meta.legion.profile.value
+  return armoryGuideDue({ playMs: playMs.value, bestLeague: leagueFor(p.bestTrophies).index, crowns: p.crowns, wins: meta.stats.value.wins })
+}
+const endGuide = (): void => {
+  guiding.value = false
+  markGuideSeen('armory')
+}
+
 watch(isOpen, (v) => {
   if (v) {
     snapshot.value = armoryItems(meta.legion.profile.value)
     bought.value = new Set()
     flipping.value = new Set()
+    // after the modal's enter transition, so the spotlight measures the cards
+    // where they come to rest
+    if (snapshot.value.length && guideDueNow()) window.setTimeout(() => { if (isOpen.value) guiding.value = true }, 420)
+  } else if (guiding.value) {
+    endGuide()
   }
 }, { immediate: true })
 
@@ -182,10 +205,11 @@ const onBuy = (c: CardView, ev: MouseEvent): void => {
 
 <template lang="pug">
   FModal(v-model="isOpen" :title="t('legionMeta.armory.title')")
-    div.armory
+    div.armory(ref="rootEl")
       div.armory__head
         p.armory__lead.game-text {{ t('legionMeta.armory.lead') }}
-        CoinBadge(ref="walletRef" variant="chest")
+        CoinBadge(ref="walletRef" variant="chest" data-guide="wallet")
+      ArmoryGuide(v-if="guiding" :root="rootEl" @done="endGuide")
 
       p.armory__empty.game-text(v-if="!cards.length") {{ t('legionMeta.armory.allUnlocked') }}
 

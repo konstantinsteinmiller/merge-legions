@@ -32,7 +32,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const { playSound } = useSounds()
-const { list, claim } = useAchievements()
+const { list, claim, pendingCount } = useAchievements()
 const walletRef = ref<InstanceType<typeof CoinBadge> | null>(null)
 
 // ─── Claimable first ─────────────────────────────────────────────────────────
@@ -67,6 +67,20 @@ const onClaim = (id: string, event: MouseEvent): void => {
     playSound('ui-deny', 0.025)
   }
 }
+/** War-chest gold the Collect-all button pays out. */
+const pendingGold = computed(() => list.value.reduce((sum, a) => sum + (a.claimable ? a.reward : 0), 0))
+
+/** Collect every completed achievement in one tap (as in Merge Idle War):
+ *  one gem burst, one cue. */
+const onClaimAll = (event: MouseEvent): void => {
+  const el = event.currentTarget as HTMLElement
+  const total = list.value.filter((a) => a.claimable).reduce((sum, a) => sum + claim(a.id), 0)
+  if (total <= 0) return
+  emit('coins-awarded', el)
+  playSound('reward-continue', 0.05)
+  const target = walletRef.value?.rootEl
+  if (target) spawnCoinExplosion({ sourceEl: el, targetEl: target, count: Math.min(32, 12 + Math.round(total / 25)), variant: props.warChest ? 'warChest' : 'coin' })
+}
 // The painted trophy (kit sheet 5 recuts it in the Rune Forge hand) and tick.
 const trophyArt = shippedSrc(SHIPPED_ICON.trophy)
 const checkArt = runeIconSrc('check')
@@ -78,6 +92,13 @@ const checkArt = runeIconSrc('check')
       div.ach__head
         p.ach__lead {{ t('legionMeta.achievementsSubtitle') }}
         CoinBadge(ref="walletRef" :variant="warChest ? 'chest' : 'coin'")
+      //- Collect all: from two claimable rows up (one row has its own button).
+      Transition(name="ach-all")
+        button.ach-claim.ach-claim--all(v-if="pendingCount > 1" type="button" @click="onClaimAll")
+          span {{ t('achievements.claimAll') }}
+          IconWarChest(v-if="warChest" class="w-5 h-5")
+          IconCoin(v-else class="w-4 h-4")
+          span +{{ pendingGold }}
       TransitionGroup.ach__list(name="ach" tag="div")
         div.ach-row(
           v-for="a in ordered"
@@ -266,6 +287,17 @@ const checkArt = runeIconSrc('check')
   text-shadow: rk-outline(0.08em, #6a2e04), 0 0.1em 0 #4a1e02
   +rk-press
   +rk-focus
+
+.ach-claim--all
+  align-self: center
+  min-width: min(100%, 15rem)
+  padding-inline: 1.2rem
+  font-size: 0.9rem
+.ach-all-enter-active, .ach-all-leave-active
+  transition: opacity 0.2s ease, transform 0.2s ease
+.ach-all-enter-from, .ach-all-leave-to
+  opacity: 0
+  transform: scale(0.9)
 
 .ach-row__reward
   display: flex

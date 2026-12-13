@@ -3,7 +3,7 @@ export default {
     'watch': '見る', 'revive': '復活', 'secondChance': 'セカンドチャンス', 'doubleCoins': '2× コイン', 'plusCoins': '+{n} コイン'
   },
   'achievements': {
-    'title': '実績', 'subtitle': '生涯マイルストーンを達成してコイン獲得。', 'claim': '受取', 'claimed': '受取済', 'progress': '{c} / {t}',
+    'title': '実績', 'subtitle': '生涯マイルストーンを達成してコイン獲得。', 'claim': '受取', 'claimAll': 'すべて受取', 'claimed': '受取済', 'progress': '{c} / {t}',
     'unlocked': '実績達成!',
     'items': {
       'kills100': { 'name': '最初の百', 'desc': '敵を100体倒す。' },
@@ -612,7 +612,11 @@ export default {
       'buyAria': '{name}を軍資金{n}ゴールドで解放',
       'allUnlocked': 'すべての属性とレリックを解放済み！',
       'balanceAria': '軍資金：{n}ゴールド',
-      'freeSoon': 'このラン終了時に無料'
+      'freeSoon': 'このラン終了時に無料',
+      'guide': { 'unlock': '武器庫では新しいファミリーやレリックを早く解放できます。', 'pay': '支払いは戦の宝箱の財宝で行います。', 'free': 'または遊び続けよう：どのカードも無料でも解放されます。', 'earn': '実績、デイリー報酬、戦役、ランの終了、宝箱が戦の宝箱を満たします。', 'next': '次へ', 'done': 'わかった', 'aria': '武器庫ガイド' },
+      'chestTitle': '宝箱',
+      'chestReady': '宝箱の準備完了：+{n}',
+      'chestWait': '宝箱：あと{time}'
     },
     // Garrison report. {time} = a formatted absence ("3 h 20 min"); {defended} / {won} integers.
     'garrison': {

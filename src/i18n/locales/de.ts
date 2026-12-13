@@ -3,7 +3,7 @@ export default {
     'watch': 'Ansehen', 'revive': 'Wiederbeleben', 'secondChance': 'Zweite Chance', 'doubleCoins': '2× Münzen', 'plusCoins': '+{n} Münzen'
   },
   'achievements': {
-    'title': 'Erfolge', 'subtitle': 'Erreiche Langzeit-Meilensteine für Münzen.', 'claim': 'Abholen', 'claimed': 'Abgeholt', 'progress': '{c} / {t}',
+    'title': 'Erfolge', 'subtitle': 'Erreiche Langzeit-Meilensteine für Münzen.', 'claim': 'Abholen', 'claimAll': 'Alle abholen', 'claimed': 'Abgeholt', 'progress': '{c} / {t}',
     'unlocked': 'Erfolg abgeschlossen!',
     'items': {
       'kills100': { 'name': 'Erstes Hundert', 'desc': 'Besiege 100 Gegner.' },
@@ -610,7 +610,11 @@ export default {
       'buyAria': '{name} für {n} Gold aus der Kriegstruhe freischalten',
       'allUnlocked': 'Alle Familien und Relikte sind freigeschaltet!',
       'balanceAria': 'Kriegstruhe: {n} Gold',
-      'freeSoon': 'Gratis, sobald dieser Lauf endet'
+      'freeSoon': 'Gratis, sobald dieser Lauf endet',
+      'guide': { 'unlock': 'Die Waffenkammer schaltet neue Familien und Relikte früher frei.', 'pay': 'Bezahlt wird mit dem Schatz aus deiner Kriegstruhe.', 'free': 'Oder spiel einfach weiter: Jede Karte wird auch gratis frei.', 'earn': 'Erfolge, tägliche Belohnungen, der Feldzug, Laufenden und die Schatztruhe füllen deine Kriegstruhe.', 'next': 'Weiter', 'done': 'Verstanden', 'aria': 'Waffenkammer-Einführung' },
+      'chestTitle': 'Schatztruhe',
+      'chestReady': 'Schatztruhe bereit: +{n}',
+      'chestWait': 'Schatztruhe: bereit in {time}'
     },
     // Garrison report. {time} = a formatted absence ("3 h 20 min"); {defended} / {won} integers.
     'garrison': {

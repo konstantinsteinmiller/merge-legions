@@ -128,7 +128,7 @@ const checkStyle = checkArt ? { '--dr-check': `url("${checkArt}")` } : undefined
       div.flex.items-center.justify-between.gap-2
         p.daily-lead(class="text-sm sm:text-base") {{ t('dailyRewards.subtitle') }}
         CoinBadge(ref="walletRef" :variant="warChest ? 'chest' : 'coin'")
-      div.grid.grid-cols-7.gap-1(class="sm:gap-2" :style="checkStyle")
+      div.daily-grid(:style="checkStyle")
         div(
           v-for="(reward, idx) in DAILY_REWARDS"
           :key="idx"
@@ -184,6 +184,26 @@ const checkStyle = checkArt ? { '--dr-check': `url("${checkArt}")` } : undefined
     animation-play-state: var(--rk-idle)
   &.is-locked
     opacity: 0.72
+
+// One row of 7 where there is width; a phone in portrait gets 2 per row and a
+// tablet in portrait 3 (owner, 2026-12-14: 7 thin tiles read badly there).
+// Day 7, the big one, takes the whole last row.
+.daily-grid
+  display: grid
+  grid-template-columns: repeat(7, minmax(0, 1fr))
+  gap: 0.25rem
+  @media (min-width: 640px)
+    gap: 0.5rem
+  @media (orientation: portrait) and (max-width: 599px)
+    grid-template-columns: repeat(2, minmax(0, 1fr))
+    gap: 0.45rem
+    .daily-card:last-child
+      grid-column: span 2
+  @media (orientation: portrait) and (min-width: 600px)
+    grid-template-columns: repeat(3, minmax(0, 1fr))
+    gap: 0.6rem
+    .daily-card:last-child
+      grid-column: span 3
 
 .daily-card__day
   +rk-display

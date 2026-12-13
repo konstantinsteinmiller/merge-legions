@@ -78,7 +78,10 @@ export const currentAction = (): PendingAction | null => pending
 let ghostEl: HTMLElement | null = null
 let ghostInner: HTMLElement | null = null
 let ghostPos = { x: 0, y: 0 }
-let ghostLift = 0
+/** Where the ghost's centre sits from the pointer: the spot the player grabbed
+ *  the unit or card by, held for the whole drag (owner, 2026-12-14: no lift
+ *  above the finger). */
+let ghostGrab = { dx: 0, dy: 0 }
 let ghostPickup: { dx: number; dy: number } | null = null
 
 const writeGhost = (): void => {
@@ -92,7 +95,8 @@ export const setGhostEl = (outer: HTMLElement | null, inner: HTMLElement | null)
   ghostInner = inner
   if (!outer || !inner) return
   writeGhost()
-  // Pick-up: start exactly over the source, then ease up into the lifted spot.
+  // Pick-up: start exactly over the source and stay under the same spot of
+  // the finger; only the scale eases up.
   const p = ghostPickup
   inner.style.transition = 'none'
   inner.style.setProperty('--ox', `${p ? p.dx : 0}px`)
@@ -100,8 +104,8 @@ export const setGhostEl = (outer: HTMLElement | null, inner: HTMLElement | null)
   inner.style.setProperty('--gs', '1')
   void inner.offsetWidth
   inner.style.transition = reducedMotion() ? 'none' : ''
-  inner.style.setProperty('--ox', '0px')
-  inner.style.setProperty('--oy', `${-ghostLift}px`)
+  inner.style.setProperty('--ox', `${ghostGrab.dx}px`)
+  inner.style.setProperty('--oy', `${ghostGrab.dy}px`)
   inner.style.setProperty('--gs', '1.12')
 }
 
@@ -254,7 +258,7 @@ export default function useLegionDrag(rootRef: Ref<HTMLElement | null>, opts: Le
   /** What is under the carried unit: the ghost's centre first (that is what the
    *  player aims), the fingertip second. */
   const targetUnder = (px: number, py: number): string | null =>
-    hitAt(px, py - ghostLift) ?? (ghostLift > 0 ? hitAt(px, py) : null)
+    hitAt(px + ghostGrab.dx, py + ghostGrab.dy) ?? (ghostGrab.dx || ghostGrab.dy ? hitAt(px, py) : null)
 
   // ── Execution ──
   const run = (action: PendingAction, fn: () => boolean): boolean => {
@@ -336,9 +340,13 @@ export default function useLegionDrag(rootRef: Ref<HTMLElement | null>, opts: Le
 
     const el = srcElFor(src.key)
     const size = ghostSizeFor(el)
-    ghostLift = g.touch ? Math.round(size * 0.55 + 24) : 0
     const r = el?.getBoundingClientRect()
     ghostPickup = r ? { dx: r.left + r.width / 2 - e.clientX, dy: r.top + r.height / 2 - e.clientY } : null
+    // The finger stays on the spot it grabbed; a card grabbed by its price
+    // strip still keeps the finger on the ghost (which is the portrait only).
+    const half = size * 0.5
+    const cl = (v: number): number => Math.round(Math.max(-half, Math.min(half, v)))
+    ghostGrab = ghostPickup ? { dx: cl(ghostPickup.dx), dy: cl(ghostPickup.dy) } : { dx: 0, dy: 0 }
     ghostPos = { x: e.clientX, y: e.clientY }
     ghost.value = {
       key: src.key,

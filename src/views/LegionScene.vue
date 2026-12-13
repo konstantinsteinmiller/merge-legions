@@ -28,6 +28,7 @@
  * GarrisonReportModal, MetaButtons and the Options modal.
  */
 import { lowFx as lowFxRef } from '@/use/useQuality'
+import { startPlayClock } from '@/use/usePlayClock'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import useLegionRun from '@/use/useLegionRun'
 import useLegionDrag from '@/use/useLegionDrag'
@@ -412,6 +413,7 @@ const releaseWhenSettled = (): void => {
 onMounted(() => {
   releaseWhenSettled()
   startBattleMusic()
+  startPlayClock()
   // DEV only: `window.__video`, the gameplay-video pipeline's scripting seam.
   if (import.meta.env.DEV) void import('@/dev/videoSeam')
   measure()

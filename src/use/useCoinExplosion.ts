@@ -13,6 +13,8 @@
  */
 
 import { prependBaseUrl } from '@/utils/function'
+import { shippedSrc } from '@/use/useArtOverrides'
+import { SHIPPED_ICON } from '@/game/legionArtKeys'
 import useSounds from '@/use/useSound'
 
 const { playSound } = useSounds()
@@ -36,6 +38,15 @@ const GEM_HTML =
   '<polygon points="7.4,3.4 9.6,2.4 8.2,5.6" fill="#fff" opacity=".9"/>' +
   '</svg>'
 
+/** The painted gem (kit sheet 8) once it ships — the same gem the wallet
+ *  wears (`IconWarChest`); the drawn one before. */
+const gemHtml = (): string => {
+  const src = shippedSrc(SHIPPED_ICON.gem)
+  return src
+    ? `<img src="${src}" alt="" draggable="false" style="width:20px;height:20px;display:block;object-fit:contain;user-select:none;filter:drop-shadow(0 0 3px rgba(199,125,255,.9))" />`
+    : GEM_HTML
+}
+
 export interface CoinExplosionOptions {
   /** Element the coins burst out of. */
   sourceEl: HTMLElement
@@ -55,7 +66,7 @@ export interface CoinExplosionOptions {
 
 export function spawnCoinExplosion(opts: CoinExplosionOptions) {
   const { sourceEl, targetEl, count = 20, burstRadius = 120, sound = 'happy', volume = 0.035, variant = 'coin' } = opts
-  const html = variant === 'warChest' ? GEM_HTML : COIN_HTML
+  const html = variant === 'warChest' ? gemHtml() : COIN_HTML
 
   if (sound) playSound(sound, volume)
 

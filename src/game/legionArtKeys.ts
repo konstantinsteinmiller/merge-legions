@@ -62,5 +62,10 @@ export const SHIPPED_ICON = {
   settings: 'images/icons/settings-icon_128x128.webp',
   sound: 'images/icons/sound-icon_128x128.webp',
   coin: 'images/props/coin_128x128.webp',
-  chest: 'images/icons/chest_128x128.webp'
+  chest: 'images/icons/chest_128x128.webp',
+  // Owner 2026-12-14 (kit sheet 8): the war-chest RESOURCE is the violet gem
+  // (the coin-explosion particle's design); the chest itself stays the timed
+  // treasure chest. The Armory button wears its own weapon-chamber icon.
+  gem: 'images/legion/ui/gem.webp',
+  armory: 'images/legion/meta/armory.webp'
 } as const

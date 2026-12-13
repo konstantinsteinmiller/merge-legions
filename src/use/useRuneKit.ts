@@ -25,7 +25,9 @@ export const RUNE_KIT_PARTS = [
   // sheet 13: the in-battle FIGHT pill (and its boss-round iron), the HUD chip with a socket
   'fight-pill', 'fight-pill-boss', 'hud-chip',
   // roadmap #7 (reports/smash-b/kit5.mjs): the line's front / back ground pads
-  'pad-front', 'pad-back'
+  'pad-front', 'pad-back',
+  // kit sheet 8 (kit8.mjs): the painted rune circle a drop-target pad lights up with
+  'pad-circle-front', 'pad-circle-back'
 ] as const
 export type RuneKitPart = typeof RUNE_KIT_PARTS[number]
 

@@ -3,7 +3,7 @@ export default {
     'watch': 'Ver', 'revive': 'Revivir', 'secondChance': 'Segunda oportunidad', 'doubleCoins': '2× monedas', 'plusCoins': '+{n} monedas'
   },
   'achievements': {
-    'title': 'Logros', 'subtitle': 'Alcanza hitos para ganar monedas.', 'claim': 'Reclamar', 'claimed': 'Reclamado', 'progress': '{c} / {t}',
+    'title': 'Logros', 'subtitle': 'Alcanza hitos para ganar monedas.', 'claim': 'Reclamar', 'claimAll': 'Reclamar todo', 'claimed': 'Reclamado', 'progress': '{c} / {t}',
     'unlocked': '¡Logro completado!',
     'items': {
       'kills100': { 'name': 'Primer Centenar', 'desc': 'Derrota a 100 enemigos.' },
@@ -610,7 +610,11 @@ export default {
       'buyAria': 'Desbloquear {name} por {n} de oro del cofre de guerra',
       'allUnlocked': '¡Todas las familias y reliquias están desbloqueadas!',
       'balanceAria': 'Cofre de guerra: {n} de oro',
-      'freeSoon': 'Gratis al terminar esta partida'
+      'freeSoon': 'Gratis al terminar esta partida',
+      'guide': { 'unlock': 'La Armería desbloquea nuevas familias y reliquias antes.', 'pay': 'Se paga con el tesoro de tu cofre de guerra.', 'free': 'O sigue jugando: cada carta también se desbloquea gratis.', 'earn': 'Los logros, las recompensas diarias, la campaña de guerra, el final de cada partida y el cofre del tesoro llenan tu cofre de guerra.', 'next': 'Siguiente', 'done': 'Entendido', 'aria': 'Guía de la Armería' },
+      'chestTitle': 'Cofre del tesoro',
+      'chestReady': 'Cofre del tesoro listo: +{n}',
+      'chestWait': 'Cofre del tesoro: listo en {time}'
     },
     // Garrison report. {time} = a formatted absence ("3 h 20 min"); {defended} / {won} integers.
     'garrison': {

@@ -3,7 +3,7 @@ export default {
     'watch': 'Xem', 'revive': 'Hồi sinh', 'secondChance': 'Cơ hội thứ hai', 'doubleCoins': '2× xu', 'plusCoins': '+{n} xu'
   },
   'achievements': {
-    'title': 'Thành tựu', 'subtitle': 'Đạt cột mốc trọn đời để kiếm xu.', 'claim': 'Nhận', 'claimed': 'Đã nhận', 'progress': '{c} / {t}',
+    'title': 'Thành tựu', 'subtitle': 'Đạt cột mốc trọn đời để kiếm xu.', 'claim': 'Nhận', 'claimAll': 'Nhận tất cả', 'claimed': 'Đã nhận', 'progress': '{c} / {t}',
     'unlocked': 'Hoàn thành thành tựu!',
     'items': {
       'kills100': { 'name': 'Trăm Đầu Tiên', 'desc': 'Hạ 100 kẻ địch.' },
@@ -614,7 +614,11 @@ export default {
       'buyAria': 'Mở khóa {name} với {n} vàng rương chiến tranh',
       'allUnlocked': 'Mọi hệ và di vật đều đã mở khóa!',
       'balanceAria': 'Rương chiến tranh: {n} vàng',
-      'freeSoon': 'Miễn phí khi lượt chơi này kết thúc'
+      'freeSoon': 'Miễn phí khi lượt chơi này kết thúc',
+      'guide': { 'unlock': 'Kho Vũ Khí mở khóa sớm các tộc và di vật mới.', 'pay': 'Trả bằng kho báu trong rương chiến của bạn.', 'free': 'Hoặc cứ chơi tiếp: mọi thẻ cũng được mở khóa miễn phí.', 'earn': 'Thành tựu, phần thưởng hằng ngày, chiến dịch, kết thúc lượt chơi và rương kho báu làm đầy rương chiến của bạn.', 'next': 'Tiếp', 'done': 'Đã hiểu', 'aria': 'Hướng dẫn Kho Vũ Khí' },
+      'chestTitle': 'Rương kho báu',
+      'chestReady': 'Rương kho báu sẵn sàng: +{n}',
+      'chestWait': 'Rương kho báu: sẵn sàng sau {time}'
     },
     // Garrison report. {time} = a formatted absence ("3 h 20 min"); {defended} / {won} integers.
     'garrison': {

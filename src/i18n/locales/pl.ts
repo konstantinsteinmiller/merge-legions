@@ -3,7 +3,7 @@ export default {
     'watch': 'Obejrzyj', 'revive': 'Wskrześ', 'secondChance': 'Druga szansa', 'doubleCoins': '2× monety', 'plusCoins': '+{n} monet'
   },
   'achievements': {
-    'title': 'Osiągnięcia', 'subtitle': 'Zdobywaj kamienie milowe, by zarobić monety.', 'claim': 'Odbierz', 'claimed': 'Odebrano', 'progress': '{c} / {t}',
+    'title': 'Osiągnięcia', 'subtitle': 'Zdobywaj kamienie milowe, by zarobić monety.', 'claim': 'Odbierz', 'claimAll': 'Odbierz wszystko', 'claimed': 'Odebrano', 'progress': '{c} / {t}',
     'unlocked': 'Osiągnięcie zdobyte!',
     'items': {
       'kills100': { 'name': 'Pierwsza Setka', 'desc': 'Pokonaj 100 wrogów.' },
@@ -589,7 +589,11 @@ export default {
       'buyAria': 'Odblokuj: {name} za złoto ze skrzyni wojennej ({n})',
       'allUnlocked': 'Wszystkie rodziny i relikwie są odblokowane!',
       'balanceAria': 'Skrzynia wojenna: złoto {n}',
-      'freeSoon': 'Za darmo po tej wyprawie'
+      'freeSoon': 'Za darmo po tej wyprawie',
+      'guide': { 'unlock': 'Zbrojownia wcześniej odblokowuje nowe rodziny i relikwie.', 'pay': 'Płacisz skarbem ze swojej skrzyni wojennej.', 'free': 'Albo graj dalej: każda karta odblokowuje się też za darmo.', 'earn': 'Osiągnięcia, nagrody dzienne, kampania wojenna, koniec rozgrywki i skrzynia skarbów napełniają twoją skrzynię wojenną.', 'next': 'Dalej', 'done': 'Rozumiem', 'aria': 'Przewodnik po Zbrojowni' },
+      'chestTitle': 'Skrzynia skarbów',
+      'chestReady': 'Skrzynia skarbów gotowa: +{n}',
+      'chestWait': 'Skrzynia skarbów: gotowa za {time}'
     },
     'garrison': {
       'title': 'Garnizon',

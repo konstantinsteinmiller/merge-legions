@@ -21,8 +21,8 @@ const art = computed<string | null>(() => {
   const painted = FEATURE_ART[f]
   if (painted) return artSrc(painted.key)
   if (f === 'league') return artSrc(LEAGUE_ART.bronze)
-  // The Armory IS the war chest (art-style §4) — never the coin.
-  if (f === 'armory') return shippedSrc(SHIPPED_ICON.chest)
+  // The Armory: its weapon-chamber icon (kit sheet 8), the gem before it ships.
+  if (f === 'armory') return shippedSrc(SHIPPED_ICON.armory) ?? shippedSrc(SHIPPED_ICON.gem)
   const shipped = FEATURE_SHIPPED[f]
   return shipped ? shippedSrc(shipped) : null
 })

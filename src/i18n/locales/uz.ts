@@ -3,7 +3,7 @@ export default {
     'watch': 'Koʻrish', 'revive': 'Tiriltirish', 'secondChance': 'Ikkinchi imkon', 'doubleCoins': '2× tanga', 'plusCoins': '+{n} tanga'
   },
   'achievements': {
-    'title': 'Yutuqlar', 'subtitle': 'Tanga olish uchun bosqichlarga erishing.', 'claim': 'Olish', 'claimed': 'Olingan', 'progress': '{c} / {t}',
+    'title': 'Yutuqlar', 'subtitle': 'Tanga olish uchun bosqichlarga erishing.', 'claim': 'Olish', 'claimAll': 'Hammasini olish', 'claimed': 'Olingan', 'progress': '{c} / {t}',
     'unlocked': 'Yutuq bajarildi!',
     'items': {
       'kills100': { 'name': 'Birinchi yuzlik', 'desc': '100 dushmanni yengib chiqing.' },
@@ -584,7 +584,11 @@ export default {
       'buyAria': '{name}ni urush sandigʻidagi {n} oltinga ochish',
       'allUnlocked': 'Barcha oilalar va artefaktlar ochilgan!',
       'balanceAria': 'Urush sandigʻi: {n} oltin',
-      'freeSoon': 'Bu oʻyin tugagach bepul'
+      'freeSoon': 'Bu oʻyin tugagach bepul',
+      'guide': { 'unlock': 'Qurolxona yangi oilalar va yodgorliklarni ertaroq ochadi.', 'pay': 'Urush sandig‘ingdagi xazina bilan to‘laysan.', 'free': 'Yoki o‘ynashda davom et: har bir karta tekin ham ochiladi.', 'earn': 'Yutuqlar, kunlik mukofotlar, urush yurishi, o‘yin yakunlari va xazina sandig‘i urush sandig‘ingni to‘ldiradi.', 'next': 'Keyingi', 'done': 'Tushundim', 'aria': 'Qurolxona qo‘llanmasi' },
+      'chestTitle': 'Xazina sandig‘i',
+      'chestReady': 'Xazina sandig‘i tayyor: +{n}',
+      'chestWait': 'Xazina sandig‘i: {time} dan keyin tayyor'
     },
     'garrison': {
       'title': 'Garnizon',

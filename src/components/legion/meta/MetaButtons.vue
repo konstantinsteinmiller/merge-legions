@@ -14,7 +14,9 @@
  *
  * Achievement completions surface as a short toast chip beside the stack.
  */
-import { computed, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import useTreasureChest, { formatChestTime } from '@/use/useTreasureChest'
+import { spawnCoinExplosion } from '@/use/useCoinExplosion'
 import { useI18n } from 'vue-i18n'
 import IngredientUnit from '@/components/organisms/IngredientUnit.vue'
 import AchievementsModal from '@/components/organisms/AchievementsModal.vue'
@@ -60,6 +62,7 @@ const open = ref<MetaKey | null>(null)
  *  set); achievements wears the trophy bitmap that already ships. Null → the
  *  button keeps its SVG glyph. */
 const TROPHY = shippedSrc(SHIPPED_ICON.trophy)
+const ARMORY_ART = shippedSrc(SHIPPED_ICON.armory)
 const glyphArt = (key: MetaKey): string | null => {
   if (key === 'achievements') return TROPHY
   const painted = FEATURE_ART[key]
@@ -85,7 +88,31 @@ const teaseColor = computed(() => {
   return f ? FAMILIES[f.family].color : '#ffd23a'
 })
 
-interface Btn { key: MetaKey; feature: FeatureId; badge: number; dot: boolean; label: string }
+// ─── The timed treasure chest (useTreasureChest) ────────────────────────────
+// It stands at the top of the stack once daily rewards are revealed: a tap
+// collects it directly (no modal), its gems fly to the Armory's balance.
+const chest = useTreasureChest()
+const CHEST_ART = shippedSrc(SHIPPED_ICON.chest)
+const chestTime = computed(() => formatChestTime(chest.remaining.value))
+const chestLabel = computed(() => chest.phase.value === 'cooldown'
+  ? t('legionMeta.armory.chestWait', { time: chestTime.value })
+  : t('legionMeta.armory.chestReady', { n: chest.reward.value }))
+let unmountChest: (() => void) | null = null
+onMounted(() => { unmountChest = chest.mount() })
+onUnmounted(() => { unmountChest?.() })
+const collectChest = (el: HTMLElement | null): void => {
+  const n = chest.collect()
+  if (n <= 0) {
+    playSound('ui-deny', 0.025)
+    el?.animate?.([{ translate: '0 0' }, { translate: '-3px 0' }, { translate: '3px 0' }, { translate: '0 0' }], { duration: 240 })
+    return
+  }
+  playSound('chest-open', 0.05)
+  const target = document.querySelector<HTMLElement>('[data-war-chest]')
+  if (el && target) spawnCoinExplosion({ sourceEl: el, targetEl: target, count: Math.min(20, 6 + Math.round(n / 3)), burstRadius: 70, variant: 'warChest' })
+}
+
+interface Btn { key: MetaKey | 'chest'; feature: FeatureId; badge: number; dot: boolean; label: string }
 const buttons = computed<Btn[]>(() => {
   const all: Btn[] = [
     { key: 'codex', feature: 'codex', badge: 0, dot: false, label: t('battle.codex.title') },
@@ -94,10 +121,12 @@ const buttons = computed<Btn[]>(() => {
     { key: 'battlePass', feature: 'battlePass', badge: pendingClaimCount.value, dot: false, label: t('battlePass.title') },
     { key: 'dailyRewards', feature: 'dailyRewards', badge: 0, dot: isDailyCollectable.value, label: t('dailyRewards.title') }
   ]
+  if (featureVisible('dailyRewards')) all.unshift({ key: 'chest', feature: 'dailyRewards', badge: 0, dot: false, label: chestLabel.value })
   return all.filter((b) => featureVisible(b.feature))
 })
 
-const tap = (b: Btn): void => {
+const tap = (b: Btn, ev?: MouseEvent): void => {
+  if (b.key === 'chest') { collectChest((ev?.currentTarget as HTMLElement | null) ?? null); return }
   markFeatureSeen(b.feature)
   open.value = b.key
   emitLegionEvent({ type: 'metaOpen', panel: b.key })
@@ -151,14 +180,19 @@ const cellStyle = (i: number): Record<string, string> | undefined => {
         :key="b.key"
         type="button"
         :style="cellStyle(i)"
-        :class="[`meta-btn--${b.key}`, { 'reveal-pop reveal-fresh': featureFresh(b.feature), 'has-claim': b.badge > 0 || b.dot }]"
+        :class="[`meta-btn--${b.key}`, b.key === 'chest' ? { 'is-ready': chest.phase.value !== 'cooldown', 'is-big': chest.phase.value === 'big' } : { 'reveal-pop reveal-fresh': featureFresh(b.feature), 'has-claim': b.badge > 0 || b.dot }]"
         :data-lesson="b.key === 'codex' ? 'codex-btn' : b.key === 'armory' ? 'armory-btn' : undefined"
         :aria-label="b.label"
-        @click="tap(b)"
+        @click="tap(b, $event)"
       )
         span.meta-btn__disc
           //- Codex: the next form to discover, as a ghosting silhouette.
-          template(v-if="b.key === 'codex'")
+          //- The timed treasure chest: the dark sweep runs out over the cooldown.
+          template(v-if="b.key === 'chest'")
+            img.meta-btn__glyph.meta-btn__glyph--treasure(v-if="CHEST_ART" :src="CHEST_ART" alt="" draggable="false")
+            IconWarChest.meta-btn__glyph.meta-btn__glyph--chest(v-else)
+            span.meta-btn__sweep(v-if="chest.phase.value === 'cooldown' && CHEST_ART" :style="{ '--cd': chest.cooldownLeft.value.toFixed(3), '--chest-url': `url(${CHEST_ART})` }" aria-hidden="true")
+          template(v-else-if="b.key === 'codex'")
             span.meta-btn__tease(v-if="tease !== null" :style="{ '--tc': teaseColor }")
               IngredientUnit(:tier="tease" :still="true" :bare="true")
             img.meta-btn__glyph.meta-btn__glyph--art(v-else-if="glyphArt('codex')" :src="glyphArt('codex') ?? ''" alt="" draggable="false")
@@ -167,7 +201,8 @@ const cellStyle = (i: number): Record<string, string> | undefined => {
             img.meta-btn__corner.meta-btn__corner--art(v-if="glyphArt('codex')" :src="glyphArt('codex') ?? ''" alt="" draggable="false")
             svg.meta-btn__corner(v-else viewBox="0 0 24 24" aria-hidden="true")
               path(d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5a1.5 1.5 0 0 0 0 3H20v1H6.5A2.5 2.5 0 0 1 4 19.5Z" fill="currentColor")
-          //- Armory: the war chest itself.
+          //- Armory: its weapon-chamber icon (kit sheet 8); the gem before it ships.
+          img.meta-btn__glyph.meta-btn__glyph--art(v-else-if="b.key === 'armory' && ARMORY_ART" :src="ARMORY_ART" alt="" draggable="false")
           IconWarChest.meta-btn__glyph.meta-btn__glyph--chest(v-else-if="b.key === 'armory'")
           img.meta-btn__glyph.meta-btn__glyph--art(v-else-if="glyphArt(b.key)" :src="glyphArt(b.key) ?? ''" alt="" draggable="false")
           svg.meta-btn__glyph(v-else-if="b.key === 'achievements'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true")
@@ -190,6 +225,12 @@ const cellStyle = (i: number): Record<string, string> | undefined => {
         span.meta-btn__dot(v-else-if="b.dot" aria-hidden="true")
         //- The war chest's balance, on its own violet plate (never the coin).
         span.meta-btn__chest.game-text(v-if="b.key === 'armory'" :key="'wc' + warChest" data-war-chest) {{ warChestLabel }}
+        //- The chest's label: the countdown, or the gems it holds (+ the time to the big one).
+        span.meta-btn__timer.game-text(v-if="b.key === 'chest'" :class="`is-${chest.phase.value}`")
+          template(v-if="chest.phase.value === 'cooldown'") {{ chestTime }}
+          template(v-else)
+            IconWarChest.meta-btn__timer-gem
+            | +{{ chest.reward.value }}
 
     Transition(name="meta-toast")
       div.meta-toast(v-if="toast" :key="toast.nonce" :class="[`meta-toast--${toast.kind}`, `meta-toast--${toastSide}`]" role="status")
@@ -284,6 +325,78 @@ const cellStyle = (i: number): Record<string, string> | undefined => {
   width: 78%
   height: 78%
   margin-top: -8%
+
+// The Armory's weapon-chamber icon sits a touch high: its balance plate hangs below.
+.meta-btn--armory .meta-btn__glyph--art
+  width: 70%
+  height: 70%
+  margin-top: -10%
+
+// ── The timed treasure chest ──
+.meta-btn--chest
+  --tint: var(--rk-gold, #ffd23a)
+.meta-btn__glyph--treasure
+  width: 74%
+  height: 74%
+  margin-top: -10%
+  object-fit: contain
+  -webkit-user-drag: none
+// The cooldown: a dark sweep cut to the chest's own silhouette, running out
+// clockwise (repaints once a second, nothing animates).
+.meta-btn__sweep
+  position: absolute
+  left: 13%
+  top: 3%
+  width: 74%
+  height: 74%
+  background: conic-gradient(rgba(6, 9, 18, 0.62) calc(var(--cd, 0) * 1turn), transparent 0)
+  -webkit-mask: var(--chest-url) center / contain no-repeat
+  mask: var(--chest-url) center / contain no-repeat
+  pointer-events: none
+// Ready: a static warm light (silver for the small one, amber for the big one)
+// and a hop every few seconds — transform only, on the compositor.
+.meta-btn--chest.is-ready .meta-btn__glyph--treasure
+  filter: drop-shadow(0 0 5px rgba(200, 215, 230, 0.85))
+.meta-btn--chest.is-big .meta-btn__glyph--treasure
+  filter: drop-shadow(0 0 6px rgba(255, 170, 30, 0.95))
+.meta-btn--chest.is-ready .meta-btn__disc
+  animation: chest-hop 2.6s ease-in-out 0.4s infinite
+@keyframes chest-hop
+  0%, 70%, 100%
+    transform: translateY(0) scale(1)
+  78%
+    transform: translateY(-14%) scale(1.06, 0.96)
+  86%
+    transform: translateY(0) scale(1.04, 0.94)
+  92%
+    transform: translateY(-4%) scale(1)
+.meta-btn__timer
+  position: absolute
+  left: 50%
+  bottom: -7px
+  translate: -50% 0
+  min-width: 82%
+  padding: 0 4px
+  display: inline-flex
+  align-items: center
+  justify-content: center
+  gap: 1px
+  +rk-chip(17px)
+  font-size: 10px
+  line-height: 1
+  color: #f4ead2
+  white-space: nowrap
+  pointer-events: none
+  &.is-small
+    color: #e7ecf5
+  &.is-big
+    color: var(--rk-gold-hi, #ffe08a)
+.meta-btn__timer-gem
+  width: 11px
+  height: 11px
+@media (prefers-reduced-motion: reduce)
+  .meta-btn--chest.is-ready .meta-btn__disc
+    animation: none
 
 // The war chest's balance on its violet plate, hanging off the disc's bottom.
 // Re-keyed on every change, so it pops when gold lands or is spent.

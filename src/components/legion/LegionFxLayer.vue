@@ -3,8 +3,8 @@
  * The scene's juice layer — mounted once by LegionScene, teleported to <body>
  * above everything but modals' own overlays. It renders:
  *
- *   • the DRAG GHOST (positioned by `useLegionDrag` directly, lifted above the
- *     fingertip on touch), tinted by the live intent;
+ *   • the DRAG GHOST (positioned by `useLegionDrag` directly, held
+ *     under the spot the finger grabbed), tinted by the live intent;
  *   • FLIGHTS (`flyToken`): a bought unit arcing from its card to its slot, a
  *     tap-moved unit hopping across, a relic flying to the strip, sparks;
  *   • the INFO TIP bubble (long-press a card / tap a chip or relic).

@@ -3,7 +3,7 @@ export default {
     'watch': 'Assistir', 'revive': 'Reviver', 'secondChance': 'Segunda chance', 'doubleCoins': '2× moedas', 'plusCoins': '+{n} moedas'
   },
   'achievements': {
-    'title': 'Conquistas', 'subtitle': 'Alcance marcos para ganhar moedas.', 'claim': 'Resgatar', 'claimed': 'Resgatado', 'progress': '{c} / {t}',
+    'title': 'Conquistas', 'subtitle': 'Alcance marcos para ganhar moedas.', 'claim': 'Resgatar', 'claimAll': 'Resgatar tudo', 'claimed': 'Resgatado', 'progress': '{c} / {t}',
     'unlocked': 'Conquista concluída!',
     'items': {
       'kills100': { 'name': 'Primeira Centena', 'desc': 'Derrote 100 inimigos.' },
@@ -610,7 +610,11 @@ export default {
       'buyAria': 'Desbloquear {name} por {n} de ouro do baú de guerra',
       'allUnlocked': 'Todas as famílias e relíquias estão desbloqueadas!',
       'balanceAria': 'Baú de guerra: {n} de ouro',
-      'freeSoon': 'Grátis quando esta partida terminar'
+      'freeSoon': 'Grátis quando esta partida terminar',
+      'guide': { 'unlock': 'O Arsenal desbloqueia novas famílias e relíquias mais cedo.', 'pay': 'Paga-se com o tesouro do seu baú de guerra.', 'free': 'Ou continue jogando: cada carta também se desbloqueia de graça.', 'earn': 'Conquistas, recompensas diárias, a campanha de guerra, o fim das partidas e o baú do tesouro enchem o seu baú de guerra.', 'next': 'Próximo', 'done': 'Entendi', 'aria': 'Guia do Arsenal' },
+      'chestTitle': 'Baú do tesouro',
+      'chestReady': 'Baú do tesouro pronto: +{n}',
+      'chestWait': 'Baú do tesouro: pronto em {time}'
     },
     // Garrison report. {time} = a formatted absence ("3 h 20 min"); {defended} / {won} integers.
     'garrison': {

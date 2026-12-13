@@ -3,7 +3,7 @@ export default {
     'watch': 'ดู', 'revive': 'ชุบชีวิต', 'secondChance': 'โอกาสที่สอง', 'doubleCoins': '2× เหรียญ', 'plusCoins': '+{n} เหรียญ'
   },
   'achievements': {
-    'title': 'ความสำเร็จ', 'subtitle': 'ทำเป้าหมายสะสมเพื่อรับเหรียญ', 'claim': 'รับ', 'claimed': 'รับแล้ว', 'progress': '{c} / {t}',
+    'title': 'ความสำเร็จ', 'subtitle': 'ทำเป้าหมายสะสมเพื่อรับเหรียญ', 'claim': 'รับ', 'claimAll': 'รับทั้งหมด', 'claimed': 'รับแล้ว', 'progress': '{c} / {t}',
     'unlocked': 'ปลดล็อกความสำเร็จ!',
     'items': {
       'kills100': { 'name': 'ร้อยแรก', 'desc': 'กำจัดศัตรู 100 ตัว' },
@@ -517,7 +517,11 @@ export default {
       'buyAria': 'ปลดล็อก {name} ด้วยทองหีบสงคราม {n}',
       'allUnlocked': 'ปลดล็อกทุกตระกูลและเรลิกแล้ว!',
       'balanceAria': 'หีบสงคราม: ทอง {n}',
-      'freeSoon': 'ฟรีเมื่อเกมนี้จบ'
+      'freeSoon': 'ฟรีเมื่อเกมนี้จบ',
+      'guide': { 'unlock': 'คลังอาวุธปลดล็อกตระกูลและวัตถุโบราณใหม่ได้เร็วขึ้น', 'pay': 'จ่ายด้วยสมบัติจากหีบสงครามของคุณ', 'free': 'หรือเล่นต่อไป: ทุกการ์ดปลดล็อกฟรีได้เช่นกัน', 'earn': 'ความสำเร็จ รางวัลรายวัน การรบ จบรอบการเล่น และหีบสมบัติ เติมหีบสงครามของคุณ', 'next': 'ถัดไป', 'done': 'เข้าใจแล้ว', 'aria': 'คู่มือคลังอาวุธ' },
+      'chestTitle': 'หีบสมบัติ',
+      'chestReady': 'หีบสมบัติพร้อมแล้ว: +{n}',
+      'chestWait': 'หีบสมบัติ: พร้อมในอีก {time}'
     },
     // Garrison report. {time} = a formatted absence ("3 h 20 min"); {defended} / {won} integers.
     'garrison': {

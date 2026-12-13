@@ -3,7 +3,7 @@ export default {
     'watch': 'Regarder', 'revive': 'Revivre', 'secondChance': 'Seconde chance', 'doubleCoins': '2× pièces', 'plusCoins': '+{n} pièces'
   },
   'achievements': {
-    'title': 'Succès', 'subtitle': 'Atteignez des jalons pour gagner des pièces.', 'claim': 'Réclamer', 'claimed': 'Réclamé', 'progress': '{c} / {t}',
+    'title': 'Succès', 'subtitle': 'Atteignez des jalons pour gagner des pièces.', 'claim': 'Réclamer', 'claimAll': 'Tout réclamer', 'claimed': 'Réclamé', 'progress': '{c} / {t}',
     'unlocked': 'Succès accompli !',
     'items': {
       'kills100': { 'name': 'Premier Cent', 'desc': 'Vaincre 100 ennemis.' },
@@ -610,7 +610,11 @@ export default {
       'buyAria': "Débloquer {name} pour {n} d'or du coffre de guerre",
       'allUnlocked': 'Toutes les familles et reliques sont débloquées !',
       'balanceAria': 'Coffre de guerre : {n} or',
-      'freeSoon': 'Gratuit à la fin de cette partie'
+      'freeSoon': 'Gratuit à la fin de cette partie',
+      'guide': { 'unlock': 'L\'Armurerie débloque plus tôt de nouvelles familles et reliques.', 'pay': 'On paie avec le trésor de ton coffre de guerre.', 'free': 'Ou continue à jouer : chaque carte se débloque aussi gratuitement.', 'earn': 'Les succès, les récompenses quotidiennes, la campagne de guerre, les fins de partie et le coffre au trésor remplissent ton coffre de guerre.', 'next': 'Suivant', 'done': 'Compris', 'aria': 'Guide de l\'Armurerie' },
+      'chestTitle': 'Coffre au trésor',
+      'chestReady': 'Coffre au trésor prêt : +{n}',
+      'chestWait': 'Coffre au trésor : prêt dans {time}'
     },
     // Garrison report. {time} = a formatted absence ("3 h 20 min"); {defended} / {won} integers.
     'garrison': {

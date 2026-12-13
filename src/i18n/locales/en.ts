@@ -155,7 +155,7 @@ export default {
     'title': 'Achievements',
     'subtitle': 'Hit lifetime milestones to earn gold.',
     'claim': 'Claim',
-    'claimed': 'Claimed',
+    'claimAll': 'Collect all', 'claimed': 'Claimed',
     'unlocked': 'Achievement complete!',
     'progress': '{c} / {t}',
     'items': {
@@ -635,7 +635,11 @@ export default {
       'buyAria': 'Unlock {name} for {n} war-chest gold',
       'allUnlocked': 'Every family and relic is unlocked!',
       'balanceAria': 'War chest: {n} gold',
-      'freeSoon': 'Free when this run ends'
+      'freeSoon': 'Free when this run ends',
+      'guide': { 'unlock': 'The Armory unlocks new families and relics early.', 'pay': 'Pay with the treasure from your war chest.', 'free': 'Or keep playing: every card also unlocks for free.', 'earn': 'Achievements, daily rewards, the war campaign, run ends and the treasure chest fill your war chest.', 'next': 'Next', 'done': 'Got it', 'aria': 'Armory guide' },
+      'chestTitle': 'Treasure Chest',
+      'chestReady': 'Treasure chest ready: +{n}',
+      'chestWait': 'Treasure chest: ready in {time}'
     },
     // Garrison report. {time} = a formatted absence ("3 h 20 min"); {defended} / {won} integers.
     'garrison': {

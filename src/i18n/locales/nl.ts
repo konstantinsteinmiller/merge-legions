@@ -3,7 +3,7 @@ export default {
     'watch': 'Bekijk', 'revive': 'Herleven', 'secondChance': 'Tweede kans', 'doubleCoins': '2× munten', 'plusCoins': '+{n} munten'
   },
   'achievements': {
-    'title': 'Prestaties', 'subtitle': 'Behaal mijlpalen om munten te verdienen.', 'claim': 'Claim', 'claimed': 'Geclaimd', 'progress': '{c} / {t}',
+    'title': 'Prestaties', 'subtitle': 'Behaal mijlpalen om munten te verdienen.', 'claim': 'Claim', 'claimAll': 'Alles claimen', 'claimed': 'Geclaimd', 'progress': '{c} / {t}',
     'unlocked': 'Prestatie voltooid!',
     'items': {
       'kills100': { 'name': 'Eerste Honderd', 'desc': 'Versla 100 vijanden.' },
@@ -589,7 +589,11 @@ export default {
       'buyAria': 'Speel {name} vrij voor {n} goud uit de oorlogskist',
       'allUnlocked': 'Alle families en relikwieën zijn vrijgespeeld!',
       'balanceAria': 'Oorlogskist: {n} goud',
-      'freeSoon': 'Gratis zodra deze run eindigt'
+      'freeSoon': 'Gratis zodra deze run eindigt',
+      'guide': { 'unlock': 'De Wapenkamer ontgrendelt nieuwe families en relikwieën eerder.', 'pay': 'Je betaalt met de schat uit je oorlogskist.', 'free': 'Of speel gewoon door: elke kaart wordt ook gratis vrijgespeeld.', 'earn': 'Prestaties, dagelijkse beloningen, de oorlogscampagne, het einde van een run en de schatkist vullen je oorlogskist.', 'next': 'Volgende', 'done': 'Begrepen', 'aria': 'Uitleg Wapenkamer' },
+      'chestTitle': 'Schatkist',
+      'chestReady': 'Schatkist klaar: +{n}',
+      'chestWait': 'Schatkist: klaar over {time}'
     },
     'garrison': {
       'title': 'Het Garnizoen',

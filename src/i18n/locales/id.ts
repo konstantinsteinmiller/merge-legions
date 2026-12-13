@@ -3,7 +3,7 @@ export default {
     'watch': 'Tonton', 'revive': 'Hidupkan', 'secondChance': 'Kesempatan Kedua', 'doubleCoins': '2× koin', 'plusCoins': '+{n} koin'
   },
   'achievements': {
-    'title': 'Pencapaian', 'subtitle': 'Raih tonggak seumur hidup untuk koin.', 'claim': 'Klaim', 'claimed': 'Diklaim', 'progress': '{c} / {t}',
+    'title': 'Pencapaian', 'subtitle': 'Raih tonggak seumur hidup untuk koin.', 'claim': 'Klaim', 'claimAll': 'Klaim semua', 'claimed': 'Diklaim', 'progress': '{c} / {t}',
     'unlocked': 'Pencapaian selesai!',
     'items': {
       'kills100': { 'name': 'Seratus Pertama', 'desc': 'Kalahkan 100 musuh.' },
@@ -491,7 +491,11 @@ export default {
       'buyAria': 'Buka {name} seharga {n} emas peti perang',
       'allUnlocked': 'Semua keluarga dan relik sudah terbuka!',
       'balanceAria': 'Peti perang: {n} emas',
-      'freeSoon': 'Gratis saat permainan ini berakhir'
+      'freeSoon': 'Gratis saat permainan ini berakhir',
+      'guide': { 'unlock': 'Gudang Senjata membuka keluarga dan relik baru lebih awal.', 'pay': 'Bayar dengan harta dari peti perangmu.', 'free': 'Atau terus bermain: setiap kartu juga terbuka gratis.', 'earn': 'Pencapaian, hadiah harian, kampanye perang, akhir permainan, dan peti harta mengisi peti perangmu.', 'next': 'Lanjut', 'done': 'Mengerti', 'aria': 'Panduan Gudang Senjata' },
+      'chestTitle': 'Peti harta',
+      'chestReady': 'Peti harta siap: +{n}',
+      'chestWait': 'Peti harta: siap dalam {time}'
     },
     'garrison': {
       'title': 'Garnisun',

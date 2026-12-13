@@ -3,7 +3,7 @@ export default {
     'watch': 'İzle', 'revive': 'Canlandır', 'secondChance': 'İkinci Şans', 'doubleCoins': '2× Para', 'plusCoins': '+{n} para'
   },
   'achievements': {
-    'title': 'Başarımlar', 'subtitle': 'Para kazanmak için kalıcı hedeflere ulaş.', 'claim': 'Al', 'claimed': 'Alındı', 'progress': '{c} / {t}',
+    'title': 'Başarımlar', 'subtitle': 'Para kazanmak için kalıcı hedeflere ulaş.', 'claim': 'Al', 'claimAll': 'Hepsini al', 'claimed': 'Alındı', 'progress': '{c} / {t}',
     'unlocked': 'Başarım tamamlandı!',
     'items': {
       'kills100': { 'name': 'İlk Yüz', 'desc': '100 düşman yen.' },
@@ -589,7 +589,11 @@ export default {
       'buyAria': '{name} kilidini {n} savaş sandığı altınına aç',
       'allUnlocked': 'Tüm aileler ve kalıntılar açık!',
       'balanceAria': 'Savaş sandığı: {n} altın',
-      'freeSoon': 'Bu koşu bitince bedava'
+      'freeSoon': 'Bu koşu bitince bedava',
+      'guide': { 'unlock': 'Cephanelik yeni aileleri ve kalıntıları erken açar.', 'pay': 'Savaş sandığındaki hazineyle ödersin.', 'free': 'Ya da oynamaya devam et: her kart ücretsiz de açılır.', 'earn': 'Başarımlar, günlük ödüller, savaş seferi, koşu sonları ve hazine sandığı savaş sandığını doldurur.', 'next': 'İleri', 'done': 'Anladım', 'aria': 'Cephanelik rehberi' },
+      'chestTitle': 'Hazine sandığı',
+      'chestReady': 'Hazine sandığı hazır: +{n}',
+      'chestWait': 'Hazine sandığı: {time} sonra hazır'
     },
     'garrison': {
       'title': 'Garnizon',

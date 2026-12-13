@@ -3,7 +3,7 @@ export default {
     'watch': 'Guarda', 'revive': 'Rinasci', 'secondChance': 'Seconda chance', 'doubleCoins': '2× monete', 'plusCoins': '+{n} monete'
   },
   'achievements': {
-    'title': 'Obiettivi', 'subtitle': 'Raggiungi traguardi per ottenere monete.', 'claim': 'Riscuoti', 'claimed': 'Riscosso', 'progress': '{c} / {t}',
+    'title': 'Obiettivi', 'subtitle': 'Raggiungi traguardi per ottenere monete.', 'claim': 'Riscuoti', 'claimAll': 'Riscuoti tutto', 'claimed': 'Riscosso', 'progress': '{c} / {t}',
     'unlocked': 'Obiettivo completato!',
     'items': {
       'kills100': { 'name': 'Primo Centinaio', 'desc': 'Sconfiggi 100 nemici.' },
@@ -610,7 +610,11 @@ export default {
       'buyAria': 'Sblocca {name} per {n} oro del forziere di guerra',
       'allUnlocked': 'Tutte le famiglie e le reliquie sono sbloccate!',
       'balanceAria': 'Forziere di guerra: {n} oro',
-      'freeSoon': 'Gratis alla fine di questa partita'
+      'freeSoon': 'Gratis alla fine di questa partita',
+      'guide': { 'unlock': 'L\'Armeria sblocca prima nuove famiglie e reliquie.', 'pay': 'Si paga con il tesoro del tuo forziere di guerra.', 'free': 'Oppure continua a giocare: ogni carta si sblocca anche gratis.', 'earn': 'Obiettivi, ricompense giornaliere, la campagna di guerra, la fine delle partite e lo scrigno del tesoro riempiono il tuo forziere di guerra.', 'next': 'Avanti', 'done': 'Capito', 'aria': 'Guida dell\'Armeria' },
+      'chestTitle': 'Scrigno del tesoro',
+      'chestReady': 'Scrigno del tesoro pronto: +{n}',
+      'chestWait': 'Scrigno del tesoro: pronto tra {time}'
     },
     // Garrison report. {time} = a formatted absence ("3 h 20 min"); {defended} / {won} integers.
     'garrison': {

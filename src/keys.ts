@@ -37,6 +37,13 @@ export const LEGION_GHOST_POSTED_KEY = 'legion_ghost_posted'
 export const LEGION_META_KEY = 'legion_meta'
 // The story intro (#intro) was played to the end or skipped: true.
 export const LEGION_INTRO_KEY = 'legion_intro'
+// Milliseconds of active play (not paused, no menu or ad up), all sessions:
+// the later guides wait for it (the Armory guide after 8 minutes).
+export const LEGION_PLAY_KEY = 'legion_play_ms'
+// Text guides already shown once: string[] ('armory').
+export const LEGION_GUIDES_KEY = 'legion_guides'
+// The timed treasure chest: epoch ms of the last collection (0 = never).
+export const LEGION_CHEST_KEY = 'legion_chest_at'
 
 // ─── Merge Idle War legacy (merge grid + wave battler) ──────────────────────
 // The fields below belong to the predecessor game's systems. They are still

@@ -3,7 +3,7 @@ export default {
     'watch': '시청', 'revive': '부활', 'secondChance': '두 번째 기회', 'doubleCoins': '2× 코인', 'plusCoins': '+{n} 코인'
   },
   'achievements': {
-    'title': '업적', 'subtitle': '평생 이정표를 달성해 코인을 받으세요.', 'claim': '수령', 'claimed': '수령함', 'progress': '{c} / {t}',
+    'title': '업적', 'subtitle': '평생 이정표를 달성해 코인을 받으세요.', 'claim': '수령', 'claimAll': '모두 수령', 'claimed': '수령함', 'progress': '{c} / {t}',
     'unlocked': '업적 달성!',
     'items': {
       'kills100': { 'name': '첫 100킬', 'desc': '적 100명을 처치하세요.' },
@@ -612,7 +612,11 @@ export default {
       'buyAria': '군자금 골드 {n}로 {name} 해금',
       'allUnlocked': '모든 가문과 유물을 해금했어요!',
       'balanceAria': '군자금: 골드 {n}',
-      'freeSoon': '이번 판이 끝나면 무료'
+      'freeSoon': '이번 판이 끝나면 무료',
+      'guide': { 'unlock': '무기고에서 새 가문과 유물을 더 일찍 해금할 수 있습니다.', 'pay': '전쟁 상자의 보물로 지불합니다.', 'free': '아니면 계속 플레이하세요: 모든 카드는 무료로도 해금됩니다.', 'earn': '업적, 일일 보상, 전쟁 원정, 런 종료, 보물 상자가 전쟁 상자를 채웁니다.', 'next': '다음', 'done': '알겠어요', 'aria': '무기고 안내' },
+      'chestTitle': '보물 상자',
+      'chestReady': '보물 상자 준비 완료: +{n}',
+      'chestWait': '보물 상자: {time} 후 준비'
     },
     // Garrison report. {time} = a formatted absence ("3 h 20 min"); {defended} / {won} integers.
     'garrison': {
