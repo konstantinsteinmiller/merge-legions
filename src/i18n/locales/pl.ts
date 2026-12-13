@@ -601,6 +601,21 @@ export default {
   },
   // Lessons are WORDLESS on screen; these are the screen-reader live-region
   // sentences that mirror each one. Owner: lessons.
+  // #intro — the story intro in front of a first-timer's first shop (IntroOverlay.vue).
+  'legionIntro': {
+    'aria': "Intro fabularne",
+    'start': "Start",
+    'skip': "Pomiń",
+    'watch': "Obejrzyj intro",
+    'loreTitle': "Szczelina się otwarła",
+    'loreLine': "Osiem żywiołów powstaje",
+    'mergeTitle': "Łącz, by rosnąć",
+    'mergeLine': "Dwa takie same tworzą potężniejszą formę",
+    'lineTitle': "Ustaw swoją linię",
+    'lineLine': "Przód trzyma, tył uderza. Łącz żywioły, by zyskać moc.",
+    'threatTitle': "Wrogie legiony nadciągają",
+    'threatLine': "Wygraj 10 bitew, zanim skończą ci się serca",
+  },
   'legionLessons': {
     'buy': 'Dotknij karty w sklepie, aby zwerbować tę jednostkę na ławkę.',
     'merge': 'Dwie identyczne jednostki świecą. Przeciągnij jedną na drugą, aby połączyć je w silniejszą formę.',

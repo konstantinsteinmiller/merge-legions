@@ -502,6 +502,21 @@ export default {
     }
   },
   // Screen-reader live-region sentences that mirror the wordless lessons.
+  // #intro — the story intro in front of a first-timer's first shop (IntroOverlay.vue).
+  'legionIntro': {
+    'aria': "Intro cerita",
+    'start': "Mulai",
+    'skip': "Lewati",
+    'watch': "Tonton intro",
+    'loreTitle': "Celah telah terbuka",
+    'loreLine': "Delapan elemen bangkit",
+    'mergeTitle': "Gabungkan untuk tumbuh",
+    'mergeLine': "Dua yang sama menempa satu wujud lebih kuat",
+    'lineTitle': "Susun barisanmu",
+    'lineLine': "Depan bertahan, belakang menyerang. Padukan elemen untuk kekuatan.",
+    'threatTitle': "Legiun saingan menyerbu",
+    'threatLine': "Menangkan 10 pertempuran sebelum hatimu habis",
+  },
   'legionLessons': {
     'buy': 'Ketuk kartu di toko untuk merekrut unit itu ke bangku cadanganmu.',
     'merge': 'Dua unit yang sama sedang bersinar. Seret satu ke yang lain untuk menggabungkannya menjadi wujud yang lebih kuat.',

@@ -595,6 +595,21 @@ export default {
     }
   },
   // Screen-reader live-region sentences that mirror the wordless lessons.
+  // #intro — the story intro in front of a first-timer's first shop (IntroOverlay.vue).
+  'legionIntro': {
+    'aria': "Hikoya kirishi",
+    'start': "Boshlash",
+    'skip': "O'tkazib yuborish",
+    'watch': "Kirishni koʻrish",
+    'loreTitle': "Yoriq ochildi",
+    'loreLine': "Sakkiz unsur bosh koʻtardi",
+    'mergeTitle': "Birlashtirib oʻs",
+    'mergeLine': "Ikki bir xil kuchliroq shakl yaratadi",
+    'lineTitle': "Safingni tuz",
+    'lineLine': "Old saf bardosh beradi, orqa saf zarba beradi. Kuch uchun unsurlarni juftla.",
+    'threatTitle': "Raqib legionlar yopirilib kelmoqda",
+    'threatLine': "Yuraklaring tugamasdan 10 jangda gʻalaba qozon",
+  },
   'legionLessons': {
     'buy': 'Birlikni zaxirangizga yollash uchun doʻkondagi kartani bosing.',
     'merge': 'Ikkita bir xil birlik porlayapti. Ularni kuchliroq shaklga birlashtirish uchun birini ikkinchisining ustiga torting.',

@@ -60,6 +60,7 @@ import RecapCard from '@/components/legion/RecapCard.vue'
 import ResumeBanner from '@/components/legion/ResumeBanner.vue'
 import LegionFxLayer from '@/components/legion/LegionFxLayer.vue'
 import LessonLayer from '@/components/legion/LessonLayer.vue'
+import IntroOverlay from '@/components/legion/IntroOverlay.vue'
 import AdRerollButton from '@/components/legion/meta/AdRerollButton.vue'
 import MetaButtons from '@/components/legion/meta/MetaButtons.vue'
 import RunEndModal from '@/components/legion/meta/RunEndModal.vue'
@@ -458,6 +459,8 @@ onBeforeUnmount(() => {
     RunEndModal
     GarrisonReportModal
     OptionsModal(:is-open="showOptions" @close="showOptions = false")
+    //- #intro: the story in front of a first-timer's first shop (flag VITE_APP_INTRO_ENABLED)
+    IntroOverlay
 </template>
 
 <style scoped lang="sass">

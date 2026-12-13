@@ -55,6 +55,7 @@ import useAssets from '@/use/useAssets'
 import { prependBaseUrl } from '@/utils/function'
 import { stopLoading, startGameplay } from '@/use/useCrazyGames'
 import { armFirstLoadInterstitial, notifySplashGone } from '@/use/useFirstLoadInterstitial'
+import { startIntroFlow } from '@/use/useIntro'
 
 const { t } = useI18n()
 
@@ -306,6 +307,9 @@ watch(done, (isDone) => {
       // this fire but were removed above. Runs alongside the platform
       // `game_ready` / `gameLoaded` signals so the ad lands immediately once
       // the splash is gone and the SDK is fillable.
+      // #intro: decide (first-timer? focus?) and play the story or offer Start.
+      // First: it raises its hold synchronously, so the first-load ad below waits for it.
+      void startIntroFlow()
       notifySplashGone()
     }, 150)
   }

@@ -34,6 +34,7 @@ import { dragActive, lastInteractionAt } from '@/use/useLegionDragState'
 import { activeReveal } from '@/use/useTierReveal'
 import { isAnyModalOpen } from '@/use/useModalState'
 import { isAdShowing, isGamePaused } from '@/use/useGamePause'
+import { isIntroActive } from '@/use/useIntro'
 import { featureVisible } from '@/use/useFeatureReveal'
 import { createLessonEngine, type ActiveLesson, type LessonEngine } from '@/use/lessons/engine'
 import { hasAnchor } from '@/use/lessons/anchors'
@@ -61,7 +62,7 @@ let revealPendingSource: () => boolean = () => false
 let installedAt = 0
 
 export const lessonsBlocked = (): boolean =>
-  dragActive.value || activeReveal.value !== null || isAnyModalOpen.value || isAdShowing.value || isGamePaused.value
+  dragActive.value || activeReveal.value !== null || isAnyModalOpen.value || isAdShowing.value || isGamePaused.value || isIntroActive.value
 
 const engine: LessonEngine = createLessonEngine({
   now: () => Date.now(),

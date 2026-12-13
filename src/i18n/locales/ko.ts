@@ -625,6 +625,21 @@ export default {
   },
   // Lessons are WORDLESS on screen; these are the screen-reader live-region
   // sentences that mirror each one. Owner: lessons.
+  // #intro — the story intro in front of a first-timer's first shop (IntroOverlay.vue).
+  'legionIntro': {
+    'aria': "스토리 인트로",
+    'start': "시작",
+    'skip': "건너뛰기",
+    'watch': "인트로 보기",
+    'loreTitle': "균열이 열렸다",
+    'loreLine': "여덟 원소가 깨어난다",
+    'mergeTitle': "합쳐서 성장하라",
+    'mergeLine': "같은 둘이 더 강한 하나가 된다",
+    'lineTitle': "진형을 짜라",
+    'lineLine': "앞줄은 버티고 뒷줄은 공격한다. 원소를 조합해 힘을 얻어라.",
+    'threatTitle': "라이벌 군단이 몰려온다",
+    'threatLine': "하트가 다하기 전에 10승을 거둬라",
+  },
   'legionLessons': {
     'buy': '상점의 카드를 탭하면 그 유닛을 대기석으로 모집합니다.',
     'merge': '똑같은 유닛 두 개가 빛나고 있습니다. 하나를 다른 하나 위로 끌어 더 강한 형태로 합체하세요.',

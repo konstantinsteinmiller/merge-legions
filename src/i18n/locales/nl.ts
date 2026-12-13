@@ -601,6 +601,21 @@ export default {
   },
   // Lessons are WORDLESS on screen; these are the screen-reader live-region
   // sentences that mirror each one. Owner: lessons.
+  // #intro — the story intro in front of a first-timer's first shop (IntroOverlay.vue).
+  'legionIntro': {
+    'aria': "Verhaalintro",
+    'start': "Start",
+    'skip': "Overslaan",
+    'watch': "Intro bekijken",
+    'loreTitle': "De Kloof is open",
+    'loreLine': "Acht elementen staan op",
+    'mergeTitle': "Fuseer om te groeien",
+    'mergeLine': "Twee gelijke smeden één sterkere vorm",
+    'lineTitle': "Vorm je linie",
+    'lineLine': "Voor houdt stand, achter slaat toe. Combineer elementen voor meer kracht.",
+    'threatTitle': "Rivaliserende legioenen stromen binnen",
+    'threatLine': "Win 10 gevechten voordat je harten op zijn",
+  },
   'legionLessons': {
     'buy': 'Tik op een kaart in de winkel om die eenheid op je bank te rekruteren.',
     'merge': 'Twee identieke eenheden gloeien op. Sleep de ene op de andere om ze te fuseren tot een sterkere vorm.',

@@ -87,6 +87,7 @@
 import { computed, ref, watch } from 'vue'
 import { isAdShowing, isVisibilityHidden, isPlatformPaused } from '@/use/useGamePause'
 import { isGameplayInterruptingModalOpen } from '@/use/useModalState'
+import { isIntroActive } from '@/use/useIntro'
 import { pokiGameplayStart, pokiGameplayStop } from '@/utils/pokiPlugin'
 
 /** True once the splash has resolved and the arena is on screen. */
@@ -100,6 +101,8 @@ const isPortalGameplayLive = computed(() =>
   && !isVisibilityHidden.value
   && !isPlatformPaused.value
   && !isGameplayInterruptingModalOpen.value
+  // #intro: the story in front of the first shop is not gameplay (and no ad runs in it).
+  && !isIntroActive.value
 )
 
 let installed = false

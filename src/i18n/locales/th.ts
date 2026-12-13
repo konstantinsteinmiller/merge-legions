@@ -530,6 +530,21 @@ export default {
   },
   // Lessons are WORDLESS on screen; these are the screen-reader live-region
   // sentences that mirror each one. Owner: lessons.
+  // #intro — the story intro in front of a first-timer's first shop (IntroOverlay.vue).
+  'legionIntro': {
+    'aria': "บทนำเรื่องราว",
+    'start': "เริ่ม",
+    'skip': "ข้าม",
+    'watch': "ดูบทนำ",
+    'loreTitle': "รอยแยกเปิดออกแล้ว",
+    'loreLine': "แปดธาตุลุกขึ้นตอบรับ",
+    'mergeTitle': "รวมร่างเพื่อเติบโต",
+    'mergeLine': "สองตัวที่เหมือนกันหลอมเป็นร่างที่แกร่งกว่า",
+    'lineTitle': "จัดแถวของคุณ",
+    'lineLine': "แนวหน้ารับ แนวหลังโจมตี จับคู่ธาตุเพื่อพลัง",
+    'threatTitle': "กองทัพคู่แข่งหลั่งไหลเข้ามา",
+    'threatLine': "ชนะ 10 ศึกก่อนหัวใจจะหมด",
+  },
   'legionLessons': {
     'buy': 'แตะการ์ดในร้านค้าเพื่อรับยูนิตนั้นมาไว้บนม้านั่งสำรอง',
     'merge': 'ยูนิตที่เหมือนกันสองตัวกำลังเรืองแสง ลากตัวหนึ่งไปวางบนอีกตัวเพื่อรวมเป็นร่างที่แข็งแกร่งขึ้น',

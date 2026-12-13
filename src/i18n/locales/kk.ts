@@ -502,6 +502,21 @@ export default {
     }
   },
   // Screen-reader live-region sentences that mirror the wordless lessons.
+  // #intro — the story intro in front of a first-timer's first shop (IntroOverlay.vue).
+  'legionIntro': {
+    'aria': "Тарих кіріспесі",
+    'start': "Бастау",
+    'skip': "Өткізу",
+    'watch': "Кіріспені көру",
+    'loreTitle': "Жарық ашылды",
+    'loreLine': "Сегіз стихия көтерілді",
+    'mergeTitle': "Біріктіріп өс",
+    'mergeLine': "Екі бірдейі күштірек пішін соғады",
+    'lineTitle': "Сапыңды құр",
+    'lineLine': "Алдыңғылар төтеп береді, артқылар соғады. Күш үшін стихияларды үйлестір.",
+    'threatTitle': "Қарсылас легиондар ағылып келеді",
+    'threatLine': "Жүректерің таусылмай тұрып 10 шайқаста жең",
+  },
   'legionLessons': {
     'buy': 'Сол бірлікті қосалқы құрамыңызға жалдау үшін дүкендегі картаны түртіңіз.',
     'merge': 'Екі бірдей бірлік жарқырап тұр. Оларды күштірек пішінге біріктіру үшін біреуін екіншісінің үстіне сүйреңіз.',

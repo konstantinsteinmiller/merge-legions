@@ -14,6 +14,7 @@
 // module is inert (and the watcher is never installed).
 import { watch } from 'vue'
 import { isInterstitialReady, showMidgameAd } from '@/use/useAds'
+import { isIntroActive } from '@/use/useIntro'
 
 let armed = false
 let splashGone = false
@@ -22,6 +23,8 @@ let fired = false
 const tryFire = (): void => {
   if (!armed || !splashGone || fired) return
   if (!isInterstitialReady.value) return
+  // #intro: never over the story; it fires the moment the intro hands over.
+  if (isIntroActive.value) return
   fired = true
   showMidgameAd().catch((e) => console.warn('[first-load-ad] failed', e))
 }
@@ -33,6 +36,7 @@ export const armFirstLoadInterstitial = (): void => {
   if (armed) return
   armed = true
   watch(isInterstitialReady, () => tryFire(), { immediate: true })
+  watch(isIntroActive, () => tryFire())
 }
 
 /** Mark the splash as gone. Triggers the fire if the SDK is already

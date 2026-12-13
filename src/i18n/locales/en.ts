@@ -648,6 +648,21 @@ export default {
   },
   // Lessons are WORDLESS on screen; these are the screen-reader live-region
   // sentences that mirror each one. Owner: lessons.
+  // #intro — the story intro in front of a first-timer's first shop (IntroOverlay.vue).
+  'legionIntro': {
+    'aria': "Story intro",
+    'start': "Start",
+    'skip': "Skip",
+    'watch': "Watch intro",
+    'loreTitle': "The Rift is open",
+    'loreLine': "Eight elements rise to answer",
+    'mergeTitle': "Merge to grow",
+    'mergeLine': "Two alike forge one mightier form",
+    'lineTitle': "Shape your line",
+    'lineLine': "The front holds, the back strikes. Pair elements for power.",
+    'threatTitle': "Rival legions pour through",
+    'threatLine': "Win 10 battles before your hearts run out",
+  },
   'legionLessons': {
     'buy': 'Tap a card in the shop to recruit that unit onto your bench.',
     'merge': 'Two identical units are glowing. Drag one onto the other to merge them into a stronger form.',

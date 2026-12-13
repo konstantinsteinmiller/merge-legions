@@ -502,6 +502,21 @@ export default {
     }
   },
   // Screen-reader live-region sentences that mirror the wordless lessons.
+  // #intro — the story intro in front of a first-timer's first shop (IntroOverlay.vue).
+  'legionIntro': {
+    'aria': "कहानी परिचय",
+    'start': "शुरू करें",
+    'skip': "छोड़ें",
+    'watch': "परिचय देखें",
+    'loreTitle': "दरार खुल गई है",
+    'loreLine': "आठ तत्व जवाब देने उठे",
+    'mergeTitle': "मिलाओ और बढ़ो",
+    'mergeLine': "दो एक जैसे मिलकर एक ताकतवर रूप बनाते हैं",
+    'lineTitle': "अपनी पंक्ति सजाओ",
+    'lineLine': "आगे वाले टिकते हैं, पीछे वाले वार करते हैं। ताकत के लिए तत्व जोड़ो।",
+    'threatTitle': "प्रतिद्वंद्वी सेनाएँ उमड़ पड़ीं",
+    'threatLine': "दिल खत्म होने से पहले 10 लड़ाइयाँ जीतो",
+  },
   'legionLessons': {
     'buy': 'दुकान में किसी कार्ड पर टैप करके उस यूनिट को अपनी बेंच पर भर्ती करें।',
     'merge': 'दो एक जैसी यूनिट चमक रही हैं। एक को दूसरी पर खींचें ताकि वे मिलकर और मज़बूत रूप बन जाएँ।',

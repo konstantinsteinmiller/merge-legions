@@ -625,6 +625,21 @@ export default {
   },
   // Lessons are WORDLESS on screen; these are the screen-reader live-region
   // sentences that mirror each one. Owner: lessons.
+  // #intro — the story intro in front of a first-timer's first shop (IntroOverlay.vue).
+  'legionIntro': {
+    'aria': "故事序章",
+    'start': "开始",
+    'skip': "跳过",
+    'watch': "观看序章",
+    'loreTitle': "裂隙已开启",
+    'loreLine': "八大元素应召而起",
+    'mergeTitle': "合成以成长",
+    'mergeLine': "两个相同的单位锻造出更强的形态",
+    'lineTitle': "布置你的阵线",
+    'lineLine': "前排坚守，后排输出。搭配元素获得力量。",
+    'threatTitle': "敌对军团蜂拥而至",
+    'threatLine': "在红心耗尽前赢下10场战斗",
+  },
   'legionLessons': {
     'buy': '点击商店里的卡牌，把该单位招募到备战席。',
     'merge': '两个相同的单位正在发光。把一个拖到另一个上，合成更强的形态。',

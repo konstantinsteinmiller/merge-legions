@@ -627,6 +627,21 @@ export default {
   },
   // Lessons are WORDLESS on screen; these are the screen-reader live-region
   // sentences that mirror each one. Owner: lessons.
+  // #intro — the story intro in front of a first-timer's first shop (IntroOverlay.vue).
+  'legionIntro': {
+    'aria': "Mở đầu câu chuyện",
+    'start': "Bắt đầu",
+    'skip': "Bỏ qua",
+    'watch': "Xem mở đầu",
+    'loreTitle': "Khe Nứt đã mở",
+    'loreLine': "Tám nguyên tố trỗi dậy",
+    'mergeTitle': "Hợp nhất để lớn mạnh",
+    'mergeLine': "Hai con giống nhau rèn thành một dạng mạnh hơn",
+    'lineTitle': "Xếp đội hình",
+    'lineLine': "Hàng trước trụ vững, hàng sau tấn công. Kết hợp nguyên tố để mạnh hơn.",
+    'threatTitle': "Quân đoàn đối thủ tràn vào",
+    'threatLine': "Thắng 10 trận trước khi hết tim",
+  },
   'legionLessons': {
     'buy': 'Chạm vào một thẻ trong cửa hàng để chiêu mộ đơn vị đó vào hàng chờ.',
     'merge': 'Hai đơn vị giống hệt nhau đang phát sáng. Kéo một đơn vị lên đơn vị kia để hợp nhất thành hình thái mạnh hơn.',

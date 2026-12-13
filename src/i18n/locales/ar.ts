@@ -502,6 +502,21 @@ export default {
     }
   },
   // Screen-reader live-region sentences that mirror the wordless lessons.
+  // #intro — the story intro in front of a first-timer's first shop (IntroOverlay.vue).
+  'legionIntro': {
+    'aria': "مقدمة القصة",
+    'start': "ابدأ",
+    'skip': "تخطَّ",
+    'watch': "شاهد المقدمة",
+    'loreTitle': "الصدع قد انفتح",
+    'loreLine': "ثمانية عناصر تنهض للرد",
+    'mergeTitle': "ادمج لتنمو",
+    'mergeLine': "اثنان متماثلان يصنعان شكلًا أقوى",
+    'lineTitle': "نظّم صفّك",
+    'lineLine': "المقدمة تصمد والمؤخرة تضرب. اجمع العناصر لتزداد قوة.",
+    'threatTitle': "فيالق منافسة تتدفق",
+    'threatLine': "اربح 10 معارك قبل أن تنفد قلوبك",
+  },
   'legionLessons': {
     'buy': 'انقر على بطاقة في المتجر لتجنيد تلك الوحدة في الاحتياط.',
     'merge': 'وحدتان متطابقتان تتوهجان. اسحب إحداهما فوق الأخرى لدمجهما في شكل أقوى.',

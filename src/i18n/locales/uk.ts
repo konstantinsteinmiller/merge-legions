@@ -601,6 +601,21 @@ export default {
   },
   // Lessons are WORDLESS on screen; these are the screen-reader live-region
   // sentences that mirror each one. Owner: lessons.
+  // #intro — the story intro in front of a first-timer's first shop (IntroOverlay.vue).
+  'legionIntro': {
+    'aria': "Вступ",
+    'start': "Почати",
+    'skip': "Пропустити",
+    'watch': "Дивитися вступ",
+    'loreTitle': "Розлам відкрито",
+    'loreLine': "Вісім стихій повстають",
+    'mergeTitle': "Зливай і зростай",
+    'mergeLine': "Двоє однакових кують одну сильнішу",
+    'lineTitle': "Вибудуй свою лінію",
+    'lineLine': "Передні тримають удар, задні б’ють. Поєднуй стихії заради сили.",
+    'threatTitle': "Ворожі легіони прориваються",
+    'threatLine': "Виграй 10 битв, доки не скінчилися серця",
+  },
   'legionLessons': {
     'buy': 'Торкніться карти в крамниці, щоб найняти цього юніта на лаву.',
     'merge': 'Два однакові юніти світяться. Перетягніть одного на іншого, щоб об’єднати їх у сильнішу форму.',

@@ -601,6 +601,21 @@ export default {
   },
   // Lessons are WORDLESS on screen; these are the screen-reader live-region
   // sentences that mirror each one. Owner: lessons.
+  // #intro — the story intro in front of a first-timer's first shop (IntroOverlay.vue).
+  'legionIntro': {
+    'aria': "Hikâye girişi",
+    'start': "Başla",
+    'skip': "Geç",
+    'watch': "Girişi izle",
+    'loreTitle': "Yarık açıldı",
+    'loreLine': "Sekiz element yükseliyor",
+    'mergeTitle': "Birleştir ve büyü",
+    'mergeLine': "İki aynısı daha güçlü bir form döver",
+    'lineTitle': "Hattını kur",
+    'lineLine': "Ön saf direnir, arka saf vurur. Güç için elementleri eşleştir.",
+    'threatTitle': "Rakip lejyonlar akın ediyor",
+    'threatLine': "Kalplerin bitmeden 10 savaş kazan",
+  },
   'legionLessons': {
     'buy': 'Dükkândaki bir karta dokunarak o birimi yedek sırana al.',
     'merge': 'İki özdeş birim parlıyor. Daha güçlü bir forma dönüştürmek için birini diğerinin üstüne sürükleyip birleştir.',

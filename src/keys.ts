@@ -32,6 +32,8 @@ export const LEGION_GHOST_POSTED_KEY = 'legion_ghost_posted'
 // core does not keep (bosses beaten, 4-trait wins, garrison wins, family use…)
 // plus the current run's ledger (trophies at start, unlocks, reward claim).
 export const LEGION_META_KEY = 'legion_meta'
+// The story intro (#intro) was played to the end or skipped: true.
+export const LEGION_INTRO_KEY = 'legion_intro'
 
 // ─── Merge Idle War legacy (merge grid + wave battler) ──────────────────────
 // The fields below belong to the predecessor game's systems. They are still

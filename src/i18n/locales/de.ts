@@ -623,6 +623,21 @@ export default {
   },
   // Lessons are WORDLESS on screen; these are the screen-reader live-region
   // sentences that mirror each one. Owner: lessons.
+  // #intro — the story intro in front of a first-timer's first shop (IntroOverlay.vue).
+  'legionIntro': {
+    'aria': "Story-Intro",
+    'start': "Start",
+    'skip': "Überspringen",
+    'watch': "Intro ansehen",
+    'loreTitle': "Der Riss ist offen",
+    'loreLine': "Acht Elemente erheben sich",
+    'mergeTitle': "Verschmelze und wachse",
+    'mergeLine': "Zwei Gleiche schmieden eine stärkere Form",
+    'lineTitle': "Forme deine Reihe",
+    'lineLine': "Vorne hält stand, hinten schlägt zu. Kombiniere Elemente für mehr Macht.",
+    'threatTitle': "Rivalisierende Legionen strömen herein",
+    'threatLine': "Gewinne 10 Kämpfe, bevor deine Herzen verbraucht sind",
+  },
   'legionLessons': {
     'buy': 'Tippe auf eine Karte im Laden, um diese Einheit auf deine Bank zu holen.',
     'merge': 'Zwei identische Einheiten leuchten. Ziehe eine auf die andere, um sie zu einer stärkeren Form zu verschmelzen.',
