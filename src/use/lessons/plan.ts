@@ -77,6 +77,9 @@ export type MomentSpec =
   | { kind: 'traitFx'; family: FamilyId; target: string; chip: string }
   /** A merge added a diamond: two rows of the old rank slide together and fuse, the new diamond stamps in. */
   | { kind: 'rankUp'; anchor: string; rank: number; color: string; deep: string }
+  /** Roadmap #13: a ghost hand taps the snowflake, the card frosts over, the
+   *  other cards turn into fresh ones while the frozen one stays. */
+  | { kind: 'freeze'; button: string; card: string; others: string[] }
 
 export interface LessonPlan {
   beckon?: BeckonSpec[]

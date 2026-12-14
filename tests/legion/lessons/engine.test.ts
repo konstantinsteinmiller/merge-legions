@@ -455,16 +455,20 @@ describe('earned-feature lessons', () => {
     expect(h.engine.isLearned('sell')).toBe(true)
   })
 
-  it('freeze: an ice glint on the best card once the gold is spent', () => {
+  it('freeze (roadmap #13): the first shop with the snowflake plays the demo on the best card, gold or not', () => {
     const h = harness({
       learned: [...basics, 'arrange', 'reroll', 'rankOffer'],
       features: ['freeze'],
-      world: world({ runIndex: 3, gold: 1, line: slots(LINE_SIZE, { 0: u('stone', 2) }), offers: [unitOffer(1, 'sky', 1), unitOffer(2, 'stone', 2), unitOffer(3, 'ember', 1)] })
+      // 10 gold: the old lesson waited for the gold to be spent and never showed here.
+      world: world({ runIndex: 3, gold: 10, line: slots(LINE_SIZE, { 0: u('stone', 2) }), offers: [unitOffer(1, 'sky', 1), unitOffer(2, 'stone', 2), unitOffer(3, 'ember', 1)] })
     })
     h.advance(1750)
     const a = h.engine.active.value
     expect(a?.id).toBe('freeze')
     expect(a?.plan.glints?.[0]).toEqual({ anchor: 'freeze-1', tone: 'ice' })
+    // The demo: tap this pill, frost this card, turn the other two over.
+    expect(a?.plan.moment).toEqual({ kind: 'freeze', button: 'freeze-1', card: 'shop-card-1', others: ['shop-card-0', 'shop-card-2'] })
+    expect(a?.plan.requires).toEqual(['freeze-1', 'shop-card-1'])
     h.emit({ type: 'freeze', offerIndex: 1, frozen: true })
     expect(h.engine.isLearned('freeze')).toBe(true)
   })

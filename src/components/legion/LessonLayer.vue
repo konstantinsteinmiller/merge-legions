@@ -44,6 +44,7 @@ import LessonMoment from '@/components/legion/lessons/LessonMoment.vue'
 import LessonTraitGlyph from '@/components/legion/lessons/LessonTraitGlyph.vue'
 import LessonTraitFx from '@/components/legion/lessons/LessonTraitFx.vue'
 import LessonRankUp from '@/components/legion/lessons/LessonRankUp.vue'
+import LessonFreeze from '@/components/legion/lessons/LessonFreeze.vue'
 import RevealBurst from '@/components/legion/lessons/RevealBurst.vue'
 import useLegionText from '@/use/useLegionText'
 import type { FamilyId } from '@/game/legion/types'
@@ -96,6 +97,7 @@ const anchorsOf = (p: LessonPlan): string[] => {
   if (m?.kind === 'crown') { out.add(m.from); out.add(m.to) }
   if (m?.kind === 'boss') out.add('@portal')
   if (m?.kind === 'traitGlyph') out.add(m.chip)
+  if (m?.kind === 'freeze') { out.add(m.button); out.add(m.card); m.others.forEach((o) => out.add(o)) }
   // traitFx / rankUp follow their own anchors (they move / need the pip row).
   return [...out]
 }
@@ -189,6 +191,15 @@ const fxMoment = computed(() => {
 const rankMoment = computed(() => {
   const m = moment.value
   return m && m.kind === 'rankUp' ? m : null
+})
+/** Roadmap #13: the freeze demo, once its pill and card are measured. */
+const freezeMoment = computed(() => {
+  const m = moment.value
+  if (!m || m.kind !== 'freeze') return null
+  const button = boxes.value[m.button]
+  const card = boxes.value[m.card]
+  if (!button || !card) return null
+  return { button, card, others: m.others.map((o) => boxes.value[o]).filter((b): b is Box => !!b) }
 })
 const box = (name: string): Box | undefined => boxes.value[name]
 
@@ -322,6 +333,10 @@ defineExpose({ measure, baseAnchor })
           LessonRankUp(
             v-else-if="rankMoment"
             :anchor="rankMoment.anchor" :rank="rankMoment.rank" :color="rankMoment.color" :deep="rankMoment.deep" :reduced="reduced"
+          )
+          LessonFreeze(
+            v-else-if="freezeMoment"
+            :button="freezeMoment.button" :card="freezeMoment.card" :others="freezeMoment.others" :epoch="epoch" :reduced="reduced"
           )
       RevealBurst(v-for="b in bursts" :key="'b' + b.id" :box="b.box")
     //- The lesson's sentence, for screen readers only — the screen shows it.

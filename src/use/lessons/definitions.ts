@@ -496,6 +496,39 @@ export const LESSON_DEFS: readonly LessonDef[] = [
   },
 
   // ── Earned mechanics ─────────────────────────────────────────────────────
+  // A new control (roadmap #13): explained the first shops it is there, ahead of the hints.
+  {
+    id: 'freeze',
+    phases: ['shop'],
+    idleMs: 1500,
+    maxExposures: 3,
+    showCapMs: 10500, // two loops of the 5 s demo
+    doneOn: (e) => e.type === 'freeze' && e.frozen,
+    plan: (c) => {
+      // Roadmap #13: shown the first shops the snowflake is there, whatever the
+      // gold — it used to wait for "the gold is spent", so a player with coins
+      // met an unexplained button and never saw what it does.
+      if (!c.visible('freeze')) return null
+      let best = -1
+      let bestScore = -1
+      c.w.offers.forEach((o, i) => {
+        if (o.kind !== 'unit' || o.sold || o.frozen || !o.unit || !c.has(`freeze-${i}`)) return
+        const score = (offerTwinsOwned(c.w, i) ? 100 : 0) + o.unit.rank
+        if (score > bestScore) { best = i; bestScore = score }
+      })
+      if (best < 0) return null
+      const a = `freeze-${best}`
+      const card = `shop-card-${best}`
+      // The demo turns the other cards over ("next round") while this one stays.
+      const others = c.w.offers.flatMap((o, i) => (i !== best && o.kind === 'unit' && !o.sold && !o.frozen && c.has(`shop-card-${i}`) ? [`shop-card-${i}`] : []))
+      return {
+        beckon: [{ anchor: a, color: ICE, mode: 'still' }],
+        glints: [{ anchor: a, tone: 'ice' }],
+        moment: { kind: 'freeze', button: a, card, others },
+        requires: [a, card]
+      }
+    }
+  },
   // The trait anticipation: "a second one of these goes with this one".
   {
     id: 'traitHint',
@@ -685,34 +718,6 @@ export const LESSON_DEFS: readonly LessonDef[] = [
       // Useful when nothing on offer would pair with what the player owns.
       if (affordableUnitOffers(c.w).some((i) => offerTwinsOwned(c.w, i))) return null
       return { beckon: [{ anchor: 'reroll-btn', color: GOLD, mode: 'wiggle' }], requires: ['reroll-btn'] }
-    }
-  },
-  {
-    id: 'freeze',
-    phases: ['shop'],
-    idleMs: 1500,
-    maxExposures: 3,
-    showCapMs: 7000,
-    doneOn: (e) => e.type === 'freeze' && e.frozen,
-    plan: (c) => {
-      if (!c.visible('freeze')) return null
-      // Worth keeping for next round: the gold is spent (or no room) and a good card remains.
-      if (c.w.gold >= UNIT_COST && !benchAndLineFull(c.w)) return null
-      let best = -1
-      let bestScore = -1
-      c.w.offers.forEach((o, i) => {
-        if (o.kind !== 'unit' || o.sold || o.frozen || !o.unit || !c.has(`freeze-${i}`)) return
-        const score = (offerTwinsOwned(c.w, i) ? 100 : 0) + o.unit.rank
-        if (score > bestScore) { best = i; bestScore = score }
-      })
-      if (best < 0) return null
-      const a = `freeze-${best}`
-      return {
-        beckon: [{ anchor: a, color: ICE }],
-        glints: [{ anchor: a, tone: 'ice' }],
-        sparks: [{ anchor: a, tone: 'snow' }],
-        requires: [a]
-      }
     }
   }
 ]
