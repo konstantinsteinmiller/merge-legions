@@ -2,8 +2,12 @@
 /**
  * One shop offer (GDD §2 / §11). A unit card shows the unit token (family ring
  * + rank pips); a relic card its skill icon on a gold socket; Soul Pact wears
- * violet and is DRAGGED onto a unit. The cost chip is a coin + a number — no
- * words. Sold cards stay where they were and dim (positions never jump);
+ * violet and is DRAGGED onto a unit. Under every card hangs its BUY button: a
+ * green coin + price pill, no words (onboarding report §3: a quarter of the
+ * first-timers saw the buy hint and never bought — a card does not look like
+ * something you press, a green price pill does). It buys exactly like a tap
+ * on the card: it IS part of the card's tap target (`data-buy-btn` only lets
+ * the analytics tell the two apart); a unit lands on the merge board. Sold cards stay where they were and dim (positions never jump);
  * frozen ones carry an ice overlay; unaffordable ones desaturate, never hide.
  *
  * Tap / drag are read by the scene's pointer pipeline through
@@ -122,10 +126,11 @@ const markTappable = (): void => {}
       div.ice(v-if="offer.frozen && !offer.sold" aria-hidden="true")
         span.ice-shard.ice-shard--a
         span.ice-shard.ice-shard--b
-    //- The price tag hangs off the card's bottom edge.
-    div.cost-chip(v-if="!offer.sold")
-      IconCoin.cost-coin
-      span.cost-num.game-text {{ offer.cost }}
+    //- The BUY button hangs off the card's bottom edge: coin + price on a green pill.
+    div.buy-btn(v-if="!offer.sold" data-buy-btn aria-hidden="true")
+      span.buy-btn__face
+        IconCoin.cost-coin
+        span.cost-num.game-text {{ offer.cost }}
     button.freeze-btn(
       v-if="canFreeze"
       type="button"
@@ -339,33 +344,58 @@ const markTappable = (): void => {}
   border-radius: 50%
   border: 2px dashed rgba(255, 255, 255, 0.18)
 
-.cost-chip
-  --ch: clamp(16px, calc(var(--cw) * 0.3), 26px)
+.buy-btn
+  // A chunky 3D pill: a dark rim (the base) under a green gem face that sinks
+  // into it while the card is pressed. Plain backgrounds only (the Poki
+  // recorder's DOM snapshot drops border-image).
+  --bh: clamp(20px, calc(var(--cw) * 0.33), 32px)
   position: absolute
   left: 50%
-  bottom: -9%
+  bottom: calc(var(--bh) * -0.62)
   translate: -50% 0
   z-index: 2
+  width: clamp(44px, 82%, 120px)
+  height: var(--bh)
+  padding-bottom: calc(var(--bh) * 0.12)
+  border-radius: 999px
+  background: #0c3a20
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.55), 0 0 0 1.5px rgba(5, 18, 10, 0.9)
+  line-height: 1
+  cursor: pointer
+.buy-btn__face
   display: flex
   align-items: center
-  gap: 2px
-  height: var(--ch)
-  padding: 0 calc(var(--ch) * 0.42) 0 calc(var(--ch) * 0.16)
+  justify-content: center
+  gap: 3px
+  width: 100%
+  height: 100%
   border-radius: 999px
-  background: var(--rk-chip-clear, rgba(4, 6, 14, 0.82))
-  box-shadow: var(--rk-chip-clear, 0 0 0 1px rgba(255, 210, 80, 0.45))
-  border: 0 solid transparent
-  border-image: var(--rk-chip) 0 25% fill / 0 calc(var(--ch) * 0.55) stretch
-  line-height: 1
+  background: linear-gradient(180deg, #8af0a4 0%, #3ccb6c 42%, #1f9a4e 100%)
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.65), inset 0 -2px 0 rgba(8, 60, 30, 0.45)
+  transition: transform 0.08s ease, filter 0.12s ease
+.offer-card:active:not(.is-sold) .buy-btn__face
+  transform: translateY(calc(var(--bh) * 0.1))
+  filter: brightness(1.08)
+@media (hover: hover) and (pointer: fine)
+  .offer-card:hover:not(.is-sold):not(.is-poor) .buy-btn__face
+    filter: brightness(1.12)
 .cost-coin
-  width: clamp(12px, calc(var(--cw) * 0.24), 20px)
-  height: clamp(12px, calc(var(--cw) * 0.24), 20px)
+  width: clamp(12px, calc(var(--cw) * 0.22), 20px)
+  height: clamp(12px, calc(var(--cw) * 0.22), 20px)
+  filter: drop-shadow(0 1px 0 rgba(8, 50, 24, 0.7))
 .cost-num
   color: #fff
   font-weight: 900
   font-size: clamp(11px, calc(var(--cw) * 0.2), 17px)
+  text-shadow: 0 1px 0 #0b4a25, 0 0 3px rgba(8, 60, 30, 0.6)
+// Too poor: the pill turns slate, the price red (the card dims around it).
+.is-poor .buy-btn__face
+  background: linear-gradient(180deg, #8a96a8 0%, #5c6678 55%, #424a58 100%)
+.is-poor .buy-btn
+  background: #1e232c
 .is-poor .cost-num
-  color: #ff8a8a
+  color: #ffb0b0
+  text-shadow: 0 1px 0 #3a1414
 
 // ── States ──
 .is-poor

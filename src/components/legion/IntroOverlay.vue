@@ -11,13 +11,17 @@
  * Only painted art the game already ships (the portal, the
  * families' forms, the rivals, a boss, the kit's hearts and crown), so nothing
  * new is downloaded in front of the first shop. A tap jumps to the next beat,
- * the painted Skip button is always there (a Space keycap on it on desktop),
- * Space and Esc skip, Enter advances. The clock stops while an
+ * the painted Skip button is always there (on desktop a Space keycap in front
+ * of its label), Space and Esc skip, Enter advances. The clock stops while an
  * ad, a hidden tab or the platform pauses the game.
+ *
+ * Two cuts (`introMode`): `full` (Options → Watch intro) plays all four beats;
+ * `story` (the first run, before round 3) plays LORE then jumps to THREAT —
+ * the merge and the line were learned by playing by then (~5.4 s).
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { introPhase, isIntroShown, beginIntro, finishIntro } from '@/use/useIntro'
+import { introPhase, introMode, isIntroShown, beginIntro, finishIntro, noteIntroSkip } from '@/use/useIntro'
 import { isAudioPaused } from '@/use/useGamePause'
 import useSounds from '@/use/useSound'
 import {
@@ -81,31 +85,38 @@ const tick = (ts: number): void => {
   last = ts
   if (!playing.value || held.value || fading.value) return
   time.value += dt
+  // The story cut jumps from the end of LORE straight to THREAT.
+  if (introMode.value === 'story' && time.value >= BEATS[1] && time.value < BEATS[3]) time.value = BEATS[3]
   if (time.value >= END_S) end()
 }
+let skipped = false
 const end = (): void => {
   if (fading.value) return
   fading.value = true
-  fadeTimer = window.setTimeout(() => finishIntro(), FADE_S * 1000)
+  const how = skipped ? 'skipped' : 'done'
+  fadeTimer = window.setTimeout(() => finishIntro(how), FADE_S * 1000)
 }
 const advance = (): void => {
   if (introPhase.value === 'await-start') { start(); return }
   if (!playing.value || fading.value) return
-  const next = BEATS.find((b) => b > time.value + 0.05)
+  const next = BEATS.find((b, i) => b > time.value + 0.05 && !skipsBeat(i))
   if (next === undefined) end()
   else time.value = next
 }
 const start = (): void => {
   beginIntro()
 }
-const skip = (): void => {
+const skip = (via: 'button' | 'key'): void => {
+  if (fading.value) return
+  noteIntroSkip(via)
+  skipped = true
   if (introPhase.value === 'await-start') beginIntro()
   end()
 }
 const onKey = (e: KeyboardEvent): void => {
   if (!isIntroShown.value) return
   // Space skips (the keycap on the Skip button says so), Esc too; Enter steps to the next beat.
-  if (e.key === 'Escape' || e.key === ' ' || e.code === 'Space') { skip(); e.preventDefault(); e.stopPropagation() }
+  if (e.key === 'Escape' || e.key === ' ' || e.code === 'Space') { skip('key'); e.preventDefault(); e.stopPropagation() }
   else if (e.key === 'Enter') { advance(); e.preventDefault(); e.stopPropagation() }
 }
 
@@ -113,6 +124,7 @@ watch(playing, (p) => {
   if (!p) return
   time.value = 0
   fading.value = false
+  skipped = false
   slamPlayed = false
   playSound(BEAT_SFX[0]![0], BEAT_SFX[0]![1])
 }, { immediate: true })
@@ -133,7 +145,14 @@ const captions = computed(() => [
   { title: t('legionIntro.lineTitle'), line: t('legionIntro.lineLine') },
   { title: t('legionIntro.threatTitle'), line: t('legionIntro.threatLine') }
 ])
-const progress = computed(() => Math.min(1, time.value / END_S))
+/** Beats the current cut skips: the story cut goes LORE → THREAT. */
+const skipsBeat = (b: number): boolean => introMode.value === 'story' && (b === 1 || b === 2)
+/** Seconds of story the cut plays (the bar fills over exactly that). */
+const cutLength = computed(() => (introMode.value === 'story' ? BEATS[1] + (END_S - BEATS[3]) : END_S))
+const progress = computed(() => {
+  const played = introMode.value === 'story' && time.value >= BEATS[3] ? BEATS[1] + time.value - BEATS[3] : time.value
+  return Math.min(1, played / cutLength.value)
+})
 </script>
 
 <template lang="pug">
@@ -233,14 +252,15 @@ const progress = computed(() => Math.min(1, time.value / END_S))
         div.intro__bar(aria-hidden="true")
           div.intro__bar-fill(:style="{ transform: `scaleX(${progress})` }")
 
-        //- The kit's painted button; the Space keycap only where there is a keyboard (pointer: fine).
+        //- The kit's painted button: [Space] Skip — the keycap in front of the
+        //- label, only where there is a keyboard (pointer: fine).
         div.intro__skip(@pointerdown.stop @click.stop)
-          FButton.intro__skip-btn(tone="gem" size="sm" @click="skip")
-            span.intro__skip-label {{ t('legionIntro.skip') }}
+          FButton.intro__skip-btn(tone="gem" size="sm" @click="skip('button')")
             span.intro__key(aria-hidden="true")
               svg(viewBox="0 0 40 20")
                 rect.intro__key-cap(x="1" y="1" width="38" height="18" rx="4")
                 path.intro__key-bar(d="M9 9 V13 H31 V9")
+            span.intro__skip-label {{ t('legionIntro.skip') }}
 </template>
 
 <style scoped lang="sass">
@@ -704,7 +724,8 @@ const progress = computed(() => Math.min(1, time.value / END_S))
   display: none
   width: 2.1em
   height: 1.05em
-  margin-left: 0.3em
+  margin-right: 0.4em
+  vertical-align: -0.1em
   svg
     width: 100%
     height: 100%

@@ -175,7 +175,10 @@ const startRun = (profile: LegionProfile): { run: RunState; profile: LegionProfi
   const p = P.noteRunStarted(profile)
   const seed = freshSeed()
   const run = R.newRun({ runIndex: p.runsStarted, seed, runId: newRunId(seed), ctx: ctxOf(p) })
-  return { run, profile: p }
+  // The legion a run starts with (the first run's FIRST_RUN_LINE) is known, silently:
+  // merging two Motes in round 2 must not "discover" the Ember that already stands in the line.
+  const owned = [...run.line, ...run.bench].filter((u): u is LegionUnit => !!u).map(R.tierOf)
+  return { run, profile: owned.length ? P.markDiscovered(p, owned).profile : p }
 }
 
 const boot = (): void => {
@@ -309,7 +312,7 @@ const shopLocked = (): boolean => fightPending.value
 
 // ─── Shop actions ───────────────────────────────────────────────────────────
 
-const buy = (offerIndex: number, to?: UnitLoc): boolean => {
+const buy = (offerIndex: number, to?: UnitLoc, via?: 'button' | 'tap' | 'drag'): boolean => {
   if (shopLocked()) return false
   const before = runRef.value
   const r = R.buy(before, offerIndex, to)
@@ -320,7 +323,7 @@ const buy = (offerIndex: number, to?: UnitLoc): boolean => {
   setRun(r.state)
   bump({ bought: 1 })
   discover([r.unit], false) // a bought form is marked silently — no reveal
-  emitLegionEvent({ type: 'buy', unit: refOf(r.unit), to: r.to, offerIndex })
+  emitLegionEvent({ type: 'buy', unit: refOf(r.unit), to: r.to, offerIndex, ...(via ? { via } : {}) })
   if (r.merged) {
     announceMerge(r.merged.result, r.merged.at)
   } else if (r.to.zone === 'line') {
@@ -565,6 +568,8 @@ const line = computed(() => runRef.value.line)
 const relics = computed(() => runRef.value.relics)
 const offers = computed<ShopOffer[]>(() => runRef.value.shop.offers)
 const isFirstRun = computed(() => runRef.value.runIndex === 1)
+/** Round 1 of the first run: the ready legion, no shop, only FIGHT (`R.isBattleFirst`). */
+const battleFirst = computed(() => R.isBattleFirst(runRef.value))
 const lineTraits = computed(() => R.lineTraitCounts(runRef.value.line))
 const canFight = computed(() => R.canFight(runRef.value) && !fightPending.value)
 const benchFull = computed(() => R.isBoardFull(runRef.value))
@@ -587,7 +592,7 @@ const api = {
   run: run as Readonly<Ref<RunState>>,
   profile: profile as Readonly<Ref<LegionProfile>>,
   // derived
-  phase, round, wins, lives, gold, bench, line, relics, offers, isFirstRun,
+  phase, round, wins, lives, gold, bench, line, relics, offers, isFirstRun, battleFirst,
   lineTraits, canFight, benchFull, mergeTargets,
   // shop actions
   buy, buyRelic, soulPact, moveUnit, sell, reroll, toggleFreeze,

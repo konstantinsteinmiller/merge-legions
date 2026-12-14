@@ -51,7 +51,7 @@ import { img as primeCanvasImage } from '@/components/legion/arena/arenaCanvas'
 import { preloadFirstScreenKit, runeKitSrc } from '@/use/useRuneKit'
 import { garrisonReport } from '@/use/useGarrison'
 import { releaseDeferredLoading, trackSplashAsset, markSceneReady, decodeSrc, SPLASH_CAP_MS } from '@/use/useAssets'
-import { INTRO_ENABLED, isIntroCandidate } from '@/use/useIntro'
+import { INTRO_ENABLED, isIntroCandidate, installIntroTriggers } from '@/use/useIntro'
 import { introArtSrcs } from '@/use/introArt'
 import { RELIC_OFFER_FROM_ROUND, RELIC_SLOTS, unitOffersForRound } from '@/game/legion/constants'
 import { featureVisible } from '@/use/useFeatureReveal'
@@ -64,7 +64,7 @@ import TraitChips from '@/components/legion/TraitChips.vue'
 import RelicStrip from '@/components/legion/RelicStrip.vue'
 import BenchGrid from '@/components/legion/BenchGrid.vue'
 import ShopBar from '@/components/legion/ShopBar.vue'
-import FightButton from '@/components/legion/FightButton.vue'
+import FightButton, { requestFight } from '@/components/legion/FightButton.vue'
 import RerollButton from '@/components/legion/RerollButton.vue'
 import RecapCard from '@/components/legion/RecapCard.vue'
 import ResumeBanner from '@/components/legion/ResumeBanner.vue'
@@ -82,6 +82,9 @@ import OptionsModal from '@/components/organisms/OptionsModal.vue'
 const legion = useLegionRun()
 // Poki fit-test events: here, so it hears the boot events (they go out a microtask after setup).
 if (import.meta.env.VITE_APP_POKI === 'true') installLegionAnalytics()
+// The story intro waits for the first run's round 3 (useIntro).
+const uninstallIntroTriggers = installIntroTriggers()
+onBeforeUnmount(() => uninstallIntroTriggers())
 const { unitName, familyName, relicName, relicDesc } = useLegionText()
 const { startBattleMusic, stopBattleMusic } = useMusic()
 const { shakeStyle } = useScreenshake()
@@ -92,6 +95,10 @@ const showOptions = ref(false)
 
 const phase = computed(() => legion.phase.value)
 const inBattle = computed(() => phase.value === 'battle')
+/** The first run's round 1 (onboarding report §3): the ready legion, the shop
+ *  folded away, FIGHT pulsing — and a tap anywhere on the arena fights too. */
+const battleFirst = computed(() => legion.battleFirst.value)
+const onArenaTap = (): void => { if (battleFirst.value) requestFight() }
 // #perf-1: a weak device pauses the ambient CSS animations while a battle runs
 const lowFx = lowFxRef
 const showRecap = computed(() => phase.value === 'recap' && !!legion.lastRound.value)
@@ -501,7 +508,11 @@ const releaseWhenSettled = (): void => {
   for (const k of new Set<ArtKey>([...keys, ...walkers, ...battle])) track(whenArtSettled([k]))
   for (const p of sigils) track(p)
   if (typeof document !== 'undefined' && document.fonts?.ready) track(document.fonts.ready)
-  if (INTRO_ENABLED && isIntroCandidate()) for (const src of introArtSrcs()) track(decodeSrc(src))
+  // The story intro plays before round 3 now (useIntro), so its art is no longer
+  // in front of the first screen: it decodes in the background once the splash is gone.
+  if (INTRO_ENABLED && isIntroCandidate()) {
+    void Promise.allSettled(tracked).then(() => { for (const src of introArtSrcs()) void decodeSrc(src).catch(() => {}) })
+  }
   // A returning player's garrison report opens the moment the splash goes.
   if (garrisonReport.value) {
     const garrisonArt: ArtKey[] = ['legion-garrison-bg', 'icon-shield', 'icon-shield-cracked']
@@ -618,7 +629,7 @@ onBeforeUnmount(() => {
 
       div.stage(ref="stageEl" :style="stageStyle")
         //- ── Arena ──
-        div.arena-wrap(data-legion-arena)
+        div.arena-wrap(data-legion-arena :class="{ 'is-battle-first': battleFirst }" @click="onArenaTap")
           div.arena-frame
             LegionArena.arena-comp
           //- Overlays riding the arena's top edge.
@@ -639,7 +650,7 @@ onBeforeUnmount(() => {
           div.bench-box
             div.bench-fit
               BenchGrid(:cols="dims.benchCols")
-          div.shop-box(:class="{ 'is-folded': inBattle }")
+          div.shop-box(:class="{ 'is-folded': inBattle || battleFirst }")
             div.shop-inner
               ShopBar(:rows="dims.rows" :cols="dims.cols" :sized="dims.sized")
           div.bottom-row
@@ -662,7 +673,7 @@ onBeforeUnmount(() => {
     RunEndModal
     GarrisonReportModal
     OptionsModal(:is-open="showOptions" @close="showOptions = false")
-    //- #intro: the story in front of a first-timer's first shop (flag VITE_APP_INTRO_ENABLED)
+    //- #intro: the story before the first run's round 3, and Options → Watch intro (flag VITE_APP_INTRO_ENABLED)
     IntroOverlay
 </template>
 
@@ -719,6 +730,9 @@ onBeforeUnmount(() => {
   height: var(--arena-h)
   transition: height 0.55s cubic-bezier(0.22, 0.9, 0.24, 1)
   will-change: height
+  // Battle-first: the whole arena is a FIGHT button.
+  &.is-battle-first
+    cursor: pointer
 .is-sbs .arena-wrap
   height: auto
   flex: 1 1 0

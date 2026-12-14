@@ -646,6 +646,9 @@ export const LESSON_DEFS: readonly LessonDef[] = [
     id: 'fight',
     core: true,
     phases: ['shop'],
+    // Battle-first (the first run's round 1 has no shop): FIGHT is the only
+    // thing to do, so it bounces from the first frame, without the idle wait.
+    idleMs: (c) => (c.w.runIndex === 1 && c.w.round === 1 && c.w.offers.length === 0 ? 0 : 900),
     doneOn: (e) => e.type === 'fight',
     plan: (c) => {
       if (lineCount(c.w) < 1 || !c.has('fight-btn')) return null

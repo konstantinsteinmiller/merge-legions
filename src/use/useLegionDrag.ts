@@ -123,6 +123,8 @@ interface Gesture {
   dropKey: string | null
   dragging: boolean
   longPressed: boolean
+  /** The press began on a shop card's Buy button (analytics only: it buys like a card tap). */
+  onBuyBtn: boolean
   src: DragSourceInfo | null
 }
 
@@ -191,6 +193,7 @@ export default function useLegionDrag(rootRef: Ref<HTMLElement | null>, opts: Le
   })
 
   let g: Gesture | null = null
+  let tapOnBuyButton = false
   let longTimer = 0
   let rects: DropRect[] = []
   let rectsAt = 0
@@ -306,7 +309,7 @@ export default function useLegionDrag(rootRef: Ref<HTMLElement | null>, opts: Le
     if (offer.kind === 'unit') {
       if (!toLoc || (intent !== 'buy' && intent !== 'merge')) return false
       // Onto an empty slot it lands there; onto its twin, `buy` merges it in.
-      return run(action, () => legion.buy(src.index, toLoc))
+      return run(action, () => legion.buy(src.index, toLoc, origin))
     }
     if (offer.relic === 'soulPact') {
       if (!toLoc || intent !== 'pact') return false
@@ -462,7 +465,7 @@ export default function useLegionDrag(rootRef: Ref<HTMLElement | null>, opts: Le
         clearSelection()
         const key = `shop-${out.index}`
         const offered = b.offers[out.index]?.unit
-        const ok = run({ origin: 'tap', from: key, to: null, intent: 'buyDefault', unit: offered ? { ...offered } : null }, () => legion.buy(out.index))
+        const ok = run({ origin: 'tap', from: key, to: null, intent: 'buyDefault', unit: offered ? { ...offered } : null }, () => legion.buy(out.index, undefined, tapOnBuyButton ? 'button' : 'tap'))
         if (!ok) deny(key)
         return
       }
@@ -542,6 +545,7 @@ export default function useLegionDrag(rootRef: Ref<HTMLElement | null>, opts: Le
       dropKey: dropEl?.dataset.drop ?? null,
       dragging: false,
       longPressed: false,
+      onBuyBtn: !!target.closest('[data-buy-btn]'),
       src: null
     }
     if (srcEl) {
@@ -601,7 +605,10 @@ export default function useLegionDrag(rootRef: Ref<HTMLElement | null>, opts: Le
     if (gest.longPressed) return
     const moved = Math.hypot(e.clientX - gest.startX, e.clientY - gest.startY) > (gest.touch ? TAP_SLOP_TOUCH : TAP_SLOP_MOUSE) * 2
     if (moved) return
-    tap(gest.srcKey ?? gest.dropKey)
+    // A press that began on a card's Buy button (`data-buy-btn`) is the same tap — the card buys —
+    // only counted apart for the analytics.
+    tapOnBuyButton = gest.onBuyBtn
+    try { tap(gest.srcKey ?? gest.dropKey) } finally { tapOnBuyButton = false }
   }
 
   const onCancel = (e: PointerEvent): void => {

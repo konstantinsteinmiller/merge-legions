@@ -15,7 +15,8 @@ import type { UnitRef, UnitLoc, RelicId, BattleOutcome, OpponentSource, FeatureI
 export type LegionEvent =
   | { type: 'runStart'; runIndex: number; resumed: boolean }
   | { type: 'shopOpen'; round: number }
-  | { type: 'buy'; unit: UnitRef; to: UnitLoc; offerIndex: number }
+  /** `via`: the card's Buy button, a tap on the card, or a drag out of the shop (unset: a scripted caller). */
+  | { type: 'buy'; unit: UnitRef; to: UnitLoc; offerIndex: number; via?: 'button' | 'tap' | 'drag' }
   | { type: 'buyBlocked'; reason: 'gold' | 'full' }
   | { type: 'merge'; result: UnitRef; at: UnitLoc; discovered: boolean }
   | { type: 'move'; from: UnitLoc; to: UnitLoc; swapped: boolean }
@@ -44,6 +45,12 @@ export type LegionEvent =
    *  layer's battle tap (`use/lessons/traitEffects.ts`), at most once per family
    *  per battle. */
   | { type: 'traitEffect'; family: FamilyId; level: 2 | 4; entity: number }
+  /** The story intro started: `story` = the run's own (lore + threat, before round 3), `replay` = Options. */
+  | { type: 'introStart'; mode: 'story' | 'replay' }
+  /** …and ended: watched to the end, or skipped. */
+  | { type: 'introEnd'; how: 'done' | 'skipped' }
+  /** How a skip was asked for: the painted Skip button, or Space / Esc. */
+  | { type: 'introSkip'; via: 'button' | 'key' }
   /** A meta panel was opened from the corner stack (MetaButtons). */
   | { type: 'metaOpen'; panel: 'codex' | 'achievements' | 'battlePass' | 'dailyRewards' | 'armory' }
 

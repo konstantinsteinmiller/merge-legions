@@ -10,7 +10,7 @@
  *   battle / recap     a quiet state pill: two small blades clashing slowly —
  *                      no numbers, no countdown
  */
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import useLegionRun from '@/use/useLegionRun'
 import useSounds from '@/use/useSound'
@@ -121,6 +121,18 @@ const onPress = async (): Promise<void> => {
     pressing.value = false
   }
 }
+
+/** The battle-first opening (the first run's round 1): a tap anywhere on the
+ *  arena fights too (`LegionScene` → `requestFight()`), through this one press. */
+const onRequest = (): void => { void onPress() }
+onMounted(() => window.addEventListener(FIGHT_REQUEST, onRequest))
+onBeforeUnmount(() => window.removeEventListener(FIGHT_REQUEST, onRequest))
+</script>
+
+<script lang="ts">
+/** A window event the scene raises to press FIGHT from somewhere else. */
+export const FIGHT_REQUEST = 'legion:fight-request'
+export const requestFight = (): void => { window.dispatchEvent(new Event(FIGHT_REQUEST)) }
 </script>
 
 <template lang="pug">

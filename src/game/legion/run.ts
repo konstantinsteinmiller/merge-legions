@@ -218,7 +218,25 @@ export interface NewRunArgs {
   ctx: ShopContext
 }
 
-/** A fresh run, already standing in round 1's shop. */
+/**
+ * The first run opens on a FIGHT, not a shop (onboarding report §3, 2026-12-14:
+ * 38 % of first-timers left the first shop without ever fighting). The player
+ * starts with a ready legion — a merged rank-2 Ember in the front centre, a
+ * rank-1 Sky in the back row — and round 1 has no shop at all: no gold, no
+ * cards, only FIGHT. Worth 9 gold, which is what the old opening shop's three
+ * Magma Motes cost (10 gold, never carried), so every later round sees the same
+ * economy; round 2's script hands over the Sky twin for the first buy & merge.
+ */
+export const FIRST_RUN_LINE: readonly { slot: number; unit: UnitRef }[] = [
+  { slot: 0, unit: { family: 'ember', rank: 2 } },
+  { slot: 3, unit: { family: 'sky', rank: 1 } }
+]
+
+/** Round 1 of the first run: the ready legion, no shop — only FIGHT. */
+export const isBattleFirst = (s: Pick<RunState, 'runIndex' | 'round' | 'phase'>): boolean =>
+  s.runIndex === 1 && s.round === 1 && s.phase === 'shop'
+
+/** A fresh run, already standing in round 1's shop (the first run: its ready legion, see `FIRST_RUN_LINE`). */
 export const newRun = (a: NewRunArgs): RunState => {
   const s: RunState = {
     v: 1,
@@ -244,7 +262,9 @@ export const newRun = (a: NewRunArgs): RunState => {
     adRerolls: 0,
     end: null
   }
-  return openShop(s, a.ctx)
+  if (s.runIndex !== 1) return openShop(s, a.ctx)
+  for (const { slot, unit } of FIRST_RUN_LINE) s.line[slot] = mint(s, unit)
+  return s
 }
 
 /** Open the shop of `s.round`: fresh gold, a new roll (frozen cards carried). */

@@ -12,6 +12,12 @@
  *   3.00–3.40  fade, and begin again.
  * `once` arcs (the crown fly-in) draw, land with a burst, and fade.
  *
+ * The merge DEMO (`spec.demo`, the buy & merge lesson) is the one a six-year-old
+ * must read without words, so it is bolder and slower: the arc steps back
+ * (fainter), a big ghost hand presses the card (a ripple at the press), carries
+ * a SOLID copy of the unit with a shadow under it along the arc, lets go on the
+ * twin — a flash and a starburst — and the next tier pops out and holds.
+ *
  * The stroke, glow and dashes are static SVG (painted once per geometry); only
  * the mask offset, the trail dash and the transforms of three tiny elements
  * change per frame, from one shared rAF. Reduced motion: the arc sits drawn and
@@ -45,10 +51,11 @@ const uid = `lsa${Date.now().toString(36)}${(seq++).toString(36)}${Math.floor(Ma
 const soft = computed(() => !!props.spec.soft)
 const demo = computed(() => !!props.spec.demo && !props.spec.once)
 // The merge demo holds its result a beat longer before the loop fades.
-const DEMO_HOLD = 900
-const PERIOD = computed(() => (props.spec.once ? 2600 : soft.value ? 4200 : 3400) + (demo.value ? DEMO_HOLD : 0))
+const DEMO_HOLD = 1100
+const PERIOD = computed(() => (props.spec.once ? 2600 : soft.value ? 4200 : 3400) * (demo.value ? 1.2 : 1) + (demo.value ? DEMO_HOLD : 0))
 const T = computed(() => {
-  const k = soft.value ? 1.2 : 1
+  // The demo runs 20 % slower: the carry must be easy to follow.
+  const k = soft.value ? 1.2 : demo.value ? 1.2 : 1
   const hold = demo.value ? DEMO_HOLD : 0
   return {
     drawEnd: 900 * k,
@@ -74,13 +81,14 @@ const arc = computed(() => buildArc(src.value, dst.value, {
 
 const color2 = computed(() => props.spec.color2 ?? '#fff4d6')
 const endPt = computed(() => arc.value.drawn.p3)
-const echoSize = computed(() => Math.max(34, Math.min(118, Math.min(props.from.w, props.from.h) * 0.92)))
+const echoSize = computed(() => Math.max(34, Math.min(demo.value ? 128 : 118, Math.min(props.from.w, props.from.h) * (demo.value ? 1 : 0.92))))
 const landSize = computed(() => Math.max(40, Math.min(150, Math.min(props.to.w, props.to.h) * 1.05)))
 
 const echoArt = computed(() => (props.spec.echo?.kind === 'art' ? artSrc(props.spec.echo.key) : null))
 const result = computed(() => props.spec.demo?.result ?? null)
 const resultSize = computed(() => landSize.value * 1.1)
-const handSize = computed(() => Math.max(30, Math.min(64, echoSize.value * 0.62)))
+const handSize = computed(() => Math.max(40, Math.min(84, echoSize.value * 0.8)))
+const srcPt = computed(() => boxCenter(props.from))
 
 // ── Per-frame refs ──────────────────────────────────────────────────────────
 const maskPath = ref<SVGPathElement | null>(null)
@@ -94,6 +102,8 @@ const land = ref<HTMLElement | null>(null)
 const hand = ref<HTMLElement | null>(null)
 const fuse = ref<HTMLElement | null>(null)
 const resultEl = ref<HTMLElement | null>(null)
+const pressRing = ref<HTMLElement | null>(null)
+const burst = ref<HTMLElement | null>(null)
 
 let landedFired = false
 let stop: (() => void) | null = null
@@ -181,6 +191,20 @@ const frame = (now: number): void => {
     fuse.value.style.transform = `translate(-50%, -50%) scale(${0.4 + 1.1 * easeOutCubic(f)})`
     fuse.value.style.opacity = String(on)
   }
+  // The press: a ripple where the finger picks the card up.
+  if (pressRing.value) {
+    const r = unit01((t - k.echoStart + 200) / 520)
+    const on = r > 0 && r < 1 ? 1 - easeOutCubic(r) : 0
+    pressRing.value.style.transform = `translate(-50%, -50%) scale(${0.5 + 0.9 * easeOutCubic(r)})`
+    pressRing.value.style.opacity = String(on * fade)
+  }
+  // The fusion's starburst: rays spin out of the flash.
+  if (burst.value) {
+    const b = unit01((t - k.landStart) / 640)
+    const on = b > 0 && b < 1 ? 1 - easeInOutSine(b) : 0
+    burst.value.style.transform = `translate(-50%, -50%) scale(${0.45 + 1.15 * easeOutCubic(b)}) rotate(${28 * b}deg)`
+    burst.value.style.opacity = String(on)
+  }
   // …and the next tier pops out of it, held until the loop fades.
   if (resultEl.value) {
     const r = unit01((t - k.landStart - 120) / 420)
@@ -200,6 +224,8 @@ const frame = (now: number): void => {
 }
 
 const applyStatic = (): void => {
+  if (pressRing.value) pressRing.value.style.opacity = '0'
+  if (burst.value) burst.value.style.opacity = '0'
   maskPath.value?.setAttribute('stroke-dashoffset', '0')
   if (body.value) body.value.style.opacity = '0.95'
   if (arrow.value) arrow.value.style.opacity = '1'
@@ -228,7 +254,7 @@ onUnmounted(() => { stop?.(); stop = null })
 <template lang="pug">
   svg.lsn-arc-svg(
     :width="view.w" :height="view.h" :viewBox="`0 0 ${view.w} ${view.h}`"
-    :class="{ 'lsn-arc--soft': soft }" aria-hidden="true"
+    :class="{ 'lsn-arc--soft': soft, 'lsn-arc--demo': demo }" aria-hidden="true"
   )
     defs
       linearGradient(:id="uid + 'g'" gradientUnits="userSpaceOnUse" :x1="arc.drawn.p0.x" :y1="arc.drawn.p0.y" :x2="arc.drawn.p3.x" :y2="arc.drawn.p3.y")
@@ -258,8 +284,10 @@ onUnmounted(() => { stop?.(); stop = null })
   //- The echo: a faint translucent copy of what moves.
   div.lsn-arc-echo(
     v-if="spec.echo" ref="echo"
+    :class="{ 'is-demo': demo }"
     :style="{ width: echoSize + 'px', height: echoSize + 'px', '--c': spec.color }"
   )
+    div.lsn-arc-echo-shadow(v-if="demo")
     div.lsn-arc-echo-glow
     div.lsn-arc-echo-body
       IngredientUnit(v-if="spec.echo.kind === 'unit'" :tier="spec.echo.tier" bare still)
@@ -267,6 +295,9 @@ onUnmounted(() => { stop?.(); stop = null })
       div.lsn-arc-echo-orb(v-else)
   //- Roadmap #4 merge demo: the fusion flash, the next tier, the ghost hand.
   template(v-if="demo")
+    div.lsn-arc-press(ref="pressRing" :style="{ left: srcPt.x + 'px', top: srcPt.y + 'px', width: echoSize * 0.9 + 'px', height: echoSize * 0.9 + 'px', '--c': spec.color }")
+    div.lsn-arc-burst(ref="burst" :style="{ left: dst.x + 'px', top: dst.y + 'px', width: landSize * 1.7 + 'px', height: landSize * 1.7 + 'px', '--c': spec.color }")
+      i(v-for="n in 8" :key="n" :style="{ '--r': `${n * 45}deg` }")
     div.lsn-arc-fuse(ref="fuse" :style="{ left: dst.x + 'px', top: dst.y + 'px', width: landSize + 'px', height: landSize + 'px', '--c': spec.color }")
     div.lsn-arc-result(
       v-if="result" ref="resultEl"
@@ -333,6 +364,50 @@ onUnmounted(() => { stop?.(); stop = null })
   inset: 0
   opacity: 0.4
   filter: brightness(1.3) saturate(1.15)
+.lsn-arc-echo.is-demo
+  z-index: 2
+  .lsn-arc-echo-body
+    opacity: 0.95
+    filter: brightness(1.08) saturate(1.1) drop-shadow(0 0 4px #fff4d6)
+  .lsn-arc-echo-glow
+    opacity: 0.8
+// The lifted unit's shadow, on the "ground" below it.
+.lsn-arc-echo-shadow
+  position: absolute
+  left: 14%
+  right: 14%
+  bottom: -12%
+  height: 16%
+  border-radius: 50%
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.5), transparent)
+.lsn-arc--demo
+  opacity: 0.62
+.lsn-arc-press
+  position: absolute
+  opacity: 0
+  pointer-events: none
+  border-radius: 50%
+  border: 3px solid #fff4d6
+  box-shadow: 0 0 10px 3px color-mix(in srgb, var(--c) 70%, transparent)
+  will-change: transform, opacity
+.lsn-arc-burst
+  position: absolute
+  opacity: 0
+  pointer-events: none
+  z-index: 1
+  will-change: transform, opacity
+  i
+    position: absolute
+    left: 50%
+    top: 50%
+    width: 9%
+    height: 46%
+    margin-left: -4.5%
+    transform-origin: 50% 0
+    rotate: var(--r)
+    border-radius: 999px
+    background: linear-gradient(180deg, #fff 0%, color-mix(in srgb, var(--c) 70%, #fff4d6) 40%, transparent 100%)
+    mix-blend-mode: screen
 .lsn-arc-echo-img
   width: 100%
   height: 100%

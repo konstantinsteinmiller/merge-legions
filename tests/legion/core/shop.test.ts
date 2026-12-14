@@ -151,20 +151,12 @@ describe('rollShop — twins (merging is the natural play)', () => {
 })
 
 describe('rollShop — FIRST RUN script', () => {
-  it('round 1 = exactly three Magma Motes (ember rank 1), on every seed', () => {
+  // Round 1 of the first run has no shop (battle-first: FIRST_RUN_LINE in run.ts).
+  it('round 2 (the first shop) = a Gale twin + two Motes, on every seed', () => {
     for (let seed = 0; seed < 50; seed++) {
-      const offers = rollShop(args({ seed, round: 1, runIndex: 1 }))
+      const offers = rollShop(args({ seed, round: 2, runIndex: 1, owned: [{ family: 'ember', rank: 2 }, { family: 'sky', rank: 1 }] }))
       expect(offers.map((o) => o.unit)).toEqual([
-        { family: 'ember', rank: 1 }, { family: 'ember', rank: 1 }, { family: 'ember', rank: 1 }
-      ])
-    }
-  })
-
-  it('round 2 = two Frost + one Mote (second family + an ember twin)', () => {
-    for (let seed = 0; seed < 50; seed++) {
-      const offers = rollShop(args({ seed, round: 2, runIndex: 1, owned: [{ family: 'ember', rank: 2 }, { family: 'ember', rank: 1 }] }))
-      expect(offers.map((o) => o.unit)).toEqual([
-        { family: 'frost', rank: 1 }, { family: 'frost', rank: 1 }, { family: 'ember', rank: 1 }
+        { family: 'sky', rank: 1 }, { family: 'ember', rank: 1 }, { family: 'ember', rank: 1 }
       ])
     }
   })
@@ -193,7 +185,7 @@ describe('rollShop — FIRST RUN script', () => {
   it('a reroll inside a scripted shop rolls normally', () => {
     const rolls = new Set<string>()
     for (let seed = 0; seed < 30; seed++) {
-      rolls.add(JSON.stringify(rollShop(args({ seed, round: 1, runIndex: 1, rerollIndex: 1 })).map((o) => o.unit)))
+      rolls.add(JSON.stringify(rollShop(args({ seed, round: 2, runIndex: 1, rerollIndex: 1 })).map((o) => o.unit)))
     }
     expect(rolls.size).toBeGreaterThan(1)
   })

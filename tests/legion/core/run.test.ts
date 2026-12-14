@@ -16,6 +16,7 @@ import {
   mergeTargetKeys,
   moveUnit,
   newRun,
+  isBattleFirst,
   parseLocKey,
   playerSide,
   recordInput,
@@ -73,9 +74,24 @@ describe('newRun / openShop', () => {
     expect(s.adRerolls).toBe(0)
   })
 
-  it('the first run opens on three Magma Motes', () => {
+  it('the first run opens battle-first: an Ember 2 + a Gale in the line, no shop, no gold', () => {
     const s = newRun({ runIndex: 1, seed: 99, runId: 'r1', ctx: STARTER_CTX })
-    expect(s.shop.offers.map((o) => o.unit)).toEqual([{ family: 'ember', rank: 1 }, { family: 'ember', rank: 1 }, { family: 'ember', rank: 1 }])
+    expect(s.phase).toBe('shop')
+    expect(s.round).toBe(1)
+    expect(s.gold).toBe(0)
+    expect(s.shop.offers).toEqual([])
+    expect(s.line.map((u) => (u ? { family: u.family, rank: u.rank } : null))).toEqual([
+      { family: 'ember', rank: 2 }, null, null, { family: 'sky', rank: 1 }, null
+    ])
+    expect(s.bench.every((x) => x === null)).toBe(true)
+    expect(new Set([...s.line, ...s.bench].filter(Boolean).map((u) => u!.uid)).size).toBe(2)
+    expect(isBattleFirst(s)).toBe(true)
+    // Only the first run's first round: the next shop is a real one.
+    const won = applyBattleResult(inBattle(s, 1), { outcome: 'win' }, STARTER_CTX)
+    const c = won.ok ? closeRecap(won.state, STARTER_CTX) : null
+    expect(c?.ok && c.state.shop.offers).toHaveLength(3)
+    expect(c?.ok && isBattleFirst(c.state)).toBe(false)
+    expect(isBattleFirst(freshRun())).toBe(false)
   })
 
   it('unspent gold does not carry into the next shop', () => {

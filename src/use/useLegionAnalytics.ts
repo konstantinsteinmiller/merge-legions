@@ -48,6 +48,10 @@ export const installLegionAnalytics = (emit = emitPokiAnalytics): (() => void) =
       case 'lossForgiven': stats.revive('forgiven'); break
       case 'buyBlocked': stats.blocked(e.reason); break
       case 'lessonDone': stats.lesson(e.lesson, 'done'); break
+      case 'buy': if (e.via) stats.buy(legion.round.value, e.via); break
+      case 'introStart': stats.intro('start', e.mode); break
+      case 'introSkip': stats.intro('skip', e.via); break
+      case 'introEnd': stats.intro('end', e.how); break
       case 'runEnd': stats.runEnd(e.crowned); break
     }
   }

@@ -21,6 +21,8 @@
  *   idle     / R03 / shop|recap       10 s without a press (once per round and place)
  *   stuck    / R03 / shop             60 s of shop without pressing FIGHT
  *   lesson   / <id> / shown|done
+ *   intro    / start / story|replay · intro / skip / button|key · intro / end / done|skipped
+ *   buy      / R02 / button|tap|drag  how the round's FIRST unit was bought (once per round)
  *   run      / R09 / crowned|out      the run ended in that round
  *   leave    / R03 / <place> · leave_as / idle|active / R03      tab hidden
  *   quit     / R03 / <place> · quit_as / idle|active / R03 · summary / maxlevel|deaths|seconds / …    pagehide, best effort
@@ -143,6 +145,14 @@ export class LegionAnalytics {
   revive (kind: 'forgiven' | 'chance'): void { this.send('revive', lv(this.round), kind) }
   blocked (reason: 'gold' | 'full'): void { this.sendOnce('blocked', lv(this.round), reason) }
   lesson (id: string, what: 'shown' | 'done'): void { this.sendOnce('lesson', id, what) }
+  intro (what: 'start' | 'skip' | 'end', how: string): void { this.send('intro', what, how) }
+  /** How the round's first unit was bought: once per round. */
+  buy (round: number, via: 'button' | 'tap' | 'drag'): void {
+    const k = `buy-first/${round}`
+    if (this.once.has(k)) return
+    this.once.add(k)
+    this.send('buy', lv(round), via)
+  }
   runEnd (crowned: boolean): void { this.send('run', lv(this.round), crowned ? 'crowned' : 'out') }
 
   private mood (): 'idle' | 'active' { return this.sinceInput >= IDLE_S ? 'idle' : 'active' }
