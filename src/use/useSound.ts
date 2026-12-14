@@ -524,6 +524,8 @@ const useSounds = () => {
   }
 
   const playSound = (effect: string, ratio = 0.025, pitch = 1): SoundHandle | null => {
+    // DEV: the cinematic trailer (tools/preview-video) logs the game's own sounds to mix them under the take.
+    if (import.meta.env.DEV) (window as unknown as { __videoSound?: (n: string, r: number, p: number) => void }).__videoSound?.(resolveSfx(effect), ratio, pitch)
     // Hard mute while the game is paused for an ad / hidden tab. The Web
     // Audio context is already suspended (so a started source would be
     // frozen), but the HTMLAudio fallback would otherwise play immediately

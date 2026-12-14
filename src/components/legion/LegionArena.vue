@@ -122,6 +122,8 @@ const startBattle = (key: string, init: ArenaBattleInit, holdFinal: boolean): vo
   battleKey.value = key
   battle.value = b
   view.value = 'battle'
+  // DEV: the video seam (src/dev/videoSeam.ts) watches the live fight to time its cuts.
+  if (import.meta.env.DEV) (window as unknown as { __videoBattleHook?: (b: unknown) => void }).__videoBattleHook?.(b)
 }
 
 const returnToLine = (): Promise<void> => {

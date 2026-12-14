@@ -82,6 +82,20 @@ export default {
       },
       scenarios: { success: 'cg' },
       only: ['success']
+    },
+    // The cinematic trailer (roadmap #X1, `pnpm cinematic-trailer`): 34 bars of
+    // legions-theme at 104 BPM = 78.46 s, a montage of staged shots
+    // (scenarios/trailer.mjs); the mix (music, SFX cues, narration) is laid on
+    // afterwards by tools/preview-video/cinematic-trailer.mjs.
+    trailer: {
+      durationMs: 78_462,
+      quality: ['high'],
+      orientations: {
+        landscape: { width: 1920, height: 1080, dpr: 2, isMobile: false, hasTouch: false },
+        portrait: { width: 1080, height: 1920, dpr: 2, isMobile: true, hasTouch: true }
+      },
+      scenarios: { trailer: 'trailer', calib: 'calib' },
+      only: ['trailer', 'calib']
     }
   },
 

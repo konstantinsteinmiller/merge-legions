@@ -22,6 +22,7 @@
 import { toRaw } from 'vue'
 import useLegionRun from '@/use/useLegionRun'
 import { emitLegionEvent } from '@/game/legion/events'
+import { getActivePauseReasons } from '@/use/useGamePause'
 import { beginBattle, canFight } from '@/game/legion/run'
 import { UNIT_COST, RELIC_COST } from '@/game/legion/constants'
 import { portraitTier, type FamilyId } from '@/game/legion/families'
@@ -190,8 +191,45 @@ const state = (): Record<string, unknown> => {
     bench: s.bench.map(pair),
     line: s.line.map(pair),
     outcome: legion.lastResult.value?.outcome ?? null,
-    last: legion.lastRound.value?.outcome ?? null
+    last: legion.lastRound.value?.outcome ?? null,
+    paused: getActivePauseReasons()
   }
+}
+
+// ─── The live fight (the cinematic trailer times its cuts on it) ─────────────
+
+interface SeamBattle {
+  t: number
+  over: boolean
+  result: { outcome?: string } | null
+  entities: readonly { side: string; look: unknown; family: string | null; rank: number; hp: number; maxHp: number; alive: boolean; scale: number }[]
+  drainEvents: () => { type: string; [k: string]: unknown }[]
+}
+let live: SeamBattle | null = null
+const events: { t: number; type: string; what?: string }[] = []
+;(window as unknown as { __videoBattleHook: (b: SeamBattle) => void }).__videoBattleHook = (b) => {
+  live = b
+  events.length = 0
+  const drain = b.drainEvents.bind(b)
+  b.drainEvents = () => {
+    const out = drain()
+    for (const e of out) {
+      if (e.type === 'hit' || e.type === 'melee' || e.type === 'shot' || e.type === 'heal' || e.type === 'shield') continue
+      const what = (e.family ?? e.relic ?? e.status ?? e.side ?? '') as string
+      events.push({ t: Math.round(b.t * 100) / 100, type: e.type, what: what || undefined })
+    }
+    if (events.length > 400) events.splice(0, events.length - 400)
+    return out
+  }
+}
+
+/** The fight now: sim seconds, each side's living units (boss hp as a share), the events so far. */
+const battle = (): Record<string, unknown> | null => {
+  const b = live
+  if (!b) return null
+  const side = (s: string) => b.entities.filter((e) => e.side === s && e.alive)
+    .map((e) => `${typeof e.look === 'object' && e.look ? Object.values(e.look as Record<string, unknown>).join(':') : e.family}${e.rank ? e.rank : ''}@${Math.round((e.hp / e.maxHp) * 100)}%`)
+  return { t: Math.round(b.t * 100) / 100, over: b.over, outcome: b.result?.outcome ?? null, player: side('player'), enemy: side('enemy'), events: events.slice() }
 }
 
 const ready = (): boolean =>
@@ -199,4 +237,4 @@ const ready = (): boolean =>
   && document.querySelectorAll('[data-drop^="bench-"]').length === 8
   && typeof legion.__devSetRun === 'function'
 
-;(window as unknown as { __video: unknown }).__video = { ready, stage, drag, tap, fight, closeRecap, state }
+;(window as unknown as { __video: unknown }).__video = { ready, stage, drag, tap, fight, closeRecap, state, battle }

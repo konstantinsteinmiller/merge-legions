@@ -82,6 +82,10 @@ __screenshots__/
 /art-sheets/
 # Recorded gameplay clips (`pnpm preview:video`) — build artifacts, tens of MB each.
 /preview-videos/
+/preview-videos-draft/
+/preview-videos-trailer/
+# The cinematic trailer (`pnpm cinematic-trailer`): outputs, cue sheets, mixes, ElevenLabs takes.
+/trailer/
 
 # Python bytecode (scripts/art/measure-art.py)
 __pycache__/

@@ -46,7 +46,8 @@
     "art:desk": "node scripts/art/art-desk/server.mjs",
     "art:promotion": "node --import ./scripts/art/ts-resolve.mjs scripts/art/art-promotion.mjs",
     "preview:video": "node tools/preview-video/record.mjs",
-    "preview:video:cg": "node tools/preview-video/record.mjs --formats crazygames"
+    "preview:video:cg": "node tools/preview-video/record.mjs --formats crazygames",
+    "cinematic-trailer": "node tools/preview-video/cinematic-trailer.mjs"
   },
   "dependencies": {
     "@playgama/bridge": "^2.1.0",
