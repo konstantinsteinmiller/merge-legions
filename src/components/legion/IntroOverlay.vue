@@ -11,7 +11,8 @@
  * Only painted art the game already ships (the portal, the
  * families' forms, the rivals, a boss, the kit's hearts and crown), so nothing
  * new is downloaded in front of the first shop. A tap jumps to the next beat,
- * Skip is always there, Esc skips, Space/Enter advance. The clock stops while an
+ * the painted Skip button is always there (a Space keycap on it on desktop),
+ * Space and Esc skip, Enter advances. The clock stops while an
  * ad, a hidden tab or the platform pauses the game.
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -103,8 +104,9 @@ const skip = (): void => {
 }
 const onKey = (e: KeyboardEvent): void => {
   if (!isIntroShown.value) return
-  if (e.key === 'Escape') { skip(); e.preventDefault(); e.stopPropagation() }
-  else if (e.key === ' ' || e.key === 'Enter') { advance(); e.preventDefault(); e.stopPropagation() }
+  // Space skips (the keycap on the Skip button says so), Esc too; Enter steps to the next beat.
+  if (e.key === 'Escape' || e.key === ' ' || e.code === 'Space') { skip(); e.preventDefault(); e.stopPropagation() }
+  else if (e.key === 'Enter') { advance(); e.preventDefault(); e.stopPropagation() }
 }
 
 watch(playing, (p) => {
@@ -231,7 +233,14 @@ const progress = computed(() => Math.min(1, time.value / END_S))
         div.intro__bar(aria-hidden="true")
           div.intro__bar-fill(:style="{ transform: `scaleX(${progress})` }")
 
-        button.intro__skip(type="button" @click.stop="skip" @pointerdown.stop) {{ t('legionIntro.skip') }}
+        //- The kit's painted button; the Space keycap only where there is a keyboard (pointer: fine).
+        div.intro__skip(@pointerdown.stop @click.stop)
+          FButton.intro__skip-btn(tone="gem" size="sm" @click="skip")
+            span.intro__skip-label {{ t('legionIntro.skip') }}
+            span.intro__key(aria-hidden="true")
+              svg(viewBox="0 0 40 20")
+                rect.intro__key-cap(x="1" y="1" width="38" height="18" rx="4")
+                path.intro__key-bar(d="M9 9 V13 H31 V9")
 </template>
 
 <style scoped lang="sass">
@@ -684,12 +693,36 @@ const progress = computed(() => Math.min(1, time.value / END_S))
   position: absolute
   top: calc(env(safe-area-inset-top, 0px) + clamp(10px, 2.4vmin, 20px))
   right: calc(env(safe-area-inset-right, 0px) + clamp(10px, 2.4vmin, 20px))
-  padding: 0.45em 1.1em
-  border-radius: 999px
-  border: 2px solid rgba(224, 164, 86, 0.85)
-  background: rgba(10, 16, 28, 0.7)
-  cursor: pointer
-  +rk-display(clamp(14px, 2.8vmin, 20px))
+  z-index: 5
+  :deep(.f-button)
+    min-width: 0
+    padding-inline: 1.2em
+.intro__skip-label
+  white-space: nowrap
+// A keycap with the space bar drawn on it: shown only with a mouse/keyboard.
+.intro__key
+  display: none
+  width: 2.1em
+  height: 1.05em
+  margin-left: 0.3em
+  svg
+    width: 100%
+    height: 100%
+    display: block
+    overflow: visible
+  .intro__key-cap
+    fill: rgba(10, 16, 28, 0.55)
+    stroke: #f3d9a4
+    stroke-width: 2
+  .intro__key-bar
+    fill: none
+    stroke: #fff4d6
+    stroke-width: 2.4
+    stroke-linecap: round
+    stroke-linejoin: round
+@media (hover: hover) and (pointer: fine)
+  .intro__key
+    display: inline-block
 
 // ── Transitions ──
 .intro-fade-enter-active
