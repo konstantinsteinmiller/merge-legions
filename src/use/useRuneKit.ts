@@ -27,7 +27,10 @@ export const RUNE_KIT_PARTS = [
   // roadmap #7 (reports/smash-b/kit5.mjs): the line's front / back ground pads
   'pad-front', 'pad-back',
   // kit sheet 8 (kit8.mjs): the painted rune circle a drop-target pad lights up with
-  'pad-circle-front', 'pad-circle-back'
+  'pad-circle-front', 'pad-circle-back',
+  // panel.webp with its slate face cut out (2026-12-14): the arena frame, sliced
+  // deep enough to keep the bevel beside each corner gem
+  'panel-frame'
 ] as const
 export type RuneKitPart = typeof RUNE_KIT_PARTS[number]
 
@@ -38,7 +41,7 @@ export type RuneKitPart = typeof RUNE_KIT_PARTS[number]
  */
 export const FIRST_SCREEN_KIT: readonly RuneKitPart[] = [
   'panel', 'hud-plate', 'hud-chip', 'socket', 'ring', 'card', 'nameplate', 'chip',
-  'btn-primary-off', 'btn-round', 'pip-off', 'plus', 'arrow', 'pad-front', 'pad-back'
+  'btn-primary-off', 'btn-round', 'pip-off', 'plus', 'arrow', 'pad-front', 'pad-back', 'panel-frame'
 ]
 
 /** Fetch + decode the first-screen kit; settles when all are done or failed. */

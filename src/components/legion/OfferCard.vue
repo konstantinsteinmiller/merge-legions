@@ -109,7 +109,7 @@ const markTappable = (): void => {}
       //- read as three units and twins read as twins.
       div.card-name(v-if="isUnit && offer.unit && !offer.sold")
         FamilyGlyph.card-glyph(:family="offer.unit.family")
-        span.card-name__txt.game-text {{ unitName(offer.unit) }}
+        span.card-name__txt.game-text(:style="{ '--name-len': unitName(offer.unit).length }") {{ unitName(offer.unit) }}
       //- The portrait area — `data-ghost-size` inside the token / icon sizes
       //- the drag ghost from it.
       div.card-portrait
@@ -145,6 +145,7 @@ const markTappable = (): void => {}
 <style scoped lang="sass">
 .offer-card
   position: relative
+  container: offer-card / inline-size
   width: var(--card-w, 64px)
   height: var(--card-h, 80px)
   flex: 0 0 auto
@@ -277,7 +278,17 @@ const markTappable = (): void => {}
   overflow: hidden
   white-space: nowrap
   text-overflow: ellipsis
-  font-size: clamp(8px, calc(var(--card-w, 64px) * 0.115), 13px)
+  // From the card's width AND the name's length: a long name ("Frostwirbel",
+  // "Origami-Geist") on a narrow card read "ISTI" / "SBR" (owner 2026-12-14).
+  // The plate leaves ≈ 56 % of the card beside the glyph (and clear of the
+  // freeze badge); an uppercase letter of the display face averages ≈ 0.64 em
+  // (measured: "FROSTWIRBEL" lost its last letter at 0.56).
+  font-size: clamp(6px, min(calc(var(--card-w, 64px) * 0.115), calc(var(--card-w, 64px) * 0.56 / (var(--name-len, 8) * 0.64))), 13px)
+// A card too narrow for any legible name (the compact landscape console on a
+// short window): the family glyph alone tells the cards apart.
+@container offer-card (max-width: 46px)
+  .card-name__txt
+    display: none
   line-height: 1
   color: #ffe2a0
   text-shadow: 0 1px 0 #2a1806
@@ -396,8 +407,10 @@ const markTappable = (): void => {}
   position: absolute
   top: -7px
   right: -7px
-  width: clamp(20px, calc(var(--card-w, 64px) * 0.36), 26px)
-  height: clamp(20px, calc(var(--card-w, 64px) * 0.36), 26px)
+  // (its ::before keeps the bigger hit area; the badge itself stays a corner
+  // badge on a narrow card instead of covering half of it)
+  width: clamp(15px, calc(var(--card-w, 64px) * 0.36), 26px)
+  height: clamp(15px, calc(var(--card-w, 64px) * 0.36), 26px)
   opacity: 0.82
   border-radius: 50%
   display: grid

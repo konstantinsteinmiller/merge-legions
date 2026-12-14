@@ -223,6 +223,15 @@ const clearOfOverlays = (right: HTMLElement, chip: number): number => {
   const natural = right.getBoundingClientRect().left + leagueCx.value - chip / 2
   let lo = OVERLAY_AIR
   let hi = window.innerWidth - OVERLAY_AIR
+  // Arena | console side by side: the league badge sits over the console, whose
+  // top strip is empty — hang there, never back over the arena's trait chips
+  // (owner 2026-12-14: on a short desktop window it slid onto them).
+  const consoleBox = document.querySelector('.legion-scene.is-sbs .controls')?.getBoundingClientRect()
+  if (consoleBox && consoleBox.width > chip) {
+    lo = Math.max(lo, consoleBox.left + OVERLAY_AIR)
+    const left = Math.min(Math.max(natural, lo), hi - chip)
+    return Math.round(left - natural)
+  }
   const traits = document.querySelector('[data-lesson="trait-chips"]')
   const traitsBox = traits && traits.childElementCount ? traits.getBoundingClientRect() : null
   if (traitsBox && traitsBox.width > 0) lo = Math.max(lo, traitsBox.right + OVERLAY_AIR)
@@ -427,7 +436,10 @@ defineExpose({ goldEl })
 // ── Rune Forge plate (roadmap #1, Phase B): the painted HUD plate, or a
 // slate + bronze fallback without the art.
 .hud-plate
-  padding: 4px 14px 5px 10px
+  // The painted ends are 16 px wide (border-image below): the content keeps
+  // clear of both, or the last label ("4/10") ran into the bronze (owner
+  // 2026-12-14).
+  padding: 4px 20px 5px 17px
   background: linear-gradient(180deg, rgba(44, 60, 88, 0.94), rgba(22, 30, 46, 0.96))
   border: 2px solid #b47a36
   border-radius: 12px

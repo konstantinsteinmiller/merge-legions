@@ -18,6 +18,7 @@ import { runeIconSrc } from '@/use/useRuneKit'
 const filmArt = runeIconSrc('film')
 import IconWarChest from '@/components/icons/IconWarChest.vue'
 import useReward, { formatCost } from '@/use/useReward'
+import { lowFx } from '@/use/useQuality'
 
 const props = withDefaults(defineProps<{
   label: string
@@ -55,7 +56,8 @@ const onClick = (ev: MouseEvent): void => {
     :aria-label="ariaLabel || label"
     @click="onClick"
   )
-    span.reward-btn__shine(aria-hidden="true")
+    //- No sweep on a weak device (owner 2026-12-14: frames over glitter).
+    span.reward-btn__shine(v-if="!lowFx" aria-hidden="true")
     //- Ad mode: the movie glyph, then what it grants. Coin mode: what it grants,
     //- then the price as a pill — "2× Gold (24)" rather than "24 2× Gold".
     img.reward-btn__icon(v-if="!buffsCostCoins && filmArt" :src="filmArt" alt="" draggable="false")
@@ -89,7 +91,10 @@ const onClick = (ev: MouseEvent): void => {
   --rk-fill: var(--rk-grad-moss)
   --rk-lip: #2f8a24
   +rk-candy(0.9em)
-  border-image: var(--rk-btn-secondary) 30% 24% fill / 0.6em 0.9em stretch
+  // The rim widths live in one variable: the shine's mask slices the same
+  // painting at the same widths, and a slot can resize both at once.
+  --rb-rim: 0.6em 0.9em
+  border-image: var(--rk-btn-secondary) 30% 24% fill / var(--rb-rim) stretch
   background: var(--rk-btn-secondary-clear, var(--rk-grad-moss))
   box-shadow: var(--rk-btn-secondary-clear, inset 0 0 0 0.11em var(--rk-bronze), inset 0 -0.2em 0 #2f8a24, 0 0.16em 0 var(--rk-ink))
   border-radius: 0
@@ -172,6 +177,16 @@ const onClick = (ev: MouseEvent): void => {
   background-size: 250% 100%
   animation: reward-shine 2.6s ease-in-out infinite
   pointer-events: none
+  // Clipped to the painted slab itself, sliced exactly like the button (owner
+  // 2026-12-14: the sweep's square box showed past the slab's points). Where
+  // the browser has no mask-box (Firefox) the sweep stays inside the gem face
+  // with feathered edges instead.
+  -webkit-mask-box-image: var(--rk-btn-secondary) 30% 24% fill / var(--rb-rim) stretch
+@supports not (-webkit-mask-box-image: none)
+  .reward-btn__shine
+    inset: 0.45em 0.8em
+    border-radius: 0.5em
+    mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent)
 
 .reward-btn.is-busy .reward-btn__shine, .reward-btn:disabled .reward-btn__shine
   animation: none

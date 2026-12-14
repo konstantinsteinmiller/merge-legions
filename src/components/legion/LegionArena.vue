@@ -237,4 +237,16 @@ defineExpose({ rootEl })
   z-index: 5
   max-width: 64cqw
   pointer-events: none
+// A narrow arena (phone portrait, the compact landscape console) has no room
+// for trait chips · banner · relic strip in one band: they overlapped (owner
+// 2026-12-14). Under the chips it covered the back row, so the banner moves
+// to the empty ground at the arena's foot — above the merge hint while that
+// first-run card is up.
+@container (max-width: 500px)
+  .arena-rival
+    top: auto
+    bottom: calc(clamp(14px, 3.6vmin, 24px) + 4px)
+    max-width: 86cqw
+  .legion-arena:has(.arena-hint:not(:empty)) .arena-rival
+    bottom: calc(clamp(14px, 3.6vmin, 24px) + 78px)
 </style>

@@ -376,6 +376,19 @@ const onPress = async (): Promise<void> => {
     box-shadow: none
     overflow: visible
     border-image: var(--rk-btn-primary) 26% 19% fill / calc(var(--fight-h, 56px) * 0.24) calc(var(--fight-h, 56px) * 0.5) stretch
+  // The nine slices are painted one by one, each antialiased on its own, so at
+  // a fractional device-pixel position the column where two meet is only part
+  // covered and the dark page shows through: a hairline across the slab (owner
+  // 2026-12-14, at 125 % display scaling). An identical copy right under the
+  // face fills those pixels in. `inherit` follows the off slab too.
+  .fight-btn__face::before
+    content: ''
+    position: absolute
+    inset: -2.5px
+    z-index: -1
+    pointer-events: none
+    border: 0 solid transparent
+    border-image: inherit
   .fight-btn__shine
     display: none
   // On the painted slab the swords and the word sat almost rim to rim: both

@@ -72,6 +72,32 @@ const rerollArt = runeKitSrc('reroll')
   display: inline-flex
   max-width: 100%
   pointer-events: auto
+  // The slot beside FIGHT, the twin of the gold ⟳ on the other side: same box
+  // (fills the cell up to 76 px), same rim, and the rune and the price sized
+  // from the button's own box so they stay inside the slab at every size
+  // (owner 2026-12-14: the gem and the price spilled past the frame).
+  width: 100%
+  height: 100%
+  max-width: 76px
+  :deep(.reward-btn--stacked)
+    --rb-rim: 12px 16px
+    width: 100%
+    height: 100%
+    min-height: 0
+    padding: 9px 13px 10px
+    font-size: 12px
+    gap: 1px
+    container-type: size
+  :deep(.reward-btn--stacked .reward-btn__glyph)
+    width: min(70cqw, 52cqh, 30px)
+    height: min(70cqw, 52cqh, 30px)
+  :deep(.reward-btn--stacked .reward-btn__price)
+    font-size: clamp(8px, min(30cqh, 26cqw), 12px)
+    padding: 0.05em 0.3em 0.05em 0.1em
+    max-width: 100%
+  :deep(.reward-btn--stacked .reward-btn__coin)
+    width: 1.15em
+    height: 1.15em
 
 .ad-reroll-enter-active
   transition: opacity 0.2s ease, transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)

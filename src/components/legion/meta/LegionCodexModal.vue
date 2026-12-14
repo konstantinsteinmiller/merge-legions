@@ -234,6 +234,7 @@ const pick = (tier: number): void => {
 
 .codex__family
   position: relative
+  container: codex-card / inline-size
   padding: 0.45rem 0.55rem 0.55rem
   +rk-panel
   // the family's colour as a soft wash under the slate, never the frame
@@ -314,8 +315,13 @@ const pick = (tier: number): void => {
 
 .codex__forms
   display: grid
-  grid-template-columns: repeat(8, minmax(0, 3.4rem))
+  // Ten forms per family as two even rows of five (8 columns left a 2-tile
+  // orphan row; owner 2026-12-14), one row of ten where the card is wide.
+  grid-template-columns: repeat(5, minmax(0, 3.4rem))
   gap: 3px
+@container codex-card (min-width: 36.5rem)
+  .codex__forms
+    grid-template-columns: repeat(10, minmax(0, 3.4rem))
 
 .codex__form
   position: relative

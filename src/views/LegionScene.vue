@@ -228,10 +228,14 @@ const dims = computed(() => {
       let cell = Math.min(cellMax, (inner - benchGap * 3) / 4)
       let cardW = Math.min(cardMax, (inner - shopHeight(0, 3)) / perCardW)
       const benchColW = (): number => cell * 2 + benchGap
+      // The meta buttons get their own column at the console's right edge
+      // (owner 2026-12-14: on the arena they wrapped into a 3 × 2 block over
+      // the units). Sized from the stage height so six fit in one column.
+      const metaW = clamp((inner - 5 * 6) / 6, 30, 44)
       // (+1 px: the CSS gets these rounded to 0.1 px, and a row a hair too
       // narrow for its two cards would wrap them into one column.)
       const shopColW = (): number => cardW * 2 + cardGap + SHOP_PAD_X * 2 + 1
-      const consoleW = (): number => pad * 2 + benchColW() + benchGap + shopColW()
+      const consoleW = (): number => pad * 2 + benchColW() + benchGap + shopColW() + benchGap + metaW
       let over = consoleW() - (W * 0.48 - gap)
       if (over > 0) {
         const first = Math.min(Math.abs(cell - cardW), over / 2)
@@ -251,7 +255,7 @@ const dims = computed(() => {
       return {
         sbs: true, compact: true, gap, benchGap, shopH: shopHeight(cardW, 3), fightH: rowH, cellMax, cardMax, cw,
         arenaH: inBattle.value ? H - rowH * 0.72 - gap : arenaShop, arenaW: W - cw - gap, arenaShop,
-        rows: 3, cols: 2, cardW, cardGap, benchCols: 2, benchColW: benchColW(), shopColW: shopColW()
+        rows: 3, cols: 2, cardW, cardGap, benchCols: 2, benchColW: benchColW(), shopColW: shopColW(), metaW
       }
     }
     const benchBox = H - shopH - fightH - gap * 2
@@ -341,6 +345,14 @@ const metaSideRows = computed(() => {
   return Math.max(1, Math.floor((room + g) / (metaSize.value + g)))
 })
 
+/** The compact console's meta column: buttons per column in the stage height. */
+const compactMetaRows = computed(() => {
+  const d = dims.value
+  const H = stageH.value || windowHeight.value * 0.9
+  const w = 'metaW' in d ? (d.metaW as number) : 44
+  return Math.max(1, Math.floor((H - 12 + 6) / (w + 6)))
+})
+
 const stageStyle = computed<Record<string, string>>(() => {
   const d = dims.value
   return {
@@ -357,7 +369,7 @@ const stageStyle = computed<Record<string, string>>(() => {
     '--arena-w': `${d.arenaW.toFixed(1)}px`,
     '--meta-side': `${(('side' in d ? d.side : 0) as number).toFixed(1)}px`,
     ...(d.sbs && !d.compact ? {} : { '--shop-card-w': `${d.cardW.toFixed(1)}px`, '--shop-gap': `${d.cardGap.toFixed(1)}px` }),
-    ...(d.compact ? { '--bench-col-w': `${d.benchColW.toFixed(1)}px`, '--shop-col-w': `${d.shopColW.toFixed(1)}px` } : {})
+    ...(d.compact ? { '--bench-col-w': `${d.benchColW.toFixed(1)}px`, '--shop-col-w': `${d.shopColW.toFixed(1)}px`, '--meta-w': `${(('metaW' in d ? d.metaW : 44) as number).toFixed(1)}px` } : {})
   }
 })
 
@@ -490,7 +502,7 @@ onBeforeUnmount(() => {
             TraitChips
             RelicStrip
           Transition(name="fade")
-            div.arena-meta(v-if="!metaSide" v-show="phase === 'shop'")
+            div.arena-meta(v-if="!metaSide && !dims.compact" v-show="phase === 'shop'")
               MetaButtons(:max-rows="metaRows")
           div.arena-banner
             ResumeBanner
@@ -498,8 +510,8 @@ onBeforeUnmount(() => {
         //- ── Controls ──
         div.controls
           Transition(name="fade")
-            div.controls-meta(v-if="metaSide" v-show="phase === 'shop'")
-              MetaButtons(:max-rows="metaSideRows")
+            div.controls-meta(v-if="metaSide || dims.compact" v-show="phase === 'shop'")
+              MetaButtons(:max-rows="dims.compact ? compactMetaRows : metaSideRows")
           div.bench-box
             div.bench-fit
               BenchGrid(:cols="dims.benchCols")
@@ -592,7 +604,7 @@ onBeforeUnmount(() => {
   inset: 0
   // A small radius: the painted frame covers the corners, and a large clip
   // left the page showing inside the frame's square inner corner.
-  border-radius: 6px
+  border-radius: 18px
   overflow: hidden
   // Its own stacking context: the battle's layers (z 1200+) stay INSIDE it,
   // under the painted frame (.arena-wrap::after, z 4) — they painted over the
@@ -617,7 +629,12 @@ onBeforeUnmount(() => {
   // panel.webp: left 11.9 %, right 12.6 %, top/bottom 12.5 %). A flat 13 % cut
   // stretched a 1-3 px band of the dark face along every inner edge — a black
   // strip between the bronze rim and the arena, and a dark L in each corner.
-  border-image: var(--rk-panel) 12.4% 12.5% 12.4% 11.8% / clamp(14px, 3.6vmin, 24px) stretch
+  // The frame-only copy (face cut out): its corner slices reach past the bevel
+  // beside each gem (measured: the bevel runs to 18.5 % along each edge). The
+  // 12.4 % cut above stopped short of it and the arena's square corner showed
+  // where the bevel belongs (owner 2026-12-14). The rim keeps its thickness:
+  // width × 21 / 12.4.
+  border-image: var(--rk-panel-frame) 21% / clamp(23.7px, 6.1vmin, 40.6px) stretch
 .arena-top
   // inside the painted frame's rim, never on its corner gems
   --arena-rim: clamp(14px, 3.6vmin, 24px)
@@ -746,6 +763,16 @@ onBeforeUnmount(() => {
 .is-sbs-compact .shop-box
   flex: 0 0 var(--shop-col-w)
   height: var(--shop-h-full)
+.is-sbs-compact .controls-meta
+  position: static
+  order: 3
+  flex: 0 0 var(--meta-w)
+  width: var(--meta-w)
+  height: 100%
+  align-items: center
+  justify-content: center
+  :deep(.meta-btn)
+    --size: var(--meta-w)
 .is-sbs-compact .bottom-row
   position: absolute
   left: 0
