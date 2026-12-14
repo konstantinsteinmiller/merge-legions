@@ -444,6 +444,26 @@ defineExpose({ goldEl })
   gap: 6px
   .hud-right
     gap: calc(var(--btn) * 0.26)
+// A narrow phone: at 320 px the bar has 304 px for ~355 px of plate + buttons
+// (measured), and the squeezed plate let the fifth heart and the crown spill
+// onto the coin badge; at 360 the hearts still ran 13 px into the plate's
+// painted end. Every piece steps down once, the hearts overlap a hair.
+@media (max-width: 379.98px)
+  .legion-hud.hud--compact
+    --heart: 16px
+    --pip: 8px
+    --crown: 16px
+    --btn: 32px
+    --gold-h: var(--btn)
+    gap: 4px
+    .hud-right
+      gap: 6px
+    .hud-hearts
+      gap: 0
+    .heart + .heart
+      margin-left: -1px
+    .hud-left
+      padding: 4px 15px 5px 13px
 .hud--roomy
   --heart: 28px
   --pip: 14px

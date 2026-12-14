@@ -254,7 +254,7 @@ const dims = computed(() => {
       // closing the recap moves nothing.
       const arenaShop = H - rowH - gap
       return {
-        sbs: true, compact: true, gap, benchGap, shopH: shopHeight(cardW, 3), fightH: rowH, cellMax, cardMax, cw,
+        sbs: true, compact: true, sized: true, gap, benchGap, shopH: shopHeight(cardW, 3), fightH: rowH, cellMax, cardMax, cw,
         arenaH: inBattle.value ? H - rowH * 0.72 - gap : arenaShop, arenaW: W - cw - gap, arenaShop,
         rows: 3, cols: 2, cardW, cardGap, benchCols: 2, benchColW: benchColW(), shopColW: shopColW(), metaW
       }
@@ -263,7 +263,29 @@ const dims = computed(() => {
     const cell = Math.min(cellMax, (benchBox - benchGap) / 2)
     // The console is as wide as its 2×4 needs (+ breathing room), within a band.
     const cw = clamp(Math.max(cell * 4 + benchGap * 3 + 24, W * 0.36), 280, Math.min(W * 0.46, 780))
-    return { sbs: true, compact: false, gap, benchGap, shopH, fightH, cellMax, cardMax, cw, arenaH: H, arenaW: W - cw - gap, arenaShop: H, rows: 1, cols: 0, cardW: 0, cardGap: 0, benchCols: 4, benchColW: 0, shopColW: 0 }
+    const flat = { sbs: true, compact: false, sized: false, gap, benchGap, shopH, fightH, cellMax, cardMax, cw, arenaH: H, arenaW: W - cw - gap, arenaShop: H, rows: 1, cols: 0, cardW: 0, cardGap: 0, benchCols: 4, benchColW: 0, shopColW: 0 }
+    // A squarer screen (a tablet on its side, 4:3) leaves the console tall and
+    // narrow: one shop row of six would shrink the cards to ~70 px under a
+    // band of empty panel. When the height left over below the bench holds
+    // bigger cards, the scene sizes them itself, as in portrait: one row of
+    // three (rounds 1–2), or 3 + 3 from round 3.
+    const padC = clamp(Math.min(windowWidth.value, windowHeight.value) * 0.03, 14, 22)
+    const rowW = cw - padC * 2 - SHOP_PAD_X * 2
+    const roomH = H - padC * 2 - fightH - gap * 2 - (cell * 2 + benchGap + 8)
+    const slots = shopSlots.value
+    const sGap = clamp(W * 0.012, 8, 14)
+    const fitW = (rows: number): number => {
+      const cols = rows === 1 ? slots : Math.ceil(slots / 2)
+      const byW = (rowW - (cols - 1) * sGap - (rows === 1 && slots > 3 ? sGap : 0)) / cols
+      const byH = (roomH - 9 - 8 * (rows - 1)) / (rows * (CARD_ASPECT + CHIP_HANG))
+      return Math.min(cardMax, byW, byH)
+    }
+    // What the unsized single row gives today (its height band, or the width).
+    const flatW = Math.min((shopH - 9) / (CARD_ASPECT + CHIP_HANG), (rowW - slots * sGap) / slots)
+    const rows = slots > 3 && fitW(2) > fitW(1) ? 2 : 1
+    const cardW = fitW(rows)
+    if (cardW < flatW * 1.15) return flat
+    return { ...flat, sized: true, shopH: shopHeight(cardW, rows), rows, cols: rows === 1 ? slots : Math.ceil(slots / 2), cardW, cardGap: sGap }
   }
   // Portrait: the stage is shared out between arena · bench · shop · FIGHT.
   // The shop cards get a real size first (≈ the bench cell), the arena takes
@@ -324,7 +346,7 @@ const dims = computed(() => {
   const arenaShop = clamp(arena, arenaMin, arenaMax)
   const shopH = shopHeight(cardW, rows)
   const arenaBattle = H * 0.6
-  return { sbs: false, compact: false, gap, benchGap, shopH, fightH, cellMax, cardMax, cw: W, arenaH: inBattle.value ? arenaBattle : arenaShop, arenaW: W, arenaShop, rows, cols, cardW, cardGap, benchCols: 4, benchColW: 0, shopColW: 0, side }
+  return { sbs: false, compact: false, sized: true, gap, benchGap, shopH, fightH, cellMax, cardMax, cw: W, arenaH: inBattle.value ? arenaBattle : arenaShop, arenaW: W, arenaShop, rows, cols, cardW, cardGap, benchCols: 4, benchColW: 0, shopColW: 0, side }
 })
 
 /** Meta buttons the arena's right edge has room for in one column (below the
@@ -369,7 +391,7 @@ const stageStyle = computed<Record<string, string>>(() => {
     '--arena-shop-h': `${d.arenaShop.toFixed(1)}px`,
     '--arena-w': `${d.arenaW.toFixed(1)}px`,
     '--meta-side': `${(('side' in d ? d.side : 0) as number).toFixed(1)}px`,
-    ...(d.sbs && !d.compact ? {} : { '--shop-card-w': `${d.cardW.toFixed(1)}px`, '--shop-gap': `${d.cardGap.toFixed(1)}px` }),
+    ...(!d.sized ? {} : { '--shop-card-w': `${d.cardW.toFixed(1)}px`, '--shop-gap': `${d.cardGap.toFixed(1)}px` }),
     ...(d.compact ? { '--bench-col-w': `${d.benchColW.toFixed(1)}px`, '--shop-col-w': `${d.shopColW.toFixed(1)}px`, '--meta-w': `${(('metaW' in d ? d.metaW : 44) as number).toFixed(1)}px` } : {})
   }
 })
@@ -531,7 +553,7 @@ onBeforeUnmount(() => {
               BenchGrid(:cols="dims.benchCols")
           div.shop-box(:class="{ 'is-folded': inBattle }")
             div.shop-inner
-              ShopBar(:rows="dims.rows" :cols="dims.cols" :sized="!dims.sbs || dims.compact")
+              ShopBar(:rows="dims.rows" :cols="dims.cols" :sized="dims.sized")
           div.bottom-row
             div.bottom-side.bottom-side--l
               RerollButton
