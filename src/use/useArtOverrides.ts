@@ -68,9 +68,22 @@ export const setArtOverrides = (on: boolean): void => {
   artOverridesEnabled.value = on
 }
 
-/** Reactive: the override bitmap's URL, or `null` → render the vector fallback. */
-export const artSrc = (key: ArtKey): string | null =>
-  artOverridesEnabled.value ? (resolved[key] ?? null) : null
+/** Reactive: the override bitmap's URL, or `null` → render the vector fallback.
+ *  A slot asked for that was never probed is probed now (roadmap #14): what the
+ *  screen actually renders is what loads, and the scene's splash gate waits for
+ *  it (`demandedArtKeys`). */
+export const artSrc = (key: ArtKey): string | null => {
+  if (!artOverridesEnabled.value) return null
+  if (!probed.has(key) && typeof window !== 'undefined') {
+    demanded.add(key)
+    probeKey(key)
+  }
+  return resolved[key] ?? null
+}
+/** Slots probed because something rendered them (see `artSrc`). */
+const demanded = new Set<ArtKey>()
+/** The slots asked for on demand so far — the scene's splash gate waits for them. */
+export const demandedArtKeys = (): ArtKey[] => [...demanded]
 
 /**
  * A plain UI bitmap that SHIPS in `public/` (the trophy, the settings gears,

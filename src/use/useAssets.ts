@@ -260,6 +260,74 @@ const runBackgroundWarmup = (): void => {
   })()
 }
 
+// ─── The splash gate (roadmap #14) ─────────────────────────────────────────
+// The splash used to resolve on the two bitmaps above (and a hard 4 s timer),
+// so on a slow link it faded long before the scene had even rendered: on a
+// throttled first visit the HUD plates, every portrait, the walkers and the
+// arena backdrop all arrived 11–12 s AFTER the fade (measured). Now the splash
+// stays until the game scene reports its first screen dressed: the scene
+// registers every asset that screen (and, for a first-timer, the intro) will
+// show with `trackSplashAsset`, the bar counts them, and `markSceneReady()`
+// opens the gate. Music and SFX stay behind it, as before.
+
+/** Longest the splash waits for the scene before it gives up and shows it anyway. */
+// (Fast 3G, cold cache, desktop: the first screen is in at ~27 s; the cap is
+// for links slower than that, where the stall hint already shows.)
+export const SPLASH_CAP_MS = 40000
+// Two stages share the bar: the boot (the critical bitmaps and the scene's own
+// code) fills the first BOOT_SHARE, the scene's first screen the rest. Without
+// the split the bar ran to 99 % on the two boot bitmaps and then stood still
+// while the scene's code and art loaded (measured: 16 s at 99 %).
+const BOOT_SHARE = 0.2
+const gate = { boot: { total: 0, done: 0 }, scene: { total: 0, done: 0 } }
+let gateOpen = false
+let progressFloor = 0
+const reportGate = (): void => {
+  if (gateOpen) return
+  const part = (g: { total: number; done: number }): number => (g.total > 0 ? g.done / g.total : 0)
+  const pct = Math.floor((BOOT_SHARE * part(gate.boot) + (1 - BOOT_SHARE) * part(gate.scene)) * 99)
+  // Never backwards (the scene's total grows as it registers more), never 100
+  // before the gate opens.
+  progressFloor = Math.max(progressFloor, Math.min(99, pct))
+  loadingProgress.value = progressFloor
+}
+/** Count one asset into the splash's bar: `boot` before the scene, else the scene's first screen. */
+export const trackSplashAsset = <T>(p: Promise<T>, stage: 'boot' | 'scene' = 'scene'): Promise<T> => {
+  if (gateOpen) return p
+  const g = gate[stage]
+  g.total += 1
+  reportGate()
+  const settle = (): void => { g.done += 1; reportGate() }
+  p.then(settle, settle)
+  return p
+}
+let resolveScene: (() => void) | null = null
+const sceneReady = new Promise<void>((done) => { resolveScene = done })
+/** The game scene's first screen is dressed: the splash may go. Idempotent. */
+export const markSceneReady = (): void => { resolveScene?.(); resolveScene = null }
+/** Settles when the splash gate has opened (the scene is on screen). */
+let resolveOpened: (() => void) | null = null
+export const whenSplashGateOpen = new Promise<void>((done) => { resolveOpened = done })
+/** Dev routes (the art bench, the playground, the labs) have no scene to wait for. */
+const bootsIntoScene = (): boolean => {
+  if (typeof window === 'undefined') return false
+  return !/#\/(art-sheets|playground|legion-arena-lab|units|legion-lessons-lab)\b/.test(window.location.hash)
+}
+/** Decode one image URL (cache-warm: resolves at once when already decoded). */
+export const decodeSrc = (src: string): Promise<void> => {
+  if (typeof Image === 'undefined') return Promise.resolve()
+  // Kept referenced: a decoded image nobody holds may be dropped from the
+  // memory cache, and the <img> that shows it later fetches and decodes again.
+  const cached = resourceCache.images.get(src)
+  if (cached?.complete && cached.naturalWidth > 0) return Promise.resolve()
+  const img = cached ?? new Image()
+  if (!cached) {
+    img.src = src
+    resourceCache.images.set(src, img)
+  }
+  return img.decode().catch(() => undefined)
+}
+
 export default () => {
   const preloadAssets = async (): Promise<void> => {
     loadingProgress.value = 0
@@ -272,11 +340,14 @@ export default () => {
     // probes otherwise share the line with the LegionScene chunk (≈ 213 kB
     // gzipped) and the first frame waits for both. `main.ts` starts that chunk
     // at boot; the scene then dresses itself (`FIRST_SCREEN_KIT` + these).
-    void import('@/views/LegionScene.vue')
+    // #14: no broad "first wave" art probe here any more. ~60 slots fetched the
+    // moment the scene's code arrived (every league badge, the other arenas,
+    // the meta and status icons) and shared the link with the first screen,
+    // which then finished ~9 s later on Fast 3G. The scene now probes what it
+    // shows (its units, the coming battle) and `artSrc` probes whatever else
+    // renders, on demand; everything else follows `releaseDeferredLoading()`.
+    void trackSplashAsset(import('@/views/LegionScene.vue'), 'boot')
       .catch(() => undefined)
-      .then(() => import('@/use/useArtOverrides'))
-      .then((m) => m.probeArtOverrides())
-      .catch(() => { /* non-critical: vector art stays */ })
     // ── HOT PATH ── Just the two critical bitmaps (coin + splash logo). The
     // arena/HUD is DOM + inline SVG, so there's no renderer texture set to warm.
     // (The Epicrolla iso-renderer's grid-tile/prop/ball-skin warm-up was removed
@@ -284,16 +355,15 @@ export default () => {
     //
     // `Promise.allSettled` swallows individual asset errors so a 404 on one
     // bitmap doesn't strand the splash screen.
-    const imageTasks = CRITICAL_IMAGE_SRCS.map(decodeImage)
-    const tasks: Promise<unknown>[] = [...imageTasks]
-    let done = 0
-    for (const task of tasks) {
-      task.then(() => {
-        done += 1
-        loadingProgress.value = Math.round((done / tasks.length) * 100)
-      })
+    const imageTasks = CRITICAL_IMAGE_SRCS.map((src) => trackSplashAsset(decodeImage(src), 'boot'))
+    await Promise.allSettled(imageTasks)
+    // #14: then the scene's own first screen (it registers its assets as it
+    // mounts), capped so a scene that never reports cannot strand the splash.
+    if (bootsIntoScene()) {
+      await Promise.race([sceneReady, new Promise<void>((done) => window.setTimeout(done, SPLASH_CAP_MS))])
     }
-    await Promise.allSettled(tasks)
+    gateOpen = true
+    resolveOpened?.()
     loadingProgress.value = 100
     areAllAssetsLoaded.value = true
     // #hot-1: the off-path warm-up (remaining art probes + SFX decode) waits

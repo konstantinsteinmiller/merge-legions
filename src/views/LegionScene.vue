@@ -29,7 +29,7 @@
  */
 import { lowFx as lowFxRef } from '@/use/useQuality'
 import { startPlayClock } from '@/use/usePlayClock'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import useLegionRun from '@/use/useLegionRun'
 import useLegionDrag from '@/use/useLegionDrag'
 import { installLegionAnalytics } from '@/use/useLegionAnalytics'
@@ -46,10 +46,13 @@ import { bossArt, WALKER_ART } from '@/components/legion/arena/arenaLook'
 import type { BattleUnitSpec } from '@/game/legion/types'
 import type { FamilyId } from '@/game/legion/types'
 import { ART_CATALOGUE, type ArtKey } from '@/game/artCatalogue'
-import { probeArtKeys, shippedSrc, whenArtSettled } from '@/use/useArtOverrides'
+import { demandedArtKeys, probeArtKeys, shippedSrc, whenArtSettled } from '@/use/useArtOverrides'
 import { img as primeCanvasImage } from '@/components/legion/arena/arenaCanvas'
-import { preloadFirstScreenKit } from '@/use/useRuneKit'
-import { releaseDeferredLoading } from '@/use/useAssets'
+import { preloadFirstScreenKit, runeKitSrc } from '@/use/useRuneKit'
+import { garrisonReport } from '@/use/useGarrison'
+import { releaseDeferredLoading, trackSplashAsset, markSceneReady, decodeSrc, SPLASH_CAP_MS } from '@/use/useAssets'
+import { INTRO_ENABLED, isIntroCandidate } from '@/use/useIntro'
+import { introArtSrcs } from '@/use/introArt'
 import { RELIC_OFFER_FROM_ROUND, RELIC_SLOTS, unitOffersForRound } from '@/game/legion/constants'
 import { featureVisible } from '@/use/useFeatureReveal'
 import { windowWidth, windowHeight, androidNavBarPx, isRoomyHud } from '@/use/useUser'
@@ -446,7 +449,6 @@ const battleArtKeys = (): Set<ArtKey> => {
   return out
 }
 
-const DRESS_CAP_MS = 1200
 const dressing = ref(true)
 const releaseWhenSettled = (): void => {
   const s = legion.run.value
@@ -480,21 +482,107 @@ const releaseWhenSettled = (): void => {
       if (u && 'family' in u && u.family && FAMILIES[u.family as FamilyId]) fams.add(u.family as FamilyId)
     }
   } catch { /* the preview is a nicety here */ }
-  for (const f of fams) primeCanvasImage(shippedSrc(`images/legion/ui/ground/${f}.webp`))
-  // Appear dressed: wait (≤ 1.2 s) for the first screen's kit parts and these
-  // portraits, then fade in. Behind it the splash backdrop is still showing.
-  const cap = new Promise<void>((done) => window.setTimeout(done, DRESS_CAP_MS))
+  const sigils: Promise<void>[] = []
+  for (const f of fams) {
+    const src = shippedSrc(`images/legion/ui/ground/${f}.webp`)
+    primeCanvasImage(src)
+    if (src) sigils.push(decodeSrc(src))
+  }
   // The portal walkers too: the arena previews the next foes during the shop.
   const walkers = ART_CATALOGUE.enemies ?? []
   probeArtKeys(walkers)
-  void Promise.race([Promise.all([preloadFirstScreenKit(), whenArtSettled(keys), whenArtSettled(walkers), whenArtSettled(battle)]), cap])
-    .then(() => { dressing.value = false })
-  // Two frames (the scene painted), then the first idle slot or 2.5 s.
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback
-    const go = (): void => { window.setTimeout(releaseDeferredLoading, 1200) }
-    if (ric) ric(go, { timeout: 2500 }); else go()
-  }))
+  // #14 — the splash stays up until all of this is in (the loader counts each
+  // one into its bar): the kit parts, every portrait the line, bench and shop
+  // show, the walkers, the coming battle and its arena, the sigils, the fonts,
+  // and for a first-timer the intro story that plays the moment it goes.
+  const tracked: Promise<unknown>[] = []
+  const track = (p: Promise<unknown>): void => { tracked.push(trackSplashAsset(p)) }
+  track(preloadFirstScreenKit())
+  for (const k of new Set<ArtKey>([...keys, ...walkers, ...battle])) track(whenArtSettled([k]))
+  for (const p of sigils) track(p)
+  if (typeof document !== 'undefined' && document.fonts?.ready) track(document.fonts.ready)
+  if (INTRO_ENABLED && isIntroCandidate()) for (const src of introArtSrcs()) track(decodeSrc(src))
+  // A returning player's garrison report opens the moment the splash goes.
+  if (garrisonReport.value) {
+    const garrisonArt: ArtKey[] = ['legion-garrison-bg', 'icon-shield', 'icon-shield-cracked']
+    probeArtKeys(garrisonArt)
+    for (const k of garrisonArt) track(whenArtSettled([k]))
+    for (const part of ['modal', 'title-plaque', 'btn-primary', 'btn-secondary'] as const) {
+      const src = runeKitSrc(part)
+      if (src) track(decodeSrc(src))
+    }
+  }
+  void dressScene(tracked)
+}
+
+/** A frame, or 120 ms when the page gets none (a hidden tab, a capture tool). */
+const afterFrame = (): Promise<void> => new Promise((done) => {
+  const t = window.setTimeout(done, 120)
+  requestAnimationFrame(() => { clearTimeout(t); done() })
+})
+/** Every bitmap the rendered page shows that is not decoded yet: <img>s and
+ *  CSS backgrounds / border-images / masks of laid-out, on-screen elements
+ *  (opacity is ignored: the scene is still transparent while it dresses). */
+const seenSrcs = new Set<string>()
+const urlRe = /url\(["']?([^"')]+)["']?\)/g
+const scanScreen = (): Promise<void>[] => {
+  const out: Promise<void>[] = []
+  const add = (raw: string): void => {
+    if (!raw || raw.startsWith('data:')) return
+    let abs = raw
+    try { abs = new URL(raw, document.baseURI).href } catch { /* keep raw */ }
+    if (seenSrcs.has(abs)) return
+    seenSrcs.add(abs)
+    out.push(decodeSrc(abs))
+  }
+  const W = window.innerWidth
+  const H = window.innerHeight
+  for (const el of document.body.querySelectorAll<HTMLElement>('*')) {
+    if (el.closest('.splash-backdrop, .splash-logo')) continue
+    const r = el.getBoundingClientRect()
+    if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.right < 0 || r.top > H || r.left > W) continue
+    if (el instanceof HTMLImageElement) {
+      if (!(el.complete && el.naturalWidth > 0)) add(el.currentSrc || el.src)
+      continue
+    }
+    const cs = getComputedStyle(el)
+    if (cs.visibility === 'hidden') continue
+    for (const v of [cs.backgroundImage, cs.borderImageSource, cs.webkitMaskImage]) {
+      if (!v || v === 'none') continue
+      for (const m of v.matchAll(urlRe)) add(m[1]!)
+    }
+  }
+  return out
+}
+const dressScene = async (explicit: Promise<unknown>[]): Promise<void> => {
+  const cap = new Promise<void>((done) => window.setTimeout(done, SPLASH_CAP_MS))
+  const settle = (ps: Promise<unknown>[]): Promise<unknown> => Promise.race([Promise.allSettled(ps), cap])
+  // Two passes over what actually rendered. The first runs right away, beside
+  // the list above, so the backdrop, the chrome and the icons load in parallel
+  // and count into the bar from the start (run after it, the bar stood at 99 %
+  // for ~9 s on Fast 3G while they loaded). The second catches what appeared
+  // once the portraits resolved (by then mostly in the cache).
+  // Slots the rendered screen asked for on demand (`artSrc`) count too.
+  const demandedSeen = new Set<ArtKey>()
+  const demandedNow = (): Promise<unknown>[] => demandedArtKeys()
+    .filter((k) => !demandedSeen.has(k) && demandedSeen.add(k))
+    .map((k) => trackSplashAsset(whenArtSettled([k])))
+  await nextTick()
+  await afterFrame()
+  await settle([...explicit, ...demandedNow(), ...scanScreen().map((p) => trackSplashAsset(p))])
+  await nextTick()
+  await afterFrame()
+  await afterFrame()
+  await settle([...demandedNow(), ...scanScreen().map((p) => trackSplashAsset(p))])
+  dressing.value = false
+  markSceneReady()
+  // The rest of the art and the SFX follow once the scene shows and the link is
+  // quiet: two frames, then the first idle slot (or 2.5 s), then 1.2 s.
+  await afterFrame()
+  await afterFrame()
+  const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback
+  const go = (): void => { window.setTimeout(releaseDeferredLoading, 1200) }
+  if (ric) ric(go, { timeout: 2500 }); else go()
 }
 
 onMounted(() => {

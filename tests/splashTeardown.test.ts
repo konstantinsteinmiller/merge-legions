@@ -32,6 +32,9 @@ vi.mock('@/use/useAssets', async () => {
   const { ref: r } = await import('vue')
   assets.progress = r(0)
   return {
+    // The loader's own cap (40 s in the game); the splash's hard fallback sits
+    // 3 s after it. A short cap here keeps the fallback test quick.
+    SPLASH_CAP_MS: 1000,
     default: () => ({
       loadingProgress: assets.progress,
       preloadAssets: () => Promise.resolve(),
@@ -114,7 +117,8 @@ describe('the loading splash', () => {
   })
 
   it('clears itself even when the asset loader never reports 100%', async () => {
-    // Offline / blocked images: `done` comes from the 4 s hard fallback instead.
+    // Offline / blocked images: `done` comes from the hard fallback instead
+    // (the loader's cap + 3 s: 4 s with the mocked 1 s cap).
     vi.stubGlobal('requestAnimationFrame', () => { rafCalls += 1; return 0 })
 
     const w = render()

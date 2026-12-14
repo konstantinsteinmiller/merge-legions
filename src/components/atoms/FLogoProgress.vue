@@ -51,7 +51,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import useAssets from '@/use/useAssets'
+import useAssets, { SPLASH_CAP_MS } from '@/use/useAssets'
 import { prependBaseUrl } from '@/utils/function'
 import { stopLoading, startGameplay } from '@/use/useCrazyGames'
 import { armFirstLoadInterstitial, notifySplashGone } from '@/use/useFirstLoadInterstitial'
@@ -134,13 +134,28 @@ onMounted(() => {
   }
 
   // Hard fallback so the splash always clears, even if the asset loader
-  // never reports 100% (offline / blocked images / dropped requests).
+  // never reports 100% (offline / blocked images / dropped requests). It sits
+  // AFTER the loader's own cap: at 4 s it used to fire first on exactly the
+  // slow links the loader waits for, and faded the splash over a scene that
+  // had not rendered yet (roadmap #14).
   settleFallbackId = window.setTimeout(() => {
     if (!done.value) done.value = true
-  }, 4000)
+  }, SPLASH_CAP_MS + 3000)
+  armStuckHint()
+})
+// "Taking long?" shows on a STALL (no progress for 8 s), never on elapsed time:
+// a slow phone that is still moving must not be told it is stuck.
+const STALL_MS = 8000
+const armStuckHint = (): void => {
+  if (stuckHintId !== null) clearTimeout(stuckHintId)
   stuckHintId = window.setTimeout(() => {
     if (!done.value) showStuckHint.value = true
-  }, 10000)
+  }, STALL_MS)
+}
+watch(progress, () => {
+  if (done.value) return
+  showStuckHint.value = false
+  armStuckHint()
 })
 onUnmounted(() => {
   window.removeEventListener('resize', onResize)

@@ -18,10 +18,11 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { introPhase, isIntroShown, beginIntro, finishIntro } from '@/use/useIntro'
 import { isAudioPaused } from '@/use/useGamePause'
-import { shippedSrc } from '@/use/useArtOverrides'
 import useSounds from '@/use/useSound'
-import { FAMILIES, FAMILY_LINE_ORDER, portraitTier } from '@/game/legion/families'
-import type { FamilyId } from '@/game/legion/types'
+import {
+  introPortal, introLogo, introRing, introMergeIn, introMergeOut, introLadder, introLineUnits, introPadFront,
+  introPadBack, introShield, introSword, introStoneGlyph, introRivals, introBoss, introHeart, introCrown
+} from '@/use/introArt'
 import FButton from '@/components/atoms/FButton.vue'
 
 const { t } = useI18n()
@@ -32,32 +33,23 @@ const BEATS = [0, 2.7, 5.4, 8.1] as const
 const END_S = 10.8
 const FADE_S = 0.5
 
-const img = (path: string): string | null => shippedSrc(path)
-const unitSrc = (family: FamilyId, rank: number): string | null => img(`images/units/fighter-${portraitTier(family, rank)}.webp`)
-
-// ── Art (resolved once; a missing file just leaves its slot out) ──
-const portal = img('images/arena/portal.webp')
-// The 512 px logo: the 256 px one is blown up ~6× on a 3× phone (blur-probe BLURRY).
-const logo = img('images/logo/logo_512x512.png') ?? img('images/logo/logo_256x256.webp')
-const ring = FAMILY_LINE_ORDER.map((f, i) => ({ f, src: unitSrc(f, 1), color: FAMILIES[f].color, i }))
-  .filter((r) => !!r.src)
-const mergeIn = unitSrc('ember', 1)
-const mergeOut = unitSrc('ember', 2)
-const ladder = [3, 5, 7, 10].map((rank) => ({ rank, src: unitSrc('ember', rank) })).filter((l) => !!l.src)
-// The line, back (left) → front (right): the front faces the portal side.
-const line: { f: FamilyId; rank: number }[] = [
-  { f: 'void', rank: 2 }, { f: 'sky', rank: 3 }, { f: 'frost', rank: 3 }, { f: 'stone', rank: 4 }, { f: 'stone', rank: 4 }
-]
-const lineUnits = line.map((u, i) => ({ ...u, src: unitSrc(u.f, u.rank), front: i >= 3, i }))
-const padFront = img('images/legion/ui/pad-front.webp')
-const padBack = img('images/legion/ui/pad-back.webp')
-const shield = img('images/legion/icons/shield.webp')
-const sword = img('images/legion/icons/sword.webp')
-const stoneGlyph = img('images/legion/ui/families/stone.webp')
-const rivals = ['orc', 'troll', 'goblin'].map((r) => img(`images/legion/rivals/${r}.webp`)).filter((s): s is string => !!s)
-const boss = img('enemies/bosses/fire-dragon_256x256.webp')
-const heart = img('images/legion/icons/heart.webp')
-const crown = img('images/legion/icons/crown.webp')
+// ── Art (resolved once in `introArt`, which the loader preloads too) ──
+const portal = introPortal
+const logo = introLogo
+const ring = introRing
+const mergeIn = introMergeIn
+const mergeOut = introMergeOut
+const ladder = introLadder
+const lineUnits = introLineUnits
+const padFront = introPadFront
+const padBack = introPadBack
+const shield = introShield
+const sword = introSword
+const stoneGlyph = introStoneGlyph
+const rivals = introRivals
+const boss = introBoss
+const heart = introHeart
+const crown = introCrown
 
 // ── Clock ──
 const time = ref(0)
