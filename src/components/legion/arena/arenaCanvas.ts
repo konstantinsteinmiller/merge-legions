@@ -27,6 +27,7 @@
  * which Safari lacks).
  */
 import type { FamilyId } from '@/game/legion/types'
+import { shippedSrc } from '@/use/useArtOverrides'
 import type { UnitLook } from '@/game/legion/types'
 import type { LookVariant } from '@/components/legion/arena/arenaLook'
 
@@ -217,6 +218,12 @@ const ringOf = (color: string): Bitmap => {
   ringSprites.set(color, c)
   return c
 }
+
+/** The painted ground sigil of a family (Rune Forge kit sheet 10: a light
+ *  painting cut to alpha — the glow is in the paint). Null until it decodes, or
+ *  when the file is absent: the drawn ring above stands in. */
+const sigilOf = (family: FamilyId | null): HTMLImageElement | null =>
+  family ? img(shippedSrc(`images/legion/ui/ground/${family}.webp`)) : null
 
 const glowSprites = new Map<string, Bitmap>()
 /** A soft round glow (warcry aura, beckon halo, pip glow). */
@@ -641,7 +648,28 @@ export class ArenaUnitLayer {
       x.globalAlpha = clamp01(wholeAlpha) * ground * ra
       const rw = w * 0.84 * rs * (168 / 140)
       const rh = h * 0.22 * rs * (56 / (140 * 22 / 84))
-      x.drawImage(fast(ringOf(u.color)), -rw / 2, -rh / 2, rw, rh)
+      const sigil = u.summoned ? null : sigilOf(u.family)
+      if (sigil) {
+        // seen from the battle camera: a disc squashed to the ring's ellipse,
+        // turning slowly (a full turn in 24 s; still on the reduced tier)
+        // wider than the body so the ring shows on both sides of it; the
+        // player's side at full strength plus an additive pass that makes the
+        // light glow on the ground (skipped on the reduced tier)
+        const r = w * 0.62 * rs
+        x.save()
+        x.scale(1, 0.32)
+        if (!this.reduced) x.rotate(((now / 24000) % 1) * Math.PI * 2 * (u.foe ? -1 : 1))
+        if (!u.foe) x.globalAlpha = clamp01(wholeAlpha) * ground * Math.min(1, ra * 1.25)
+        x.drawImage(sigil, -r, -r, r * 2, r * 2)
+        if (!this.reduced) {
+          x.globalCompositeOperation = 'lighter'
+          x.globalAlpha *= u.foe ? 0.35 : 0.55
+          x.drawImage(sigil, -r, -r, r * 2, r * 2)
+        }
+        x.restore()
+      } else {
+        x.drawImage(fast(ringOf(u.color)), -rw / 2, -rh / 2, rw, rh)
+      }
       if (rp && rp.k >= 0 && rp.k < 1 && rp.t.color) {
         x.globalAlpha = clamp01(wholeAlpha) * Math.sin(Math.PI * clamp01(rp.k / 0.7)) * 0.9
         x.drawImage(fast(ringOf(rp.t.color)), -rw * 0.6, -rh * 0.6, rw * 1.2, rh * 1.2)

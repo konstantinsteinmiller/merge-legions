@@ -104,11 +104,12 @@ const onTap = (c: ChipView, ev: Event): void => {
         :style="{ '--fc': c.color, '--fd': c.deep }"
         @click="onTap(c, $event)"
       )
-        span.trait-chip__disc(:class="{ 'has-medal': !!medals[c.family] }")
-          span.trait-chip__ring(v-if="c.level === 4")
+        span.trait-chip__disc(:class="{ 'has-medal': !!medals[c.family] }" :style="medals[c.family] ? { '--medal': `url(&quot;${medals[c.family]}&quot;)` } : undefined")
+          span.trait-chip__ring(v-if="c.level === 4 && !medals[c.family]")
           span.trait-chip__flare(v-if="ignite[c.family]" :key="ignite[c.family]")
           TraitEffectGlyph.trait-chip__glyph.trait-chip__effect(v-if="ignite[c.family]" :key="'fx' + ignite[c.family]" :family="c.family")
           img.trait-chip__medal(v-else-if="medals[c.family]" :src="medals[c.family]" alt="" draggable="false")
+          span.trait-chip__gleam(v-if="medals[c.family] && c.level >= 2 && !ignite[c.family]" aria-hidden="true")
           FamilyGlyph.trait-chip__glyph(v-else :family="c.family")
         span.trait-chip__pips
           span.trait-pip(v-for="i in c.slots" :key="i" :class="{ 'is-on': i <= c.count, 'is-next': i === c.count + 1 }")
@@ -214,6 +215,40 @@ const onTap = (c: ChipView, ev: Event): void => {
     transform: translateX(86.1538%)
 .lv-4 .trait-chip__disc
   box-shadow: 0 0 0 2px var(--rk-gold-hi), 0 0 0 3px var(--rk-ink), 0 0 16px 4px var(--fc), 0 2px 0 rgba(3, 6, 12, 0.5)
+// ── The painted medal (owner 2026-12-14: the drawn disc, bronze/ink rings and
+// the boxy glow behind it looked low-effort). No drawn layer at any level: the
+// medal is the chip. Lit = a glow around its OWN silhouette (drop-shadow) and
+// the shimmer clipped to the medal's shape; level 4 glows harder and pulses.
+.trait-chip__disc.has-medal, .lv-2 .trait-chip__disc.has-medal, .lv-4 .trait-chip__disc.has-medal
+  background: none
+  box-shadow: none
+  overflow: visible
+.lv-2 .trait-chip__disc.has-medal, .lv-4 .trait-chip__disc.has-medal
+  filter: drop-shadow(0 0 2px var(--fc)) drop-shadow(0 0 6px var(--fc)) drop-shadow(0 2px 1px rgba(3, 6, 12, 0.6))
+.lv-4 .trait-chip__disc.has-medal
+  animation: medal-pulse 1.6s ease-in-out infinite
+@keyframes medal-pulse
+  50%
+    filter: drop-shadow(0 0 9px var(--fc)) drop-shadow(0 0 3px #fff6c8) drop-shadow(0 2px 1px rgba(3, 6, 12, 0.6))
+.lv-2 .trait-chip__disc.has-medal::after, .lv-4 .trait-chip__disc.has-medal::after
+  content: none
+// the sweep's holder: exactly the medal's box, masked by the medal once; the
+// gradient runs inside it (by transform, on the compositor)
+.trait-chip__gleam
+  position: absolute
+  inset: -8%
+  z-index: 1
+  overflow: hidden
+  pointer-events: none
+  -webkit-mask: var(--medal) center / contain no-repeat
+  mask: var(--medal) center / contain no-repeat
+  &::after
+    content: ''
+    position: absolute
+    inset: 0 auto 0 0
+    width: 260%
+    background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.6) 48%, transparent 64%)
+    animation: chip-shimmer 2.4s ease-in-out infinite
 .trait-chip__ring
   position: absolute
   inset: -3px
@@ -294,6 +329,11 @@ const onTap = (c: ChipView, ev: Event): void => {
   transition: transform 0.25s ease
 
 @media (prefers-reduced-motion: reduce)
-  .trait-chip__disc::after, .trait-chip__ring, .is-igniting .trait-chip__disc, .trait-chip__flare, .trait-chip__effect, .trait-pip.is-next
+  .trait-chip__disc::after, .trait-chip__ring, .is-igniting .trait-chip__disc, .trait-chip__flare, .trait-chip__effect, .trait-pip.is-next, .trait-chip__gleam::after, .lv-4 .trait-chip__disc.has-medal
     animation: none !important
+// weak devices: no sweep, no pulse (the glow stays)
+:global(html.legion-lowfx .trait-chip__gleam)
+  display: none
+:global(html.legion-lowfx .lv-4 .trait-chip__disc.has-medal)
+  animation: none
 </style>

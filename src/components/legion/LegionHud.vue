@@ -1,3 +1,8 @@
+<script lang="ts">
+/** Which won round's pay already bounced the wallet (module-wide, see below). */
+const bounce: { seen: number | null } = { seen: null }
+</script>
+
 <script setup lang="ts">
 /**
  * The top HUD (GDD §11): hearts · win pips → crown · global rank · league
@@ -175,8 +180,30 @@ watch(gold, (now, before) => {
     window.setTimeout(() => { chips.value = chips.value.filter((c) => !ids.has(c.id)) }, 900)
   } else if (now > before) {
     goldGlint.value++
+    bounceAfterWin()
   }
 })
+
+// After every won round the refreshed wallet bounces once — coin and number —
+// to pull the eye to the new gold (owner 2026-12-14). Fired by the first gold
+// rise after a win (the round's pay), or on the next shop if no gold came.
+// The HUD is re-created between battle and shop, so which win already bounced
+// lives on the module (`bounce` below): seeded once per PAGE LOAD with the
+// save's last win, so a reload mid-shop never bounces for an old win.
+const goldBounce = ref(0)
+const lastWinIdx = (): number => {
+  const h = legion.run.value.history ?? []
+  return h.length && h[h.length - 1]!.outcome === 'win' ? h.length : -1
+}
+if (bounce.seen === null) bounce.seen = lastWinIdx()
+const bounceAfterWin = (): void => {
+  const idx = lastWinIdx()
+  if (idx < 0 || idx === bounce.seen) return
+  bounce.seen = idx
+  goldBounce.value++
+}
+watch(() => legion.phase.value, (p) => { if (p === 'shop') window.setTimeout(bounceAfterWin, 450) })
+onMounted(() => { if (legion.phase.value === 'shop') window.setTimeout(bounceAfterWin, 450) })
 
 // ─── Global rank ────────────────────────────────────────────────────────────
 // The chip renders nothing until there is a placing to show (see RankBadge's
@@ -381,8 +408,8 @@ defineExpose({ goldEl })
       LeagueBadge.hud-league
       div.hud-gold(ref="goldEl" data-lesson="gold" data-legion-gold role="img" :aria-label="t('legion.aria.gold', { n: gold })")
         span.hud-gold__glint(:key="goldGlint" v-if="goldGlint")
-        IconCoin.hud-gold__coin
-        span.hud-gold__num.game-text {{ shownGold }}
+        IconCoin.hud-gold__coin(:key="'c' + goldBounce" :class="{ 'is-bounce': goldBounce > 0 }")
+        span.hud-gold__num.game-text(:key="'n' + goldBounce" :class="{ 'is-bounce': goldBounce > 0 }") {{ shownGold }}
         span.hud-gold__chip(
           v-for="c in chips"
           :key="c.id"
@@ -776,6 +803,21 @@ img.heart__half, .heart__img
   min-width: 1.2em
   text-align: center
   font-variant-numeric: tabular-nums
+.hud-gold__coin.is-bounce, .hud-gold__num.is-bounce
+  animation: gold-bounce 0.62s cubic-bezier(0.3, 1.6, 0.5, 1) both
+.hud-gold__num.is-bounce
+  animation-delay: 0.06s
+@keyframes gold-bounce
+  0%
+    transform: translateY(0) scale(1)
+  30%
+    transform: translateY(-38%) scale(1.22)
+  55%
+    transform: translateY(0) scale(0.94, 1.06)
+  75%
+    transform: translateY(-8%) scale(1.04)
+  100%
+    transform: none
 .hud-gold__glint
   position: absolute
   inset: 0
@@ -886,7 +928,7 @@ img.heart__half, .heart__img
   height: var(--btn) !important
 
 @media (prefers-reduced-motion: reduce)
-  .heart__half--l, .heart__half--r, .heart__shard, .is-breaking, .is-forgiving, .is-forgiving .heart__crack, .is-forgiving .heart__fill, .is-forgiving .heart__img, .pip, .crown svg, .crown__img, .hud-gold__chip, .hud-gold__glint
+  .heart__half--l, .heart__half--r, .heart__shard, .is-breaking, .is-forgiving, .is-forgiving .heart__crack, .is-forgiving .heart__fill, .is-forgiving .heart__img, .pip, .crown svg, .crown__img, .hud-gold__chip, .hud-gold__glint, .hud-gold__coin.is-bounce, .hud-gold__num.is-bounce
     animation: none !important
 </style>
 

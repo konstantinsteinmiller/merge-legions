@@ -143,10 +143,21 @@ const markTappable = (): void => {}
 </template>
 
 <style scoped lang="sass">
+@property --cw
+  syntax: '<length>'
+  inherits: true
+  initial-value: 64px
 .offer-card
   position: relative
   container: offer-card / inline-size
-  width: var(--card-w, 64px)
+  // --card-w is the shop row's formula in cq units, meant to resolve against
+  // the row (.shop-row is the size container). Resolved HERE, on the card,
+  // that still holds (an element never queries itself); the children below
+  // sit inside the card's own `offer-card` container, where the same formula
+  // would measure the card. So they read --cw: a registered length, i.e. the
+  // pixels computed here, inherited (2026-12-14: names at 6 px, small coins).
+  --cw: var(--card-w, 64px)
+  width: var(--cw)
   height: var(--card-h, 80px)
   flex: 0 0 auto
   touch-action: none
@@ -264,7 +275,10 @@ const markTappable = (): void => {}
   align-items: center
   justify-content: center
   gap: 3%
-  padding: 0 5%
+  // the freeze badge overhangs the plate's right end (badge − its 7 px
+  // overhang − the plate's 4 % inset): keep the name clear of it
+  --pr: max(5cqw, calc(clamp(15px, var(--cw) * 0.36, 26px) - 7px - 4cqw + 1px))
+  padding: 0 var(--pr) 0 5%
   border-radius: 6px
   background: linear-gradient(180deg, #2c3c58, #182234)
   box-shadow: inset 0 0 0 1.5px #b47a36, 0 1px 2px rgba(0, 0, 0, 0.5)
@@ -280,21 +294,30 @@ const markTappable = (): void => {}
   text-overflow: ellipsis
   // From the card's width AND the name's length: a long name ("Frostwirbel",
   // "Origami-Geist") on a narrow card read "ISTI" / "SBR" (owner 2026-12-14).
-  // The plate leaves ≈ 56 % of the card beside the glyph (and clear of the
-  // freeze badge); an uppercase letter of the display face averages ≈ 0.64 em
-  // (measured: "FROSTWIRBEL" lost its last letter at 0.56).
-  font-size: clamp(6px, min(calc(var(--card-w, 64px) * 0.115), calc(var(--card-w, 64px) * 0.56 / (var(--name-len, 8) * 0.64))), 13px)
-// A card too narrow for any legible name (the compact landscape console on a
-// short window): the family glyph alone tells the cards apart.
-@container offer-card (max-width: 46px)
-  .card-name__txt
-    display: none
+  // Sized from the card itself (inside `.offer-card`, the `offer-card`
+  // container, 100cqw = the card's width). Beside the glyph and the badge
+  // reserve the name gets ≈ 65 % of the card − that reserve; a letter of the
+  // display face is 0.44-0.47 em wide (measured), so 0.5 keeps a margin.
+  font-size: clamp(6px, min(11.5cqw, calc((65cqw - var(--pr)) / (var(--name-len, 8) * 0.5))), 13px)
   line-height: 1
   color: #ffe2a0
   text-shadow: 0 1px 0 #2a1806
   display: flex
   align-items: center
   justify-content: center
+// A card too narrow for any legible name (the compact landscape console on a
+// short window): the family glyph alone tells the cards apart.
+@container offer-card (max-width: 46px)
+  .card-name__txt
+    display: none
+// A phone-sized card (under 100 px): the family glyph would take a third of
+// the plate and leave the name at 6 px. The card's painted frame and the
+// portrait already carry the family there, so the name gets the room.
+@container offer-card (min-width: 46.01px) and (max-width: 100px)
+  .card-glyph
+    display: none
+  .card-name__txt
+    font-size: clamp(6px, min(13cqw, calc((86cqw - var(--pr)) / (var(--name-len, 8) * 0.5))), 13px)
 .relic-socket
   // centred in the portrait box both ways (it hugged the box's top-left: the
   // box is not a flex container, so the spare 14 % all went to the right)
@@ -317,7 +340,7 @@ const markTappable = (): void => {}
   border: 2px dashed rgba(255, 255, 255, 0.18)
 
 .cost-chip
-  --ch: clamp(16px, calc(var(--card-w, 64px) * 0.3), 26px)
+  --ch: clamp(16px, calc(var(--cw) * 0.3), 26px)
   position: absolute
   left: 50%
   bottom: -9%
@@ -335,12 +358,12 @@ const markTappable = (): void => {}
   border-image: var(--rk-chip) 0 25% fill / 0 calc(var(--ch) * 0.55) stretch
   line-height: 1
 .cost-coin
-  width: clamp(12px, calc(var(--card-w, 64px) * 0.24), 20px)
-  height: clamp(12px, calc(var(--card-w, 64px) * 0.24), 20px)
+  width: clamp(12px, calc(var(--cw) * 0.24), 20px)
+  height: clamp(12px, calc(var(--cw) * 0.24), 20px)
 .cost-num
   color: #fff
   font-weight: 900
-  font-size: clamp(11px, calc(var(--card-w, 64px) * 0.2), 17px)
+  font-size: clamp(11px, calc(var(--cw) * 0.2), 17px)
 .is-poor .cost-num
   color: #ff8a8a
 
@@ -409,8 +432,8 @@ const markTappable = (): void => {}
   right: -7px
   // (its ::before keeps the bigger hit area; the badge itself stays a corner
   // badge on a narrow card instead of covering half of it)
-  width: clamp(15px, calc(var(--card-w, 64px) * 0.36), 26px)
-  height: clamp(15px, calc(var(--card-w, 64px) * 0.36), 26px)
+  width: clamp(15px, calc(var(--cw) * 0.36), 26px)
+  height: clamp(15px, calc(var(--cw) * 0.36), 26px)
   opacity: 0.82
   border-radius: 50%
   display: grid

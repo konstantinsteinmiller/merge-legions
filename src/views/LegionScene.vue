@@ -46,7 +46,8 @@ import { bossArt, WALKER_ART } from '@/components/legion/arena/arenaLook'
 import type { BattleUnitSpec } from '@/game/legion/types'
 import type { FamilyId } from '@/game/legion/types'
 import { ART_CATALOGUE, type ArtKey } from '@/game/artCatalogue'
-import { probeArtKeys, whenArtSettled } from '@/use/useArtOverrides'
+import { probeArtKeys, shippedSrc, whenArtSettled } from '@/use/useArtOverrides'
+import { img as primeCanvasImage } from '@/components/legion/arena/arenaCanvas'
 import { preloadFirstScreenKit } from '@/use/useRuneKit'
 import { releaseDeferredLoading } from '@/use/useAssets'
 import { RELIC_OFFER_FROM_ROUND, RELIC_SLOTS, unitOffersForRound } from '@/game/legion/constants'
@@ -428,8 +429,12 @@ const dressing = ref(true)
 const releaseWhenSettled = (): void => {
   const s = legion.run.value
   const keys = new Set<ArtKey>()
+  const fams = new Set<FamilyId>()
   const add = (u: { family: FamilyId; rank: number } | null | undefined): void => {
-    if (u && FAMILIES[u.family]) keys.add(`fighter-${portraitTier(u.family, u.rank)}` as ArtKey)
+    if (u && FAMILIES[u.family]) {
+      keys.add(`fighter-${portraitTier(u.family, u.rank)}` as ArtKey)
+      fams.add(u.family)
+    }
   }
   for (const u of s.line) add(u)
   for (const u of s.bench) add(u)
@@ -445,6 +450,15 @@ const releaseWhenSettled = (): void => {
   // rounds, and the league's arena backdrop (and the boss arena).
   const battle = battleArtKeys()
   probeArtKeys(battle)
+  // The painted ground sigils of every family on screen and in the coming
+  // battle, into the battle canvas's own image cache (the DOM line reuses the
+  // HTTP cache): no unit stands on the drawn fallback ring for a frame.
+  try {
+    for (const u of previewOpponent(s, legion.profile.value).units ?? []) {
+      if (u && 'family' in u && u.family && FAMILIES[u.family as FamilyId]) fams.add(u.family as FamilyId)
+    }
+  } catch { /* the preview is a nicety here */ }
+  for (const f of fams) primeCanvasImage(shippedSrc(`images/legion/ui/ground/${f}.webp`))
   // Appear dressed: wait (≤ 1.2 s) for the first screen's kit parts and these
   // portraits, then fade in. Behind it the splash backdrop is still showing.
   const cap = new Promise<void>((done) => window.setTimeout(done, DRESS_CAP_MS))

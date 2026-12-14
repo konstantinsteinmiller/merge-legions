@@ -25,7 +25,7 @@
 import { computed } from 'vue'
 import IngredientUnit from '@/components/organisms/IngredientUnit.vue'
 import EnemyUnit from '@/components/organisms/EnemyUnit.vue'
-import { artSrc } from '@/use/useArtOverrides'
+import { artSrc, shippedSrc } from '@/use/useArtOverrides'
 import type { FamilyId, Side, UnitLook } from '@/game/legion/types'
 import {
   lookArtKey, isMirrored, lookVariant, familyColor, familyColorDeep, WALKER_FALLBACK, bossWave
@@ -87,13 +87,17 @@ const rootStyle = computed<Record<string, string>>(() => ({
   '--scale': String(props.scale),
   '--bob-delay': bobDelay
 }))
+// The painted ground sigil of the family (Rune Forge kit sheet 10); the drawn
+// ring stays as the fallback when the file is absent.
+const sigil = computed(() => (props.family ? shippedSrc(`images/legion/ui/ground/${props.family}.webp`) : null))
 const pipCount = computed(() => (props.pips && props.family ? Math.max(0, Math.min(8, Math.floor(props.rank))) : 0))
 </script>
 
 <template lang="pug">
   div.au(:class="rootClass" :style="rootStyle")
     div.au-shadow
-    div.au-ring(v-if="ring")
+    div.au-sigil(v-if="ring && sigil && !summoned" :style="{ '--sigil': `url(&quot;${sigil}&quot;)` }")
+    div.au-ring(v-else-if="ring")
     template(v-if="battle")
       div.au-slow-ring
       div.au-taunt-ring
@@ -191,6 +195,34 @@ const pipCount = computed(() => (props.pips && props.family ? Math.max(0, Math.m
   z-index: -1
 .au-walker .au-ring, .au-boss .au-ring
   opacity: 0.45
+// The painted sigil: a square disc, turned, then flattened onto the ground
+// (transform order: rotate first, then the squash), so it reads as a rune
+// circle lying under the unit. A full turn in 24 s; foes turn the other way.
+.au-sigil
+  position: absolute
+  left: 50%
+  top: 88%
+  width: 100%
+  aspect-ratio: 1
+  transform: translate(-50%, -50%) scaleY(0.3)
+  opacity: 0.9
+  z-index: -1
+  pointer-events: none
+  &::before
+    content: ''
+    position: absolute
+    inset: 0
+    background: var(--sigil) center / contain no-repeat
+    animation: au-sigil-turn 24s linear infinite
+.au-side-enemy .au-sigil::before
+  animation-direction: reverse
+.au-walker .au-sigil, .au-boss .au-sigil
+  opacity: 0.5
+@keyframes au-sigil-turn
+  to
+    transform: rotate(360deg)
+:global(html.legion-lowfx .au-sigil::before)
+  animation: none
 
 .au-lunge, .au-bob, .au-body, .au-art
   position: absolute
