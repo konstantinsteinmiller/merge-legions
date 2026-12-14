@@ -101,6 +101,32 @@ const canvas = (w: number, h: number): Bitmap => {
   return c
 }
 
+/**
+ * Reduced tier (#perf-2): a source resampled ONCE, in high quality, to the
+ * device-pixel size it is drawn at. A frame then draws it about 1:1 with cheap
+ * bilinear filtering ('low'), which looks like the high-quality draw but skips
+ * the per-pixel bicubic + mipmap work: on a weak tablet that resampling was the
+ * biggest single cost of a battle frame (software canvas, Mali-T860 class).
+ * Buckets of 2 px; never upscales a bucket beyond what is drawn.
+ */
+const fitted = new WeakMap<object, Map<number, Bitmap>>()
+const fitTo = (src: Bitmap | HTMLImageElement, w: number, h: number): Bitmap => {
+  const W = Math.max(2, Math.ceil(w / 2) * 2)
+  const H = Math.max(2, Math.ceil(h / 2) * 2)
+  let m = fitted.get(src)
+  if (!m) fitted.set(src, (m = new Map()))
+  const key = W * 8192 + H
+  let c = m.get(key)
+  if (!c) {
+    c = canvas(W, H)
+    const x = c.getContext('2d')!
+    x.imageSmoothingQuality = 'high'
+    x.drawImage(src, 0, 0, W, H)
+    m.set(key, c)
+  }
+  return c
+}
+
 /** Bake size: the portraits ship at 256 px; the pad leaves room for a rim glow. */
 const BAKE = 256
 const PAD = 28
@@ -437,6 +463,8 @@ interface Debris { art: Bitmap; x: number; y: number; w: number; t0: number; mir
 
 // ─── The layer ──────────────────────────────────────────────────────────────
 export class ArenaUnitLayer {
+  /** The layer's 2D context: the reduced tier draws the particles into it too. */
+  get context(): CanvasRenderingContext2D | null { return this.ctx }
   private ctx: CanvasRenderingContext2D | null = null
   private w = 0
   private h = 0
@@ -452,9 +480,11 @@ export class ArenaUnitLayer {
   u = 56
   private bakedU = 0
 
-  attach(c: HTMLCanvasElement, w: number, h: number): void {
-    // never below the display's own pixel ratio (render-sharpness rule)
-    const dpr = Math.min(3, (typeof window !== 'undefined' && window.devicePixelRatio) || 1)
+  /** `lowRes` (#perf-2, the weakest devices only): 1 canvas px per CSS px. */
+  attach(c: HTMLCanvasElement, w: number, h: number, lowRes = false): void {
+    // never below the display's own pixel ratio (render-sharpness rule), except
+    // the owner-approved low-resolution step for devices still under 25 fps
+    const dpr = lowRes ? 1 : Math.min(3, (typeof window !== 'undefined' && window.devicePixelRatio) || 1)
     c.width = Math.round(w * dpr)
     c.height = Math.round(h * dpr)
     this.ctx = c.getContext('2d')
@@ -462,7 +492,6 @@ export class ArenaUnitLayer {
     if (dpr !== this.dpr || this.u !== this.bakedU) { this.pipCache.clear(); this.barCache.clear() }
     this.dpr = dpr
     this.bakedU = this.u
-    if (this.ctx) this.ctx.imageSmoothingQuality = 'high'
     this.w = w
     this.h = h
   }
@@ -510,12 +539,20 @@ export class ArenaUnitLayer {
 
   get busy(): boolean { return this.debris.length > 0 }
 
+  /** What to draw for `src` at `w` × `h` CSS px: the source itself on the full
+   *  tier, its pre-scaled copy on the reduced one (see `fitTo`). */
+  private fit(src: Bitmap | HTMLImageElement, w: number, h: number): CanvasImageSource {
+    if (!this.reduced) return src instanceof HTMLCanvasElement ? fast(src) : src
+    return fast(fitTo(src, w * this.dpr, h * this.dpr))
+  }
+
   /** Draw every unit and the debris. `now` = FxClock ms, `dt` = frame seconds. */
   private clockNow = 0
   draw(now: number, dt: number, srcOf: (u: CanvasUnit) => string | null): void {
     const x = this.ctx
     if (!x) return
     this.clockNow = now
+    x.imageSmoothingQuality = this.reduced ? 'low' : 'high'
     x.clearRect(0, 0, this.w, this.h)
     const list = this.units.filter((u) => !u.hidden)
     list.sort((a, b) => a.y - b.y)
@@ -657,11 +694,15 @@ export class ArenaUnitLayer {
         // light glow on the ground (skipped on the reduced tier)
         const r = w * 0.62 * rs
         x.save()
-        x.scale(1, 0.32)
-        if (!this.reduced) x.rotate(((now / 24000) % 1) * Math.PI * 2 * (u.foe ? -1 : 1))
         if (!u.foe) x.globalAlpha = clamp01(wholeAlpha) * ground * Math.min(1, ra * 1.25)
-        x.drawImage(sigil, -r, -r, r * 2, r * 2)
-        if (!this.reduced) {
+        if (this.reduced) {
+          // still on this tier: pre-squashed to the ellipse at its resting size
+          const r0 = w * 0.62
+          x.drawImage(this.fit(sigil, r0 * 2, r0 * 0.64), -r, -r * 0.32, r * 2, r * 0.64)
+        } else {
+          x.scale(1, 0.32)
+          x.rotate(((now / 24000) % 1) * Math.PI * 2 * (u.foe ? -1 : 1))
+          x.drawImage(sigil, -r, -r, r * 2, r * 2)
           x.globalCompositeOperation = 'lighter'
           x.globalAlpha *= u.foe ? 0.35 : 0.55
           x.drawImage(sigil, -r, -r, r * 2, r * 2)
@@ -690,7 +731,7 @@ export class ArenaUnitLayer {
         const k = this.reduced ? 0.5 : wave(now, 2600)
         const ww = w * 2.5 * lerp(0.95, 1.06, k)
         const wh = ww * (g.height / g.width)
-        x.drawImage(fast(g), -ww / 2, T + 0.44 * h - wh / 2, ww, wh)
+        x.drawImage(this.fit(g, w * 2.5, w * 2.5 * (g.height / g.width)), -ww / 2, T + 0.44 * h - wh / 2, ww, wh)
       }
     }
 
@@ -774,15 +815,15 @@ export class ArenaUnitLayer {
         const by = T - PAD * sc
         const base = x.globalAlpha
         if (u.summoned) x.globalAlpha = base * 0.82
-        x.drawImage(fast(b.body), bx, by, S, S)
+        x.drawImage(this.fit(b.body, S, S), bx, by, S, S)
         if (u.bits & ST.frozen) {
           x.globalAlpha = base * 0.42
-          x.drawImage(fast(b.frost), bx, by, S, S)
+          x.drawImage(this.fit(b.frost, S, S), bx, by, S, S)
         }
         const fl = u.tk('flash', now)
         if (fl && fl.k >= 0 && fl.k < 1) {
           x.globalAlpha = base * fl.t.a * (1 - easeOut(fl.k))
-          x.drawImage(fast(b.flash), bx, by, S, S)
+          x.drawImage(this.fit(b.flash, S, S), bx, by, S, S)
         }
         x.globalAlpha = base
       } else {
@@ -824,7 +865,7 @@ export class ArenaUnitLayer {
         if (im) {
           const r = Math.min(fw / im.naturalWidth, fh / im.naturalHeight)
           const iw = im.naturalWidth * r, ih = im.naturalHeight * r
-          x.drawImage(im, -iw / 2, -ih, iw, ih)
+          x.drawImage(this.fit(im, iw, ih), -iw / 2, -ih, iw, ih)
         } else {
           const g = x.createRadialGradient(0, -fh * 0.2, 0, 0, -fh * 0.2, fh * 0.6)
           g.addColorStop(0, '#fff6c0'); g.addColorStop(0.22, '#ffcf3a'); g.addColorStop(0.55, '#ff7a1f'); g.addColorStop(1, 'rgba(255, 60, 0, 0)')
@@ -848,7 +889,7 @@ export class ArenaUnitLayer {
         x.globalAlpha *= op
         x.translate(bl + bw * lx + d / 2, bb - d / 2 + ty)
         x.scale(sc, sc)
-        if (im) x.drawImage(im, -d / 2, -d / 2, d, d)
+        if (im) x.drawImage(this.fit(im, d, d), -d / 2, -d / 2, d, d)
         else {
           x.fillStyle = 'rgba(150, 230, 80, 0.45)'
           x.strokeStyle = '#b6ff5c'
@@ -863,7 +904,7 @@ export class ArenaUnitLayer {
       if (im) {
         x.save()
         x.globalAlpha *= 0.95
-        x.drawImage(im, L - w * 0.12, T - h * 0.12, w * 1.24, h * 1.24)
+        x.drawImage(this.fit(im, w * 1.24, h * 1.24), L - w * 0.12, T - h * 0.12, w * 1.24, h * 1.24)
         x.restore()
       } else {
         x.save()
@@ -887,7 +928,7 @@ export class ArenaUnitLayer {
       const sz = w * 1.18 * s
       x.save()
       x.globalAlpha *= o
-      if (im) x.drawImage(im, -sz / 2, T + h / 2 - sz / 2, sz, sz)
+      if (im) x.drawImage(this.fit(im, w * 1.18, w * 1.18), -sz / 2, T + h / 2 - sz / 2, sz, sz)
       else {
         x.strokeStyle = 'rgba(215, 240, 255, 0.75)'
         x.lineWidth = Math.max(2, w * 0.04)
@@ -907,7 +948,7 @@ export class ArenaUnitLayer {
         x.save()
         x.translate(cx, cy)
         x.scale(Math.abs(sx) < 0.08 ? 0.08 : sx, 1)
-        if (im) x.drawImage(im, -rh / 2, -rh / 2, rh, rh)
+        if (im) x.drawImage(this.fit(im, rh, rh), -rh / 2, -rh / 2, rh, rh)
         else {
           x.fillStyle = '#ffe86a'
           x.strokeStyle = '#6a4a00'
@@ -932,7 +973,7 @@ export class ArenaUnitLayer {
         x.save()
         x.translate(0, cy)
         if (!R) x.rotate(dir * ((now % per) / per) * Math.PI * 2)
-        x.drawImage(fast(sp), -sz / 2, -sz / 2, sz, sz)
+        x.drawImage(this.fit(sp, sz, sz), -sz / 2, -sz / 2, sz, sz)
         x.restore()
       }
     }
@@ -942,7 +983,7 @@ export class ArenaUnitLayer {
         const g = glowed(a.crest, im, 'rgba(159, 216, 255, 0.9)', 8)
         const cw = w * 0.52 * (g.width / im.naturalWidth)
         const ch = cw * (g.height / g.width)
-        x.drawImage(fast(g), -cw / 2, T + h * 0.96 - ch + (g.height - im.naturalHeight) / 2 * (cw / g.width), cw, ch)
+        x.drawImage(this.fit(g, cw, ch), -cw / 2, T + h * 0.96 - ch + (g.height - im.naturalHeight) / 2 * (cw / g.width), cw, ch)
       }
     }
   }

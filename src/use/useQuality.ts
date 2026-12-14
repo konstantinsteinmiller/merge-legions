@@ -16,6 +16,14 @@
  * `?gfx=reduced|full` forces a tier for testing and turns the watchdog off,
  * so a full-vs-reduced A/B is never quietly flipped mid-measurement.
  *
+ * #perf-2 (2026-12-14), a second step for the weakest devices: when battles
+ * still run under 25 fps on the reduced tier, `lowRes` draws the battle canvas
+ * at 1 canvas pixel per CSS pixel instead of the display's ratio (the owner's
+ * call in roadmap #perf-2: "it's ok to draw less … a smaller drawn viewport").
+ * Only that canvas: the DOM, the backdrop and every text stay at full
+ * resolution, and the full tier never gets it. Remembered like the first step;
+ * picking a mode in Options starts over. `?gfx=lowres` forces both steps.
+ *
  * Device-local on purpose (plain localStorage, never the cloud save): a phone's
  * verdict must not follow the player onto their desktop.
  */
@@ -34,11 +42,8 @@ const write = (k: string, v: string): void => {
   try { localStorage.setItem(k, v) } catch { /* storage blocked: session only */ }
 }
 
-const urlForced = ((): GraphicsMode | null => {
-  if (typeof location === 'undefined') return null
-  const v = new URLSearchParams(location.search).get('gfx')
-  return v === 'reduced' || v === 'full' ? v : null
-})()
+const urlParam = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('gfx')
+const urlForced: GraphicsMode | null = urlParam === 'reduced' || urlParam === 'lowres' ? 'reduced' : urlParam === 'full' ? 'full' : null
 
 const stored = read(MODE_KEY)
 export const graphicsMode: Ref<GraphicsMode> = ref(
@@ -48,13 +53,17 @@ export const graphicsMode: Ref<GraphicsMode> = ref(
 export const setGraphicsMode = (m: GraphicsMode): void => {
   graphicsMode.value = m
   write(MODE_KEY, m)
+  // a fresh choice starts the low-resolution step over
+  if (lowResWeak.value) { lowResWeak.value = false; write(LOWRES_KEY, '0') }
+  samples.length = 0
 }
 
 // ─── Boot-time device check ─────────────────────────────────────────────────
 /** GPU strings that mean a software rasteriser or a GPU too weak for the arena. */
 const WEAK_GPU = [
   /swiftshader/i, /llvmpipe/i, /softpipe/i, /software/i, /microsoft basic render/i,
-  /mali-[47]\d{2}\b/i, /mali-t[67]\d{2}/i, /mali-g(31|51|52)\b/i,
+  // Midgard T6xx–T8xx (a Mali-T860 tablet ran 4–7 fps, #perf-2) and the first Bifrosts
+  /mali-[47]\d{2}\b/i, /mali-t[678]\d{2}/i, /mali-g(31|51|52|71|72)\b/i,
   /adreno \(tm\) [345]\d{2}\b/i, /powervr sgx/i, /powervr rogue g[e6]/i,
   /intel\(r\) (hd|uhd) graphics (2000|2500|3000|4000|400|405|500|505|600|605)\b/i,
   /intel\(r\) hd graphics$/i, /gma \d/i
@@ -105,6 +114,8 @@ const bootWeak = (): boolean => {
 
 // ─── The watchdog: median battle frame ──────────────────────────────────────
 const watchdogWeak = ref(read(VERDICT_KEY) === '1')
+const LOWRES_KEY = 'merge-legions_graphics_lowres'
+const lowResWeak = ref(read(LOWRES_KEY) === '1')
 const WINDOW = 120
 const SLOW_MS = 40 // 25 fps
 const samples: number[] = []
@@ -112,19 +123,24 @@ const samples: number[] = []
 /**
  * Feed one battle frame (seconds). Ignores stalls (a hidden tab, an ad, a GC
  * hiccup over 250 ms). After WINDOW frames, a median slower than 25 fps
- * switches Auto to reduced and remembers it on this device.
+ * switches Auto to reduced and remembers it on this device; on the reduced
+ * tier (Auto-weak or picked), a second slow verdict turns on `lowRes`.
  */
 export const noteBattleFrame = (dt: number): void => {
-  if (urlForced || watchdogWeak.value || graphicsMode.value !== 'auto') return
+  if (urlForced || lowResWeak.value || graphicsMode.value === 'full') return
   const ms = dt * 1000
   if (ms <= 0 || ms > 250) return
   samples.push(ms)
   if (samples.length < WINDOW) return
   const sorted = [...samples].sort((a, b) => a - b)
   samples.length = 0
-  if (sorted[sorted.length >> 1]! > SLOW_MS) {
+  if (sorted[sorted.length >> 1]! <= SLOW_MS) return
+  if (!lowFx.value) {
     watchdogWeak.value = true
     write(VERDICT_KEY, '1')
+  } else {
+    lowResWeak.value = true
+    write(LOWRES_KEY, '1')
   }
 }
 
@@ -145,8 +161,12 @@ if (typeof document !== 'undefined') {
   watch(lowFx, (v) => document.documentElement.classList.toggle('legion-lowfx', v), { immediate: true })
 }
 
-/** Test-only: forget the watchdog's samples and verdict. */
+/** True: the battle canvas draws at 1 px per CSS px (the second weak step). */
+export const lowRes = computed<boolean>(() => urlParam === 'lowres' || (!urlForced && lowFx.value && lowResWeak.value))
+
+/** Test-only: forget the watchdog's samples and verdicts. */
 export const resetQualityWatchdog = (): void => {
   samples.length = 0
   watchdogWeak.value = false
+  lowResWeak.value = false
 }

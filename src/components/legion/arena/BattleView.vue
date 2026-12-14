@@ -48,7 +48,7 @@ import { ArenaUnitLayer, CanvasUnit, NO_POSE, pose as mkPose, type Pose } from '
 import { runeKitSrc } from '@/use/useRuneKit'
 import IconMovie from '@/components/icons/IconMovie.vue'
 import { canPick2x, speedAdGated, speedBoostMs, SPEED_BOOST_MS, tickSpeedBoost, twoXNeedsAd } from '@/use/useBattleSpeed'
-import { lowFx, noteBattleFrame } from '@/use/useQuality'
+import { lowFx, lowRes, noteBattleFrame } from '@/use/useQuality'
 import VsBanner from '@/components/legion/arena/VsBanner.vue'
 import ResultBanner from '@/components/legion/arena/ResultBanner.vue'
 import FamilyGlyph from '@/components/legion/FamilyGlyph.vue'
@@ -146,7 +146,12 @@ particles.thin = reduced || lowFx.value
 watch(lowFx, (on) => {
   particles.thin = reduced || on
   layer.reduced = reduced || on
+  if (oneCanvas.value !== (reduced || on)) {
+    oneCanvas.value = reduced || on
+    ctx?.clearRect(0, 0, boxW, boxH)
+  }
 })
+watch(lowRes, () => cacheRect())
 
 const outcome = ref<BattleOutcome | null>(null)
 const bannerGone = ref(false)
@@ -270,6 +275,9 @@ let boxH = 0
 /** One unit's box edge in px — mirrors the CSS `--u`. */
 let uPx = 56
 let ctx: CanvasRenderingContext2D | null = null
+/** #perf-2: on the reduced tier the particles draw into the unit canvas (one
+ *  canvas and one composited layer fewer); the particle canvas sits empty. */
+const oneCanvas = ref(reduced || lowFx.value)
 let dirty = true
 
 const cacheRect = (): void => {
@@ -280,7 +288,7 @@ const cacheRect = (): void => {
   uPx = Math.max(36, Math.min(120, Math.min(boxW * 0.175, boxH * 0.21)))
   const c = canvasEl.value
   if (c && boxW && boxH) {
-    const dpr = Math.min(2, window.devicePixelRatio || 1)
+    const dpr = lowRes.value ? 1 : Math.min(2, window.devicePixelRatio || 1)
     c.width = Math.round(boxW * dpr)
     c.height = Math.round(boxH * dpr)
     ctx = c.getContext('2d')
@@ -288,7 +296,7 @@ const cacheRect = (): void => {
   }
   layer.u = uPx
   const uc = unitCanvasEl.value
-  if (uc && boxW && boxH) layer.attach(uc, boxW, boxH)
+  if (uc && boxW && boxH) layer.attach(uc, boxW, boxH, lowRes.value)
   dirty = true
 }
 const X = (x: number): number => (x / 100) * boxW
@@ -1618,7 +1626,10 @@ const frame = (now: number): void => {
   }
   // the unit layer keeps drawing while idle too: units breathe on the result
   layer.draw(clock.now, dt * vr, unitSrc)
-  if (ctx && (particles.alive > 0 || dirty)) {
+  if (oneCanvas.value) {
+    particles.update(dt * 1000 * vr)
+    if (layer.context) particles.draw(layer.context)
+  } else if (ctx && (particles.alive > 0 || dirty)) {
     particles.update(dt * 1000 * vr)
     ctx.clearRect(0, 0, boxW, boxH)
     particles.draw(ctx)
@@ -1652,8 +1663,10 @@ const stepOnce = (): void => {
   tickHoles()
   render(1 / 30, stepped)
   layer.draw(clock.now, 1 / 30, unitSrc)
-  if (ctx) {
-    particles.update(1000 / 30)
+  particles.update(1000 / 30)
+  if (oneCanvas.value) {
+    if (layer.context) particles.draw(layer.context)
+  } else if (ctx) {
     ctx.clearRect(0, 0, boxW, boxH)
     particles.draw(ctx)
   }
@@ -1770,7 +1783,7 @@ const boostClock = computed(() => {
             div.au-body
             div.bv-anchor-pips(v-if="e.family" data-rank-pips :style="{ '--pips': Math.min(8, Math.floor(e.rank)) }")
         canvas.bv-units(ref="unitCanvasEl")
-        canvas.bv-particles(ref="canvasEl")
+        canvas.bv-particles(ref="canvasEl" :class="{ 'is-idle': oneCanvas }")
         //- ── Projectiles (pooled) ──
         div.bv-proj(v-for="i in PROJ_POOL" :key="'p' + i" :ref="projRefs[i - 1]" style="display: none")
           div.bv-proj-trail
@@ -2017,6 +2030,8 @@ const boostClock = computed(() => {
   height: 100%
   pointer-events: none
   z-index: 1150
+  &.is-idle
+    display: none
 
 // ── Projectiles: positioned by the rAF, art per element ──
 .bv-proj

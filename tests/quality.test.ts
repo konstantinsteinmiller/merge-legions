@@ -1,6 +1,6 @@
 // #perf-1 — the weak-device tier: what counts as weak, and the watchdog.
 import { beforeEach, describe, expect, it } from 'vitest'
-import { isWeakDevice, lowFx, noteBattleFrame, resetQualityWatchdog, setGraphicsMode, type DeviceProbe } from '@/use/useQuality'
+import { isWeakDevice, lowFx, lowRes, noteBattleFrame, resetQualityWatchdog, setGraphicsMode, type DeviceProbe } from '@/use/useQuality'
 
 const strong: DeviceProbe = { renderer: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0)', webgl: 2, memory: 8, cores: 8, ua: 'Mozilla/5.0 (Windows NT 10.0)' }
 
@@ -11,7 +11,9 @@ describe('isWeakDevice', () => {
   it('software rasterisers and known weak GPUs are weak', () => {
     for (const renderer of [
       'Google SwiftShader', 'llvmpipe (LLVM 15.0.7, 256 bits)', 'Mali-400 MP', 'Mali-G52', 'Adreno (TM) 306',
-      'PowerVR SGX 544MP', 'ANGLE (Intel, Intel(R) HD Graphics 4000 Direct3D11)'
+      'PowerVR SGX 544MP', 'ANGLE (Intel, Intel(R) HD Graphics 4000 Direct3D11)',
+      // #perf-2: the Poki playtest tablet (Mali-T860, 8 cores, DPR 1.3125) ran 4–7 fps on the full tier
+      'Mali-T860', 'Mali-T880 MP4', 'Mali-T720', 'Mali-G71 MP2', 'Mali-G72 MP3'
     ]) expect(isWeakDevice({ ...strong, renderer }), renderer).toBe(true)
   })
   it('a mid-range phone GPU is not flagged by name', () => {
@@ -47,7 +49,28 @@ describe('the battle watchdog and the Options switch', () => {
     if (!before) expect(lowFx.value).toBe(false)
     noteBattleFrame(1 / 18)
     expect(lowFx.value).toBe(true)
-    expect(localStorage.getItem('merge-legions_graphics_weak')).toBe('1')
+    // already weak at boot, the slow verdict is the second step instead
+    expect(localStorage.getItem(before ? 'merge-legions_graphics_lowres' : 'merge-legions_graphics_weak')).toBe('1')
+  })
+
+  it('#perf-2: still under 25 fps on the reduced tier draws the battle canvas at 1×; a new pick starts over', () => {
+    setGraphicsMode('reduced')
+    expect(lowRes.value).toBe(false)
+    for (let i = 0; i < 120; i++) noteBattleFrame(1 / 30) // 30 fps: fast enough
+    expect(lowRes.value).toBe(false)
+    for (let i = 0; i < 120; i++) noteBattleFrame(1 / 18)
+    expect(lowRes.value).toBe(true)
+    expect(localStorage.getItem('merge-legions_graphics_lowres')).toBe('1')
+    setGraphicsMode('reduced') // picking a mode again forgets it
+    expect(lowRes.value).toBe(false)
+    expect(localStorage.getItem('merge-legions_graphics_lowres')).toBe('0')
+  })
+
+  it('#perf-2: the full tier never gets the low-resolution step', () => {
+    setGraphicsMode('full')
+    for (let i = 0; i < 480; i++) noteBattleFrame(1 / 12)
+    expect(lowRes.value).toBe(false)
+    expect(localStorage.getItem('merge-legions_graphics_lowres')).toBeNull()
   })
 
   it('fast frames and stalls never trip it', () => {

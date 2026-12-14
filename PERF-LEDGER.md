@@ -139,6 +139,54 @@ is **not** met — see "Standing conclusions".
 
 ## Experiments
 
+### 2026-12-14 #perf-2 — a Mali-T860 tablet (DPR 1.3125, 8 weak cores): reduced tier ×2, a low-res second step   [KEEP ×4 · NULL ×6]
+
+Playtest report: Mali-T860, 8 cores, DPR 1.3125, Android 10, Chrome 138, 4–7 fps. Proxy (skill
+`weak-phone-probe`, adapted; session scratchpad `perf/probe.mjs`): production Poki build, the
+playtest's renderer string faked, **software 2D canvas + software compositing**, 975×610 @ 1.3125,
+mobile UA + touch, CDP CPU 6×, seeded saves staged through the DEV seam (round-10 boss, round-7
+5v5), speed 1×. One boot per run, variants interleaved; fps per second over the first 14–16 s
+after FIGHT (the frames/s, not the rAF median). Calibration: the build as shipped ran this
+proxy's full tier at 8–14 fps (a loaded machine 6–11), the right order for the 4–7 report.
+
+Found first: **the device booted the FULL tier.** The weak-GPU list had `mali-t[67]\d{2}` —
+T6xx/T7xx — so a T860 (and T880, G71, G72) never matched. Now `mali-t[678]\d{2}`, G71/G72 added
+(tested).
+
+Where the reduced frame went (trace, unthrottled, boss): main thread 10.3 ms/frame, of which
+**7.3 ms "Commit" = the software canvas flush** (hidden canvas: the same time moves to
+`CanvasRenderingContext2D::FinalizeFrame`) and 0.7 ms JS; compositor 6.8 ms/frame of quad
+drawing. Under throttle every frame was a 90–190 ms task.
+
+| lever (reduced tier, boss, 6×) | avg fps | verdict |
+|---|---|---|
+| old reduced tier | ≈ 15 | — |
+| `imageSmoothingQuality` low instead of high | ≈ 23 (+55 %) | → see next row |
+| medium (bilinear + mipmaps) | +15–20 % | not enough |
+| **pre-scaled art + low filtering** (each source resampled once, high quality, to its drawn device size; drawn ~1:1) | **≈ 25.8 (+70 %)** | **KEEP** (looks like high: blur-probe 0.142 vs full 0.148) |
+| **particles into the unit canvas** (one canvas + one composited layer fewer) | +4 %, +7 % stacked on low-res | **KEEP** (stacks; the layer is GPU fill the proxy can't see) |
+| **low-res step: battle canvas at 1 px per CSS px** | +27 % | **KEEP** as a 2nd watchdog step only (owner's roadmap call) |
+| still backdrop as one layer (fog/portal/vignette without `will-change`/animations) | −3 % | NULL |
+| battle overlays `visibility: hidden` while at opacity 0 (one has a `backdrop-filter`) | ±0 | NULL |
+| sprite particles (one drawImage of a per-colour disc instead of 1–2 arcs), round 7 | +2 % | NULL → reverted |
+| hide damage numbers / projectiles / DOM hit fx (ablation, round 7) | ±5 % (noise) | not the cost |
+| hide full-screen UI canvases (ablation) | −3 % | not the cost |
+
+**Result, as the tablet ran it vs now** (6×, interleaved, 3 rounds; 16 s from FIGHT):
+
+| | boss avg fps | worst second | round-7 5v5 avg |
+|---|---|---|---|
+| shipped build (T860 → full tier) | 13.3 | 8 | 7.9 |
+| now, Auto (T860 → reduced) | **27.5** | 13–17 | **19.9** |
+| now, low-res step | **30.8** | 16–17 | 22.8 |
+
+Shop: 60 fps on both tiers at 6× (not the problem). Full tier: unchanged code path.
+Honest limits: a software-raster desktop proxy, not the tablet; the 5v5 stays near 20–23 on it;
+the canvas flush is genuine fill now (≈ 2.4 ms/frame unthrottled for ten units) — the next
+lever would be a cheaper unit draw (fewer layers per unit) or a WebGL sprite batcher, neither
+proven. Pre-existing, untouched: the global UI ParticleCanvas caps at 2× and an empty overlay
+canvas sits at 1× (blur-probe live, 3× phone).
+
 ### 2026-12-13 perf-2 — two always-on repaint animations (the "fresh" glow, the twin ring)   [KEEP]
 
 Production build, 390×844 @ DPR 2, 4× CDP throttle, seeded round-7 run; harness
