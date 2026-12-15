@@ -505,6 +505,7 @@ export default {
       'newFeature': 'ปลดล็อก',
       'unlocked': 'ปลดล็อก {name} แล้ว!',
       'unlockNow': 'ปลดล็อก {name} เลย',
+      'nextUnlock': 'ถัดไป: {name}',
       'next': 'เกมถัดไป'
     },
     'armory': {

@@ -9,9 +9,16 @@
  * shadows instead. Purely visual: no hit boxes, no drop targets. When FIGHT
  * starts the battle view takes over and brings the real side through the
  * portal, so the preview simply leaves with the line view.
+ *
+ * The portal's vortex lives HERE in the shop (owner, 2026-12-15), in the same
+ * depth order as the units (z = 100 + y·10 at its ground line): the back row
+ * stands behind the rift, the front rows before it. It opens as the march
+ * begins and shrinks away once the last unit has landed — until the next wave.
  */
 import { computed } from 'vue'
 import ArenaUnit from '@/components/legion/arena/ArenaUnit.vue'
+import { artSrc } from '@/use/useArtOverrides'
+import { lowFx } from '@/use/useQuality'
 import useRivalPreview from '@/use/useRivalPreview'
 import { BOSS_POS, ENEMY_SLOT_POS } from '@/game/legion/layout'
 import { PORTAL_POS } from '@/components/legion/arena/arenaLook'
@@ -46,6 +53,19 @@ const shown = computed<Shown[]>(() => {
   return out
 })
 
+const portalArt = computed(() => artSrc('arena-portal'))
+const bossRift = computed(() => !!preview.value?.units?.some((u) => u?.kind === 'boss'))
+/** Open while the march runs, then shrink away: the last unit lands at 0.35 + delay + 0.9 s. */
+const portalStyle = computed<Record<string, string>>(() => {
+  const last = shown.value.reduce((m, s) => Math.max(m, s.delay), 0)
+  return {
+    left: `${PORTAL_POS.x}%`,
+    top: `${PORTAL_POS.y}%`,
+    zIndex: String(100 + Math.round(PORTAL_POS.y * 10)),
+    '--ep-portal-out': `${(0.35 + last + 0.9 + 0.3).toFixed(2)}s`
+  }
+})
+
 const style = (s: Shown): Record<string, string> => ({
   left: `${s.x}%`,
   top: `${s.y}%`,
@@ -60,6 +80,11 @@ const style = (s: Shown): Record<string, string> => ({
 
 <template lang="pug">
   div.ep(aria-hidden="true")
+    div.ep-portal(v-if="shown.length" :style="portalStyle" :class="{ 'is-boss': bossRift, 'is-weak': lowFx }")
+      div.ep-portal-in
+        div.ep-portal-oval
+          img.ep-portal-img(v-if="portalArt" :src="portalArt" alt="" draggable="false")
+          div.ep-portal-core(v-else)
     div.ep-unit(v-for="s in shown" :key="s.key" :style="style(s)")
       ArenaUnit(
         v-if="s.look"
@@ -81,6 +106,66 @@ const style = (s: Shown): Record<string, string> => ({
   z-index: 1
   pointer-events: none
   --u: clamp(36px, min(17.5cqw, 21cqh), 120px)
+// ── The portal's vortex (the backdrop's `.ab-portal` geometry) ──
+.ep-portal
+  position: absolute
+  width: clamp(96px, 40cqmin, 260px)
+  height: clamp(96px, 40cqmin, 260px)
+  transform: translate(-50%, -52%)
+  // shrinks away once the march is over (until the next wave)
+  animation: ep-portal-out 0.6s cubic-bezier(0.5, 0, 0.8, 0.4) var(--ep-portal-out, 2s) both
+.ep-portal-in
+  position: absolute
+  inset: 0
+  animation: ep-portal-in 0.45s cubic-bezier(0.3, 1.4, 0.5, 1) both
+.ep-portal-oval
+  position: absolute
+  inset: 0
+  border-radius: 50%
+  transform: scaleX(0.6)
+  // the light behind the painting (see ArenaBackdrop)
+  &::before
+    content: ''
+    position: absolute
+    inset: -25%
+    border-radius: 50%
+    background: radial-gradient(closest-side, rgba(40, 110, 230, 0.95) 0%, rgba(60, 140, 255, 0.9) 53%, rgba(110, 190, 255, 0.5) 67%, rgba(110, 190, 255, 0.16) 84%, transparent 100%)
+.ep-portal-img, .ep-portal-core
+  position: absolute
+  inset: 0
+  width: 100%
+  height: 100%
+  object-fit: contain
+  border-radius: 50%
+  animation: ep-spin 7s linear infinite
+.ep-portal-core
+  background: radial-gradient(circle at 50% 50%, #06122a 0%, #1e4f9e 40%, #57b6ff 70%, rgba(160, 220, 255, 0.4) 90%)
+.ep-portal.is-boss
+  .ep-portal-img, .ep-portal-core
+    filter: hue-rotate(150deg) saturate(1.5)
+  .ep-portal-oval::before
+    background: radial-gradient(closest-side, rgba(150, 20, 20, 0.95) 0%, rgba(220, 40, 30, 0.9) 53%, rgba(255, 90, 60, 0.5) 67%, rgba(255, 90, 60, 0.16) 84%, transparent 100%)
+.ep-portal.is-weak .ep-portal-oval::before
+  content: none
+@keyframes ep-portal-in
+  0%
+    transform: scale(0.2)
+    opacity: 0
+  100%
+    transform: scale(1)
+    opacity: 1
+@keyframes ep-portal-out
+  0%
+    transform: translate(-50%, -52%) scale(1)
+    opacity: 1
+  100%
+    transform: translate(-50%, -52%) scale(0)
+    opacity: 0
+    visibility: hidden
+@keyframes ep-spin
+  to
+    rotate: 360deg
+
 .ep-unit
   position: absolute
   width: 0
@@ -133,6 +218,6 @@ const style = (s: Shown): Record<string, string> => ({
   to
     transform: translate(-50%, -91%)
 @media (prefers-reduced-motion: reduce)
-  .ep-unit, .ep-shadow, .ep-unit::after
+  .ep-unit, .ep-shadow, .ep-unit::after, .ep-portal-in, .ep-portal-img, .ep-portal-core
     animation: none
 </style>

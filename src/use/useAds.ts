@@ -139,7 +139,12 @@ const withCeiling = <T>(p: Promise<T>, ms: number): Promise<T | typeof AD_TIMED_
   return Promise.race([p, ceiling]).finally(() => { if (timer !== null) clearTimeout(timer) })
 }
 
+/** The last granted reward came with no video (a playtest build's free grant) — a
+ *  caller may size a free reward smaller than a watched one (`useBattleSpeed`). */
+export const lastRewardWasFree = ref(false)
+
 export const showRewardedAd = async (): Promise<boolean> => {
+  lastRewardWasFree.value = false
   // Throttle gate: refuse the SDK call once the player has burned
   // their 10-min budget. Returning `false` here matches the
   // contract callers already handle (no grant). The reward UI is
@@ -153,6 +158,7 @@ export const showRewardedAd = async (): Promise<boolean> => {
   // and the cap is what stops reward farming. Providers that don't opt in
   // leave `tryInstantGrant` undefined and this is a dead branch.
   if (provider.tryInstantGrant?.()) {
+    lastRewardWasFree.value = true
     recordRewardedGranted()
     dlog(`${TAG} ✔ rewarded GRANTED with no ad (provider=${provider.name})`)
     return true

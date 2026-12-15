@@ -598,6 +598,7 @@ export default {
       'newFeature': 'Freigeschaltet',
       'unlocked': '{name} freigeschaltet!',
       'unlockNow': '{name} jetzt freischalten',
+      'nextUnlock': 'Als Nächstes: {name}',
       'next': 'Nächster Lauf'
     },
     'armory': {

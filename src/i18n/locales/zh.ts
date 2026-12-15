@@ -600,6 +600,7 @@ export default {
       'newFeature': '已解锁',
       'unlocked': '{name}已解锁！',
       'unlockNow': '立即解锁{name}',
+      'nextUnlock': '下一个：{name}',
       'next': '下一局'
     },
     'armory': {

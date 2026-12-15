@@ -3,7 +3,7 @@
  *
  * Onboarding report §3 (2026-12-14): the ~11 s intro used to stand in front of
  * a first-timer's first shop, and 38 % of them left before their first battle.
- * The first run now opens on a fight (`FIRST_RUN_LINE` in run.ts), and the
+ * The first run now opens on a show-off fight (`SHOW_OFF_LINE` in run.ts), and the
  * story arrives as a reward: when round 3's shop opens — after two wins, just
  * before the corrupted Stone legion — the `story` cut plays the LORE and THREAT
  * beats (~5 s; the merge and line beats were already learned by playing).

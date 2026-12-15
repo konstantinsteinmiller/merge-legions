@@ -577,6 +577,7 @@ export default {
       'newFeature': 'Ontgrendeld',
       'unlocked': '{name} ontgrendeld!',
       'unlockNow': 'Ontgrendel {name} nu',
+      'nextUnlock': 'Volgende: {name}',
       'next': 'Nieuwe run'
     },
     'armory': {

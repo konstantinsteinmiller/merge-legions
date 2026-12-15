@@ -234,6 +234,19 @@ const isSource = (key: string): boolean => dragFrom.value === key
   pointer-events: none
   animation: twin-rim 1.4s ease-in-out infinite
   animation-delay: inherit
+// Weak devices (useQuality `fxCalm`, 2026-12-15): twins stop growing and
+// shrinking — a still halo and rim keep the merge cue, nothing loops.
+:global(html.fx-calm .twin-glow)
+  animation: none
+  opacity: 0.8
+  transform: none
+:global(html.fx-calm .is-twin:not(.is-landed, .unit-revealed))
+  animation: none
+:global(html.fx-calm .is-twin:not(.is-landed, .unit-revealed)::before)
+  animation: none
+  opacity: 0.8
+:global(html.fx-calm .select-ring)
+  animation: none
 @keyframes twin-lift
   0%, 100%
     filter: brightness(1)

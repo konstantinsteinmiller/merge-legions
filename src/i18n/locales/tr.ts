@@ -577,6 +577,7 @@ export default {
       'newFeature': 'Açıldı',
       'unlocked': '{name} açıldı!',
       'unlockNow': 'Şimdi aç: {name}',
+      'nextUnlock': 'Sıradaki: {name}',
       'next': 'Yeni koşu'
     },
     'armory': {

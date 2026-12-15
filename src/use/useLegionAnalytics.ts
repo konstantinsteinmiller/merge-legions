@@ -23,11 +23,13 @@ export const installLegionAnalytics = (emit = emitPokiAnalytics): (() => void) =
   const stats = new LegionAnalytics(emit)
   const touch = window.matchMedia?.('(pointer: coarse)').matches ?? false
   let started = false
+  /** The show-off prologue reports as round 0 (`R00`), so R01 stays 0.1.0's first real round. */
+  const rd = (round: number): number => (legion.run.value.showOff ? 0 : round)
 
   /** Follows the run itself too, so a change no event announces (second chance, cloud hydrate) is still seen. */
   const sync = (): void => {
     const phase = legion.phase.value
-    if (phase !== 'ended') stats.at(legion.round.value, phase)
+    if (phase !== 'ended') stats.at(rd(legion.round.value), phase)
   }
 
   const onEvent = (e: LegionEvent): void => {
@@ -37,15 +39,15 @@ export const installLegionAnalytics = (emit = emitPokiAnalytics): (() => void) =
         sync()
         break
       case 'shopOpen': {
-        stats.at(e.round, 'shop')
+        stats.at(rd(e.round), 'shop')
         // The round-3 A/B: from round 3 to 10 of the first run, every round reached per variant.
         const run = legion.run.value
         if (run.runIndex === 1 && e.round >= 3 && e.round <= 10) stats.abReach('r3', e.round, r3Variant(run.seed))
         break
       }
-      case 'fight': stats.fight(e.round, 1 - legion.gold.value / GOLD_PER_ROUND); break
+      case 'fight': stats.fight(rd(e.round), legion.run.value.showOff ? 1 : 1 - legion.gold.value / GOLD_PER_ROUND); break
       case 'battleEnd':
-        stats.battleEnd(e.round, e.outcome === 'win', legion.lastResult.value?.hpFrac.player ?? 0)
+        stats.battleEnd(rd(e.round), e.outcome === 'win', legion.lastResult.value?.hpFrac.player ?? 0)
         break
       case 'lifeLost': {
         const last = legion.lastRound.value
@@ -55,7 +57,7 @@ export const installLegionAnalytics = (emit = emitPokiAnalytics): (() => void) =
       case 'lossForgiven': stats.revive('forgiven'); break
       case 'buyBlocked': stats.blocked(e.reason); break
       case 'lessonDone': stats.lesson(e.lesson, 'done'); break
-      case 'buy': if (e.via) stats.buy(legion.round.value, e.via); break
+      case 'buy': if (e.via) stats.buy(rd(legion.round.value), e.via); break
       case 'introStart': stats.intro('start', e.mode); break
       case 'introSkip': stats.intro('skip', e.via); break
       case 'introEnd': stats.intro('end', e.how); break

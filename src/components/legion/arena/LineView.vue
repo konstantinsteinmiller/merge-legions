@@ -558,18 +558,22 @@ onUnmounted(() => {
   to
     rotate: 360deg
 
-// Weak devices (useQuality `lowFx`): no light beams over the pads and no
-// animated glow on the sigils — each one is a translucent layer repainted
-// every frame, eight of them on the line alone.
+// Weak devices (useQuality `fxCalm` = `lowFx`: software raster, ~6–12 fps):
+// no light pillars over the pads and no animated glow on the sigils — each one
+// is a translucent layer repainted every frame, eight of them on the line alone
+// — and the line's twins shimmer no more (their gold ring stays).
 // (the whole selector inside :global — Vue drops anything after a closing
 // `:global(…)`, and `:global(html.x) .y` compiled to `html.x`: a blank page)
-:global(html.legion-lowfx .lv-sigil-beam)
+:global(html.fx-calm .lv-sigil-beam)
   display: none
-:global(html.legion-lowfx .lv-sigil svg)
+:global(html.fx-calm .lv-sigil svg)
   animation: none
   filter: none
-:global(html.legion-lowfx .lv-circle img)
+:global(html.fx-calm .lv-circle img)
   animation: none
+:global(html.fx-calm .is-twin .lv-unit .au-ring::after)
+  animation: none
+  opacity: 0
 
 @media (prefers-reduced-motion: reduce)
   .lv-sigil svg, .lv-sigil-beam, .lv-swap, .lv-circle img, .hl-merge .lv-unit, .hl-pact .lv-unit, .is-twin .lv-unit :deep(.au-ring)

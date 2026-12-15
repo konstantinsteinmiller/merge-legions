@@ -600,6 +600,7 @@ export default {
       'newFeature': '해금',
       'unlocked': '{name} 해금!',
       'unlockNow': '지금 {name} 해금',
+      'nextUnlock': '다음: {name}',
       'next': '다음 판'
     },
     'armory': {

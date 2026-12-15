@@ -5,10 +5,13 @@
 // MergeIdleWar's `useSimSpeed` without its free 1.5× step:
 //
 //   • 1× — always free.
-//   • 2× on an ad build — one rewarded video banks SPEED_BOOST_MS of 2×. The
-//     bank drains only while a battle really RUNS at 2× (`tickSpeedBoost`, from
-//     the battle loop past its pause gate), so the shop, a modal, an ad or a
-//     hidden tab never eat it. At 0 the arena drops back to 1×. The switch shows
+//   • 2× on an ad build — one rewarded video banks SPEED_BOOST_MS of 2×; a free
+//     grant (a playtest build's no-video reward, and the gift of FREE_BOOST_MS
+//     every FREE_BOOST_EVERY rounds battled) banks FREE_BOOST_MS (owner,
+//     2026-12-15). The bank drains while 2× is ON in real play time — battles
+//     (`tickSpeedBoost` from the battle loop past its pause gate) AND the shop
+//     and recap (the meta layer's 1 s clock, unpaused only), so a modal, an ad
+//     or a hidden tab never eat it. At 0 the arena drops back to 1×. The switch shows
 //     the movie icon on 2× while nothing is banked, and is never a dead button:
 //     2× is offered only while a rewarded ad can fill.
 //   • 2× on a build without rewarded ads (no provider, or a build that sells
@@ -20,15 +23,19 @@
 
 import { computed, ref } from 'vue'
 import { getState, setState } from '@/use/useEpicState'
-import { adProviderName, isRewardedReady, showRewardedAd } from '@/use/useAds'
+import { adProviderName, isRewardedReady, lastRewardWasFree, showRewardedAd } from '@/use/useAds'
 import { buffsCostCoins } from '@/use/useUser'
-import { LEGION_SPEED_KEY, LEGION_SPEED_BOOST_KEY } from '@/keys'
+import { LEGION_SPEED_KEY, LEGION_SPEED_BOOST_KEY, LEGION_SPEED_ROUNDS_KEY } from '@/keys'
 import { adGraceOver } from '@/use/useAdGrace'
 export { AD_GRACE_MS, adGraceOver, __setAdGraceOver } from '@/use/useAdGrace'
 
 export type BattleSpeed = 1 | 2
 /** One rewarded video buys this much 2× (battle time actually spent at 2×). */
 export const SPEED_BOOST_MS = 3 * 60 * 1000
+/** A free 2× grant (no video): one minute. */
+export const FREE_BOOST_MS = 60 * 1000
+/** One free 2× gift per this many rounds battled. */
+export const FREE_BOOST_EVERY = 4
 const PERSIST_EVERY_MS = 5_000
 
 /** 2× costs a rewarded ad on this build. Build-time constant in practice. */
@@ -39,6 +46,8 @@ const readPref = (): BattleSpeed => (getState<number>(LEGION_SPEED_KEY, 1) === 2
 
 /** 2× ms still owed to the player (ad builds only; 0 elsewhere). */
 export const speedBoostMs = ref<number>(speedAdGated ? readBoost() : 0)
+/** A free gift landed and 2× has not been switched on since (the switch glints). */
+export const speedGiftPending = ref(false)
 /** The speed the player picked (what the switch shows lit). */
 export const speedPref = ref<BattleSpeed>(readPref())
 
@@ -62,6 +71,7 @@ export const refreshBattleSpeed = (): void => {
 
 const apply = (v: BattleSpeed): void => {
   speedPref.value = v
+  if (v === 2) speedGiftPending.value = false
   setState(LEGION_SPEED_KEY, v)
 }
 
@@ -78,8 +88,9 @@ export const selectBattleSpeed = async (v: BattleSpeed): Promise<BattleSpeed> =>
   try {
     const granted = await showRewardedAd()
     if (granted) {
-      speedBoostMs.value = SPEED_BOOST_MS
-      setState(LEGION_SPEED_BOOST_KEY, SPEED_BOOST_MS)
+      const ms = lastRewardWasFree.value ? FREE_BOOST_MS : SPEED_BOOST_MS
+      speedBoostMs.value = ms
+      setState(LEGION_SPEED_BOOST_KEY, ms)
       apply(2)
     }
   } finally {
@@ -106,9 +117,27 @@ export const tickSpeedBoost = (dtMs: number): void => {
   if (next === 0) apply(1)
 }
 
+/**
+ * A round was battled (the show-off prologue is not one). Every
+ * FREE_BOOST_EVERY-th banks a free FREE_BOOST_MS of 2× (ad builds only; 2× is
+ * free elsewhere). It waits in the bank until the player switches 2× on.
+ */
+export const noteRoundBattled = (): void => {
+  if (!speedAdGated) return
+  const n = (Math.max(0, Math.floor(Number(getState(LEGION_SPEED_ROUNDS_KEY, 0)) || 0)) + 1) % FREE_BOOST_EVERY
+  setState(LEGION_SPEED_ROUNDS_KEY, n)
+  if (n !== 0) return
+  const next = Math.min(SPEED_BOOST_MS, speedBoostMs.value + FREE_BOOST_MS)
+  if (next <= speedBoostMs.value) return
+  speedBoostMs.value = next
+  setState(LEGION_SPEED_BOOST_KEY, next)
+  if (speedPref.value !== 2) speedGiftPending.value = true
+}
+
 /** Test seam. */
 export const __resetBattleSpeed = (): void => {
   buying = false
   persistDebt = 0
+  speedGiftPending.value = false
   refreshBattleSpeed()
 }

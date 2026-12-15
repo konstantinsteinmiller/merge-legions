@@ -50,6 +50,8 @@ export interface TuneTarget { want: 'win' | 'loss'; hpBand: [number, number] }
  * fraction (player's on a win, the enemy's on a loss).
  */
 export const BANDS = {
+  /** Run 1's show-off prologue: one Ember against a small horde — a clear win with some drama. */
+  showOff: { want: 'win', hpBand: [0.3, 0.7] },
   /** Run 1, round 1: two slimes — a clear, happy first win. */
   ftue1: { want: 'win', hpBand: [0.45, 1] },
   /** Run 1, round 2: three walkers — a win with a little sweat. */
@@ -318,6 +320,13 @@ export const botSide = (a: BotArgs): BattleSideSpec => {
 
 const walker = (w: WalkerId, level = 1): BattleUnitSpec => ({ kind: 'walker', walker: w, level })
 const corrupted = (family: FamilyId, rank: number): BattleUnitSpec => ({ kind: 'fighter', family, rank, corrupted: true })
+
+/** The show-off prologue's enemies: a small horde for the lone Ember to cut through. */
+export const showOffSide = (): BattleSideSpec => ({
+  units: [walker('slime'), walker('slime'), walker('caterpillar'), walker('goblin')],
+  relics: [],
+  power: 1
+})
 
 /**
  * The untuned side of a scripted first-run round (1–4); null for others.

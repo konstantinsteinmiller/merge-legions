@@ -598,6 +598,7 @@ export default {
       'newFeature': 'Sbloccato',
       'unlocked': 'Sbloccato: {name}!',
       'unlockNow': 'Sblocca {name} ora',
+      'nextUnlock': 'Prossimo: {name}',
       'next': 'Prossima partita'
     },
     'armory': {

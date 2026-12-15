@@ -598,6 +598,7 @@ export default {
       'newFeature': 'Desbloqueado',
       'unlocked': 'Desbloqueado: {name}!',
       'unlockNow': 'Desbloquear {name} agora',
+      'nextUnlock': 'Próximo: {name}',
       'next': 'Próxima partida'
     },
     'armory': {

@@ -578,4 +578,18 @@ const cellStyle = (i: number): Record<string, string> | undefined => {
 @media (prefers-reduced-motion: reduce)
   .meta-btn__tease, .meta-btn.has-claim::before, .meta-btn__dot, .meta-btn__chest
     animation: none
+
+// Weak devices (useQuality `fxCalm`, 2026-12-15): no glow and no loop on the meta
+// buttons — the claim glow is gone, the red pin and the chest stand still, the
+// teased feature is a plain silhouette. (Whole selector inside :global, see LineView.)
+:global(html.fx-calm .meta-btn.has-claim::before)
+  display: none
+:global(html.fx-calm .meta-btn__dot), :global(html.fx-calm .meta-btn--chest.is-ready .meta-btn__disc)
+  animation: none
+:global(html.fx-calm .meta-btn__tease)
+  animation: none
+  filter: brightness(0)
+  opacity: 0.75
+:global(html.fx-calm .meta-btn--chest.is-ready .meta-btn__glyph--treasure), :global(html.fx-calm .meta-btn--chest.is-big .meta-btn__glyph--treasure)
+  filter: none
 </style>

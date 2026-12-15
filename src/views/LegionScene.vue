@@ -45,7 +45,7 @@ import { leagueFor, arenaArtKey } from '@/game/legion/leagues'
 import { bossArt, WALKER_ART } from '@/components/legion/arena/arenaLook'
 import type { BattleUnitSpec } from '@/game/legion/types'
 import type { FamilyId } from '@/game/legion/types'
-import { ART_CATALOGUE, type ArtKey } from '@/game/artCatalogue'
+import type { ArtKey } from '@/game/artCatalogue'
 import { demandedArtKeys, probeArtKeys, shippedSrc, whenArtSettled } from '@/use/useArtOverrides'
 import { img as primeCanvasImage } from '@/components/legion/arena/arenaCanvas'
 import { preloadFirstScreenKit, runeKitSrc } from '@/use/useRuneKit'
@@ -65,6 +65,7 @@ import RelicStrip from '@/components/legion/RelicStrip.vue'
 import BenchGrid from '@/components/legion/BenchGrid.vue'
 import ShopBar from '@/components/legion/ShopBar.vue'
 import FightButton, { requestFight } from '@/components/legion/FightButton.vue'
+import { isAnyModalOpen } from '@/use/useModalState'
 import RerollButton from '@/components/legion/RerollButton.vue'
 import RecapCard from '@/components/legion/RecapCard.vue'
 import ResumeBanner from '@/components/legion/ResumeBanner.vue'
@@ -95,10 +96,17 @@ const showOptions = ref(false)
 
 const phase = computed(() => legion.phase.value)
 const inBattle = computed(() => phase.value === 'battle')
-/** The first run's round 1 (onboarding report §3): the ready legion, the shop
- *  folded away, FIGHT pulsing — and a tap anywhere on the arena fights too. */
+/** The first run's show-off prologue: one Ember, the shop folded away, FIGHT pulsing — and a
+ *  tap ANYWHERE in the game starts it (owner, 2026-12-15), except on a control of its own
+ *  (settings, a meta button) or while a modal is up. */
 const battleFirst = computed(() => legion.battleFirst.value)
-const onArenaTap = (): void => { if (battleFirst.value) requestFight() }
+const onSceneTap = (e: MouseEvent): void => {
+  if (!battleFirst.value || isAnyModalOpen.value) return
+  const t = e.target as Element | null
+  const control = t?.closest?.('button, a, [role="button"], input, select, label')
+  if (control) return // the FIGHT button fights itself; any other control does its own job
+  requestFight()
+}
 /** The battle layout (a tall arena, no shop row): every battle, and the battle-first round, whose
  *  folded shop would otherwise leave an empty strip — the show-off fight gets the room instead. */
 const bigArena = computed(() => inBattle.value || battleFirst.value)
@@ -498,9 +506,9 @@ const releaseWhenSettled = (): void => {
     primeCanvasImage(src)
     if (src) sigils.push(decodeSrc(src))
   }
-  // The portal walkers too: the arena previews the next foes during the shop.
-  const walkers = ART_CATALOGUE.enemies ?? []
-  probeArtKeys(walkers)
+  // (The other walkers no longer load before the first frame — report F,
+  // 2026-12-15: the arena previews the COMING foes, already in `battle`; the
+  // rest follow `releaseArtProbe`.)
   // #14 — the splash stays up until all of this is in (the loader counts each
   // one into its bar): the kit parts, every portrait the line, bench and shop
   // show, the walkers, the coming battle and its arena, the sigils, the fonts,
@@ -508,13 +516,19 @@ const releaseWhenSettled = (): void => {
   const tracked: Promise<unknown>[] = []
   const track = (p: Promise<unknown>): void => { tracked.push(trackSplashAsset(p)) }
   track(preloadFirstScreenKit())
-  for (const k of new Set<ArtKey>([...keys, ...walkers, ...battle])) track(whenArtSettled([k]))
+  for (const k of new Set<ArtKey>([...keys, ...battle])) track(whenArtSettled([k]))
   for (const p of sigils) track(p)
   if (typeof document !== 'undefined' && document.fonts?.ready) track(document.fonts.ready)
-  // The story intro plays before round 3 now (useIntro), so its art is no longer
-  // in front of the first screen: it decodes in the background once the splash is gone.
+  // The story intro plays before round 3 (useIntro): its ~26 bitmaps (the rivals,
+  // the dragon, the rank ladder, the big logo) load once round 2's shop opens —
+  // never in front of the first screen or the show-off fight (report F, 2026-12-15:
+  // they were decoded before the splash lifted, ~300 kB a first-timer never saw).
   if (INTRO_ENABLED && isIntroCandidate()) {
-    void Promise.allSettled(tracked).then(() => { for (const src of introArtSrcs()) void decodeSrc(src).catch(() => {}) })
+    const stopIntroArt = watch(() => legion.round.value >= 2 && !legion.battleFirst.value, (due) => {
+      if (!due) return
+      queueMicrotask(() => stopIntroArt())
+      for (const src of introArtSrcs()) void decodeSrc(src).catch(() => {})
+    }, { immediate: true })
   }
   // A returning player's garrison report opens the moment the splash goes.
   if (garrisonReport.value) {
@@ -625,6 +639,7 @@ onBeforeUnmount(() => {
     :class="['phase-' + phase, sideBySide ? 'is-sbs' : 'is-stacked', { 'is-sbs-compact': dims.compact, 'has-art': !!bgStyle.backgroundImage, 'is-lowfx': lowFx && inBattle, 'is-dressing': dressing, 'has-meta-side': metaSide }]"
     :style="[shakeStyle, bgStyle]"
     @contextmenu.prevent
+    @click="onSceneTap"
   )
     div.scene-atmos(aria-hidden="true")
     div.scene-inner(:style="padStyle")
@@ -632,7 +647,7 @@ onBeforeUnmount(() => {
 
       div.stage(ref="stageEl" :style="stageStyle")
         //- ── Arena ──
-        div.arena-wrap(data-legion-arena :class="{ 'is-battle-first': battleFirst }" @click="onArenaTap")
+        div.arena-wrap(data-legion-arena :class="{ 'is-battle-first': battleFirst }")
           div.arena-frame
             LegionArena.arena-comp
           //- Overlays riding the arena's top edge.

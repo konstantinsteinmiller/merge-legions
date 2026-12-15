@@ -252,6 +252,9 @@ const markTappable = (): void => {}
   opacity: 1
   background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.35) 48%, transparent 60%)
   animation: card-glint 3.2s ease-in-out infinite
+// Weak devices (useQuality `fxCalm`): no shine sweeping the relic cards.
+:global(html.fx-calm .card-shine)
+  display: none
 @keyframes card-glint
   0%, 55%
     transform: translateX(-80%)

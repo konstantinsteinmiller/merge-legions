@@ -305,7 +305,7 @@ export const LESSON_DEFS: readonly LessonDef[] = [
     idleMs: 250,
     autoMs: 2800,
     preLearn: false,
-    armedBy: (e) => (e.type === 'battleEnd' && e.outcome === 'win' ? {} : null),
+    armedBy: (e) => (e.type === 'battleEnd' && e.outcome === 'win' && !e.showOff ? {} : null),
     armMs: 12000,
     plan: (c) => {
       if (!c.pending || !c.has('wins')) return null
@@ -646,9 +646,9 @@ export const LESSON_DEFS: readonly LessonDef[] = [
     id: 'fight',
     core: true,
     phases: ['shop'],
-    // Battle-first (the first run's round 1 has no shop): FIGHT is the only
-    // thing to do, so it bounces from the first frame, without the idle wait.
-    idleMs: (c) => (c.w.runIndex === 1 && c.w.round === 1 && c.w.offers.length === 0 ? 0 : 900),
+    // The show-off prologue (the first run, before round 1: no shop): FIGHT is the
+    // only thing to do, so it bounces from the first frame, without the idle wait.
+    idleMs: (c) => (c.w.runIndex === 1 && c.w.round === 1 && c.w.offers.length === 0 && c.w.gold === 0 ? 0 : 900),
     doneOn: (e) => e.type === 'fight',
     plan: (c) => {
       if (lineCount(c.w) < 1 || !c.has('fight-btn')) return null

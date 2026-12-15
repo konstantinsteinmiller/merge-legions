@@ -48,6 +48,7 @@ import {
 } from '@/use/useLegionStats'
 import { showMidgameAd } from '@/use/useAds'
 import { isAdShowing, isGamePaused, isPlatformPaused, isVisibilityHidden, onGameSuspended } from '@/use/useGamePause'
+import { noteRoundBattled, tickSpeedBoost } from '@/use/useBattleSpeed'
 import { isBreakAdDue, noteExternalInterstitial, tickBreakInterstitial } from '@/use/useBreakInterstitial'
 import { leaderboardEnabled, reportRun } from '@/use/useLeaderboard'
 import { submitBestScore } from '@/platforms/leaderboard'
@@ -405,7 +406,8 @@ export const installLegionMeta = (): void => {
         updateLegionStats((s) => { if (!s.run.revealed.includes(e.feature)) s.run.revealed.push(e.feature) })
         break
       case 'battleEnd': {
-        if (e.outcome !== 'win') break
+        if (!e.showOff) noteRoundBattled()
+        if (e.outcome !== 'win' || e.showOff) break
         const boss = e.boss ? bossOf(legion.run.value) : null
         const trait4 = legion.lineTraits.value.some((t) => t.level === 4)
         if (trait4 || boss) {
@@ -440,6 +442,8 @@ const installBreakClock = (legion: ReturnType<typeof useLegionRun>): void => {
   clockTimer = setInterval(() => {
     const phase = legion.phase.value
     if ((phase === 'shop' || phase === 'battle') && !isGamePaused.value) tickBreakInterstitial(1)
+    // A switched-on 2× runs off in the shop and the recap too (the battle drains per frame).
+    if ((phase === 'shop' || phase === 'recap') && !isGamePaused.value) tickSpeedBoost(1000)
   }, 1000)
 }
 

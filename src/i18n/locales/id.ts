@@ -479,6 +479,7 @@ export default {
       'newFeature': 'Terbuka',
       'unlocked': '{name} terbuka!',
       'unlockNow': 'Buka {name} sekarang',
+      'nextUnlock': 'Berikutnya: {name}',
       'next': 'Main lagi'
     },
     'armory': {

@@ -74,23 +74,33 @@ describe('newRun / openShop', () => {
     expect(s.adRerolls).toBe(0)
   })
 
-  it('the first run opens battle-first: an Ember 2 + a Gale in the line, no shop, no gold', () => {
+  it('the first run opens on the show-off prologue: one Ember 3, no shop, no gold — then 0.1.0\'s round 1, board wiped', () => {
     const s = newRun({ runIndex: 1, seed: 99, runId: 'r1', ctx: STARTER_CTX })
     expect(s.phase).toBe('shop')
     expect(s.round).toBe(1)
     expect(s.gold).toBe(0)
+    expect(s.showOff).toBe(true)
     expect(s.shop.offers).toEqual([])
     expect(s.line.map((u) => (u ? { family: u.family, rank: u.rank } : null))).toEqual([
-      { family: 'ember', rank: 2 }, null, null, { family: 'sky', rank: 1 }, null
+      { family: 'ember', rank: 3 }, null, null, null, null
     ])
     expect(s.bench.every((x) => x === null)).toBe(true)
-    expect(new Set([...s.line, ...s.bench].filter(Boolean).map((u) => u!.uid)).size).toBe(2)
     expect(isBattleFirst(s)).toBe(true)
-    // Only the first run's first round: the next shop is a real one.
+    // Won: no win, no heart; closing the recap opens round 1 with three Magma Motes and an empty board.
     const won = applyBattleResult(inBattle(s, 1), { outcome: 'win' }, STARTER_CTX)
+    expect(won.ok && won.state.wins).toBe(0)
     const c = won.ok ? closeRecap(won.state, STARTER_CTX) : null
-    expect(c?.ok && c.state.shop.offers).toHaveLength(3)
-    expect(c?.ok && isBattleFirst(c.state)).toBe(false)
+    expect(c?.ok).toBe(true)
+    if (!c?.ok) return
+    expect(c.state).toMatchObject({ round: 1, wins: 0, lives: START_LIVES, phase: 'shop', history: [] })
+    expect(c.state.showOff).toBeUndefined()
+    expect(c.state.shop.offers.map((o) => o.unit)).toEqual([{ family: 'ember', rank: 1 }, { family: 'ember', rank: 1 }, { family: 'ember', rank: 1 }])
+    expect([...c.state.line, ...c.state.bench].every((u) => u === null)).toBe(true)
+    expect(isBattleFirst(c.state)).toBe(false)
+    // Even a lost show-off costs nothing.
+    const lost = applyBattleResult(inBattle(s, 1), { outcome: 'loss' }, STARTER_CTX)
+    expect(lost).toMatchObject({ ok: true, lifeLost: false, forgiven: false })
+    expect(lost.state.forgivenLoss).toBe(false)
     expect(isBattleFirst(freshRun())).toBe(false)
   })
 
@@ -427,7 +437,7 @@ describe('applyBattleResult', () => {
   })
 
   it('FIRST RUN: the first loss is forgiven once, the second one costs a heart', () => {
-    const run1 = newRun({ runIndex: 1, seed: 5, runId: 'r1', ctx: STARTER_CTX })
+    const run1 = { ...newRun({ runIndex: 1, seed: 5, runId: 'r1', ctx: STARTER_CTX }), showOff: false }
     const first = applyBattleResult(inBattle(run1, 3), { outcome: 'loss' }, STARTER_CTX)
     expect(first).toMatchObject({ ok: true, forgiven: true, lifeLost: false })
     expect(first.state.lives).toBe(START_LIVES)
@@ -439,7 +449,7 @@ describe('applyBattleResult', () => {
   })
 
   it('a boss-round loss costs nothing — and does not use up the first-run forgiveness', () => {
-    const run1 = newRun({ runIndex: 1, seed: 5, runId: 'r1', ctx: STARTER_CTX })
+    const run1 = { ...newRun({ runIndex: 1, seed: 5, runId: 'r1', ctx: STARTER_CTX }), showOff: false }
     const r = applyBattleResult(inBattle(run1, 5, BOSS_OPP), { outcome: 'loss' }, STARTER_CTX)
     expect(r).toMatchObject({ ok: true, lifeLost: false, forgiven: false })
     expect(r.state.forgivenLoss).toBe(false)

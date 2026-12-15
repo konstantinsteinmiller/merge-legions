@@ -317,7 +317,7 @@ export const installGarrison = (): void => {
   garrison.value = read()
 
   onLegionEvent((e) => {
-    if (e.type !== 'battleEnd' || e.outcome !== 'win') return
+    if (e.type !== 'battleEnd' || e.outcome !== 'win' || e.showOff) return
     const run = legion.run.value
     if (!run) return
     offerGarrisonLine(run.line, run.relics, legion.profile.value.trophies, run.round)

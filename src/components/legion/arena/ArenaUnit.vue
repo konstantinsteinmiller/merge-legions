@@ -221,7 +221,7 @@ const pipCount = computed(() => (props.pips && props.family ? Math.max(0, Math.m
 @keyframes au-sigil-turn
   to
     transform: rotate(360deg)
-:global(html.legion-lowfx .au-sigil::before)
+:global(html.fx-calm .au-sigil::before)
   animation: none
 
 .au-lunge, .au-bob, .au-body, .au-art
@@ -248,6 +248,10 @@ const pipCount = computed(() => (props.pips && props.family ? Math.max(0, Math.m
 // `is-moving` / `st-*` are toggled on the battle view's entity wrapper.
 .is-moving .au-bob
   animation: au-march 0.5s ease-in-out infinite
+// Weak devices (useQuality `fxCalm`): units stand still between battles (the
+// battle draws its own on the canvas).
+:global(html.fx-calm .au-bob)
+  animation: none
 @keyframes au-idle
   0%, 100%
     transform: translateY(0) scale(1, 1)

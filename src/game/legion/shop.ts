@@ -26,10 +26,10 @@
  *    own position and stay frozen until the player taps them again.
  *
  * FIRST RUN (runIndex === 1) is scripted so the opening minute teaches itself
- * (GDD §8): round 1 has no shop (the run opens on a fight with a ready legion,
- * `FIRST_RUN_LINE` in run.ts); round 2 = a Sky (the twin of the line's Sky) +
- * two Magma Motes (a second Ember → the first trait); round 3's relic card is
- * Meteor or Shield Crest. Rerolls inside those shops roll normally.
+ * (GDD §8), after the show-off prologue (`SHOW_OFF_LINE` in run.ts, no shop):
+ * round 1 = three Magma Motes; round 2 = two Frost + one Mote (a second family +
+ * an ember twin); round 3's relic card is Meteor or Shield Crest — 0.1.0's
+ * balance. Rerolls inside those shops roll normally.
  */
 import { FAMILIES, STARTER_FAMILIES, maxRank, type FamilyId } from '@/game/legion/families'
 import { createRng, hashSeed, type Rng } from '@/game/legion/rng'
@@ -140,11 +140,11 @@ const relicOffer = (id: number, relic: RelicId): ShopOffer => ({
 /** Scripted first-run unit cards, or null when the round is not scripted. */
 const scriptedUnits = (a: ShopRollArgs): UnitRef[] | null => {
   if (a.runIndex !== 1 || a.rerollIndex !== 0) return null
-  // Round 1 has no shop at all (`FIRST_RUN_LINE` in run.ts: the run opens on a
-  // fight); a reroll there is impossible without gold. Round 2: the Sky twin of
-  // the line's Sky first (the first buy & merge, onto the line), then two Motes
-  // that make a second Ember — a pair of Embers lights the first trait.
-  if (a.round === 2) return [{ family: 'sky', rank: 1 }, { family: 'ember', rank: 1 }, { family: 'ember', rank: 1 }]
+  // 0.1.0's opening (restored 2026-12-15, after the show-off prologue): round 1 =
+  // three Magma Motes (buy, merge, deploy); round 2 = two Frost + a Mote (a second
+  // family and an Ember twin).
+  if (a.round === 1) return [{ family: 'ember', rank: 1 }, { family: 'ember', rank: 1 }, { family: 'ember', rank: 1 }]
+  if (a.round === 2) return [{ family: 'frost', rank: 1 }, { family: 'frost', rank: 1 }, { family: 'ember', rank: 1 }]
   return null
 }
 

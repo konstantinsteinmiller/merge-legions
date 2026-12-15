@@ -10,12 +10,14 @@ const ads = {
   name: 'crazygames',
   ready: ref(true),
   grant: true,
+  free: false,
   shown: 0
 }
 vi.mock('@/use/useAds', () => ({
   get adProviderName() { return ads.name },
   isRewardedReady: ads.ready,
-  showRewardedAd: async () => { ads.shown++; return ads.grant }
+  showRewardedAd: async () => { ads.shown++; return ads.grant },
+  lastRewardWasFree: { get value () { return ads.free } }
 }))
 vi.mock('@/use/useUser', () => ({ buffsCostCoins: false }))
 const store = new Map<string, unknown>()
@@ -36,6 +38,7 @@ beforeEach(() => {
   ads.name = 'crazygames'
   ads.ready.value = true
   ads.grant = true
+  ads.free = false
   ads.shown = 0
 })
 
@@ -88,6 +91,45 @@ describe('battle speed', () => {
     expect(s.speedBoostMs.value).toBe(0)
     expect(s.speedPref.value).toBe(1)
     expect(store.get('legion_speed_boost')).toBe(0)
+  })
+
+  it('a free (no-video) grant banks one minute, not three', async () => {
+    ads.free = true
+    const s = await load()
+    expect(await s.selectBattleSpeed(2)).toBe(2)
+    expect(s.speedBoostMs.value).toBe(s.FREE_BOOST_MS)
+    expect(s.FREE_BOOST_MS).toBe(60_000)
+  })
+
+  it('every 4th round battled banks a free minute of 2× that waits for the switch', async () => {
+    const s = await load()
+    for (let i = 0; i < 3; i++) s.noteRoundBattled()
+    expect(s.speedBoostMs.value).toBe(0)
+    expect(s.speedGiftPending.value).toBe(false)
+    s.noteRoundBattled()
+    expect(s.speedBoostMs.value).toBe(60_000)
+    expect(s.speedGiftPending.value).toBe(true)
+    expect(s.twoXNeedsAd.value).toBe(false)
+    // waits at 1× (nothing drains), and the switch spends it with no video
+    s.tickSpeedBoost(30_000)
+    expect(s.speedBoostMs.value).toBe(60_000)
+    expect(await s.selectBattleSpeed(2)).toBe(2)
+    expect(ads.shown).toBe(0)
+    expect(s.speedGiftPending.value).toBe(false)
+    // the counter survives a reload: 4 more rounds, one more minute
+    expect(store.get('legion_speed_rounds')).toBe(0)
+    for (let i = 0; i < 4; i++) s.noteRoundBattled()
+    expect(s.speedBoostMs.value).toBe(120_000)
+    // the bank never exceeds one video's worth
+    for (let i = 0; i < 12; i++) s.noteRoundBattled()
+    expect(s.speedBoostMs.value).toBe(s.SPEED_BOOST_MS)
+  })
+
+  it('gives no gifts where 2× is free anyway', async () => {
+    ads.name = 'noop'
+    const s = await load()
+    for (let i = 0; i < 8; i++) s.noteRoundBattled()
+    expect(s.speedBoostMs.value).toBe(0)
   })
 
   it('offers no rewarded 2× during the first-touch ad grace', async () => {

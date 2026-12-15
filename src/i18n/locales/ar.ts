@@ -479,6 +479,7 @@ export default {
       'newFeature': 'تم الفتح',
       'unlocked': 'تم فتح {name}!',
       'unlockNow': 'افتح {name} الآن',
+      'nextUnlock': 'التالي: {name}',
       'next': 'المحاولة التالية'
     },
     'armory': {

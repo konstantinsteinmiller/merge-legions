@@ -190,7 +190,7 @@ export const createRevealRules = (deps: RevealRuleDeps): RevealRules => {
         break
       }
       case 'buyBlocked': if (e.reason === 'full') facts.blockedFull = true; break
-      case 'battleEnd': if (e.outcome === 'win') facts.won = true; break
+      case 'battleEnd': if (e.outcome === 'win' && !e.showOff) facts.won = true; break
       case 'runEnd': facts.runEnded = true; break
       case 'discover': facts.discovered = true; break
       case 'featureRevealed': lastRevealAt = Math.max(lastRevealAt, deps.now()); break

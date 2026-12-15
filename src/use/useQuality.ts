@@ -127,6 +127,7 @@ const samples: number[] = []
  * tier (Auto-weak or picked), a second slow verdict turns on `lowRes`.
  */
 export const noteBattleFrame = (dt: number): void => {
+  noteFxFrame(dt)
   if (urlForced || lowResWeak.value || graphicsMode.value === 'full') return
   const ms = dt * 1000
   if (ms <= 0 || ms > 250) return
@@ -153,12 +154,78 @@ export const lowFx = computed<boolean>(() => {
 })
 
 /**
- * `html.legion-lowfx` mirrors `lowFx` on every screen (not only in battle), so
- * plain CSS can drop decoration on weak devices: the line's light beams and
- * pulsing sigil glows, the fight button's idle shine.
+ * `html.legion-lowfx` mirrors `lowFx` on every screen (not only in battle); the
+ * decoration CSS keys on `html.fx-calm` (below), which follows it.
  */
 if (typeof document !== 'undefined') {
   watch(lowFx, (v) => document.documentElement.classList.toggle('legion-lowfx', v), { immediate: true })
+}
+
+// ─── Rich FX: glows only where 50+ fps holds ────────────────────────────────
+//
+// 2026-12-15, owner's call after the Poki fit tests (median 38 fps): every
+// blur, drop-shadow, backdrop blur and animated glow is OFF by default
+// (`scripts/postcss-lean-fx.mjs` gates them behind `html.fx-rich`). A device
+// earns them back when its battles — the heaviest scene — hold 50+ fps most of
+// the time, and loses them again for good when, with them on, they don't.
+//   promote: two windows in a row with ≥ 75 % of frames at ≥ 50 fps (lean)
+//   demote:  one window with < 50 % of frames at ≥ 50 fps (rich)
+// Options "Full" forces them on, "Reduced" off; `?fx=rich|lean` forces a tier
+// for A/B measurement and freezes the verdict.
+const FX_KEY = 'merge-legions_fx_rich'
+const fxParam = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('fx')
+const fxForced: boolean | null = fxParam === 'rich' ? true : fxParam === 'lean' ? false : null
+/** '1' earned, '0' lost (never promoted again on this device), null untested. */
+const fxVerdict = ref<string | null>(read(FX_KEY))
+const FX_WINDOW = 120
+const FX_FAST_MS = 20 // 50 fps
+const fxSamples: number[] = []
+let fxGoodWindows = 0
+
+/** True: blurs, drop-shadows and animated glows are drawn. */
+export const fxRich = computed<boolean>(() => {
+  if (fxForced !== null) return fxForced
+  if (urlForced) return urlForced === 'full'
+  if (graphicsMode.value === 'full') return true
+  if (graphicsMode.value === 'reduced' || lowFx.value) return false
+  return fxVerdict.value === '1'
+})
+
+function noteFxFrame (dt: number): void {
+  if (fxForced !== null || urlForced || graphicsMode.value !== 'auto' || lowFx.value) return
+  if (fxVerdict.value === '0') return
+  const ms = dt * 1000
+  if (ms <= 0 || ms > 250) return
+  fxSamples.push(ms)
+  if (fxSamples.length < FX_WINDOW) return
+  const fast = fxSamples.filter((m) => m <= FX_FAST_MS).length / fxSamples.length
+  fxSamples.length = 0
+  if (fxVerdict.value === '1') {
+    if (fast < 0.5) { fxVerdict.value = '0'; write(FX_KEY, '0') }
+    return
+  }
+  fxGoodWindows = fast >= 0.75 ? fxGoodWindows + 1 : 0
+  if (fxGoodWindows >= 2) { fxVerdict.value = '1'; write(FX_KEY, '1') }
+}
+
+if (typeof document !== 'undefined') {
+  watch(fxRich, (v) => document.documentElement.classList.toggle('fx-rich', v), { immediate: true })
+}
+
+// ─── Calm: no decorative loops on truly weak devices ───────────────────────
+//
+// 2026-12-15 (owner): the shop's decorative LOOPS — the meta buttons' claim glow
+// and red-pin pulse, the pads' light pillars, the twins' grow/shrink pulse, the
+// idle bob, the relic cards' shine — stop only where the device is truly weak:
+// a software rasteriser / very weak GPU (boot probe) or battles under 25 fps
+// (the 6–12 fps class), i.e. `lowFx`. Anything that holds ~30 fps keeps them.
+// `html.fx-calm` carries it to CSS.
+
+/** True: the decorative loops (pulses, pillars, shines) stand still. */
+export const fxCalm = computed<boolean>(() => lowFx.value)
+
+if (typeof document !== 'undefined') {
+  watch(fxCalm, (v) => document.documentElement.classList.toggle('fx-calm', v), { immediate: true })
 }
 
 /** True: the battle canvas draws at 1 px per CSS px (the second weak step). */
@@ -169,4 +236,7 @@ export const resetQualityWatchdog = (): void => {
   samples.length = 0
   watchdogWeak.value = false
   lowResWeak.value = false
+  fxSamples.length = 0
+  fxGoodWindows = 0
+  fxVerdict.value = null
 }

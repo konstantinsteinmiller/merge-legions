@@ -17,6 +17,11 @@ import { runeIconSrc } from '@/use/useRuneKit'
  *      the league bar (promotion celebration when a floor is crossed), the
  *      war-chest payout with the rewarded 2× (before claiming), unlock cards,
  *      early-unlock offers, the global rank, and "Next run".
+ *   4. No dead end (event analysis 0.2.6, item D, 2026-12-15 — 35 % of players
+ *      left right where the first run ended): the unlock cards flip in and the
+ *      big "Next run" stands there from the moment the panel opens. Claim and
+ *      2× are optional (Next claims the plain chest). A run that unlocked
+ *      nothing shows the next unlock on its way instead.
  */
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -41,6 +46,8 @@ import { leagueFor, LEAGUES } from '@/game/legion/leagues'
 import { FAMILIES, type FamilyId } from '@/game/legion/families'
 import { RELIC_DEFS } from '@/game/legion/relics'
 import { WINS_TO_CROWN } from '@/game/legion/constants'
+import { nextUnlocks } from '@/game/legion/profile'
+import useLegionRun from '@/use/useLegionRun'
 import type { FeatureId, RelicId } from '@/game/legion/types'
 import { familyName, featureName, relicName } from '@/components/legion/meta/metaText'
 import useSounds from '@/use/useSound'
@@ -51,6 +58,7 @@ const { playSound } = useSounds()
 // The painted gold play glyph (kit sheet 12).
 const playArt = runeIconSrc('play')
 const meta = useLegionMeta()
+const legion = useLegionRun()
 const { redeem } = useReward()
 
 const view = meta.runEndView
@@ -65,6 +73,8 @@ const promoted = ref(false)
 const busy = ref(false)
 const cardsShown = ref(0)
 const bought = ref<Set<string>>(new Set())
+/** The unlock cards have flipped in for this run end (once). */
+let flipped = false
 
 let releaseHold: (() => void) | null = null
 const hold = (): void => { if (!releaseHold) releaseHold = acquireModalOpen() }
@@ -121,6 +131,7 @@ const reveal = (): void => {
   displayTrophies.value = v.trophiesBefore
   promoted.value = false
   cardsShown.value = v.claimed ? v.unlocks.length : 0
+  flipped = !!v.claimed
   // One stinger per ending: the crown's fanfare, or a proud cadence for a run
   // that fell short (not a defeat sting — the run is over, the player did well).
   playSound(v.crowned ? 'crown-fanfare' : 'run-end', 0.05)
@@ -131,7 +142,7 @@ const reveal = (): void => {
   later(reducedMotion ? 200 : 1100, () => {
     stage.value = 'panel'
     later(250, () => countUp(v.trophiesBefore, v.trophiesAfter, 1200))
-    if (v.claimed) later(300, flipCards)
+    later(300, flipCards)
   })
 }
 
@@ -144,7 +155,7 @@ const skipMoment = (): void => {
   pipsShown.value = Math.min(WINS_TO_CROWN, v.wins)
   stage.value = 'panel'
   countUp(v.trophiesBefore, v.trophiesAfter, 600)
-  if (v.claimed) flipCards()
+  flipCards()
 }
 
 // Promotion: the displayed trophies crossing a league floor.
@@ -183,7 +194,8 @@ const flyCoins = (amount: number): void => {
 
 const flipCards = (): void => {
   const v = view.value
-  if (!v) return
+  if (!v || flipped) return
+  flipped = true
   for (let i = 1; i <= v.unlocks.length; i++) {
     later(reducedMotion ? 0 : 350 + i * 260, () => {
       cardsShown.value = i
@@ -195,10 +207,7 @@ const flipCards = (): void => {
 const onClaim = (): void => {
   if (busy.value || claimed.value) return
   const paid = meta.claimRunRewards(false)
-  if (paid > 0) {
-    flyCoins(paid)
-    flipCards()
-  }
+  if (paid > 0) flyCoins(paid)
 }
 
 const onDouble = async (): Promise<void> => {
@@ -211,7 +220,6 @@ const onDouble = async (): Promise<void> => {
     if (paid > 0) {
       playSound('celebration-1', 0.05)
       flyCoins(paid)
-      flipCards()
     }
   } finally {
     busy.value = false
@@ -231,6 +239,19 @@ const cards = computed<Card[]>(() => (view.value?.unlocks ?? []).map((u): Card =
   }
   return { key: `x:${u.id}`, kind: 'feature', title: t('legionMeta.runEnd.newFeature'), label: featureName(i18n, u.id as FeatureId), color: '#7fe8d8', feature: u.id }
 }))
+
+/** A run that unlocked nothing: the next family / relic on its way (a goal for the next run). */
+const teaser = computed(() => {
+  if (cards.value.length) return null
+  const n = nextUnlocks(legion.profile.value)[0]
+  if (!n) return null
+  if (n.kind === 'family') {
+    const f = FAMILIES[n.id as FamilyId]
+    return { key: 'f:' + n.id, name: familyName(i18n, n.id as FamilyId), color: f?.color ?? '#ffd23a', tier: f?.forms[0], art: null, progress: n.progress }
+  }
+  const def = RELIC_DEFS[n.id as RelicId]
+  return { key: 'r:' + n.id, name: relicName(i18n, n.id as RelicId), color: '#c77dff', tier: undefined, art: def ? artSrc(def.artKey) : null, progress: n.progress }
+})
 
 // ─── Early unlocks (war-chest gold) ─────────────────────────────────────────
 const offers = computed(() => {
@@ -430,7 +451,7 @@ onUnmounted(() => {
                       span.game-text {{ t('achievements.claim') }}
 
                 //- Unlocks earned this run
-                div.re-cards(v-if="claimed && cards.length")
+                div.re-cards(v-if="cards.length")
                   div.re-card(
                     v-for="(c, k) in cards"
                     :key="c.key"
@@ -445,6 +466,16 @@ onUnmounted(() => {
                         path(d="M12 2 L19 8 L12 22 L5 8 Z" fill="currentColor")
                     span.re-card__title.game-text {{ c.title }}
                     span.re-card__label.game-text {{ c.label }}
+
+                //- Nothing unlocked this run: the next unlock, and how close it is.
+                div.re-teaser(v-else-if="teaser" :style="{ '--cc': teaser.color }")
+                  span.re-teaser__art
+                    IngredientUnit(v-if="teaser.tier" :tier="teaser.tier" :still="true" :bare="true")
+                    img(v-else-if="teaser.art" :src="teaser.art" alt="" draggable="false")
+                  div.re-teaser__body
+                    span.re-teaser__name.game-text {{ t('legionMeta.runEnd.nextUnlock', { name: teaser.name }) }}
+                    div.re-teaser__bar
+                      div.re-teaser__fill(:style="{ width: Math.round(teaser.progress * 100) + '%' }")
 
                 //- Early unlocks (war-chest gold) — only what the wallet affords.
                 div.re-offers(v-if="offers.length")
@@ -464,7 +495,7 @@ onUnmounted(() => {
 
               //- Primary CTA
               div.run-end__cta
-                button.re-btn.re-btn--next(v-if="claimed" type="button" @click="onNext")
+                button.re-btn.re-btn--next(type="button" @click="onNext")
                   span.game-text {{ t('legionMeta.runEnd.next') }}
                   img.re-btn__play(v-if="playArt" :src="playArt" alt="" draggable="false")
                   svg(v-else viewBox="0 0 24 24" aria-hidden="true")
@@ -968,6 +999,43 @@ img.re-league__trophy
   text-align: center
   line-height: 1.1
 
+// The next unlock on its way (a run that unlocked nothing)
+.re-teaser
+  display: flex
+  align-items: center
+  gap: 0.55rem
+  padding: 0.4rem 0.6rem
+  +rk-row
+.re-teaser__art
+  flex: none
+  width: 2.3rem
+  height: 2.3rem
+  img
+    width: 100%
+    height: 100%
+    object-fit: contain
+.re-teaser__body
+  flex: 1
+  min-width: 0
+  display: flex
+  flex-direction: column
+  gap: 0.25rem
+.re-teaser__name
+  +rk-display(0.8rem)
+  overflow: hidden
+  text-overflow: ellipsis
+  white-space: nowrap
+.re-teaser__bar
+  height: 0.45rem
+  border-radius: 0.3rem
+  background: rgba(0, 0, 0, 0.45)
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12)
+  overflow: hidden
+.re-teaser__fill
+  height: 100%
+  border-radius: inherit
+  background: linear-gradient(90deg, color-mix(in srgb, var(--cc) 70%, #000), var(--cc))
+
 // Early unlock offers
 .re-offers
   display: flex
@@ -1050,7 +1118,7 @@ img.re-league__trophy
     gap: 0.55rem
     padding: 0.6rem 0.7rem 0.8rem
 
-  .re-cards, .re-offers, .re-rank
+  .re-cards, .re-offers, .re-rank, .re-teaser
     grid-column: 1 / -1
 
   .re-league
@@ -1069,12 +1137,35 @@ img.re-league__trophy
   .re-gold__amount
     font-size: 1.5rem
 
+  // flat tiles (art beside the text): every card stays above "Next run"
   .re-cards
-    grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr))
+    grid-template-columns: repeat(auto-fill, minmax(7.2rem, 1fr))
+    gap: 0.4rem
+
+  .re-card
+    display: grid
+    grid-template-columns: auto minmax(0, 1fr)
+    grid-template-rows: auto auto
+    align-items: center
+    column-gap: 0.35rem
+    row-gap: 0
+    padding: 0.3rem 0.45rem
 
   .re-card__art
-    width: 2.2rem
-    height: 2.2rem
+    grid-row: 1 / 3
+    width: 1.9rem
+    height: 1.9rem
+
+  .re-card__title, .re-card__label
+    text-align: left
+    justify-self: start
+
+  // long names ("Wiederbelebungswacht") hyphenate at a syllable where the browser
+  // has a dictionary (Android / macOS Chrome), else wrap anywhere rather than overflow
+  .re-card__label
+    font-size: clamp(8px, 9cqi, 0.72rem)
+    overflow-wrap: anywhere
+    hyphens: auto
 
   .run-end__cta
     padding: 0 0.7rem 0.6rem

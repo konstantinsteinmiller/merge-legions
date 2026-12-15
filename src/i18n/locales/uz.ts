@@ -572,6 +572,7 @@ export default {
       'newFeature': 'Ochildi',
       'unlocked': '{name} ochildi!',
       'unlockNow': '{name}ni hozir ochish',
+      'nextUnlock': 'Keyingisi: {name}',
       'next': 'Keyingi oʻyin'
     },
     'armory': {

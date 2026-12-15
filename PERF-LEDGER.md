@@ -139,6 +139,30 @@ is **not** met — see "Standing conclusions".
 
 ## Experiments
 
+### 2026-12-15 lean-fx — blurs, drop-shadows, backdrop blurs and animated glows off by default; back only on 50+ fps devices   [KEEP]
+
+Poki fit test 0.2.6: fps median 38 / avg 40 / p95 61. Owner's call: no paint-heavy effect on a device that can't hold 50 fps.
+`scripts/postcss-lean-fx.mjs` (Vite PostCSS, plus a generateBundle pass for Tailwind's late utilities) rewrites every
+`filter` / `backdrop-filter` / custom property with `blur()` or `drop-shadow()` (193 + 8 Tailwind) into
+`var(--fx-rich-on, LEAN) var(--fx-lean-on, RICH)` (space toggle; the selector is untouched), and holds animated
+`box-shadow` / `text-shadow` keyframes at their first step on the lean tier. Particle sparks skip `shadowBlur`.
+`useQuality.fxRich`: Auto earns rich after 2 × 120 battle frames with ≥ 75 % at ≤ 20 ms, and loses it for good after a
+window under 50 %. Full = rich, Reduced = lean, `?fx=rich|lean` forces a tier. GamePix (single-file build) keeps the 8 Tailwind
+utilities rich, because the inliner runs before the bundle pass.
+
+Dev build (the `__video` seam), round-7 5v5, 844×390 @2× mobile, gfx=full, 4× CDP CPU, interleaved, median:
+
+| | shop fps · p95 | battle fps · p95 | battle frames ≤ 20 ms |
+|---|---|---|---|
+| GPU, rich (n 4) | 59.0 · 17.8 ms | 56.9 · 33.6 ms | 96 % |
+| GPU, lean (n 4) | 60.1 · 17.7 ms | **59.5 · 18.7 ms** | 99 % |
+| GPU, first cold pair | — | rich 39.2 → lean **53.1** | 58 → 94 % |
+| software raster, rich (n 3) | 57.5 | 12.0 · 167 ms | — |
+| software raster, lean (n 3) | 59.4 | 13.0 · 117 ms | — |
+
+Verdict: KEEP. Battle p95 halves on the GPU path; software raster stays bound by the unit-canvas fill. Blur-probe SHARP on both tiers.
+Not measured: a real Mali/Adreno GPU, where filter passes cost more than this proxy can show.
+
 ### 2026-12-14 #perf-2 — a Mali-T860 tablet (DPR 1.3125, 8 weak cores): reduced tier ×2, a low-res second step   [KEEP ×4 · NULL ×6]
 
 Playtest report: Mali-T860, 8 cores, DPR 1.3125, Android 10, Chrome 138, 4–7 fps. Proxy (skill

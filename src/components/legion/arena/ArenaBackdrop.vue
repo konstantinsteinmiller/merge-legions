@@ -9,10 +9,13 @@
  * receding ground grid and two slow haze layers. Transform / opacity-only
  * animations: the whole backdrop costs nothing per frame.
  *
- * The portal's mood comes from the battle view (`portal`): dormant in the
- * shop (breathing in fog, a boss silhouette looming inside on boss rounds),
- * `flare` as the opponent steps out, `open` during the fight, `closing` as the
- * enemies walk back into it.
+ * The portal's mood comes from the battle view (`portal`): `flare` as the
+ * opponent steps out, `closing` as the enemies walk back into it; `dormant`
+ * (the shop) and `open` (the fight) collapse it — it is there only while a
+ * wave comes or goes (owner, 2026-12-15). The spinning VORTEX itself is not
+ * drawn here any more: it is depth-sorted among the enemies, by the shop's
+ * EnemyPreview and the battle's unit canvas, so the back row stands behind
+ * it. This box keeps its light: the ground spill, the halo and the flash.
  *
  * Weak devices (`lowFx`) get the portal without its glow: the breathing halo,
  * the ground spill and the light behind the painting are big blended
@@ -36,7 +39,6 @@ const props = withDefaults(defineProps<{
 }>(), { portal: 'dormant', boss: false, bossSilhouette: null })
 
 const art = computed(() => artSrc(props.artKey))
-const portalArt = computed(() => artSrc('arena-portal'))
 const silhouetteArt = computed(() => (props.bossSilhouette ? artSrc(bossArt(props.bossSilhouette)) : null))
 const theme = computed(() => props.artKey.replace('legion-arena-', ''))
 const portalStyle = { left: `${PORTAL_POS.x}%`, top: `${PORTAL_POS.y}%` }
@@ -62,11 +64,6 @@ const portalStyle = { left: `${PORTAL_POS.x}%`, top: `${PORTAL_POS.y}%` }
       template(v-if="!lowFx")
         div.ab-portal-spill
         div.ab-portal-halo
-      div.ab-portal-oval
-        img.ab-portal-img(v-if="portalArt" :src="portalArt" alt="" draggable="false")
-        template(v-else)
-          div.ab-portal-core
-          div.ab-portal-swirl
       div.ab-portal-flash
       div.ab-silhouette(v-if="bossSilhouette && portal === 'dormant'")
         img(v-if="silhouetteArt" :src="silhouetteArt" alt="" draggable="false")
@@ -275,52 +272,15 @@ const portalStyle = { left: `${PORTAL_POS.x}%`, top: `${PORTAL_POS.y}%` }
 .ab-portal-flare .ab-fog-2, .ab-portal-open .ab-fog-2
   opacity: 0.25
 
-// ── Portal: the round vortex, squashed into a standing oval rift ──
+// ── Portal: its light (the vortex is drawn among the enemies, see above) ──
 .ab-portal
   position: absolute
   width: clamp(96px, 40cqmin, 260px)
   height: clamp(96px, 40cqmin, 260px)
-  transform: translate(-50%, -52%) scale(0.62)
-  opacity: 0.6
+  transform: translate(-50%, -52%) scale(0)
+  opacity: 0
   transition: transform 0.6s cubic-bezier(0.3, 1.2, 0.4, 1), opacity 0.6s ease, filter 0.6s ease
   z-index: 2
-.ab-portal-oval
-  position: absolute
-  inset: 0
-  border-radius: 50%
-  // A disc seen edge-on: the spin below reads as a standing, swirling rift.
-  transform: scaleX(0.6)
-  // The mythic glow starts INSIDE the painting: its spiral arms leave
-  // transparent gaps from ~85 % of the radius out, so a rim shadow on the box
-  // edge left them see-through. This light sits behind the painting, solid to
-  // 0.8 of its radius, and fades out well past the rim.
-  &::before
-    content: ''
-    position: absolute
-    inset: -25%
-    border-radius: 50%
-    // 53 % = 0.8 of the painting's radius, 67 % = its rim (the box is 1.5×)
-    background: radial-gradient(closest-side, rgba(40, 110, 230, 0.95) 0%, rgba(60, 140, 255, 0.9) 53%, rgba(110, 190, 255, 0.5) 67%, rgba(110, 190, 255, 0.16) 84%, transparent 100%)
-    animation: ab-breathe 3.2s ease-in-out infinite
-.ab-portal-img
-  position: absolute
-  inset: 0
-  width: 100%
-  height: 100%
-  object-fit: contain
-  filter: saturate(1.15) brightness(1.1)
-  animation: ab-spin 7s linear infinite
-.ab-portal-core
-  position: absolute
-  inset: 0
-  border-radius: 50%
-  background: radial-gradient(circle at 50% 50%, #06122a 0%, #1e4f9e 40%, #57b6ff 70%, rgba(160, 220, 255, 0.4) 90%)
-.ab-portal-swirl
-  position: absolute
-  inset: -20%
-  background: conic-gradient(from 0deg, transparent 0deg, rgba(200, 240, 255, 0.6) 50deg, transparent 120deg, rgba(120, 190, 255, 0.5) 200deg, transparent 280deg)
-  animation: ab-spin 3s linear infinite
-  mix-blend-mode: screen
 .ab-portal-halo
   position: absolute
   inset: -12% 10%
@@ -345,21 +305,11 @@ const portalStyle = { left: `${PORTAL_POS.x}%`, top: `${PORTAL_POS.y}%` }
 
 // Boss rounds: the rift burns red (the painting and its light are re-tinted;
 // the rim glow is set red directly — a hue-rotate would turn it green).
-.ab-boss .ab-portal-img, .ab-boss .ab-portal-core, .ab-boss .ab-portal-swirl, .ab-boss .ab-portal-halo, .ab-boss .ab-portal-spill
+.ab-boss .ab-portal-halo, .ab-boss .ab-portal-spill
   filter: hue-rotate(150deg) saturate(1.5)
-.ab-boss .ab-portal-oval::before
-  background: radial-gradient(closest-side, rgba(150, 20, 20, 0.95) 0%, rgba(220, 40, 30, 0.9) 53%, rgba(255, 90, 60, 0.5) 67%, rgba(255, 90, 60, 0.16) 84%, transparent 100%)
 
-// Weak devices: no light behind the painting either (the halo and spill are
-// not rendered at all).
-.ab-weak .ab-portal-oval::before
-  content: none
 
 // States
-.ab-portal-dormant .ab-portal
-  animation: ab-dormant 3.6s ease-in-out infinite
-.ab-portal-dormant .ab-portal-oval
-  filter: saturate(0.7) brightness(0.8)
 .ab-fog-front
   top: 26%
   bottom: 18%
@@ -377,11 +327,11 @@ const portalStyle = { left: `${PORTAL_POS.x}%`, top: `${PORTAL_POS.y}%` }
 .ab-portal-flare .ab-portal-flash
   animation: ab-flash 0.7s ease-out forwards
 .ab-portal-open .ab-portal
-  transform: translate(-50%, -52%) scale(0.86)
-  opacity: 0.72
+  transform: translate(-50%, -52%) scale(0)
+  opacity: 0
 .ab-portal-closing .ab-portal
-  transform: translate(-50%, -52%) scale(0.5)
-  opacity: 0.5
+  transform: translate(-50%, -52%) scale(0.7)
+  opacity: 0.6
   transition-duration: 0.9s
 
 // Boss silhouette looming inside the dormant rift.
@@ -433,9 +383,6 @@ const portalStyle = { left: `${PORTAL_POS.x}%`, top: `${PORTAL_POS.y}%` }
     opacity: 0.75
   to
     opacity: 1
-@keyframes ab-spin
-  to
-    rotate: 360deg
 @keyframes ab-breathe
   0%, 100%
     opacity: 0.7
@@ -443,13 +390,6 @@ const portalStyle = { left: `${PORTAL_POS.x}%`, top: `${PORTAL_POS.y}%` }
   50%
     opacity: 1
     scale: 1.05
-@keyframes ab-dormant
-  0%, 100%
-    transform: translate(-50%, -52%) scale(0.6)
-    opacity: 0.55
-  50%
-    transform: translate(-50%, -52%) scale(0.66)
-    opacity: 0.72
 @keyframes ab-flash
   0%
     opacity: 0
@@ -468,7 +408,7 @@ const portalStyle = { left: `${PORTAL_POS.x}%`, top: `${PORTAL_POS.y}%` }
     opacity: 1
 
 @media (prefers-reduced-motion: reduce)
-  .ab-far, .ab-haze, .ab-fog, .ab-portal-img, .ab-portal-swirl, .ab-portal-halo, .ab-silhouette, .ab-horizon
+  .ab-far, .ab-haze, .ab-fog, .ab-portal-halo, .ab-silhouette, .ab-horizon
     animation: none
   .ab-portal-dormant .ab-portal
     animation: none

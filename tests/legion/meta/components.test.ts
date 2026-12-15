@@ -240,6 +240,28 @@ describe('RunEndModal', () => {
     w.unmount()
   })
 
+  it('no dead end: "Next run" and the unlock cards stand there before any claim; Next pays the plain chest', async () => {
+    const { api } = await core()
+    const { default: RunEndModal } = await import('@/components/legion/meta/RunEndModal.vue')
+    const { default: useEpicConfig } = await import('@/use/useEpicConfig')
+    const w = mount(RunEndModal, opts)
+    await crownRun(api)
+    await new Promise((r) => setTimeout(r, 1500))
+    await flushPromises()
+    expect(document.body.querySelector('.re-btn--claim')).not.toBeNull() // unclaimed
+    // a crowned first run unlocks something: its cards are already there
+    expect(document.body.querySelectorAll('.re-card').length + document.body.querySelectorAll('.re-teaser').length).toBeGreaterThan(0)
+    const next = document.body.querySelector('.re-btn--next') as HTMLButtonElement
+    expect(next).not.toBeNull()
+    const before = useEpicConfig().coins.value
+    next.click()
+    await flushPromises()
+    expect(useEpicConfig().coins.value).toBeGreaterThan(before)
+    expect(api.run.value.runIndex).toBe(2)
+    expect(api.phase.value).toBe('shop')
+    w.unmount()
+  })
+
   it('later runs: the interstitial plays BEFORE the screen appears', async () => {
     const { api } = await core()
     const { default: RunEndModal } = await import('@/components/legion/meta/RunEndModal.vue')

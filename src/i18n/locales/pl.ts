@@ -577,6 +577,7 @@ export default {
       'newFeature': 'Odblokowano',
       'unlocked': 'Odblokowano: {name}!',
       'unlockNow': 'Odblokuj teraz: {name}',
+      'nextUnlock': 'Następne: {name}',
       'next': 'Nowa wyprawa'
     },
     'armory': {

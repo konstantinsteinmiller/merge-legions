@@ -459,6 +459,9 @@ import VueI18nPlugin from '@intlify/unplugin-vue-i18n/vite'
 import javascriptObfuscator from 'vite-plugin-javascript-obfuscator'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 import { buildCsp } from './src/platforms/csp'
+// Lean graphics by default: blur / drop-shadow / animated glows only under html.fx-rich (2026-12-15).
+import leanFx from './scripts/postcss-lean-fx.mjs'
+import postcss from 'postcss'
 
 // https://vite.dev/config/
 export default defineConfig(({ mode, command }) => {
@@ -1072,12 +1075,28 @@ export default defineConfig(({ mode, command }) => {
       // same story.
       watch: { ignored: ['**/art-sheets/**', '**/preview-videos/**'] }
     },
+    css: {
+      postcss: { plugins: [leanFx()] }
+    },
     define: {
       APP_VERSION: JSON.stringify(appVersion)
     },
     plugins: [
       tailwindcss(),
       vue(),
+      // The lean-FX gate once more over every emitted stylesheet: Tailwind v4 writes its utilities
+      // (`--tw-drop-shadow`, `--tw-backdrop-blur` …) after Vite's PostCSS pass. Idempotent.
+      {
+        name: 'lean-fx-bundle',
+        apply: 'build',
+        enforce: 'post' as const,
+        async generateBundle (_o: unknown, bundle: Record<string, { type: string; fileName: string; source?: string | Uint8Array }>) {
+          for (const a of Object.values(bundle)) {
+            if (a.type !== 'asset' || !a.fileName.endsWith('.css') || typeof a.source !== 'string') continue
+            a.source = (await postcss([leanFx()]).process(a.source, { from: undefined })).css
+          }
+        }
+      },
       // vueDevTools(),
       VueI18nPlugin({
         // 1. Tell the plugin where your global translation files are

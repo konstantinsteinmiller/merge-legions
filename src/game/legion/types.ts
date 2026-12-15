@@ -258,6 +258,14 @@ export interface RunState {
   /** Rewarded free rerolls used this run (capped per run, see `run.ts`
    *  `AD_REROLLS_PER_RUN`). Optional: snapshots written before it read as 0. */
   adRerolls?: number
+  /**
+   * The first run's show-off fight (a prologue before round 1, 2026-12-15): one
+   * Ember on the line, any tap starts it. It awards no win and costs no heart,
+   * and closing its recap wipes the board and opens round 1's shop exactly as
+   * 0.1.0 did (three Magma Motes), so the balance after it is untouched.
+   * Optional: snapshots written before it read as false.
+   */
+  showOff?: boolean
   /** How the run ended (phase 'ended'). */
   end: null | { crowned: boolean; wins: number; rounds: number }
 }

@@ -8,6 +8,7 @@
  *
  *   session  / start / desktop|touch · session / first / yes|no
  *   level    / R03 / start | complete (round won) | fail (lost, drawn, or quit)
+ *            (R00 = the first run's show-off prologue, before round 1 — 2026-12-15)
  *   reach    / R03 / first            first time this session (the highest = how far it got)
  *   at       / R03 / shop|battle|recap    every change of position (the quit point)
  *   played   / s15|s30|s45|m1|m2|m3|m5|m8|m10|m15 / R03     ACTIVE session play passed that mark
@@ -51,7 +52,7 @@ interface Attempt { round: number; t: number; shop: number; real: number; input:
 
 export class LegionAnalytics {
   private att: Attempt | null = null
-  private round = 0
+  private round = -1 // none yet; 0 = the show-off prologue (R00)
   private place: Place = 'shop'
   private seconds = 0
   private sinceInput = 0
@@ -112,7 +113,7 @@ export class LegionAnalytics {
         if (a.shop >= STUCK_S) this.sendOnce('stuck', lv(a.round), 'shop')
       }
     }
-    if (!this.round) return
+    if (this.round < 0) return
     while (this.mark < MARKS.length && this.seconds >= MARKS[this.mark]!.at) this.send('played', MARKS[this.mark++]!.label, lv(this.round))
     // a battle is watched, not played: no press there is not idling
     if (this.place !== 'battle' && this.sinceInput >= IDLE_S) this.sendOnce('idle', lv(this.round), this.place)
@@ -162,14 +163,14 @@ export class LegionAnalytics {
 
   /** The tab went to the background (the player may come back). */
   leave (): void {
-    if (!this.round) return
+    if (this.round < 0) return
     this.send('leave', lv(this.round), this.place)
     this.send('leave_as', this.mood(), lv(this.round))
   }
 
   /** The page is closing: once. */
   quit (): void {
-    if (this.closed || !this.round) return
+    if (this.closed || this.round < 0) return
     this.closed = true
     this.send('quit', lv(this.round), this.place)
     this.send('quit_as', this.mood(), lv(this.round))

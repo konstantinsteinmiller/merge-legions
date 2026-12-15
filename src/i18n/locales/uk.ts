@@ -577,6 +577,7 @@ export default {
       'newFeature': 'Відкрито',
       'unlocked': 'Відкрито: {name}!',
       'unlockNow': 'Відкрити зараз: {name}',
+      'nextUnlock': 'Далі: {name}',
       'next': 'Новий забіг'
     },
     'armory': {

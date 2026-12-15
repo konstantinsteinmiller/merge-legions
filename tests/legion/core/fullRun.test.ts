@@ -34,6 +34,15 @@ const runOnes = (): RunLog[] => {
 const pct = (n: number, d: number): string => `${Math.round((100 * n) / Math.max(1, d))}%`
 
 describe('run 1 (the scripted first run) over many seeds', () => {
+  it('the show-off prologue: the lone Ember wins with some drama, inside its band', () => {
+    const logs = runOnes()
+    const hp = logs.map((l) => l.showOff!.winnerHp)
+    for (const log of logs) expect(log.showOff).toMatchObject({ round: 1, source: 'scripted', outcome: 'win', lifeLost: false })
+    const inBand = hp.filter((h) => h >= BANDS.showOff.hpBand[0] - 0.05 && h <= BANDS.showOff.hpBand[1] + 0.05).length
+    expect(inBand / logs.length).toBeGreaterThanOrEqual(0.8)
+    console.info('[show-off] winner hp: min', Math.min(...hp).toFixed(2), 'max', Math.max(...hp).toFixed(2), 'mean', (hp.reduce((a, b) => a + b, 0) / hp.length).toFixed(2))
+  }, TIMEOUT)
+
   it('rounds 1 and 2 are wins, inside their bands', () => {
     const logs = runOnes()
     for (const log of logs) {

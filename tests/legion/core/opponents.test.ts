@@ -32,6 +32,7 @@ const runAt = (runIndex: number, round: number, history: RoundRecord['outcome'][
   const base = newRun({ runIndex, seed: 4242, runId: 'o', ctx: STARTER_CTX })
   return withBoard({
     ...base,
+    showOff: false,
     round,
     history: history.map((outcome, i) => ({ round: i + 1, outcome, opponent: { source: 'bot', name: '', trophies: 0 }, lifeLost: false, bossRound: false }))
   }, { line: [u('stone', 2), u('ember', 2), u('frost', 1)] })

@@ -175,10 +175,9 @@ const startRun = (profile: LegionProfile): { run: RunState; profile: LegionProfi
   const p = P.noteRunStarted(profile)
   const seed = freshSeed()
   const run = R.newRun({ runIndex: p.runsStarted, seed, runId: newRunId(seed), ctx: ctxOf(p) })
-  // The legion a run starts with (the first run's FIRST_RUN_LINE) is known, silently:
-  // merging two Motes in round 2 must not "discover" the Ember that already stands in the line.
-  const owned = [...run.line, ...run.bench].filter((u): u is LegionUnit => !!u).map(R.tierOf)
-  return { run, profile: owned.length ? P.markDiscovered(p, owned).profile : p }
+  // The show-off Ember is a guest: it leaves after its fight and is NOT entered in the
+  // codex, so merging up to it later is still a discovery.
+  return { run, profile: p }
 }
 
 const boot = (): void => {
@@ -480,14 +479,16 @@ const finishBattle = (result: BattleResult): RoundRecord => {
   setRun(r.state)
   const boss = isBossRound(s.round)
   const outcome = result.outcome
-  if (outcome === 'win') {
+  if (s.showOff) {
+    // the show-off prologue awards nothing: no trophy, no battle stats
+  } else if (outcome === 'win') {
     setProfile(P.awardRoundWin(profileRef.value))
     bump({ battles: 1, wins: 1, bossWins: boss ? 1 : 0, winStreak: 1 })
   } else {
     statsRef.value = { ...statsRef.value, winStreak: 0 }
     bump({ battles: 1, losses: outcome === 'loss' ? 1 : 0, draws: outcome === 'draw' ? 1 : 0 })
   }
-  emitLegionEvent({ type: 'battleEnd', round: s.round, outcome, boss })
+  emitLegionEvent({ type: 'battleEnd', round: s.round, outcome, boss, ...(s.showOff ? { showOff: true as const } : {}) })
   if (r.lifeLost) emitLegionEvent({ type: 'lifeLost', lives: r.state.lives })
   if (r.forgiven) emitLegionEvent({ type: 'lossForgiven' })
   if (r.relicReward) emitLegionEvent({ type: 'relicReward', relic: r.relicReward })
@@ -568,7 +569,7 @@ const line = computed(() => runRef.value.line)
 const relics = computed(() => runRef.value.relics)
 const offers = computed<ShopOffer[]>(() => runRef.value.shop.offers)
 const isFirstRun = computed(() => runRef.value.runIndex === 1)
-/** Round 1 of the first run: the ready legion, no shop, only FIGHT (`R.isBattleFirst`). */
+/** The first run's show-off prologue: one Ember, no shop, only FIGHT (`R.isBattleFirst`). */
 const battleFirst = computed(() => R.isBattleFirst(runRef.value))
 const lineTraits = computed(() => R.lineTraitCounts(runRef.value.line))
 const canFight = computed(() => R.canFight(runRef.value) && !fightPending.value)

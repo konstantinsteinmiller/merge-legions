@@ -602,6 +602,7 @@ export default {
       'newFeature': 'Đã mở khóa',
       'unlocked': 'Đã mở khóa {name}!',
       'unlockNow': 'Mở khóa {name} ngay',
+      'nextUnlock': 'Tiếp theo: {name}',
       'next': 'Lượt tiếp theo'
     },
     'armory': {

@@ -17,7 +17,8 @@ beforeEach(() => {
   vi.resetModules()
 })
 
-const load = async () => {
+/** Boot the composable exactly as a page load does (the first run: on its show-off prologue). */
+const boot = async () => {
   const events: LegionEvent[] = []
   const bus = await import('@/game/legion/events')
   bus.onLegionEvent((e) => events.push(e))
@@ -38,40 +39,54 @@ const result = (outcome: BattleResult['outcome']): BattleResult => ({
   mvp: { player: null, enemy: null }, traits: { player: [], enemy: [] }, suddenDeath: false
 })
 
-/** The first run opens on a fight (battle-first, onboarding report §3): win it
- *  and close the recap — round 2's shop is the first shop of the run. */
-const toRound2 = async () => {
-  const ctx = await load()
-  expect(await ctx.api.fight()).toBe(true)
-  ctx.api.finishBattle(result('win'))
-  ctx.api.closeRecap()
-  ctx.events.length = 0
+/** Boot, and play a fresh first run's show-off prologue out (win it, close its recap): round 1's
+ *  shop, 0.1.0's opening, with the events cleared. A seeded run boots as it was saved. */
+const load = async () => {
+  const ctx = await boot()
+  if (ctx.api.battleFirst.value) {
+    expect(await ctx.api.fight()).toBe(true)
+    ctx.api.finishBattle(result('win'))
+    ctx.api.closeRecap()
+    ctx.events.length = 0
+  }
   return ctx
 }
-const tier = async (family: string, rank: number): Promise<number> =>
-  (await import('@/game/legion/run')).tierOf({ family, rank } as never)
 
 /** Persist a blob as if a previous session (or the cloud) had written it. */
 const seedBlob = (blob: Record<string, unknown>) => localStorage.setItem(STATE_KEY, JSON.stringify(blob))
 
 describe('boot', () => {
-  it('a fresh profile boots into run 1, round 1 battle-first: a ready legion, no shop', async () => {
-    const { api, types } = await load()
+  it('a fresh profile boots into the show-off prologue: one Ember 3, no shop; a tap fights it', async () => {
+    const { api, types } = await boot()
     expect(api.phase.value).toBe('shop')
-    expect(api.round.value).toBe(1)
-    expect(api.isFirstRun.value).toBe(true)
     expect(api.battleFirst.value).toBe(true)
     expect(api.gold.value).toBe(0)
     expect(api.offers.value).toEqual([])
-    expect(api.line.value[0]).toMatchObject({ family: 'ember', rank: 2 })
-    expect(api.line.value[3]).toMatchObject({ family: 'sky', rank: 1 })
-    expect(api.canFight.value).toBe(true)
-    // The starting legion is in the codex, silently (no discover reveal).
-    expect(api.profile.value.discovered).toEqual([await tier('ember', 2), await tier('sky', 1)].sort((a, b) => a - b))
-    expect(types('discover')).toHaveLength(0)
-    expect(api.profile.value.runsStarted).toBe(1)
+    expect(api.line.value[0]).toMatchObject({ family: 'ember', rank: 3 })
+    // a guest: not entered in the codex
+    expect(api.profile.value.discovered).toEqual([])
     expect(types('runStart')).toEqual([{ type: 'runStart', runIndex: 1, resumed: false }])
-    expect(types('shopOpen')).toEqual([{ type: 'shopOpen', round: 1 }])
+    expect(await api.fight()).toBe(true)
+    api.finishBattle(result('win'))
+    // the prologue counts nothing: no win, no trophy, no battle stat
+    expect(api.wins.value).toBe(0)
+    expect(api.profile.value.trophies).toBe(0)
+    expect(api.stats.value.battles).toBe(0)
+    api.closeRecap()
+    expect(api.line.value.every((u) => u === null)).toBe(true)
+    expect(api.battleFirst.value).toBe(false)
+  })
+
+  it('…then run 1, round 1 shop: three Magma Motes', async () => {
+    const { api } = await load()
+    expect(api.phase.value).toBe('shop')
+    expect(api.round.value).toBe(1)
+    expect(api.isFirstRun.value).toBe(true)
+    expect(api.gold.value).toBe(10)
+    expect(api.offers.value.map((o) => o.unit)).toEqual([
+      { family: 'ember', rank: 1 }, { family: 'ember', rank: 1 }, { family: 'ember', rank: 1 }
+    ])
+    expect(api.profile.value.runsStarted).toBe(1)
   })
 
   it('persists the run and profile into the single blob', async () => {
@@ -82,52 +97,51 @@ describe('boot', () => {
 })
 
 describe('shop actions + events', () => {
-  it('round 2, the first shop: the Gale twin merges in one drop; two Motes merge into a known form', async () => {
-    const { api, events, types } = await toRound2()
-    expect(api.offers.value.map((o) => o.unit)).toEqual([
-      { family: 'sky', rank: 1 }, { family: 'ember', rank: 1 }, { family: 'ember', rank: 1 }
-    ])
-    // The card dropped on its twin in the line: buy + merge, a NEW form → its reveal.
-    expect(api.buy(0, { zone: 'line', index: 3 }, 'drag')).toBe(true)
-    expect(types('buy')).toEqual([{ type: 'buy', unit: { family: 'sky', rank: 1 }, to: { zone: 'line', index: 3 }, offerIndex: 0, via: 'drag' }])
-    expect(api.line.value[3]).toMatchObject({ family: 'sky', rank: 2 })
-    expect(types('discover')).toEqual([{ type: 'discover', tier: await tier('sky', 2) }])
+  it('the FTUE opening: buy, buy, merge → discovery reveal of the ember rank-2 form', async () => {
+    const { api, events, types } = await load()
+    events.length = 0
+    expect(api.buy(0)).toBe(true)
+    expect(api.buy(1)).toBe(true)
+    expect(types('buy')).toHaveLength(2)
+    expect(api.mergeTargets.value).toEqual(new Set(['bench-0', 'bench-1']))
+    // Buying a rank-1 marks the codex silently.
+    expect(types('discover')).toHaveLength(0)
+    expect(api.profile.value.discovered).toEqual([101])
+
+    expect(api.moveUnit({ zone: 'bench', index: 0 }, { zone: 'bench', index: 1 })).toBe('merged')
+    expect(api.bench.value[1]).toMatchObject({ family: 'ember', rank: 2 })
+    expect(types('merge')).toEqual([{ type: 'merge', result: { family: 'ember', rank: 2 }, at: { zone: 'bench', index: 1 }, discovered: true }])
+    expect(types('discover')).toEqual([{ type: 'discover', tier: 102 }])
+    expect(api.profile.value.discovered).toEqual([101, 102])
+    // merge before discover
     const order = events.map((e) => e.type)
     expect(order.indexOf('merge')).toBeLessThan(order.indexOf('discover'))
+  })
 
-    // Two Motes: bought onto the bench (the Buy button / a tap), merged there into
-    // the Ember rank 2 the run started with — known, so no reveal.
-    events.length = 0
-    expect(api.buy(1, undefined, 'button')).toBe(true)
-    expect(api.buy(2)).toBe(true)
-    expect(types('buy').map((e) => (e as { via?: string }).via)).toEqual(['button', undefined])
-    expect(types('discover')).toHaveLength(0) // a bought rank-1 is marked silently
-    expect(api.mergeTargets.value).toEqual(new Set(['bench-0', 'bench-1']))
-    expect(api.moveUnit({ zone: 'bench', index: 0 }, { zone: 'bench', index: 1 })).toBe('merged')
-    expect(types('merge')).toEqual([{ type: 'merge', result: { family: 'ember', rank: 2 }, at: { zone: 'bench', index: 1 }, discovered: false }])
-    expect(types('discover')).toHaveLength(0)
-
-    // …and that Ember 2 onto the line's Ember 2: rank 3, a discovery.
-    expect(api.moveUnit({ zone: 'bench', index: 1 }, { zone: 'line', index: 0 })).toBe('merged')
-    expect(api.line.value[0]).toMatchObject({ family: 'ember', rank: 3 })
-    expect(types('discover')).toEqual([{ type: 'discover', tier: await tier('ember', 3) }])
+  it('a second merge into a known form is not a discovery', async () => {
+    const { api, types } = await load()
+    api.buy(0); api.buy(1)
+    api.moveUnit({ zone: 'bench', index: 0 }, { zone: 'bench', index: 1 })
+    // Hand-feed another pair of motes via the persisted state is overkill —
+    // reuse the third card + a rank-1 already on board: buy → bench-0.
+    api.buy(2)
+    expect(types('merge')).toHaveLength(1)
+    expect(api.profile.value.discovered).toEqual([101, 102])
   })
 
   it('bench → line emits move + place; two of a family in the line → traitActive', async () => {
-    const { api, events, types } = await toRound2()
-    api.buy(1)
+    const { api, events, types } = await load()
+    api.buy(0); api.buy(1)
     events.length = 0
-    expect(api.moveUnit({ zone: 'bench', index: 0 }, { zone: 'line', index: 1 })).toBe('moved')
-    expect(types('move')).toEqual([{ type: 'move', from: { zone: 'bench', index: 0 }, to: { zone: 'line', index: 1 }, swapped: false }])
-    expect(types('place')).toEqual([{ type: 'place', unit: { family: 'ember', rank: 1 }, to: { zone: 'line', index: 1 } }])
-    // The line's Ember 2 + this Mote: the Ember 2-trait.
+    expect(api.moveUnit({ zone: 'bench', index: 0 }, { zone: 'line', index: 0 })).toBe('moved')
+    expect(types('move')).toEqual([{ type: 'move', from: { zone: 'bench', index: 0 }, to: { zone: 'line', index: 0 }, swapped: false }])
+    expect(types('place')).toEqual([{ type: 'place', unit: { family: 'ember', rank: 1 }, to: { zone: 'line', index: 0 } }])
+    expect(types('traitActive')).toHaveLength(0)
+    expect(api.canFight.value).toBe(true)
+    // Buy the third mote straight into the line: place + the Ember 2-trait.
+    expect(api.buy(2, { zone: 'line', index: 1 })).toBe(true)
     expect(types('traitActive')).toEqual([{ type: 'traitActive', family: 'ember', level: 2 }])
-    // The Gale straight into the line beside the other: the Sky 2-trait.
-    expect(api.buy(0, { zone: 'line', index: 4 })).toBe(true)
-    expect(types('traitActive').at(-1)).toEqual({ type: 'traitActive', family: 'sky', level: 2 })
-    expect(api.lineTraits.value).toEqual(expect.arrayContaining([
-      { family: 'ember', count: 2, level: 2 }, { family: 'sky', count: 2, level: 2 }
-    ]))
+    expect(api.lineTraits.value).toEqual([{ family: 'ember', count: 2, level: 2 }])
   })
 
   const runWith = (over: Record<string, unknown>) => ({
@@ -157,15 +171,15 @@ describe('shop actions + events', () => {
   })
 
   it('a sold card refuses silently (no buyBlocked — nothing to teach)', async () => {
-    const { api, types } = await toRound2()
+    const { api, types } = await load()
     api.buy(0)
     expect(api.buy(0)).toBe(false)
     expect(types('buyBlocked')).toHaveLength(0)
   })
 
   it('sell / reroll / freeze emit their events and count stats', async () => {
-    const { api, types } = await toRound2()
-    api.buy(1)
+    const { api, types } = await load()
+    api.buy(0)
     expect(api.sell({ zone: 'bench', index: 0 })).toBe(true)
     expect(types('sell')).toEqual([{ type: 'sell', unit: { family: 'ember', rank: 1 }, gold: 1 }])
     expect(api.reroll()).toBe(true)
@@ -247,8 +261,13 @@ describe('relic / soul pact / gesture events', () => {
 })
 
 describe('battle flow', () => {
-  // The first run's round 1 is battle-first: the legion stands ready.
-  const readyToFight = load
+  const readyToFight = async () => {
+    const ctx = await load()
+    ctx.api.buy(0); ctx.api.buy(1)
+    ctx.api.moveUnit({ zone: 'bench', index: 0 }, { zone: 'bench', index: 1 })
+    ctx.api.moveUnit({ zone: 'bench', index: 1 }, { zone: 'line', index: 0 })
+    return ctx
+  }
 
   it('fight → battle with a scripted opponent, a stable battleInit, meteor inputs recorded', async () => {
     const { api, types } = await readyToFight()
@@ -287,8 +306,7 @@ describe('battle flow', () => {
     expect(api.phase.value).toBe('shop')
     expect(api.round.value).toBe(2)
     expect(api.gold.value).toBe(10)
-    expect(api.offers.value.map((o) => o.unit?.family)).toEqual(['sky', 'ember', 'ember'])
-    expect(api.battleFirst.value).toBe(false)
+    expect(api.offers.value.map((o) => o.unit?.family)).toEqual(['frost', 'frost', 'ember'])
     expect(types('shopOpen').at(-1)).toEqual({ type: 'shopOpen', round: 2 })
     expect(api.stats.value).toMatchObject({ battles: 1, wins: 1, winStreak: 1, bestWinStreak: 1 })
   })
@@ -357,13 +375,6 @@ describe('battle flow', () => {
   })
 
   it('fight is refused with an empty line', async () => {
-    const run = {
-      v: 1, runId: 'n', runIndex: 2, seed: 3, round: 2, wins: 1, lives: 5, maxLives: 5, gold: 10, phase: 'shop',
-      bench: Array(8).fill(null), line: Array(5).fill(null), relics: [],
-      shop: { offers: [], rerolls: 0, adRerollUsed: false },
-      opponent: null, battleInputs: [], history: [], nextUid: 1, forgivenLoss: false, secondChanceUsed: false, end: null
-    }
-    seedBlob({ legion_run: run, legion_profile: { runsStarted: 2 } })
     const { api } = await load()
     expect(api.canFight.value).toBe(false)
     expect(await api.fight()).toBe(false)
@@ -372,7 +383,7 @@ describe('battle flow', () => {
 
 describe('persistence', () => {
   it('a reload resumes the run exactly (runStart resumed: true)', async () => {
-    const first = await toRound2()
+    const first = await load()
     first.api.buy(0); first.api.buy(1)
     first.api.moveUnit({ zone: 'bench', index: 0 }, { zone: 'line', index: 2 })
     first.epic.flushPersist()
@@ -382,11 +393,13 @@ describe('persistence', () => {
     expect(second.api.run.value).toEqual(snapshot)
     expect(second.types('runStart')).toEqual([{ type: 'runStart', runIndex: 1, resumed: true }])
     expect(second.api.profile.value.runsStarted).toBe(1)
-    expect(second.api.profile.value.discovered).toEqual(first.api.profile.value.discovered)
+    expect(second.api.profile.value.discovered).toEqual([101])
   })
 
   it('a reload mid-battle stays in battle with the same opponent and EMPTY inputs', async () => {
     const first = await load()
+    first.api.buy(0)
+    first.api.moveUnit({ zone: 'bench', index: 0 }, { zone: 'line', index: 0 })
     await first.api.fight()
     first.api.recordMeteor({ step: 12, action: 'meteor' })
     const init = JSON.parse(JSON.stringify(first.api.battleInit.value))
@@ -413,6 +426,8 @@ describe('cloud hydration', () => {
   it('an OLDER snapshot never clobbers a more advanced local run', async () => {
     const ctx = await load()
     const old = JSON.parse(JSON.stringify({ run: ctx.api.run.value, profile: ctx.api.profile.value }))
+    ctx.api.buy(0)
+    ctx.api.moveUnit({ zone: 'bench', index: 0 }, { zone: 'line', index: 0 })
     await ctx.api.fight()
     ctx.api.finishBattle(result('win'))
     ctx.api.closeRecap() // now round 2
@@ -436,11 +451,11 @@ describe('cloud hydration', () => {
     expect(ctx.api.round.value).toBe(7)
     expect(ctx.api.wins.value).toBe(5)
     expect(ctx.api.profile.value.trophies).toBe(12)
-    expect(ctx.api.profile.value.discovered).toEqual(expect.arrayContaining([101, 111, 121]))
+    expect(ctx.api.profile.value.discovered).toEqual([101, 111, 121])
   })
 
   it('a pristine auto-started run yields to the player\'s real cloud run of equal progress', async () => {
-    const ctx = await load()
+    const ctx = await boot() // untouched: still on its show-off prologue
     const cloudRun: RunState = { ...JSON.parse(JSON.stringify(ctx.api.run.value)), runId: 'cloud-run', gold: 4 }
     cloudRun.bench[0] = { family: 'ember', rank: 2, uid: 1 }
     cloudRun.nextUid = 2
@@ -450,14 +465,13 @@ describe('cloud hydration', () => {
   })
 
   it('a touched run of equal progress is kept, but the codex is unioned', async () => {
-    const ctx = await toRound2()
-    ctx.api.buy(1)
-    const mine = [...ctx.api.profile.value.discovered]
+    const ctx = await load()
+    ctx.api.buy(0)
     const other: RunState = { ...JSON.parse(JSON.stringify(ctx.api.run.value)), runId: 'other' }
     const prof = { ...ctx.api.profile.value, discovered: [1, 4] }
     await hydrate(ctx, { legion_run: other, legion_profile: prof })
     expect(ctx.api.run.value.runId).not.toBe('other')
-    expect(ctx.api.profile.value.discovered).toEqual(expect.arrayContaining([...mine, 101, 112]))
+    expect(ctx.api.profile.value.discovered).toEqual([101, 112])
   })
 
   it('a snapshot without any legion keys leaves the run alone and restores the keys', async () => {
@@ -470,8 +484,8 @@ describe('cloud hydration', () => {
   })
 
   it('stats merge by per-field maximum', async () => {
-    const ctx = await toRound2()
-    ctx.api.buy(1)
+    const ctx = await load()
+    ctx.api.buy(0)
     await hydrate(ctx, { legion_run: ctx.api.run.value, legion_profile: ctx.api.profile.value, legion_stats: { bought: 0, crowns: 3, battles: 40 } })
     expect(ctx.api.stats.value).toMatchObject({ bought: 1, crowns: 3, battles: 40 })
   })

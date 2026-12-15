@@ -44,10 +44,10 @@ import { PLAYER_SLOT_POS } from '@/game/legion/layout'
 import { BLACK_HOLE_SECS, METEOR_FALL_SECS, BODY_RISE } from '@/game/legion/battle'
 import { RELIC_NUMBERS } from '@/game/legion/relics'
 import { BOSS_DEFS, type BossSpecial } from '@/game/legion/enemies'
-import { ArenaUnitLayer, CanvasUnit, NO_POSE, pose as mkPose, type Pose } from '@/components/legion/arena/arenaCanvas'
+import { ArenaUnitLayer, CanvasUnit, NO_POSE, img as canvasImg, pose as mkPose, type Pose } from '@/components/legion/arena/arenaCanvas'
 import { runeKitSrc } from '@/use/useRuneKit'
 import IconMovie from '@/components/icons/IconMovie.vue'
-import { canPick2x, speedAdGated, speedBoostMs, SPEED_BOOST_MS, tickSpeedBoost, twoXNeedsAd } from '@/use/useBattleSpeed'
+import { canPick2x, speedAdGated, speedBoostMs, speedGiftPending, SPEED_BOOST_MS, tickSpeedBoost, twoXNeedsAd } from '@/use/useBattleSpeed'
 import { lowFx, lowRes, noteBattleFrame } from '@/use/useQuality'
 import VsBanner from '@/components/legion/arena/VsBanner.vue'
 import ResultBanner from '@/components/legion/arena/ResultBanner.vue'
@@ -114,6 +114,31 @@ const canvasEl = ref<HTMLCanvasElement | null>(null)
 const unitCanvasEl = ref<HTMLCanvasElement | null>(null)
 const layer = new ArenaUnitLayer()
 const unitSrc = (u: CanvasUnit): string | null => artSrc(lookArtKey(u.look))
+
+// ─── The portal (owner, 2026-12-15) ─────────────────────────────────────────
+// Its vortex is drawn on the unit canvas, depth-sorted at its ground line, so
+// back-row enemies stand behind it. It opens while the enemies come out (the
+// intro's flare) and while they walk back, and shrinks away for the fight.
+let portalState: PortalState = 'dormant'
+const PORTAL_K: Record<PortalState, number> = { dormant: 0, flare: 1, open: 0, closing: 0.7 }
+const PORTAL_ALPHA: Record<PortalState, number> = { dormant: 0, flare: 1, open: 0.72, closing: 0.6 }
+const setPortal = (s: PortalState): void => {
+  portalState = s
+  emit('portal', s)
+}
+const tickPortal = (dt: number): void => {
+  const p = layer.portal ?? (layer.portal = { x: 0, y: 0, img: null, k: 0, alpha: 0, boss: false })
+  p.x = X(PORTAL_POS.x)
+  p.y = Y(PORTAL_POS.y)
+  p.img = canvasImg(artSrc('arena-portal'))
+  p.boss = !!props.opponent?.boss
+  // ~0.5 s to open (an overshooting pop on the way up), ~0.6 s to shrink away
+  const want = PORTAL_K[portalState]
+  const e = 1 - Math.exp(-dt * (want > p.k ? 7 : 5))
+  p.k += (want - p.k) * e
+  if (p.k < 0.01 && want === 0) p.k = 0
+  p.alpha += (PORTAL_ALPHA[portalState] - p.alpha) * e
+}
 const refreshLayerArt = (): void => {
   layer.art = {
     portrait: null,
@@ -604,11 +629,16 @@ let shakeT = 0
 let shakeDur = 0
 let shakeForce = 0
 let lastSmallShake = 0
-const SHAKE: Record<'small' | 'strong' | 'big', [number, number]> = { small: [0.22, 3], strong: [0.38, 6.5], big: [0.6, 11] }
-const shake = (lvl: 'small' | 'strong' | 'big'): void => {
+// `kill`: every enemy destroyed (owner, 2026-12-15) — very small and short, and with its
+// own throttle so a hit's `small` never swallows it.
+const SHAKE: Record<'kill' | 'small' | 'strong' | 'big', [number, number]> = { kill: [0.14, 1.8], small: [0.22, 3], strong: [0.38, 6.5], big: [0.6, 11] }
+let lastKillShake = 0
+const shake = (lvl: 'kill' | 'small' | 'strong' | 'big'): void => {
   if (reduced) return
   const [dur, force] = SHAKE[lvl]
   const now = performance.now()
+  if (lvl === 'kill' && now - lastKillShake < 50) return
+  if (lvl === 'kill') lastKillShake = now
   if (lvl === 'small' && now - lastSmallShake < 160) return
   if (lvl === 'small') lastSmallShake = now
   const curForce = shakeDur > 0 ? shakeForce * (shakeT / shakeDur) : 0
@@ -998,7 +1028,7 @@ const onDeath = (ev: Extract<BattleEvent, { type: 'death' }>): void => {
     const stone = v.e.look.kind === 'walker' && v.e.look.walker === 'ogre'
     if (stone) sfx.throttled('death-stone', 'stone-cut', 0.03, 0.85 + Math.random() * 0.25, 80)
     else sfx.throttled('death', 'enemy-death', 0.022, 1 + Math.random() * 0.3, 80)
-    shake('small')
+    shake('kill')
   } else {
     sfx.throttled('death-p', 'fighter-death', 0.03, 1, 90)
     shake('small')
@@ -1301,7 +1331,7 @@ const handleEvents = (events: BattleEvent[]): void => {
 // ─── Director beats ──────────────────────────────────────────────────────────
 const onFight = (): void => {
   started = true
-  emit('portal', 'open')
+  setPortal('open')
   fightPop.value = true
   clock.after(760, () => { fightPop.value = false })
   clock.after(420, () => { vsShown.value = false })
@@ -1403,7 +1433,7 @@ const walkBack = (): Promise<void> => {
   returning.value = true
   outcome.value = null
   vsShown.value = false
-  emit('portal', 'closing')
+  setPortal('closing')
   onOver()
   legs = []
   for (const v of views.values()) {
@@ -1627,6 +1657,7 @@ const frame = (now: number): void => {
     dirty = false
   }
   // the unit layer keeps drawing while idle too: units breathe on the result
+  tickPortal(dt)
   layer.draw(clock.now, dt * vr, unitSrc)
   if (oneCanvas.value) {
     particles.update(dt * 1000 * vr)
@@ -1691,9 +1722,9 @@ onMounted(() => {
   lastStep = props.battle.stepIndex
   // Events queued at construction (start, traits, opening relics) play as the fight begins.
   render(0, false)
-  if (props.hold) emit('portal', 'open')
+  if (props.hold) setPortal('open')
   else if (director.phase === 'intro') {
-    emit('portal', 'flare')
+    setPortal('flare')
     sfx.once('portal-open', 0.03)
   } else onFight()
   emit('phase', director.phase)
@@ -1753,7 +1784,9 @@ const speedOptions = computed(() => ([1, 2] as const).map((v) => ({
   v,
   on: props.speed === v,
   locked: v === 2 && props.speed !== 2 && !canPick2x.value,
-  movie: v === 2 && showMovie.value
+  movie: v === 2 && showMovie.value,
+  // a free minute of 2× (every 4th round) is waiting: the 2× segment bounces a few times
+  gift: v === 2 && props.speed !== 2 && speedGiftPending.value
 })))
 const boostClock = computed(() => {
   if (!speedAdGated || speedBoostMs.value <= 0) return ''
@@ -1874,7 +1907,7 @@ const boostClock = computed(() => {
           role="radio"
           :aria-checked="o.on"
           :disabled="o.locked"
-          :class="{ 'is-on': o.on, 'is-locked': o.locked }"
+          :class="{ 'is-on': o.on, 'is-locked': o.locked, 'is-gift': o.gift }"
           :aria-label="o.movie ? t('legionArena.speedAd', { m: boostMinutes }) : t('legionArena.speed', { n: o.v })"
           @click="emit('pickSpeed', o.v)"
         )
@@ -2584,6 +2617,14 @@ const boostClock = computed(() => {
   &.is-locked
     opacity: 0.45
     cursor: default
+  // a free gift waits: three bounces (transform only — no paint)
+  &.is-gift
+    animation: bv-speed-gift 0.9s ease-in-out 0.4s 3
+@keyframes bv-speed-gift
+  0%, 100%
+    transform: none
+  40%
+    transform: translateY(calc(var(--b) * -0.08)) scale(1.12)
 .bv-speed__bolt
   flex: none
   width: calc(var(--b) * 0.36)

@@ -479,6 +479,7 @@ export default {
       'newFeature': 'Ашылды',
       'unlocked': '{name} ашылды!',
       'unlockNow': '{name} қазір ашу',
+      'nextUnlock': 'Келесі: {name}',
       'next': 'Келесі ойын'
     },
     'armory': {

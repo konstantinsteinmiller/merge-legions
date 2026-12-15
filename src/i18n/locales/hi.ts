@@ -479,6 +479,7 @@ export default {
       'newFeature': 'अनलॉक',
       'unlocked': '{name} अनलॉक!',
       'unlockNow': '{name} अभी अनलॉक करें',
+      'nextUnlock': 'अगला: {name}',
       'next': 'अगला गेम'
     },
     'armory': {

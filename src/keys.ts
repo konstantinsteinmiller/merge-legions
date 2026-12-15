@@ -29,6 +29,8 @@ export const LEGION_SPEED_KEY = 'legion_speed'
 // Banked 2× battle time in ms, bought with a rewarded video on ad builds
 // (`useBattleSpeed`); drains only while a battle runs at 2×.
 export const LEGION_SPEED_BOOST_KEY = 'legion_speed_boost'
+// Rounds battled since the last free 2× gift (one free 1:00 per FREE_BOOST_EVERY rounds).
+export const LEGION_SPEED_ROUNDS_KEY = 'legion_speed_rounds'
 // The ghost service's last posted round per run (so a reload never double-posts).
 export const LEGION_GHOST_POSTED_KEY = 'legion_ghost_posted'
 // Meta-layer bookkeeping (meta workstream; `legion_stats` is core's): counters

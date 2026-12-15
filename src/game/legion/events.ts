@@ -30,7 +30,8 @@ export type LegionEvent =
   | { type: 'fight'; round: number; opponent: OpponentSource }
   | { type: 'battleSpeed'; speed: 1 | 2 }
   | { type: 'meteorCast' }
-  | { type: 'battleEnd'; round: number; outcome: BattleOutcome; boss: boolean }
+  /** `showOff`: the first run's prologue fight — not a round, it earns nothing. */
+  | { type: 'battleEnd'; round: number; outcome: BattleOutcome; boss: boolean; showOff?: true }
   | { type: 'lifeLost'; lives: number }
   | { type: 'lossForgiven' }
   | { type: 'relicReward'; relic: RelicId }

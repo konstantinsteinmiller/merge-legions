@@ -44,6 +44,7 @@ import {
   scriptedBand,
   r3Variant,
   scriptedSide,
+  showOffSide,
   tuneSide
 } from '@/game/legion/bots'
 import type { BattleUnitSpec, LegionProfile, OpponentInfo, RunState } from '@/game/legion/types'
@@ -177,6 +178,8 @@ export const resolveBotOpponent = (run: RunState, profile: LegionProfile): Oppon
     return bossOpponent(firstBoss ? tuneSide(init, side, BANDS.firstBoss) : side)
   }
 
+  if (run.showOff) return botOpponent('scripted', seed, tuneSide(init, showOffSide(), BANDS.showOff), profile.trophies)
+
   if (plan === 'scripted') {
     const side = scriptedSide(run.round, seed, families)!
     return botOpponent('scripted', seed, tuneSide(init, side, scriptedBand(run.round, r3Variant(run.seed))!), profile.trophies)
@@ -219,6 +222,8 @@ export const previewOpponent = (run: RunState, profile: LegionProfile): Opponent
   let o: OpponentInfo
   if (plan === 'boss') {
     o = bossOpponent(bossSide({ runIndex: run.runIndex, round: run.round, leagueIndex: leagueFor(profile.trophies).index }))
+  } else if (run.showOff) {
+    o = botOpponent('scripted', seed, showOffSide(), profile.trophies)
   } else if (plan === 'scripted') {
     o = botOpponent('scripted', seed, scriptedSide(run.round, seed, families)!, profile.trophies)
   } else {

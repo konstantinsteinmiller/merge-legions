@@ -47,6 +47,8 @@ export interface RunLog {
   run: RunState
   profile: LegionProfile
   rounds: RoundLog[]
+  /** The first run's show-off prologue (not a round), when there was one. */
+  showOff?: RoundLog
 }
 
 const ctxOf = (p: LegionProfile): ShopContext => ({ families: p.unlockedFamilies, relicPool: p.unlockedRelics })
@@ -154,9 +156,11 @@ export const playRun = (a: { seed: number; profile: LegionProfile; maxRounds?: n
   let profile = noteRunStarted(a.profile)
   let s = newRun({ runIndex: profile.runsStarted, seed: a.seed, runId: `sim-${a.seed}`, ctx: ctxOf(profile) })
   const rounds: RoundLog[] = []
+  let showOff: RoundLog | undefined
   const maxRounds = a.maxRounds ?? 40
   while (s.phase !== 'ended' && s.round <= maxRounds) {
-    s = playShop(s, hashSeed(a.seed, 'player'))
+    const prologue = !!s.showOff
+    if (!prologue) s = playShop(s, hashSeed(a.seed, 'player'))
     const opponent = resolveBotOpponent(s, profile)
     const b = beginBattle(s, opponent)
     if (!b.ok) throw new Error(`round ${s.round}: cannot fight (${b.reason})`)
@@ -165,8 +169,8 @@ export const playRun = (a: { seed: number; profile: LegionProfile; maxRounds?: n
     const applied = applyBattleResult(s, result, ctxOf(profile))
     if (!applied.ok) throw new Error(applied.reason)
     s = applied.state
-    if (result.outcome === 'win') profile = awardRoundWin(profile)
-    rounds.push({
+    if (result.outcome === 'win' && !prologue) profile = awardRoundWin(profile)
+    const log: RoundLog = {
       round: s.round,
       source: opponent.source,
       outcome: result.outcome,
@@ -175,11 +179,13 @@ export const playRun = (a: { seed: number; profile: LegionProfile; maxRounds?: n
       forgiven: applied.forgiven,
       winnerHp: result.outcome === 'win' ? result.hpFrac.player : result.hpFrac.enemy,
       enemyPower: opponent.side.power ?? 1
-    })
+    }
+    if (prologue) showOff = log
+    else rounds.push(log)
     const c = closeRecap(s, ctxOf(profile))
     if (!c.ok) throw new Error(c.reason)
     s = c.state
   }
   if (s.phase === 'ended') profile = applyRunEnd(profile, s).profile
-  return { run: s, profile, rounds }
+  return { run: s, profile, rounds, ...(showOff ? { showOff } : {}) }
 }

@@ -219,24 +219,22 @@ export interface NewRunArgs {
 }
 
 /**
- * The first run opens on a FIGHT, not a shop (onboarding report §3, 2026-12-14:
- * 38 % of first-timers left the first shop without ever fighting). The player
- * starts with a ready legion — a merged rank-2 Ember in the front centre, a
- * rank-1 Sky in the back row — and round 1 has no shop at all: no gold, no
- * cards, only FIGHT. Worth 9 gold, which is what the old opening shop's three
- * Magma Motes cost (10 gold, never carried), so every later round sees the same
- * economy; round 2's script hands over the Sky twin for the first buy & merge.
+ * The first run opens on a SHOW-OFF fight (owner, 2026-12-15): a single Ember on
+ * the line, no shop, any tap on the game starts it. It is a prologue, not a
+ * round: no win, no heart, nothing carried. Closing its recap wipes the board
+ * and opens round 1's shop with 0.1.0's balance (three Magma Motes; every later
+ * round as it was). 0.2.6 handed over a merged Ember + a Sky that STAYED, and the
+ * early rounds were won without needing the shop — too easy, so it bored.
  */
-export const FIRST_RUN_LINE: readonly { slot: number; unit: UnitRef }[] = [
-  { slot: 0, unit: { family: 'ember', rank: 2 } },
-  { slot: 3, unit: { family: 'sky', rank: 1 } }
+export const SHOW_OFF_LINE: readonly { slot: number; unit: UnitRef }[] = [
+  { slot: 0, unit: { family: 'ember', rank: 3 } }
 ]
 
-/** Round 1 of the first run: the ready legion, no shop — only FIGHT. */
-export const isBattleFirst = (s: Pick<RunState, 'runIndex' | 'round' | 'phase'>): boolean =>
-  s.runIndex === 1 && s.round === 1 && s.phase === 'shop'
+/** The show-off fight is waiting for its tap (the prologue's shop phase: no shop, only the fight). */
+export const isBattleFirst = (s: Pick<RunState, 'phase' | 'showOff'>): boolean =>
+  !!s.showOff && s.phase === 'shop'
 
-/** A fresh run, already standing in round 1's shop (the first run: its ready legion, see `FIRST_RUN_LINE`). */
+/** A fresh run, already standing in round 1's shop (the first run: the show-off fight in front, `SHOW_OFF_LINE`). */
 export const newRun = (a: NewRunArgs): RunState => {
   const s: RunState = {
     v: 1,
@@ -263,7 +261,8 @@ export const newRun = (a: NewRunArgs): RunState => {
     end: null
   }
   if (s.runIndex !== 1) return openShop(s, a.ctx)
-  for (const { slot, unit } of FIRST_RUN_LINE) s.line[slot] = mint(s, unit)
+  s.showOff = true
+  for (const { slot, unit } of SHOW_OFF_LINE) s.line[slot] = mint(s, unit)
   return s
 }
 
@@ -551,7 +550,9 @@ export const applyBattleResult = (s: RunState, result: Pick<BattleResult, 'outco
   let lifeLost = false
   let forgiven = false
   let relicReward: RelicId | null = null
-  if (result.outcome === 'win') {
+  if (s.showOff) {
+    // the prologue: no win, no heart
+  } else if (result.outcome === 'win') {
     d.wins += 1
     if (boss) {
       relicReward = bossRewardRelic(s, ctx.relicPool)
@@ -602,6 +603,22 @@ export const endRun = (s: RunState): RunState => {
 /** Leave the recap: next round's shop, or the end of the run. */
 export const closeRecap = (s: RunState, ctx: ShopContext): RecapClosed => {
   if (s.phase !== 'recap') return blocked(s, 'phase')
+  if (s.showOff) {
+    // The prologue is over: its legion leaves, round 1 opens as in 0.1.0.
+    const { showOff: _prologue, ...rest } = s
+    const fresh: RunState = {
+      ...rest,
+      round: 1,
+      wins: 0,
+      lives: s.maxLives,
+      bench: s.bench.map(() => null),
+      line: s.line.map(() => null),
+      history: [],
+      opponent: null,
+      battleInputs: []
+    }
+    return { ok: true, state: openShop(fresh, ctx), ended: false }
+  }
   if (isRunOver(s)) return { ok: true, state: endRun(s), ended: true }
   const next = openShop({ ...s, round: s.round + 1 }, ctx)
   return { ok: true, state: next, ended: false }
@@ -732,6 +749,7 @@ export const sanitizeRun = (raw: unknown): RunState | null => {
     forgivenLoss: r.forgivenLoss === true,
     secondChanceUsed: r.secondChanceUsed === true,
     adRerolls: Math.min(AD_REROLLS_PER_RUN, int(r.adRerolls, 0, 0)),
+    ...(r.showOff === true ? { showOff: true } : {}),
     end: phase === 'ended' ? (end ?? { crowned: int(r.wins, 0, 0) >= WINS_TO_CROWN, wins: int(r.wins, 0, 0), rounds: history.length }) : null
   }
   out.nextUid = nextUid

@@ -34,6 +34,12 @@ export const ensureLine = (api: LegionRunApi): void => {
 
 /** Shop → fight → result → recap → closed. */
 export const playRound = async (api: LegionRunApi, outcome: BattleResult['outcome']): Promise<void> => {
+  // The first run's show-off prologue is not a round: play it out first (it counts nothing).
+  if (api.battleFirst.value) {
+    if (!(await api.fight())) throw new Error('the show-off fight refused')
+    api.finishBattle(result('win'))
+    api.closeRecap()
+  }
   ensureLine(api)
   const ok = await api.fight()
   if (!ok) throw new Error(`fight() refused in phase ${api.phase.value}`)

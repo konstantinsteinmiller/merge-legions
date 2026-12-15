@@ -1,0 +1,5 @@
+/* The lean/rich FX switch (scripts/postcss-lean-fx.mjs, useQuality `fxRich`).
+   Lean is the default: `--fx-lean-on` is an empty value, `--fx-rich-on` unset.
+   `html.fx-rich` flips them, and every gated blur / drop-shadow / animated glow
+   resolves to its rich value. Plain CSS (not Sass): an empty custom property. */
+:root{--fx-lean-on: ;}:root.fx-rich{--fx-rich-on: ;--fx-lean-on:initial}

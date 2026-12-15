@@ -11,6 +11,7 @@
  *     blow the frame budget.
  *   • Coordinates are CSS pixels; the canvas component handles the DPR transform.
  */
+import { fxRich } from '@/use/useQuality'
 
 export type ParticleType = 'confetti' | 'spark' | 'bubble' | 'splash' | 'ring'
 
@@ -167,6 +168,8 @@ export const updateParticles = (dt: number): void => {
 
 /** Draw every active particle. `ctx` is already DPR-transformed by the caller. */
 export const drawParticles = (ctx: CanvasRenderingContext2D): void => {
+  // a per-frame canvas blur: only on the rich tier (useQuality `fxRich`)
+  const glow = fxRich.value ? 8 : 0
   for (let i = 0; i < MAX; i++) {
     const p = pool[i]!
     if (!p.active) continue
@@ -184,12 +187,11 @@ export const drawParticles = (ctx: CanvasRenderingContext2D): void => {
       }
       case 'spark': {
         ctx.fillStyle = p.color
-        ctx.shadowColor = p.color
-        ctx.shadowBlur = 8
+        if (glow) { ctx.shadowColor = p.color; ctx.shadowBlur = glow }
         ctx.beginPath()
         ctx.arc(p.x, p.y, p.size * (0.5 + 0.5 * t), 0, Math.PI * 2)
         ctx.fill()
-        ctx.shadowBlur = 0
+        if (glow) ctx.shadowBlur = 0
         break
       }
       case 'splash': {

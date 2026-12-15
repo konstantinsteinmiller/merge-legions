@@ -30,7 +30,7 @@ const COIN_HTML =
 /** A faceted royal-violet gem with a gold glint — the war chest's loot (same
  *  20×20 footprint as the coin, so the burst / fly-in geometry is shared). */
 const GEM_HTML =
-  '<svg width="20" height="20" viewBox="0 0 20 20" style="display:block;overflow:visible;filter:drop-shadow(0 0 3px rgba(199,125,255,.9))">' +
+  '<svg width="20" height="20" viewBox="0 0 20 20" style="display:block;overflow:visible;filter:var(--fx-rich-on, none) var(--fx-lean-on, drop-shadow(0 0 3px rgba(199,125,255,.9)))">' +
   '<polygon points="10,1.2 18.4,7 10,19 1.6,7" fill="#8a4fe0" stroke="#1e0a3a" stroke-width="1.4" stroke-linejoin="round"/>' +
   '<polygon points="10,1.2 18.4,7 1.6,7" fill="#e7cbff"/>' +
   '<polygon points="5.6,7 14.4,7 10,19" fill="#b784ff"/>' +
@@ -43,7 +43,7 @@ const GEM_HTML =
 const gemHtml = (): string => {
   const src = shippedSrc(SHIPPED_ICON.gem)
   return src
-    ? `<img src="${src}" alt="" draggable="false" style="width:20px;height:20px;display:block;object-fit:contain;user-select:none;filter:drop-shadow(0 0 3px rgba(199,125,255,.9))" />`
+    ? `<img src="${src}" alt="" draggable="false" style="width:20px;height:20px;display:block;object-fit:contain;user-select:none;filter:var(--fx-rich-on, none) var(--fx-lean-on, drop-shadow(0 0 3px rgba(199,125,255,.9)))" />`
     : GEM_HTML
 }
 

@@ -621,6 +621,7 @@ export default {
       'newFeature': 'Unlocked',
       'unlocked': '{name} unlocked!',
       'unlockNow': 'Unlock {name} now',
+      'nextUnlock': 'Next: {name}',
       'next': 'Next run'
     },
     // The Armory — where war-chest gold is spent (ArmoryModal). {n} = an

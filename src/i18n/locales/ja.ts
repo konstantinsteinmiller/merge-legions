@@ -600,6 +600,7 @@ export default {
       'newFeature': '解放',
       'unlocked': '{name}を解放！',
       'unlockNow': '今すぐ{name}を解放',
+      'nextUnlock': '次は：{name}',
       'next': '次のラン'
     },
     'armory': {

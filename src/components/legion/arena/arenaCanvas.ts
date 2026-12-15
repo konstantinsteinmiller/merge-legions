@@ -457,6 +457,60 @@ export class CanvasUnit {
   }
 }
 
+// ─── The portal's vortex ────────────────────────────────────────────────────
+/**
+ * The portal's spinning vortex, drawn INTO the unit layer's depth sort at its
+ * ground line (owner, 2026-12-15): back-row enemies (their feet above that line)
+ * stand behind the rift, the front rows before it. Same geometry as the
+ * backdrop's `.ab-portal` box (ArenaBackdrop.vue): a square of
+ * clamp(96px, 40 % of the arena's short side, 260px) centred 2 % above the
+ * portal point, squashed to 0.6 wide, the painting spinning once per 7 s, its
+ * light (baked once) behind it. `k` is the open state's scale, 0 = gone.
+ */
+export interface PortalSprite {
+  /** Arena px: the portal point (its ground line is `y`). */
+  x: number
+  y: number
+  /** The painting (null: a drawn core stands in). */
+  img: HTMLImageElement | null
+  /** Current scale, eased by the battle view (0 = collapsed, not drawn). */
+  k: number
+  alpha: number
+  boss: boolean
+}
+const portalGlowCache = new Map<string, Bitmap>()
+/** The light behind the painting (`.ab-portal-oval::before`), baked per colour. */
+const portalGlow = (boss: boolean): Bitmap => {
+  const key = boss ? 'boss' : 'calm'
+  let c = portalGlowCache.get(key)
+  if (c) return c
+  c = canvas(192, 192)
+  const g = c.getContext('2d')!
+  const gr = g.createRadialGradient(96, 96, 0, 96, 96, 96)
+  const stops: [number, string][] = boss
+    ? [[0, 'rgba(150,20,20,0.95)'], [0.53, 'rgba(220,40,30,0.9)'], [0.67, 'rgba(255,90,60,0.5)'], [0.84, 'rgba(255,90,60,0.16)'], [1, 'rgba(255,90,60,0)']]
+    : [[0, 'rgba(40,110,230,0.95)'], [0.53, 'rgba(60,140,255,0.9)'], [0.67, 'rgba(110,190,255,0.5)'], [0.84, 'rgba(110,190,255,0.16)'], [1, 'rgba(110,190,255,0)']]
+  for (const [o, col] of stops) gr.addColorStop(o, col)
+  g.fillStyle = gr
+  g.fillRect(0, 0, 192, 192)
+  portalGlowCache.set(key, c)
+  return c
+}
+const portalTint = new WeakMap<HTMLImageElement, Bitmap>()
+/** The painting re-tinted red for a boss rift (`hue-rotate(150deg) saturate(1.5)`), baked once. */
+const bossTinted = (im: HTMLImageElement): CanvasImageSource => {
+  let c = portalTint.get(im)
+  if (c) return fast(c)
+  c = canvas(im.naturalWidth, im.naturalHeight)
+  const g = c.getContext('2d')!
+  if ('filter' in g) g.filter = 'hue-rotate(150deg) saturate(1.5)'
+  g.drawImage(im, 0, 0)
+  portalTint.set(im, c)
+  return fast(c)
+}
+/** The portal box edge (CSS px) for an arena of `w` × `h`. */
+export const portalBoxPx = (w: number, h: number): number => Math.max(96, Math.min(260, 0.4 * Math.min(w, h)))
+
 // ─── Debris: shatter and dissolve ───────────────────────────────────────────
 interface Shard { pts: number[]; dx: number; dy: number; spin: number; dur: number }
 interface Debris { art: Bitmap; x: number; y: number; w: number; t0: number; mirrored: boolean; shards: Shard[] | null }
@@ -474,6 +528,8 @@ export class ArenaUnitLayer {
   private pipCache = new Map<string, Bitmap>()
   private barCache = new Map<string, Bitmap>()
   units: CanvasUnit[] = []
+  /** The portal's vortex, sorted in among the units (null: none). */
+  portal: PortalSprite | null = null
   art: UnitArt = { portrait: null, flame: null, bubble: null, ice: null, shield: null, stun: null, wings: null, crest: null, hpFrame: null, hpFill: null }
   reduced = false
   /** CSS px of one unit's box edge (the arena's `--u`). */
@@ -556,7 +612,10 @@ export class ArenaUnitLayer {
     x.clearRect(0, 0, this.w, this.h)
     const list = this.units.filter((u) => !u.hidden)
     list.sort((a, b) => a.y - b.y)
+    const p = this.portal && this.portal.k > 0.01 && this.portal.alpha > 0.01 ? this.portal : null
+    let portalDrawn = !p
     for (const u of list) {
+      if (!portalDrawn && u.y > p!.y) { this.drawPortal(x, p!, now); portalDrawn = true }
       const frozen = (u.bits & (ST.frozen | ST.stun)) !== 0
       if (!frozen && !this.reduced) u.bobT += dt * 1000 * ((u.bits & ST.slow) ? (u.moving ? 0.104 : 0.5) : 1)
       const target = u.burrowed ? 1 : 0
@@ -564,7 +623,28 @@ export class ArenaUnitLayer {
       this.drawUnit(x, u, now, srcOf(u))
       u.tweens = u.tweens.filter((t) => now < t.t0 + t.dur || now < t.t0)
     }
+    if (!portalDrawn) this.drawPortal(x, p!, now)
     this.drawDebris(x, now)
+  }
+
+  private drawPortal(x: CanvasRenderingContext2D, p: PortalSprite, now: number): void {
+    const s = portalBoxPx(this.w, this.h)
+    x.save()
+    x.globalAlpha = clamp01(p.alpha)
+    x.translate(p.x, p.y - 0.02 * s)
+    x.scale(0.6 * p.k, p.k)
+    // its light (not on the reduced tier: a big blended layer for a mood the painting carries)
+    if (!this.reduced) x.drawImage(fast(portalGlow(p.boss)), -0.75 * s, -0.75 * s, 1.5 * s, 1.5 * s)
+    x.rotate(((now % 7000) / 7000) * Math.PI * 2)
+    if (p.img) {
+      x.drawImage(p.boss ? bossTinted(p.img) : p.img, -s / 2, -s / 2, s, s)
+    } else {
+      const g = x.createRadialGradient(0, 0, 0, 0, 0, s / 2)
+      g.addColorStop(0, '#06122a'); g.addColorStop(0.4, '#1e4f9e'); g.addColorStop(0.7, '#57b6ff'); g.addColorStop(0.9, 'rgba(160,220,255,0.4)'); g.addColorStop(1, 'rgba(160,220,255,0)')
+      x.fillStyle = g
+      x.beginPath(); x.arc(0, 0, s / 2, 0, Math.PI * 2); x.fill()
+    }
+    x.restore()
   }
 
   private drawDebris(x: CanvasRenderingContext2D, now: number): void {

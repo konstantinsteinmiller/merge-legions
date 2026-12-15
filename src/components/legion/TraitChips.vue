@@ -332,8 +332,8 @@ const onTap = (c: ChipView, ev: Event): void => {
   .trait-chip__disc::after, .trait-chip__ring, .is-igniting .trait-chip__disc, .trait-chip__flare, .trait-chip__effect, .trait-pip.is-next, .trait-chip__gleam::after, .lv-4 .trait-chip__disc.has-medal
     animation: none !important
 // weak devices: no sweep, no pulse (the glow stays)
-:global(html.legion-lowfx .trait-chip__gleam)
+:global(html.fx-calm .trait-chip__gleam)
   display: none
-:global(html.legion-lowfx .lv-4 .trait-chip__disc.has-medal)
+:global(html.fx-calm .lv-4 .trait-chip__disc.has-medal)
   animation: none
 </style>
