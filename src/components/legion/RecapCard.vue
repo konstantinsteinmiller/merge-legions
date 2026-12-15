@@ -905,8 +905,12 @@ img.stat__icon, img.mvp__star, img.why-icon
   border: clamp(12px, 3.2cqmin, 20px) solid transparent
   // cut where panel.webp's slate face begins (see LegionScene .arena-wrap::after)
   border-image: var(--rk-panel) 12.4% 12.5% 12.4% 11.8% / clamp(12px, 3.2cqmin, 20px) stretch
-  border-radius: 0
-  // The fill stays INSIDE the frame (see `.recap .recap-card` below).
+  // The fill stays INSIDE the frame (see `.recap .recap-card` below), and its corners are
+  // rounded by (radius − rim) ≈ one rim: the painted frame's inner bevel cuts each corner
+  // diagonally past the slice (it runs to 18.5 % of an edge, the slice stops at 12.4 %), and a
+  // square fill showed through there as a dark triangle over the bevel (owner 2026-12-16; the
+  // arena got the frame-only copy over it instead, but this card scrolls and would clip that).
+  border-radius: calc(2 * clamp(12px, 3.2cqmin, 20px))
   background-clip: padding-box
   // The shadow follows the painted frame's own outline: a box-shadow drew a
   // square box behind its notched corners.

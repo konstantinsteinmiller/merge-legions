@@ -90,13 +90,14 @@ const onTap = (id: RelicId | null, ev: Event): void => {
   border: 0
   border-radius: 50%
   cursor: pointer
-  // the bench's painted socket (round), or a drawn hollow
-  +rk-art-whole(socket)
-  background: var(--rk-socket-clear, radial-gradient(circle, #1f2c42, #0b111b))
-  box-shadow: var(--rk-socket-clear, inset 0 0 0 1.5px var(--rk-bronze-deep), inset 0 2px 3px rgba(0, 0, 0, 0.5))
+  // the merge board's Gem Cradle (owner 2026-12-16: "the new slot design like on the merge
+  // field slots"), or a drawn hollow
+  +rk-art-whole(bench-slot)
+  background: var(--rk-bench-slot-clear, radial-gradient(circle, #1f2c42, #0b111b))
+  box-shadow: var(--rk-bench-slot-clear, inset 0 0 0 1.5px var(--rk-bronze-deep), inset 0 2px 3px rgba(0, 0, 0, 0.5))
   -webkit-tap-highlight-color: transparent
   &.is-filled
-    background: radial-gradient(circle at 45% 35%, rgba(255, 215, 90, 0.4), transparent 72%), var(--rk-socket-clear, radial-gradient(circle, #1f2c42, #0b111b))
+    background: radial-gradient(circle at 45% 35%, rgba(255, 215, 90, 0.4), transparent 72%), var(--rk-bench-slot-clear, radial-gradient(circle, #1f2c42, #0b111b))
     filter: drop-shadow(0 0 4px rgba(255, 200, 70, 0.5))
   &.is-arrived
     animation: relic-arrive 0.7s cubic-bezier(0.3, 1.5, 0.5, 1)
