@@ -379,13 +379,49 @@ const setAnimRate = (r: number): void => {
 // ─── Dynamic FX elements (unscoped `.lgx-*` styles at the bottom) ────────────
 let liveFx = 0
 const FX_CAP = 90
+/**
+ * The battle effects painted in the Rune Forge hand (art-todo PAINT QUEUE,
+ * kit sheet 15, 2026-12-16): an effect whose class is listed here wears its
+ * painting the moment the file ships — `lgx-painted` drops the CSS drawing,
+ * `lgx-tinted` fills a WHITE painting with the effect's own `--c` through a
+ * mask (a radial white-hot core, or a linear one for the breath cone). The
+ * last listed class of an element wins (`lgx-flash-ring lgx-taunt`).
+ */
+const PAINTED_FX: Record<string, { art: string; tint?: 'radial' | 'linear' }> = {
+  'lgx-traitring': { art: 'fx/ring-trait', tint: 'radial' },
+  'lgx-flash-ring': { art: 'fx/ring-trait', tint: 'radial' },
+  'lgx-taunt': { art: 'ui/ground/taunt' },
+  'lgx-nova': { art: 'fx/ring-nova', tint: 'radial' },
+  'lgx-nova-dome': { art: 'fx/ring-nova', tint: 'radial' },
+  'lgx-meteor-target': { art: 'fx/ring-meteor' },
+  'lgx-tell': { art: 'fx/ring-boss-tell' },
+  'lgx-warcry': { art: 'fx/ring-warcry' },
+  'lgx-stunpop': { art: 'fx/burst-stun' },
+  'lgx-ko-flash': { art: 'fx/burst-ko' },
+  'lgx-pop': { art: 'fx/burst-hit', tint: 'radial' },
+  'lgx-breath': { art: 'fx/cone-breath', tint: 'linear' }
+}
+const paintedFx = (cls: string): { cls: string; art: string } | null => {
+  const tokens = cls.split(' ')
+  for (let i = tokens.length - 1; i >= 0; i--) {
+    const p = PAINTED_FX[tokens[i]!]
+    if (!p) continue
+    const src = shippedSrc(`images/legion/${p.art}.webp`)
+    if (!src) return null
+    return { cls: `lgx-painted${p.tint ? ` lgx-tinted lgx-tinted--${p.tint}` : ''}`, art: `url("${src}")` }
+  }
+  return null
+}
+
 const makeFx = (cls: string, x: number, y: number, style?: Record<string, string>, html?: string, layer?: HTMLElement | null): HTMLElement | null => {
   const host = layer ?? fxEl.value
   if (!host || liveFx >= FX_CAP) return null
   const el = document.createElement('div')
-  el.className = `lgx ${cls}`
+  const paint = paintedFx(cls)
+  el.className = paint ? `lgx ${cls} ${paint.cls}` : `lgx ${cls}`
   el.style.left = `${x.toFixed(2)}%`
   el.style.top = `${y.toFixed(2)}%`
+  if (paint) el.style.setProperty('--art', paint.art)
   if (style) for (const k in style) el.style.setProperty(k, style[k]!)
   if (html) el.innerHTML = html
   host.appendChild(el)
@@ -685,7 +721,9 @@ const impact = (element: ElementKind, x: number, y: number, size = 1): void => {
 
 const slash = (x: number, y: number, dir: 1 | -1, color: string): void => {
   const base = { '--c': color, '--dir': String(dir) }
-  const art = spriteStyle('fx-slash', base)
+  // the Rune Forge slash (kit 15) over the older Merge Idle War crescent
+  const runeSlash = shippedSrc('images/legion/fx/slash.webp')
+  const art = runeSlash ? { ...base, 'background-image': cssUrl(runeSlash) } : spriteStyle('fx-slash', base)
   spawnFx(art ? 'lgx-slash lgx-art' : 'lgx-slash', x, y, 260, art ?? base)
 }
 
@@ -733,6 +771,21 @@ const jagged = (pts: { x: number; y: number }[]): string => {
 const addChain = (pts: { x: number; y: number }[]): void => {
   const svg = chainSvg.value
   if (!svg || pts.length < 2) return
+  // the painted bolt (kit 15): one stretched along every hop of the chain
+  const bolt = shippedSrc('images/legion/fx/bolt-chain.webp')
+  if (bolt) {
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const a = pts[i]!, b = pts[i + 1]!
+      const dx = ((b.x - a.x) / 100) * boxW, dy = ((b.y - a.y) / 100) * boxH
+      spawnFx('lgx-bolt', (a.x + b.x) / 2, (a.y + b.y) / 2, 320, {
+        width: px(Math.hypot(dx, dy)), height: px(uPx * 0.34), '--ang': `${Math.atan2(dy, dx).toFixed(3)}rad`,
+        '--flip': Math.random() < 0.5 ? '-1' : '1', '--art': `url("${bolt}")`
+      })
+    }
+    for (const p of pts) particles.burst('spark', X(p.x), Y(p.y), '#9ff6ff', { count: 4, speed: 0.8 })
+    sfx.throttled('chain', 'chain-zap', 0.025, 1, 140)
+    return
+  }
   const d = jagged(pts)
   const glow = document.createElementNS(chainNS, 'polyline')
   glow.setAttribute('points', d)
@@ -1208,7 +1261,7 @@ const onEvent = (ev: BattleEvent): void => {
           break
         }
         case 'taunt':
-          spawnFx('lgx-flash-ring', tv.dx, tv.dy, 520, { width: px(uPx * 1.8), height: px(uPx * 0.6), '--c': '#ffb13b' })
+          spawnFx('lgx-flash-ring lgx-taunt', tv.dx, tv.dy, 520, { width: px(uPx * 1.8), height: px(uPx * 0.6), '--c': '#ffb13b' })
           particles.burst('spark', X(bx), Y(by), '#9fd8ff', { count: 10, speed: 1.2 })
           break
       }
@@ -2754,6 +2807,38 @@ const boostClock = computed(() => {
   pointer-events: none
   transform: translate(-50%, -50%)
   z-index: 1
+// ── The painted effects (PAINTED_FX): the class's own size and animation
+// stay; its drawing (border, glow, gradient, clip) gives way to the painting.
+.lgx.lgx-painted
+  border: none
+  border-radius: 0
+  box-shadow: none
+  clip-path: none
+  filter: none
+  mix-blend-mode: normal
+  background: var(--art) center / 100% 100% no-repeat
+  &::before, &::after
+    display: none
+.lgx.lgx-tinted
+  -webkit-mask: var(--art) center / 100% 100% no-repeat
+  mask: var(--art) center / 100% 100% no-repeat
+.lgx.lgx-tinted--radial
+  background: radial-gradient(circle, #ffffff 0%, var(--c, #ffffff) 34%, var(--c, #ffffff) 100%)
+.lgx.lgx-tinted--linear
+  background: linear-gradient(90deg, #fff6c0 0%, var(--c, #ffffff) 32%, var(--c, #ffffff) 100%)
+// the breath cone is anchored at its mouth (transform-origin 0 50 %), not centred
+.lgx-breath.lgx-painted
+  mix-blend-mode: screen
+// chain lightning, painted: one bolt per hop, centred on the hop and turned along it
+.lgx-bolt
+  background: var(--art) center / 100% 100% no-repeat
+  transform: translate(-50%, -50%) rotate(var(--ang)) scaleY(var(--flip, 1))
+  animation: lgx-bolt 0.32s ease-out forwards
+@keyframes lgx-bolt
+  0%, 45%
+    opacity: 1
+  100%
+    opacity: 0
 .lgx-shatter
   position: absolute
   pointer-events: none

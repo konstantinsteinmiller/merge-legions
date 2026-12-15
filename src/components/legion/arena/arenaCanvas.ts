@@ -835,7 +835,10 @@ export class ArenaUnitLayer {
         const k = wave(now, 1600)
         x.globalAlpha = clamp01(wholeAlpha) * lerp(0.35, 0.9, k)
         const gw = w * 1.3
-        x.drawImage(fast(ringOf('#ffe27a')), -gw / 2, -gw * 0.17, gw, gw * 0.34)
+        // the painted calling halo (kit 15); the drawn gold ring without it
+        const halo = img(shippedSrc('images/legion/fx/ring-beckon.webp'))
+        if (halo) this.groundDisc(x, halo, gw / 2, now, 16000, 1, x.globalAlpha)
+        else x.drawImage(fast(ringOf('#ffe27a')), -gw / 2, -gw * 0.17, gw, gw * 0.34)
       }
       x.globalAlpha = clamp01(wholeAlpha)
     }
