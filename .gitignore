@@ -101,3 +101,4 @@ __pycache__/
 /tools/poki-deploy/poki.config.mjs
 /poki-qa-report.json
 /reports/playtest-flaws/shots/
+/reports/
