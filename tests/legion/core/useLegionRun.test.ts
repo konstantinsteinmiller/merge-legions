@@ -56,13 +56,13 @@ const load = async () => {
 const seedBlob = (blob: Record<string, unknown>) => localStorage.setItem(STATE_KEY, JSON.stringify(blob))
 
 describe('boot', () => {
-  it('a fresh profile boots into the show-off prologue: one Ember 3, no shop; a tap fights it', async () => {
+  it('a fresh profile boots into the show-off prologue: one T1 Ember, no shop; a tap fights it', async () => {
     const { api, types } = await boot()
     expect(api.phase.value).toBe('shop')
     expect(api.battleFirst.value).toBe(true)
     expect(api.gold.value).toBe(0)
     expect(api.offers.value).toEqual([])
-    expect(api.line.value[0]).toMatchObject({ family: 'ember', rank: 3 })
+    expect(api.line.value[0]).toMatchObject({ family: 'ember', rank: 1 })
     // a guest: not entered in the codex
     expect(api.profile.value.discovered).toEqual([])
     expect(types('runStart')).toEqual([{ type: 'runStart', runIndex: 1, resumed: false }])

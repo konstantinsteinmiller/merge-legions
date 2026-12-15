@@ -112,7 +112,16 @@ const onSceneTap = (e: MouseEvent): void => {
 const bigArena = computed(() => inBattle.value || battleFirst.value)
 // #perf-1: a weak device pauses the ambient CSS animations while a battle runs
 const lowFx = lowFxRef
-const showRecap = computed(() => phase.value === 'recap' && !!legion.lastRound.value)
+const showRecap = computed(() => phase.value === 'recap' && !!legion.lastRound.value && !legion.run.value.showOff)
+// The show-off prologue counts nothing, so its recap (a "+1" on a crown track that stays 0/10) only
+// stood between a first-time player and the game (owner, 2026-12-16: "not so lengthy until the player
+// can finally play"): it closes itself once the victory banner has had its moment (the arena's
+// walk-back to the line needs the battle's finish sequence done, as after a tapped recap).
+const PROLOGUE_RECAP_MS = 1100
+watch(() => phase.value === 'recap' && !!legion.run.value.showOff, (prologueDone) => {
+  if (!prologueDone) return
+  window.setTimeout(() => { if (phase.value === 'recap' && legion.run.value.showOff) legion.closeRecap() }, PROLOGUE_RECAP_MS)
+})
 // Poki playtest recorder (utils/pokiRecording.ts): its DOM snapshots freeze the main thread for a second or more, so they are
 // taken while the game waits for the player — the shop or the recap, and no press for AWAIT_QUIET_MS (never mid-drag).
 const AWAIT_QUIET_MS = 2500

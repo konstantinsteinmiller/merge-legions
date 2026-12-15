@@ -220,14 +220,15 @@ export interface NewRunArgs {
 
 /**
  * The first run opens on a SHOW-OFF fight (owner, 2026-12-15): a single Ember on
- * the line, no shop, any tap on the game starts it. It is a prologue, not a
+ * the line — a T1 Magma Mote since 2026-12-16, so the first thing the player sees
+ * is the unit the shop then sells — no shop, any tap on the game starts it. It is a prologue, not a
  * round: no win, no heart, nothing carried. Closing its recap wipes the board
  * and opens round 1's shop with 0.1.0's balance (three Magma Motes; every later
  * round as it was). 0.2.6 handed over a merged Ember + a Sky that STAYED, and the
  * early rounds were won without needing the shop — too easy, so it bored.
  */
 export const SHOW_OFF_LINE: readonly { slot: number; unit: UnitRef }[] = [
-  { slot: 0, unit: { family: 'ember', rank: 3 } }
+  { slot: 0, unit: { family: 'ember', rank: 1 } }
 ]
 
 /** The show-off fight is waiting for its tap (the prologue's shop phase: no shop, only the fight). */

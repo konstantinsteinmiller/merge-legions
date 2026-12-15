@@ -74,7 +74,7 @@ describe('newRun / openShop', () => {
     expect(s.adRerolls).toBe(0)
   })
 
-  it('the first run opens on the show-off prologue: one Ember 3, no shop, no gold — then 0.1.0\'s round 1, board wiped', () => {
+  it('the first run opens on the show-off prologue: one T1 Ember, no shop, no gold — then 0.1.0\'s round 1, board wiped', () => {
     const s = newRun({ runIndex: 1, seed: 99, runId: 'r1', ctx: STARTER_CTX })
     expect(s.phase).toBe('shop')
     expect(s.round).toBe(1)
@@ -82,7 +82,7 @@ describe('newRun / openShop', () => {
     expect(s.showOff).toBe(true)
     expect(s.shop.offers).toEqual([])
     expect(s.line.map((u) => (u ? { family: u.family, rank: u.rank } : null))).toEqual([
-      { family: 'ember', rank: 3 }, null, null, null, null
+      { family: 'ember', rank: 1 }, null, null, null, null
     ])
     expect(s.bench.every((x) => x === null)).toBe(true)
     expect(isBattleFirst(s)).toBe(true)
