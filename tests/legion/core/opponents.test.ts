@@ -20,7 +20,7 @@ import {
   sanitizeGhost,
   setGhostProvider
 } from '@/game/legion/opponents'
-import { BANDS, skillPower } from '@/game/legion/bots'
+import { BANDS, r3Variant, skillPower } from '@/game/legion/bots'
 import { defaultProfile } from '@/game/legion/profile'
 import { newRun } from '@/game/legion/run'
 import type { LegionProfile, OpponentInfo, RoundRecord, RunState } from '@/game/legion/types'
@@ -56,7 +56,8 @@ describe('opponentPlan', () => {
 
 describe('resolveBotOpponent', () => {
   it('run 1 rounds 1–4: scripted sides, each tuned to its band against the player', () => {
-    const want = [BANDS.ftue1, BANDS.ftue2, BANDS.ftue3, BANDS.ftue4]
+    // Round 3 follows the run's A/B r3 variant (seed 4242).
+    const want = [BANDS.ftue1, BANDS.ftue2, r3Variant(4242) === 'win' ? BANDS.ftue3win : BANDS.ftue3, BANDS.ftue4]
     for (let round = 1; round <= 4; round++) {
       h.calls.length = 0
       const o = resolveBotOpponent(runAt(1, round), PROFILE)

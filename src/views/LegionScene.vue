@@ -99,6 +99,9 @@ const inBattle = computed(() => phase.value === 'battle')
  *  folded away, FIGHT pulsing — and a tap anywhere on the arena fights too. */
 const battleFirst = computed(() => legion.battleFirst.value)
 const onArenaTap = (): void => { if (battleFirst.value) requestFight() }
+/** The battle layout (a tall arena, no shop row): every battle, and the battle-first round, whose
+ *  folded shop would otherwise leave an empty strip — the show-off fight gets the room instead. */
+const bigArena = computed(() => inBattle.value || battleFirst.value)
 // #perf-1: a weak device pauses the ambient CSS animations while a battle runs
 const lowFx = lowFxRef
 const showRecap = computed(() => phase.value === 'recap' && !!legion.lastRound.value)
@@ -265,7 +268,7 @@ const dims = computed(() => {
       const arenaShop = H - rowH - gap
       return {
         sbs: true, compact: true, sized: true, gap, benchGap, shopH: shopHeight(cardW, 3), fightH: rowH, cellMax, cardMax, cw,
-        arenaH: inBattle.value ? H - rowH * 0.72 - gap : arenaShop, arenaW: W - cw - gap, arenaShop,
+        arenaH: bigArena.value ? H - rowH * 0.72 - gap : arenaShop, arenaW: W - cw - gap, arenaShop,
         rows: 3, cols: 2, cardW, cardGap, benchCols: 2, benchColW: benchColW(), shopColW: shopColW(), metaW
       }
     }
@@ -356,7 +359,7 @@ const dims = computed(() => {
   const arenaShop = clamp(arena, arenaMin, arenaMax)
   const shopH = shopHeight(cardW, rows)
   const arenaBattle = H * 0.6
-  return { sbs: false, compact: false, sized: true, gap, benchGap, shopH, fightH, cellMax, cardMax, cw: W, arenaH: inBattle.value ? arenaBattle : arenaShop, arenaW: W, arenaShop, rows, cols, cardW, cardGap, benchCols: 4, benchColW: 0, shopColW: 0, side }
+  return { sbs: false, compact: false, sized: true, gap, benchGap, shopH, fightH, cellMax, cardMax, cw: W, arenaH: bigArena.value ? arenaBattle : arenaShop, arenaW: W, arenaShop, rows, cols, cardW, cardGap, benchCols: 4, benchColW: 0, shopColW: 0, side }
 })
 
 /** Meta buttons the arena's right edge has room for in one column (below the
@@ -391,7 +394,7 @@ const stageStyle = computed<Record<string, string>>(() => {
   return {
     '--gap': `${d.gap.toFixed(1)}px`,
     '--bench-gap': `${d.benchGap.toFixed(1)}px`,
-    '--shop-h': `${inBattle.value ? 0 : d.shopH.toFixed(1)}px`,
+    '--shop-h': `${bigArena.value ? 0 : d.shopH.toFixed(1)}px`,
     '--shop-h-full': `${d.shopH.toFixed(1)}px`,
     '--fight-h': `${d.fightH.toFixed(1)}px`,
     '--cell-max': `${d.cellMax.toFixed(1)}px`,

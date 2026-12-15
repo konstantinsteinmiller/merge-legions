@@ -4,7 +4,8 @@
  *
  * Pins the first-run promises of GDD §8 on the player's ACTUAL lines:
  *   - rounds 1 and 2 are wins,
- *   - round 3 is a loss that costs no heart (the forgiven near miss),
+ *   - round 3 is a loss that costs no heart (the forgiven near miss) — or, for
+ *     the other half of the A/B `r3` (`r3Variant`), a narrow win,
  *   - the round-5 boss is won on ≥ 70 % of seeds,
  * and prints a small table of run-1 outcomes for the balance log.
  *
@@ -15,16 +16,17 @@ import { describe, expect, it } from 'vitest'
 import { playRun, type RunLog } from './policy'
 import { defaultProfile } from '@/game/legion/profile'
 import { WINS_TO_CROWN } from '@/game/legion/constants'
-import { BANDS } from '@/game/legion/bots'
+import { BANDS, r3Variant } from '@/game/legion/bots'
 
 const SEEDS = 60
 const TIMEOUT = 600_000
 
+const seedOf = (i: number): number => 0x5eed + i * 7919
 let firstRuns: RunLog[] | null = null
 const runOnes = (): RunLog[] => {
   if (!firstRuns) {
     firstRuns = []
-    for (let i = 0; i < SEEDS; i++) firstRuns.push(playRun({ seed: 0x5eed + i * 7919, profile: defaultProfile() }))
+    for (let i = 0; i < SEEDS; i++) firstRuns.push(playRun({ seed: seedOf(i), profile: defaultProfile() }))
   }
   return firstRuns
 }
@@ -45,14 +47,23 @@ describe('run 1 (the scripted first run) over many seeds', () => {
     expect(in2 / logs.length).toBeGreaterThanOrEqual(0.8)
   }, TIMEOUT)
 
-  it('round 3 is a near-miss loss that costs no heart (forgiven)', () => {
+  it('round 3, A/B r3: a near-miss loss that costs no heart (forgiven), or a narrow win', () => {
     const logs = runOnes()
-    for (const log of logs) {
-      const r3 = log.rounds[2]!
-      expect(r3).toMatchObject({ round: 3, source: 'scripted', outcome: 'loss', lifeLost: false, forgiven: true })
+    const lossArm = logs.filter((_, i) => r3Variant(seedOf(i)) === 'loss')
+    const winArm = logs.filter((_, i) => r3Variant(seedOf(i)) === 'win')
+    // Both arms are well populated by the seed hash.
+    expect(lossArm.length).toBeGreaterThanOrEqual(SEEDS * 0.3)
+    expect(winArm.length).toBeGreaterThanOrEqual(SEEDS * 0.3)
+    for (const log of lossArm) {
+      expect(log.rounds[2]!).toMatchObject({ round: 3, source: 'scripted', outcome: 'loss', lifeLost: false, forgiven: true })
     }
-    const near = logs.filter((l) => l.rounds[2]!.winnerHp <= BANDS.ftue3.hpBand[1] + 0.05).length
-    expect(near / logs.length).toBeGreaterThanOrEqual(0.8)
+    const near = lossArm.filter((l) => l.rounds[2]!.winnerHp <= BANDS.ftue3.hpBand[1] + 0.05).length
+    expect(near / lossArm.length).toBeGreaterThanOrEqual(0.8)
+    for (const log of winArm) expect(log.rounds[2]!).toMatchObject({ round: 3, source: 'scripted', lifeLost: false })
+    const won = winArm.filter((l) => l.rounds[2]!.outcome === 'win')
+    expect(won.length / winArm.length).toBeGreaterThanOrEqual(0.9)
+    const narrow = won.filter((l) => l.rounds[2]!.winnerHp <= BANDS.ftue3win.hpBand[1] + 0.05).length
+    expect(narrow / Math.max(1, won.length)).toBeGreaterThanOrEqual(0.8)
   }, TIMEOUT)
 
   it('the round-5 boss (Slime Tower) is won on ≥ 70 % of seeds', () => {

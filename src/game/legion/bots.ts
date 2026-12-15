@@ -56,6 +56,8 @@ export const BANDS = {
   ftue2: { want: 'win', hpBand: [0.3, 0.9] },
   /** Run 1, round 3: the corrupted Stone line — a NEAR-MISS loss (forgiven). */
   ftue3: { want: 'loss', hpBand: [0.05, 0.25] },
+  /** …A/B `r3` variant `win`: a NARROW win against the same line instead. */
+  ftue3win: { want: 'win', hpBand: [0.1, 0.4] },
   /** Run 1, round 4: a winnable bot. */
   ftue4: { want: 'win', hpBand: [0.2, 0.7] },
   /** Run 1, round 5: the first boss — comfortable for any sane line. */
@@ -333,9 +335,18 @@ export const scriptedSide = (round: number, seed: number, families: readonly Fam
   }
 }
 
-/** The tuning band of a scripted first-run round. */
-export const scriptedBand = (round: number): TuneTarget | null =>
-  round === 1 ? BANDS.ftue1 : round === 2 ? BANDS.ftue2 : round === 3 ? BANDS.ftue3 : round === 4 ? BANDS.ftue4 : null
+/**
+ * A/B `r3` (onboarding report §3): round 3's scripted near-miss LOSS lost 22 % of
+ * the players who reached it (12–15 % in other rounds). Half the first runs fight
+ * it as a narrow WIN instead, picked from the run's own seed so a reload, a cloud
+ * restore and the re-sim all agree. The analytics tag the funnel by variant.
+ */
+export type R3Variant = 'loss' | 'win'
+export const r3Variant = (runSeed: number): R3Variant => (hashSeed('ab-r3', runSeed) % 2 === 0 ? 'loss' : 'win')
+
+/** The tuning band of a scripted first-run round (`r3`: the run's round-3 variant). */
+export const scriptedBand = (round: number, r3: R3Variant = 'loss'): TuneTarget | null =>
+  round === 1 ? BANDS.ftue1 : round === 2 ? BANDS.ftue2 : round === 3 ? (r3 === 'win' ? BANDS.ftue3win : BANDS.ftue3) : round === 4 ? BANDS.ftue4 : null
 
 // ─── Boss rounds ────────────────────────────────────────────────────────────
 

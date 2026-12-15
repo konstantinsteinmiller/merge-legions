@@ -40,8 +40,9 @@ watch(learned, (now, was) => {
   window.setTimeout(() => { solved.value = false }, 650)
 })
 
-// Out of the way while a unit is carried (the row tags use the arena's foot then).
-const show = computed(() => legion.phase.value === 'shop' && !dragActive.value && (!learned.value || solved.value) && !!pick.value)
+// Out of the way while a unit is carried (the row tags use the arena's foot then),
+// and in the battle-first round: nothing can be merged there, FIGHT is the only move.
+const show = computed(() => legion.phase.value === 'shop' && !legion.battleFirst.value && !dragActive.value && (!learned.value || solved.value) && !!pick.value)
 </script>
 
 <template lang="pug">

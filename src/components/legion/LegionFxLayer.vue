@@ -91,6 +91,40 @@ const fly = (key: string, o: Parameters<typeof flyToken>[0]): Promise<void> => {
 
 const isLine = (key: string): boolean => key.startsWith('line-')
 
+// ─── Buying feels like something (onboarding report §3) ─────────────────────
+/** The price leaves the purse: one coin per gold piece arcs from the HUD's gold
+ *  chip into the card, staggered, so a buy reads as "I paid for this". */
+const spendCoins = (to: RectLike | null, n: number): void => {
+  if (!to || n <= 0 || reducedMotion()) return
+  const chip = document.querySelector<HTMLElement>('[data-legion-gold]')
+  const icon = chip?.querySelector<HTMLElement>('svg, img') ?? chip
+  const a = elRect(icon)
+  if (!a) return
+  const size = Math.max(14, Math.min(26, a.height * 0.9))
+  const box = (c: { x: number; y: number }): RectLike => ({ left: c.x - size / 2, top: c.y - size / 2, width: size, height: size })
+  const from = box(centerOf(a))
+  const dst = centerOf(to)
+  for (let i = 0; i < Math.min(n, 5); i++) {
+    const jitter = (i - (n - 1) / 2) * size * 0.35
+    void flyToken({ kind: 'coin', from, to: box({ x: dst.x + jitter, y: dst.y }), duration: 360, delay: i * 70, spin: 300, arc: 50 })
+  }
+}
+
+/** A bought unit lands with weight: a squish, a ring of dust in its colour and a
+ *  pinch of confetti — the moment the purchase becomes part of the legion. */
+const buyImpact = (key: string, color: string): void => {
+  if (reducedMotion()) return
+  void nextTick(() => {
+    const el = unitElFor(key)
+    if (!isLine(key)) squish(el, 1.16)
+    const r = elRect(el) ?? elRect(slotElFor(key))
+    if (!r) return
+    const c = centerOf(r)
+    emitSplash(c.x, r.top + r.height * 0.8, color)
+    emitConfetti(c.x, c.y, 6, 0.7)
+  })
+}
+
 /** A unit arrived at `key` by a drop or a flight: pop / hop + sparkle. */
 const arrive = (key: string, color: string, opts: { dust?: boolean; quiet?: boolean } = {}): void => {
   void nextTick(() => {
@@ -188,15 +222,20 @@ const off = onLegionEvent((e) => {
       haptic('buy')
       const color = FAMILIES[e.unit.family].color
       const dust = isLine(toKey)
+      const cost = legion.offers.value[e.offerIndex]?.cost ?? 0
       // Bought straight into a twin: the merge event that follows owns the moment.
       if (action?.intent === 'merge') return
       if (action?.origin === 'drag') {
+        // A drop is already at its slot: the coins pay into the landing spot.
+        spendCoins(holderRect(toKey), cost)
         arrive(toKey, color, { dust })
+        buyImpact(toKey, color)
         return
       }
+      spendCoins(from, cost)
       const to = holderRect(toKey)
-      if (!from || !to) { arrive(toKey, color, { dust }); return }
-      void fly(toKey, { kind: 'unit', unit: e.unit, from, to, duration: 480 }).then(() => arrive(toKey, color, { dust }))
+      if (!from || !to) { arrive(toKey, color, { dust }); buyImpact(toKey, color); return }
+      void fly(toKey, { kind: 'unit', unit: e.unit, from, to, duration: 480 }).then(() => { arrive(toKey, color, { dust }); buyImpact(toKey, color) })
       return
     }
     case 'merge': {

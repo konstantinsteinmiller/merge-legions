@@ -21,7 +21,10 @@ let cssH = 0
 const resize = (): void => {
   const c = canvasRef.value
   if (!c) return
-  const dpr = Math.min(window.devicePixelRatio || 1, 2)
+  // The display's own ratio (up to 3×), never less: a 2× cap left sparks soft on 3× phones.
+  // Measured 2026-12-15 (prod build, 390×844 @3, CPU ×2, 6 interleaved pairs): 3× was no
+  // slower (median of reps 14.3 vs 12.5 fps, frame p95 150 vs 200 ms, within the noise).
+  const dpr = Math.min(window.devicePixelRatio || 1, 3)
   cssW = window.innerWidth
   cssH = window.innerHeight
   c.width = Math.round(cssW * dpr)

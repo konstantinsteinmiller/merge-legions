@@ -33,4 +33,16 @@ describe('legion analytics', () => {
     a.at(2, 'shop'); a.fight(2, 0); a.play(40)
     expect(sent().some((s) => s.startsWith('idle/'))).toBe(false)
   })
+
+  it('the round-3 A/B and the buy method: once per round, labels pass the SDK', () => {
+    const { a, log, sent } = make()
+    a.abReach('r3', 3, 'win'); a.abReach('r3', 3, 'win'); a.abReach('r3', 4, 'win')
+    a.buy(2, 'button'); a.buy(2, 'drag'); a.buy(3, 'drag')
+    a.intro('start', 'story'); a.intro('skip', 'key'); a.intro('end', 'skipped')
+    for (const [c, w, x] of log) expect(measureProblem(c!, w!, x!), `${c}/${w}/${x}`).toBeNull()
+    expect(sent()).toEqual([
+      'ab_r3/R03/win', 'ab_r3/R04/win', 'buy/R02/button', 'buy/R03/drag',
+      'intro/start/story', 'intro/skip/key', 'intro/end/skipped'
+    ])
+  })
 })

@@ -23,6 +23,7 @@
  *   lesson   / <id> / shown|done
  *   intro    / start / story|replay · intro / skip / button|key · intro / end / done|skipped
  *   buy      / R02 / button|tap|drag  how the round's FIRST unit was bought (once per round)
+ *   ab_r3    / R03 … R10 / loss|win   the first run's round-3 A/B: each round reached, per variant
  *   run      / R09 / crowned|out      the run ended in that round
  *   leave    / R03 / <place> · leave_as / idle|active / R03      tab hidden
  *   quit     / R03 / <place> · quit_as / idle|active / R03 · summary / maxlevel|deaths|seconds / …    pagehide, best effort
@@ -146,6 +147,8 @@ export class LegionAnalytics {
   blocked (reason: 'gold' | 'full'): void { this.sendOnce('blocked', lv(this.round), reason) }
   lesson (id: string, what: 'shown' | 'done'): void { this.sendOnce('lesson', id, what) }
   intro (what: 'start' | 'skip' | 'end', how: string): void { this.send('intro', what, how) }
+  /** A/B funnel: a round reached in the tested run, by variant (once per round). */
+  abReach (test: string, round: number, variant: string): void { this.sendOnce(`ab_${test}`, lv(round), variant) }
   /** How the round's first unit was bought: once per round. */
   buy (round: number, via: 'button' | 'tap' | 'drag'): void {
     const k = `buy-first/${round}`

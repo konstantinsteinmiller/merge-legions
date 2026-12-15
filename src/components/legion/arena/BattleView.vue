@@ -288,7 +288,9 @@ const cacheRect = (): void => {
   uPx = Math.max(36, Math.min(120, Math.min(boxW * 0.175, boxH * 0.21)))
   const c = canvasEl.value
   if (c && boxW && boxH) {
-    const dpr = lowRes.value ? 1 : Math.min(2, window.devicePixelRatio || 1)
+    // Native up to 3× (never under the display's ratio); 1× only as the weak tier's
+    // second step (`lowRes`). The 2× cap measured no faster on a 3× phone (see ParticleCanvas).
+    const dpr = lowRes.value ? 1 : Math.min(3, window.devicePixelRatio || 1)
     c.width = Math.round(boxW * dpr)
     c.height = Math.round(boxH * dpr)
     ctx = c.getContext('2d')

@@ -6,6 +6,7 @@ import { watch } from 'vue'
 import { LegionAnalytics } from '@/game/legion/analytics'
 import { onLegionEvent, type LegionEvent } from '@/game/legion/events'
 import { GOLD_PER_ROUND } from '@/game/legion/constants'
+import { r3Variant } from '@/game/legion/bots'
 import useLegionRun from '@/use/useLegionRun'
 import { activeLessonId } from '@/use/useLessons'
 import { isGamePaused, isVisibilityHidden, USES_PAGE_VISIBILITY } from '@/use/useGamePause'
@@ -35,7 +36,13 @@ export const installLegionAnalytics = (emit = emitPokiAnalytics): (() => void) =
         if (!started) { started = true; stats.sessionStart(touch, !e.resumed) }
         sync()
         break
-      case 'shopOpen': stats.at(e.round, 'shop'); break
+      case 'shopOpen': {
+        stats.at(e.round, 'shop')
+        // The round-3 A/B: from round 3 to 10 of the first run, every round reached per variant.
+        const run = legion.run.value
+        if (run.runIndex === 1 && e.round >= 3 && e.round <= 10) stats.abReach('r3', e.round, r3Variant(run.seed))
+        break
+      }
       case 'fight': stats.fight(e.round, 1 - legion.gold.value / GOLD_PER_ROUND); break
       case 'battleEnd':
         stats.battleEnd(e.round, e.outcome === 'win', legion.lastResult.value?.hpFrac.player ?? 0)

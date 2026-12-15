@@ -16,6 +16,10 @@
  *      Continue → `closeRecap()`.
  * After a reload `lastResult` is gone (in-memory only): 4 simply shows less.
  *
+ * The first run's first two wins are BRIEF (onboarding report §3: the recap is
+ * a full stop between the player and the next shop): only the moment, hearts +
+ * wins and Continue, and a tap anywhere on it continues once the crown is down.
+ *
  * Every icon here draws its painting once it lands (the `legion-hud-icons` and
  * `legion-result-emblems` sets, the shield bubble from the status sprites) and
  * keeps its SVG until then; the heart's crack stays drawn over the painting.
@@ -49,6 +53,15 @@ const record = computed(() => legion.lastRound.value)
 const result = computed(() => legion.lastResult.value)
 const outcome = computed(() => record.value?.outcome ?? 'draw')
 const boss = computed(() => !!record.value?.bossRound)
+/** The first run's opening wins: the short version (see the header). */
+const brief = computed(() => legion.run.value.runIndex === 1 && outcome.value === 'win' && (record.value?.round ?? 99) <= 2)
+/** A tap on a brief recap continues — once the crown has landed. */
+const BRIEF_TAP_MS = 700
+let mountedAt = 0
+const onBriefTap = (): void => {
+  if (!brief.value || performance.now() - mountedAt < BRIEF_TAP_MS) return
+  onContinue()
+}
 const forgiven = computed(() => outcome.value === 'loss' && !record.value?.lifeLost && !boss.value)
 
 const trophySrc = prependBaseUrl('images/icons/trophy_128x128.webp')
@@ -142,6 +155,7 @@ const countTo = (target: number, set: (v: number) => void, ms: number): void => 
 }
 
 onMounted(async () => {
+  mountedAt = performance.now()
   await nextTick()
   const r = elRect(heroEl.value)
   const c = r ? centerOf(r) : null
@@ -184,7 +198,7 @@ const onContinue = (): void => {
 </script>
 
 <template lang="pug">
-  div.recap(ref="rootEl" :class="['recap--' + outcome, { 'recap--boss': boss, 'recap--forgiven': forgiven }]")
+  div.recap(ref="rootEl" :class="['recap--' + outcome, { 'recap--boss': boss, 'recap--forgiven': forgiven, 'recap--brief': brief }]" @click="onBriefTap")
     div.recap-card
       //- ── 1. The moment ──
       div.recap-hero(ref="heroEl")
@@ -224,7 +238,7 @@ const onContinue = (): void => {
         div.hero-title.game-text {{ t(titleKey) }}
 
       //- ── 2. Who ──
-      div.recap-opp(v-if="record")
+      div.recap-opp(v-if="record && !brief")
         span.opp-source(:class="'opp-source--' + oppSource" aria-hidden="true")
           svg(v-if="oppSource === 'ghost'" viewBox="0 0 24 24")
             circle(cx="12" cy="8" r="4.2" fill="currentColor")
@@ -261,7 +275,7 @@ const onContinue = (): void => {
           span.stat__delta.stat__delta--good(v-if="outcome === 'win'") +1
 
       //- ── 4. MVP + why ──
-      div.recap-why(v-if="mvp || why.length")
+      div.recap-why(v-if="!brief && (mvp || why.length)")
         div.mvp(v-if="mvp" role="img" :aria-label="t('legion.aria.mvp', { n: mvp.damage })")
           div.mvp__token
             UnitToken(:family="mvp.family" :rank="mvp.rank" :still="true")
@@ -311,7 +325,7 @@ const onContinue = (): void => {
 
       //- ── 6. Second chance + continue ──
       SecondChanceOffer
-      button.recap-continue(type="button" :disabled="closing" @click="onContinue")
+      button.recap-continue(type="button" :disabled="closing" @click.stop="onContinue")
         span.recap-continue__base
         span.recap-continue__face
           span.game-text {{ t('continue') }}

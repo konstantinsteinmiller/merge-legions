@@ -13,6 +13,7 @@ import {
   botName,
   botSide,
   scriptedBand,
+  r3Variant,
   scriptedSide,
   skillPower,
   tuneSide
@@ -141,6 +142,9 @@ describe('first-run script', () => {
     expect(side.units.some((u) => u?.kind === 'fighter')).toBe(true)
     expect(scriptedSide(5, 1, STARTER_FAMILIES)).toBeNull()
     expect(scriptedBand(3)).toEqual(BANDS.ftue3)
+    expect(scriptedBand(3, 'loss')).toEqual(BANDS.ftue3)
+    expect(scriptedBand(3, 'win')).toEqual(BANDS.ftue3win)
+    expect(scriptedBand(2, 'win')).toEqual(BANDS.ftue2) // the variant only touches round 3
     expect(scriptedBand(5)).toBeNull()
   })
 
@@ -148,6 +152,7 @@ describe('first-run script', () => {
     expect(BANDS.ftue1.want).toBe('win')
     expect(BANDS.ftue2.want).toBe('win')
     expect(BANDS.ftue3).toEqual({ want: 'loss', hpBand: [0.05, 0.25] })
+    expect(BANDS.ftue3win).toEqual({ want: 'win', hpBand: [0.1, 0.4] })
     expect(BANDS.ftue4.want).toBe('win')
   })
 })
@@ -208,5 +213,19 @@ describe('tuneSide', () => {
     expect(side).toEqual(copy)
     expect(tuned.power).toBeGreaterThan(0)
     expect(tuned.units).toEqual(side.units)
+  })
+})
+
+describe('A/B r3 (round 3 of the first run: near-miss loss vs narrow win)', () => {
+  it('is a pure function of the run seed, and splits seeds about evenly', () => {
+    let win = 0
+    for (let seed = 0; seed < 400; seed++) {
+      const v = r3Variant(seed)
+      expect(r3Variant(seed)).toBe(v)
+      expect(['loss', 'win']).toContain(v)
+      if (v === 'win') win++
+    }
+    expect(win / 400).toBeGreaterThan(0.4)
+    expect(win / 400).toBeLessThan(0.6)
   })
 })

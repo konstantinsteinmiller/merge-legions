@@ -42,6 +42,7 @@ import {
   botOpponent,
   botSide,
   scriptedBand,
+  r3Variant,
   scriptedSide,
   tuneSide
 } from '@/game/legion/bots'
@@ -178,7 +179,7 @@ export const resolveBotOpponent = (run: RunState, profile: LegionProfile): Oppon
 
   if (plan === 'scripted') {
     const side = scriptedSide(run.round, seed, families)!
-    return botOpponent('scripted', seed, tuneSide(init, side, scriptedBand(run.round)!), profile.trophies)
+    return botOpponent('scripted', seed, tuneSide(init, side, scriptedBand(run.round, r3Variant(run.seed))!), profile.trophies)
   }
 
   if (plan === 'warmup') {
