@@ -94,43 +94,67 @@ const trophyArt = shippedSrc(SHIPPED_ICON.trophy)
   animation: vs-slam 0.42s cubic-bezier(0.2, 1.5, 0.4, 1) both
   letter-spacing: -0.04em
 
+// The Rune Forge rival plate (RivalBanner's parts): the portrait in the painted ring,
+// the name on the bronze nameplate; the side's tone stays as the ring's glow.
 .vs-card
+  --ring: clamp(34px, 11.5cqmin, 58px)
+  position: relative
   display: flex
   align-items: center
-  gap: clamp(4px, 1.4cqw, 10px)
-  padding: clamp(3px, 1cqmin, 8px) clamp(8px, 2.4cqw, 16px) clamp(3px, 1cqmin, 8px) clamp(3px, 1cqmin, 6px)
-  border-radius: 9999px
-  // the kit's slate plate in bronze; the side's tone as wash and glow
-  background: radial-gradient(120% 140% at 0% 50%, color-mix(in srgb, var(--tone) 34%, transparent), transparent 70%), linear-gradient(180deg, #2a3a52 0%, #141d2c 100%)
-  border: 2px solid var(--rk-bronze)
-  box-shadow: inset 0 0 0 1px var(--rk-bronze-deep), 0 0 0 1px var(--rk-ink), 0 0 16px color-mix(in srgb, var(--tone) 50%, transparent), 0 4px 0 rgba(3, 6, 12, 0.5)
   animation: vs-card 0.45s 0.1s cubic-bezier(0.2, 1.3, 0.4, 1) both
   max-width: 62cqw
 
 .vs-portrait
+  position: relative
+  z-index: 2
   flex: none
-  width: clamp(26px, 10cqmin, 52px)
-  height: clamp(26px, 10cqmin, 52px)
+  width: var(--ring)
+  height: var(--ring)
   border-radius: 50%
-  background: radial-gradient(circle, color-mix(in srgb, var(--tone) 45%, transparent) 0%, transparent 70%)
-  transform: scaleX(-1)
-  img
-    width: 100%
-    height: 100%
+  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--tone) 40%, #33476a) 0%, #1a2436 72%)
+  box-shadow: 0 0 0 3px #b47a36, 0 0 0 4.5px #3a2410, 0 0 14px color-mix(in srgb, var(--tone) 70%, transparent), 0 4px 10px rgba(0, 0, 0, 0.55)
+  overflow: hidden
+  // the painted ring sits OVER the portrait, so the face reads framed
+  &::after
+    content: ''
+    position: absolute
+    inset: -8%
+    background: var(--rk-ring) center / 100% 100% no-repeat
+    -webkit-mask: radial-gradient(circle, transparent 57%, #000 58%)
+    mask: radial-gradient(circle, transparent 57%, #000 58%)
+  img, .vs-fighter
+    position: absolute
+    inset: 6%
+    width: 88%
+    height: 88%
     object-fit: contain
-.vs-bot .vs-portrait
+    object-position: 50% 100%
+    transform: scaleX(-1)
+.vs-bot .vs-portrait img
   filter: url(#lg-corrupt) drop-shadow(0 0 3px rgba(140, 60, 255, 0.9))
 
 .vs-text
+  position: relative
+  z-index: 1
+  margin-left: calc(var(--ring) * -0.28)
+  padding: 3px 18px 4px calc(var(--ring) * 0.4)
   display: flex
   flex-direction: column
   align-items: flex-start
   min-width: 0
+  line-height: 1.05
+  // Rune Forge nameplate; the gradient is the fallback without the art
+  background: linear-gradient(180deg, #2c3c58, #1a2436)
+  border: 2px solid #b47a36
+  border-radius: 6px
+  border-image: var(--rk-nameplate) 30% 14% fill / 8px 16px stretch
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45)
 .vs-name
   font-weight: 900
   font-size: clamp(11px, 4cqmin, 20px)
   line-height: 1.1
-  color: #fff
+  color: #ffe2a0
+  text-shadow: 0 1.5px 0 #2a1806, 0 0 6px rgba(0, 0, 0, 0.6)
   white-space: nowrap
   overflow: hidden
   text-overflow: ellipsis

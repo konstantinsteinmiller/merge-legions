@@ -20,7 +20,9 @@ export const RUNE_KIT_PARTS = [
   // tabs, rows, bars and badges for every menu and F-component.
   'modal', 'title-plaque', 'btn-close', 'tab', 'tab-on', 'row', 'bar-well', 'knob', 'dropdown',
   'badge-dot', 'ribbon', 'reward-tile', 'seal', 'bar-fill',
-  // kit sheet 11 (kit4.mjs): battle HP bars, commander portrait frames, rank plate
+  // kit sheet 11 (kit4.mjs): battle HP bars, commander portrait frames, rank plate. hp-fill was
+  // recut 2026-12-16 to the red liquid alone (no bronze rim, no rounded caps): every bar stretches it
+  // over its groove and cuts it flat at the health line (the painted whole bar: reports/smash-b/hp-fill.orig.webp)
   'hpbar-frame', 'unitbar-frame', 'hp-fill', 'frame-boss', 'frame-hero', 'rank-plate',
   // sheet 13: the in-battle FIGHT pill (and its boss-round iron), the HUD chip with a socket
   'fight-pill', 'fight-pill-boss', 'hud-chip',

@@ -21,7 +21,7 @@ import { computed } from 'vue'
 import type { FamilyId } from '@/game/legion/types'
 import type { ArtKey } from '@/game/artCatalogue'
 import { FAMILIES } from '@/game/legion/families'
-import { artSrc } from '@/use/useArtOverrides'
+import { artSrc, shippedSrc } from '@/use/useArtOverrides'
 
 const props = defineProps<{ family: FamilyId }>()
 
@@ -36,12 +36,16 @@ const ART: Record<FamilyId, ArtKey | null> = {
   wild: 'family-wild'
 }
 
+/** The Rune Forge family medallion (the trait chip's own face): it wins over the older effect
+ *  paintings so the glyph that pops out of a chip and flies to a unit is the chip itself. */
+const medal = computed(() => shippedSrc(`images/legion/ui/families/${props.family}.webp`))
 const art = computed(() => {
+  if (medal.value) return medal.value
   const key = ART[props.family]
   return key ? artSrc(key) : null
 })
 /** Tide's droplet wears a heal plus; the plus is its own painting. */
-const plusArt = computed(() => (props.family === 'tide' ? artSrc('icon-heal') : null))
+const plusArt = computed(() => (props.family === 'tide' && !medal.value ? artSrc('icon-heal') : null))
 const color = computed(() => FAMILIES[props.family]?.color ?? '#ffd23a')
 const deep = computed(() => FAMILIES[props.family]?.colorDeep ?? '#0f1a30')
 </script>
@@ -49,9 +53,9 @@ const deep = computed(() => FAMILIES[props.family]?.colorDeep ?? '#0f1a30')
 <template lang="pug">
   span.teg(:class="`teg--${family}`" :style="{ '--fc': color, '--fd': deep }" aria-hidden="true")
     //- Sky's crits: a jagged burst behind the star says "hit harder".
-    svg.teg__burst(v-if="family === 'sky'" viewBox="0 0 64 64")
+    svg.teg__burst(v-if="family === 'sky' && !medal" viewBox="0 0 64 64")
       path(d="M32 2 L37 20 L54 8 L45 26 L63 30 L45 37 L56 54 L37 44 L32 62 L27 44 L8 54 L19 37 L1 30 L19 26 L10 8 L27 20 Z" fill="#fff4b8" stroke="#0f1a30" stroke-width="2" stroke-linejoin="round" opacity="0.9")
-    img.teg__art(v-if="art" :src="art" alt="" draggable="false" :class="{ 'teg__art--vortex': family === 'void' }")
+    img.teg__art(v-if="art" :src="art" alt="" draggable="false" :class="{ 'teg__art--vortex': family === 'void' && !medal }")
     svg.teg__svg(v-else viewBox="0 0 32 32")
       g(stroke="#0f1a30" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round")
         path(v-if="family === 'ember'" d="M16 3 C18 8 25 11 25 19 C25 25 21 29 16 29 C11 29 7 25 7 20 C7 15 11 13 11.5 9 C13.5 11 14 13 14 15 C15.8 12.6 16.6 8 16 3 Z" fill="var(--fc)")
@@ -71,7 +75,7 @@ const deep = computed(() => FAMILIES[props.family]?.colorDeep ?? '#0f1a30')
         path(v-else d="M27 5 C16 5 6 10 6 20 C6 22.5 6.7 24.4 7.8 25.8 L4.8 28.3 M7.8 25.8 C9.4 27.1 11.4 27.6 13.6 27.6 C22.6 27.6 27 17 27 5 Z" fill="var(--fc)")
     //- Tide: the heal plus on the droplet's shoulder.
     img.teg__plus(v-if="family === 'tide' && plusArt" :src="plusArt" alt="" draggable="false")
-    svg.teg__plus(v-else-if="family === 'tide'" viewBox="0 0 24 24")
+    svg.teg__plus(v-else-if="family === 'tide' && !medal" viewBox="0 0 24 24")
       path(d="M9 3 H15 V9 H21 V15 H15 V21 H9 V15 H3 V9 H9 Z" fill="#7dffb0" stroke="#0f1a30" stroke-width="2" stroke-linejoin="round")
 </template>
 
