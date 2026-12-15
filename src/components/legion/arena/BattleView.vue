@@ -1201,7 +1201,10 @@ const onEvent = (ev: BattleEvent): void => {
           break
         case 'marked': {
           const s = uPx * 1.5 * tv.e.scale
-          spawnFx('lgx-markcast', bx, by, 520, { width: px(s), height: px(s) })
+          // the painted hunter's target (kit 14) spinning in; the dashed CSS ring without it
+          const markArt = shippedSrc('images/legion/ui/ground/mark.webp')
+          spawnFx(markArt ? 'lgx-markcast lgx-markcast--art' : 'lgx-markcast', bx, by, 520,
+            markArt ? { width: px(s), height: px(s), 'background-image': `url("${markArt}")` } : { width: px(s), height: px(s) })
           break
         }
         case 'taunt':
@@ -3192,6 +3195,10 @@ const boostClock = computed(() => {
   border: 3px dashed #ff2d4a
   box-shadow: 0 0 14px rgba(255, 45, 74, 0.8)
   animation: lgx-mark 0.52s cubic-bezier(0.5, 0, 0.2, 1) forwards
+.lgx-markcast--art
+  border: none
+  box-shadow: none
+  background: center / 100% 100% no-repeat
 @keyframes lgx-mark
   0%
     transform: translate(-50%, -50%) scale(2.6) rotate(-120deg)

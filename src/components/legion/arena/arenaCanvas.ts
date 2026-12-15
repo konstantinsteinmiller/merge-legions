@@ -251,6 +251,14 @@ const ringOf = (color: string): Bitmap => {
 const sigilOf = (family: FamilyId | null): HTMLImageElement | null =>
   family ? img(shippedSrc(`images/legion/ui/ground/${family}.webp`)) : null
 
+/** The other painted sigils (kit sheet 14, owner 2026-12-15: family-less
+ *  monsters and bosses still stood on the drawn red ellipse): the ground circle
+ *  of a monster / boss / summon, the slow and taunt rings, the Executioner's
+ *  Mark. Null until decoded or when absent: the drawn version stands in. */
+export type GroundSigil = 'monster' | 'boss' | 'summon' | 'slow' | 'taunt' | 'mark'
+const groundOf = (name: GroundSigil): HTMLImageElement | null =>
+  img(shippedSrc(`images/legion/ui/ground/${name}.webp`))
+
 const glowSprites = new Map<string, Bitmap>()
 /** A soft round glow (warcry aura, beckon halo, pip glow). */
 const glowOf = (inner: string, mid: string): Bitmap => {
@@ -597,6 +605,22 @@ export class ArenaUnitLayer {
 
   /** What to draw for `src` at `w` × `h` CSS px: the source itself on the full
    *  tier, its pre-scaled copy on the reduced one (see `fitTo`). */
+  /** A painted sigil lying on the ground at the unit's feet (radius r): turned
+   *  (one turn per `period` ms, still on the reduced tier, pre-squashed there)
+   *  and flattened to the battle camera's ellipse, like the family sigils. */
+  private groundDisc(x: CanvasRenderingContext2D, im: HTMLImageElement, r: number, now: number, period: number, dir: 1 | -1, alpha: number, additive = false): void {
+    x.save()
+    x.globalAlpha = alpha
+    if (additive) x.globalCompositeOperation = 'lighter'
+    if (this.reduced) x.drawImage(this.fit(im, r * 2, r * 0.64), -r, -r * 0.32, r * 2, r * 0.64)
+    else {
+      x.scale(1, 0.32)
+      x.rotate(((now / period) % 1) * Math.PI * 2 * dir)
+      x.drawImage(im, -r, -r, r * 2, r * 2)
+    }
+    x.restore()
+  }
+
   private fit(src: Bitmap | HTMLImageElement, w: number, h: number): CanvasImageSource {
     if (!this.reduced) return src instanceof HTMLCanvasElement ? fast(src) : src
     return fast(fitTo(src, w * this.dpr, h * this.dpr))
@@ -736,7 +760,10 @@ export class ArenaUnitLayer {
         x.drawImage(fast(glowOf('rgba(255, 120, 40, 0.55)', 'rgba(255, 60, 30, 0.26)')), -sz / 2, T + 0.55 * h - sz / 2, sz, sz)
         x.globalAlpha = clamp01(wholeAlpha) * ground
       }
-      if (u.bits & ST.slow) {
+      const slowArt = (u.bits & ST.slow) ? groundOf('slow') : null
+      const tauntArt = (u.bits & ST.taunt) ? groundOf('taunt') : null
+      if (slowArt) this.groundDisc(x, slowArt, w * 0.6, now, 9000, -1, clamp01(wholeAlpha) * ground * 0.95)
+      else if (u.bits & ST.slow) {
         x.save()
         x.strokeStyle = 'rgba(150, 215, 255, 0.95)'
         x.lineWidth = 2
@@ -745,7 +772,10 @@ export class ArenaUnitLayer {
         x.beginPath(); x.ellipse(0, 0, w * 0.52, h * 0.14, 0, 0, Math.PI * 2); x.stroke()
         x.restore()
       }
-      if (u.bits & ST.taunt) {
+      if (tauntArt) {
+        const k = this.reduced ? 1 : wave(now, 2000)
+        this.groundDisc(x, tauntArt, w * 0.68 * lerp(0.94, 1.05, k), now, 12000, 1, clamp01(wholeAlpha) * ground * lerp(0.7, 1, k))
+      } else if (u.bits & ST.taunt) {
         const k = this.reduced ? 1 : wave(now, 2000)
         const sc = lerp(0.92, 1.06, k)
         x.save()
@@ -765,7 +795,7 @@ export class ArenaUnitLayer {
       x.globalAlpha = clamp01(wholeAlpha) * ground * ra
       const rw = w * 0.84 * rs * (168 / 140)
       const rh = h * 0.22 * rs * (56 / (140 * 22 / 84))
-      const sigil = u.summoned ? null : sigilOf(u.family)
+      const sigil = u.summoned ? groundOf('summon') : u.family ? sigilOf(u.family) : groundOf(u.boss ? 'boss' : 'monster')
       if (sigil) {
         // seen from the battle camera: a disc squashed to the ring's ellipse,
         // turning slowly (a full turn in 24 s; still on the reduced tier)
@@ -792,8 +822,13 @@ export class ArenaUnitLayer {
         x.drawImage(fast(ringOf(u.color)), -rw / 2, -rh / 2, rw, rh)
       }
       if (rp && rp.k >= 0 && rp.k < 1 && rp.t.color) {
-        x.globalAlpha = clamp01(wholeAlpha) * Math.sin(Math.PI * clamp01(rp.k / 0.7)) * 0.9
-        x.drawImage(fast(ringOf(rp.t.color)), -rw * 0.6, -rh * 0.6, rw * 1.2, rh * 1.2)
+        const pa = clamp01(wholeAlpha) * Math.sin(Math.PI * clamp01(rp.k / 0.7)) * 0.9
+        // the trait pulse: the unit's own painted sigil flaring outwards
+        if (sigil) this.groundDisc(x, sigil, w * 0.62 * 1.25, now, 24000, 1, pa, true)
+        else {
+          x.globalAlpha = pa
+          x.drawImage(fast(ringOf(rp.t.color)), -rw * 0.6, -rh * 0.6, rw * 1.2, rh * 1.2)
+        }
       }
       // a lesson beckoning this unit: a gold halo breathing at its feet
       if (u.anchor?.hasAttribute('data-lesson-beckon')) {
@@ -1045,7 +1080,16 @@ export class ArenaUnitLayer {
         x.restore()
       }
     }
-    if (u.bits & ST.marked) {
+    const markArt = (u.bits & ST.marked) ? groundOf('mark') : null
+    if (markArt) {
+      // the hunter's target, painted (kit 14), turning slowly on the body
+      const sz = w * 1.3
+      x.save()
+      x.translate(0, T + h * 0.46)
+      if (!R) x.rotate(((now % 6000) / 6000) * Math.PI * 2)
+      x.drawImage(this.fit(markArt, sz, sz), -sz / 2, -sz / 2, sz, sz)
+      x.restore()
+    } else if (u.bits & ST.marked) {
       const [outer, inner] = markOf()
       const sz = w * 1.36
       const cy = T + h * 0.46

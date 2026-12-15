@@ -37,13 +37,17 @@ const props = withDefaults(defineProps<{
 
 const legion = useLegionRun()
 
-// Rune Forge's quiet recessed socket (roadmap #1, Phase B: the bench must not
-// dominate the first view); the older crystal cell, then CSS, are fallbacks.
-const socketArt = runeKitSrc('socket')
+// Rune Forge's bench slot: the bronze-clawed sapphire "Gem Cradle" (owner's
+// pick, 2026-12-15), dark in the middle so the unit reads on top; the plain
+// recessed socket, the older crystal cell, then CSS, are fallbacks.
+const socketArt = runeKitSrc('bench-slot') ?? runeKitSrc('socket')
 const slotFrameStyle = computed<Record<string, string>>(() => {
   const art = socketArt ?? artSrc('slot-frame')
   const style: Record<string, string> = {}
-  if (art) Object.assign(style, { backgroundImage: `url(${art})`, backgroundSize: '100% 100%', borderColor: 'transparent' })
+  // Sized to the BORDER box and not repeated: the frame keeps its (transparent)
+  // 2 px border, and a repeating padding-box background showed a sliver of the
+  // slot's top rim under its bottom edge and vice versa (a stray bar per row).
+  if (art) Object.assign(style, { backgroundImage: `url(${art})`, backgroundSize: '100% 100%', backgroundOrigin: 'border-box', backgroundRepeat: 'no-repeat', borderColor: 'transparent' })
   return style
 })
 
@@ -269,6 +273,10 @@ const isSource = (key: string): boolean => dragFrom.value === key
 .unit-holder
   position: absolute
   inset: 6%
+  // The token's ring sits above its rank pips, so a centred token puts the
+  // ring ~6.5 % of the slot low: lift it so the ring centres in the slot art
+  // (the standalone `translate` composes with the transforms below).
+  translate: 0 -7.5%
   transition: opacity 0.12s ease, transform 0.18s cubic-bezier(0.3, 1.4, 0.5, 1)
   will-change: transform
 .is-carried

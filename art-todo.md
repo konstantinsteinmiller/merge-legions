@@ -42,6 +42,50 @@ otherwise the refs are single painted sprites — units and relic icons.
 
 No unit frame animations (project rule: static sprites + procedural motion; `ANIMATE.md`).
 
+## PAINT QUEUE — battle effects in the Rune Forge hand (owner, 2026-12-15)
+
+The owner's call: a drawn ring or a CSS flash in the arena breaks the immersion next to the painted
+units ("very procedural, not fitting the Rune Forge art-style"). Everything below gets painted; the
+KEEP table further down no longer covers battle effects. Tick a box when the painting ships and the
+code draws it (the drawn version stays as the fallback until the file decodes).
+
+Ground and status sigils — light on black, cut to alpha (`reports/smash-b/kit14.mjs`,
+`cut-sigils14.py` → `images/legion/ui/ground/*.webp`):
+
+- [x] Ground ring of the family-less **walker monsters** (goblin, orc, slime, …) — was the drawn red ellipse → `ground/monster` (fang emblems)
+- [x] Ground ring of the **bosses** — the red ring from before the redesign → `ground/boss` (crowns, spikes)
+- [x] Ground ring of **summons** (Legion Call spirits, regrown sprouts) → `ground/summon`
+- [x] **Slow** ring under a slowed unit (dashed blue ellipse) → `ground/slow` (chains, hourglasses)
+- [x] **Taunt** ring under a taunting unit (orange ellipse) → `ground/taunt` (kite shields)
+- [x] **Executioner's Mark** — the enemy relic the owner saw as a "marksman" ability: the two dashed crimson rune rings on the marked unit AND the dashed ring spinning in at the cast → `ground/mark`
+- [x] **Trait pulse** under a unit (a coloured drawn ring) → the unit's own painted sigil flaring
+
+Still drawn in code (`BattleView` CSS `.lgx-*`, `arenaCanvas`):
+
+- [ ] **Boss tell** — the thin red ellipse / pulsing ring a boss telegraphs a slam with (`.lgx-tell`), the breath tell orb (`.lgx-tell-orb`) and the spawn goo glow (`.lgx-tell-goo`)
+- [ ] **Trait activation ring** (`.lgx-traitring`, a coloured ellipse flash at a unit's feet; also the slow-hit pop)
+- [ ] **Taunt flash ring** when Shield Crest fires (`.lgx-flash-ring`)
+- [ ] **Dragon breath cone** per element (`.lgx-breath .lgx-el-*`, a CSS gradient wedge) → a 3×3 breath sheet per element, or one sheet tinted
+- [ ] **Chain lightning** (`.lgx-chain-core` / `.lgx-chain-glow`, CSS lines) → a painted bolt strip stretched between the two units
+- [ ] **Nova dome** for every element but frost, and the explode blast (`.lgx-nova-dome`, a CSS radial dome; frost has `vfx-frost-nova`)
+- [ ] **Warcry** — the rings at the cast (`.lgx-warcry`) and the soft orange aura under every unit while it lasts (canvas `glowOf`)
+- [ ] **Meteor target** on the ground (`.lgx-meteor-target`, a CSS ring)
+- [ ] **Stun pop** (`.lgx-stunpop`, a CSS star flash)
+- [ ] **KO flash** when a unit falls (`.lgx-ko-flash`)
+- [ ] **Melee impact** (`.lgx-impact` / `.lgx-pop`, a CSS burst) and the **spark / ember / bubble particles** of hits, burn and poison (the particle canvas draws coloured dots)
+- [ ] **Black hole ground shadow** (`.lgx-bh-ground`)
+- [ ] **Lesson beckon halo** at a unit's feet in battle (canvas `ringOf('#ffe27a')`)
+- [ ] A **red outline around an enemy HP bar** seen in a staged boss fight (2026-12-15) — not yet traced to its code; check while painting the boss tells
+
+Painted, but in the old Merge Idle War hand (soft, glossy, no bronze or runes) — repaint so the
+whole arena is one hand:
+
+- [ ] Melee **slash** crescent (`fx-slash`, `images/legion/status/slash`) — the white arc with dots in the owner's screenshot
+- [ ] Projectiles and their impacts: `proj-*`, `proj-anim-*`, `impact-*` (fire, ice, wind, stone, cosmic, shadow, water)
+- [ ] Spell sheets: `vfx-heal-burst`, `vfx-regrow`, `vfx-revive`, `vfx-summon`, `vfx-execute`, `vfx-frost-nova`, `vfx-black-hole`, `vfx-meteor`
+- [ ] Status overlays: `status-flame`, `status-bubble`, `status-ice`, `status-shield` (the big glass bubble), `status-stun`
+- [ ] Ground decals: `decal-crack`, `decal-scorch`, `decal-mound`, `decal-goo`
+
 ## Shipped bitmaps wired in (no painting needed)
 
 | Bitmap (`public/…`) | Now shown in | Was |
@@ -61,12 +105,8 @@ Each one falls back to its SVG on a build that does not carry the file (`shipped
 | Lesson arcs, threads, halos, ripples, zone rims, glints, sparks, reveal bursts | `LessonLayer`, `lessons/*` | animated geometry and light drawn between arbitrary screen points |
 | Lesson heart crack + shards, boss moment fog/portal | `LessonMoment` | overlays on the (painted) HUD heart / boss art |
 | New-unit stage: beam, ray fans, halo rings, shockwave | `TierRevealFx` | light, rings |
-| Win pips (diamonds), gold pill, HP bars, army bars, rank pips, ground rings, shadows | `LegionHud`, `ArenaUnit`, `BattleView` | bars, pips, rings — the style guide keeps them |
-| Chain lightning | `BattleView` | polylines between live unit positions |
-| Nova / trait / flash / taunt / slow rings, meteor target ring, mark rune rings | `BattleView`, `ArenaUnit` | rings |
-| Dragon breath cone, boss tell orb / ring / goo glow, black-hole ground shadow, warcry aura | `BattleView`, `ArenaUnit` | stretched along a vector or soft light |
+| Win pips (diamonds), gold pill, HP bars, army bars, rank pips, shadows | `LegionHud`, `ArenaUnit`, `BattleView` | bars, pips — the style guide keeps them (ground rings and battle effects moved to the PAINT QUEUE above, 2026-12-15) |
 | Damage numbers, FIGHT / VS / sudden-death words | `BattleView`, `VsBanner` | text |
-| Stun pop (a star flash) | `BattleView` | 0.4 s light flash |
 | Reroll / freeze / speed / continue / next arrows, check marks, swap arrows | `RerollButton`, `OfferCard`, `BattleView`, `RecapCard`, `RunEndModal`, `LineView` | flat UI glyphs (art-style §7) |
 | Opponent-source glyphs for a ghost / a bot | `RecapCard` | 16-px glyphs in a text row |
 | Summoning sigils on empty line slots | `LineView` | ground rune rings |

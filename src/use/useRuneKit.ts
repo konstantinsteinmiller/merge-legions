@@ -30,7 +30,15 @@ export const RUNE_KIT_PARTS = [
   'pad-circle-front', 'pad-circle-back',
   // panel.webp with its slate face cut out (2026-12-14): the arena frame, sliced
   // deep enough to keep the bevel beside each corner gem
-  'panel-frame'
+  'panel-frame',
+  // 2026-12-15: the shop card's BUY button — btn-primary with its amber gem
+  // recut to emerald and its middle widened to the pill's 2.6 : 1 offline (no
+  // CSS stretch, no border-image: the Poki recorder's snapshot drops that)
+  'btn-buy', 'btn-buy-off',
+  // 2026-12-15: the merge board's slot, the owner's pick of five pitches
+  // (reports/rune-slots/slots.mjs → "Gem Cradle"); `socket` stays for the
+  // relic strip, Armory and Codex
+  'bench-slot'
 ] as const
 export type RuneKitPart = typeof RUNE_KIT_PARTS[number]
 
@@ -40,8 +48,8 @@ export type RuneKitPart = typeof RUNE_KIT_PARTS[number]
  * arrived so the scene can wait for them and appear dressed, not pop in.
  */
 export const FIRST_SCREEN_KIT: readonly RuneKitPart[] = [
-  'panel', 'hud-plate', 'hud-chip', 'socket', 'ring', 'card', 'nameplate', 'chip',
-  'btn-primary-off', 'btn-round', 'pip-off', 'plus', 'arrow', 'pad-front', 'pad-back', 'panel-frame'
+  'panel', 'hud-plate', 'hud-chip', 'socket', 'bench-slot', 'ring', 'card', 'nameplate', 'chip',
+  'btn-primary-off', 'btn-buy', 'btn-buy-off', 'btn-round', 'pip-off', 'plus', 'arrow', 'pad-front', 'pad-back', 'panel-frame'
 ]
 
 /** Fetch + decode the first-screen kit; settles when all are done or failed. */

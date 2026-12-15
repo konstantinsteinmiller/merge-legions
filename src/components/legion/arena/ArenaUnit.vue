@@ -87,16 +87,20 @@ const rootStyle = computed<Record<string, string>>(() => ({
   '--scale': String(props.scale),
   '--bob-delay': bobDelay
 }))
-// The painted ground sigil of the family (Rune Forge kit sheet 10); the drawn
+// The painted ground sigil: the family's (kit sheet 10), or for a summon, a
+// family-less monster or a boss its own (kit sheet 14, 2026-12-15); the drawn
 // ring stays as the fallback when the file is absent.
-const sigil = computed(() => (props.family ? shippedSrc(`images/legion/ui/ground/${props.family}.webp`) : null))
+const sigil = computed(() => {
+  const name = props.summoned ? 'summon' : props.family ?? (props.look.kind === 'boss' ? 'boss' : 'monster')
+  return shippedSrc(`images/legion/ui/ground/${name}.webp`)
+})
 const pipCount = computed(() => (props.pips && props.family ? Math.max(0, Math.min(8, Math.floor(props.rank))) : 0))
 </script>
 
 <template lang="pug">
   div.au(:class="rootClass" :style="rootStyle")
     div.au-shadow
-    div.au-sigil(v-if="ring && sigil && !summoned" :style="{ '--sigil': `url(&quot;${sigil}&quot;)` }")
+    div.au-sigil(v-if="ring && sigil" :style="{ '--sigil': `url(&quot;${sigil}&quot;)` }")
     div.au-ring(v-else-if="ring")
     template(v-if="battle")
       div.au-slow-ring

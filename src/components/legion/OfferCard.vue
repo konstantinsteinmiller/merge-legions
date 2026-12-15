@@ -31,11 +31,13 @@ import FamilyGlyph from '@/components/legion/FamilyGlyph.vue'
 import { FAMILIES } from '@/game/legion/families'
 import { featureVisible, featureFresh } from '@/use/useFeatureReveal'
 import type { ShopOffer } from '@/game/legion/types'
-import { runeIconSrc } from '@/use/useRuneKit'
+import { runeIconSrc, runeKitSrc } from '@/use/useRuneKit'
 import { shippedSrc } from '@/use/useArtOverrides'
 import type { FamilyId } from '@/game/legion/types'
 /** The painted snowflake (Rune Forge helper icons); the SVG stays the fallback. */
 const freezeArt = runeIconSrc('freeze')
+/** The kit's emerald gem button frames the price (the CSS pill is the fallback). */
+const buyArt = !!runeKitSrc('btn-buy')
 
 const props = defineProps<{
   offer: ShopOffer
@@ -126,8 +128,9 @@ const markTappable = (): void => {}
       div.ice(v-if="offer.frozen && !offer.sold" aria-hidden="true")
         span.ice-shard.ice-shard--a
         span.ice-shard.ice-shard--b
-    //- The BUY button hangs off the card's bottom edge: coin + price on a green pill.
-    div.buy-btn(v-if="!offer.sold" data-buy-btn aria-hidden="true")
+    //- The BUY button hangs off the card's bottom edge: coin + price inside the
+    //- kit's painted emerald gem button (slate when too poor).
+    div.buy-btn(v-if="!offer.sold" data-buy-btn aria-hidden="true" :class="{ 'is-painted': buyArt }")
       span.buy-btn__face
         IconCoin.cost-coin
         span.cost-num.game-text {{ offer.cost }}
@@ -348,16 +351,16 @@ const markTappable = (): void => {}
   border: 2px dashed rgba(255, 255, 255, 0.18)
 
 .buy-btn
-  // A chunky 3D pill: a dark rim (the base) under a green gem face that sinks
-  // into it while the card is pressed. Plain backgrounds only (the Poki
-  // recorder's DOM snapshot drops border-image).
-  --bh: clamp(20px, calc(var(--cw) * 0.33), 32px)
+  // The Rune Forge emerald gem button (`--rk-btn-buy`, already 2.6 : 1, so a
+  // plain 100 % background — the Poki recorder's DOM snapshot drops
+  // border-image). Without the painted kit: the chunky green CSS pill.
+  --bh: clamp(20px, calc(var(--cw) * 0.32), 36px)
   position: absolute
   left: 50%
   bottom: calc(var(--bh) * -0.62)
   translate: -50% 0
   z-index: 2
-  width: clamp(44px, 82%, 120px)
+  width: calc(var(--bh) * 2.6)
   height: var(--bh)
   padding-bottom: calc(var(--bh) * 0.12)
   border-radius: 999px
@@ -376,6 +379,29 @@ const markTappable = (): void => {}
   background: linear-gradient(180deg, #8af0a4 0%, #3ccb6c 42%, #1f9a4e 100%)
   box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.65), inset 0 -2px 0 rgba(8, 60, 30, 0.45)
   transition: transform 0.08s ease, filter 0.12s ease
+// The painted gem: the art IS the face; no rim, the text sits in the gem.
+.buy-btn.is-painted
+  padding-bottom: 0
+  border-radius: 0
+  background: var(--rk-btn-buy) center / 100% 100% no-repeat
+  box-shadow: none
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.55))
+  .buy-btn__face
+    background: none
+    box-shadow: none
+    padding: 0 18% 4%
+    gap: 4%
+  .cost-coin
+    filter: drop-shadow(0 1px 1px rgba(4, 40, 18, 0.85))
+  .cost-num
+    text-shadow: 0 1px 0 #05381a, 0 0 4px rgba(4, 50, 20, 0.85), 0 0 1px #05381a
+.is-poor .buy-btn.is-painted
+  background: var(--rk-btn-buy-off) center / 100% 100% no-repeat
+  .buy-btn__face
+    background: none
+  .cost-num
+    color: #ffc0c0
+    text-shadow: 0 1px 0 #2a0c0c, 0 0 4px rgba(30, 8, 8, 0.9)
 .offer-card:active:not(.is-sold) .buy-btn__face
   transform: translateY(calc(var(--bh) * 0.1))
   filter: brightness(1.08)
