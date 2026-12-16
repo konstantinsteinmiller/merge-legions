@@ -1,3 +1,4 @@
+import { shippedSrc } from '@/use/useArtOverrides'
 /**
  * A small pooled particle engine that lives INSIDE the arena (one canvas,
  * arena-local pixels), stepped from the battle view's own rAF — so particles
@@ -43,6 +44,46 @@ export interface BurstOpts {
   /** Direction bias (radians) — default: all around. */
   dir?: number
   up?: number
+}
+
+/** kit 16: the painted particle sprites (light on black, cut to alpha). Each is tinted with the
+ *  particle's colour once per colour and cached; until they decode the drawn dots stand in. */
+type SpriteKind = 'spark' | 'ember' | 'bubble'
+const SPRITE_SRC: Record<SpriteKind, string> = {
+  spark: 'images/legion/fx/spark.webp', ember: 'images/legion/fx/ember.webp', bubble: 'images/legion/fx/bubble.webp'
+}
+const spriteImgs = new Map<SpriteKind, HTMLImageElement | null>()
+const spriteOf = (k: SpriteKind): HTMLImageElement | null => {
+  if (!spriteImgs.has(k)) {
+    const src = typeof Image === 'undefined' ? null : shippedSrc(SPRITE_SRC[k])
+    let im: HTMLImageElement | null = null
+    if (src) { im = new Image(); im.decoding = 'async'; im.src = src }
+    spriteImgs.set(k, im)
+  }
+  const im = spriteImgs.get(k)
+  return im && im.complete && im.naturalWidth > 0 ? im : null
+}
+const tinted = new Map<string, HTMLCanvasElement>()
+/** The sprite washed with `color` (the painted white core shows through a little). */
+const tintedSprite = (k: SpriteKind, color: string): HTMLCanvasElement | null => {
+  const key = k + color
+  const hit = tinted.get(key)
+  if (hit) return hit
+  const im = spriteOf(k)
+  if (!im || typeof document === 'undefined' || color === 'multi') return null
+  const c = document.createElement('canvas')
+  c.width = im.naturalWidth
+  c.height = im.naturalHeight
+  const g = c.getContext('2d')
+  if (!g) return null
+  g.drawImage(im, 0, 0)
+  g.globalCompositeOperation = 'source-atop'
+  g.globalAlpha = k === 'ember' ? 0.45 : 0.7
+  g.fillStyle = color
+  g.fillRect(0, 0, c.width, c.height)
+  if (tinted.size > 64) tinted.clear()
+  tinted.set(key, c)
+  return c
 }
 
 export class ArenaParticles {
@@ -248,6 +289,14 @@ export class ArenaParticles {
           ctx.globalAlpha = Math.min(1, t * 1.6)
           ctx.fillStyle = p.color
           const s = p.size * (p.kind === 'ember' ? 0.6 + t * 0.6 : 0.5 + t * 0.7)
+          const spr = p.kind === 'spark' || p.kind === 'ember' ? tintedSprite(p.kind, p.color) : null
+          if (spr) {
+            // the painted twinkle / flame spans the old dot's glow (2.4 × its radius)
+            const hgt = s * (p.kind === 'ember' ? 6 : 5)
+            const wid = hgt * spr.width / spr.height
+            ctx.drawImage(spr, p.x - wid / 2, p.y - hgt / 2, wid, hgt)
+            break
+          }
           ctx.beginPath()
           ctx.arc(p.x, p.y, s, 0, Math.PI * 2)
           ctx.fill()
@@ -271,6 +320,12 @@ export class ArenaParticles {
         case 'bubble': {
           ctx.globalCompositeOperation = 'source-over'
           ctx.globalAlpha = Math.min(1, t * 2) * 0.85
+          const spr = tintedSprite('bubble', p.color)
+          if (spr) {
+            const d = p.size * 2.5
+            ctx.drawImage(spr, p.x - d / 2, p.y - d / 2, d, d)
+            break
+          }
           ctx.strokeStyle = p.color
           ctx.lineWidth = 1.2
           ctx.beginPath()

@@ -372,6 +372,10 @@ export interface UnitArt {
   ice: string | null
   shield: string | null
   stun: string | null
+  /** kit 16: the painted ice crust at the feet (replaces the full-body ice overlay) */
+  frozenCrust: string | null
+  /** kit 16: the painted dizzy halo over the head (replaces the three spinning stars) */
+  dizzy: string | null
   wings: string | null
   crest: string | null
   hpFrame: string | null
@@ -538,7 +542,7 @@ export class ArenaUnitLayer {
   units: CanvasUnit[] = []
   /** The portal's vortex, sorted in among the units (null: none). */
   portal: PortalSprite | null = null
-  art: UnitArt = { portrait: null, flame: null, bubble: null, ice: null, shield: null, stun: null, wings: null, crest: null, hpFrame: null, hpFill: null }
+  art: UnitArt = { portrait: null, flame: null, bubble: null, ice: null, shield: null, stun: null, frozenCrust: null, dizzy: null, wings: null, crest: null, hpFrame: null, hpFill: null }
   reduced = false
   /** CSS px of one unit's box edge (the arena's `--u`). */
   u = 56
@@ -755,9 +759,15 @@ export class ArenaUnitLayer {
       x.drawImage(fast(shadowOf()), -w * 0.37, -h * 0.09, w * 0.74, h * 0.18)
       if (u.bits & ST.warcry) {
         const k = this.reduced ? 1 : wave(now, 1000)
-        const sz = w * 1.6 * lerp(0.86, 1.08, k)
-        x.globalAlpha = clamp01(wholeAlpha) * lerp(0.7, 1, k)
-        x.drawImage(fast(glowOf('rgba(255, 120, 40, 0.55)', 'rgba(255, 60, 30, 0.26)')), -sz / 2, T + 0.55 * h - sz / 2, sz, sz)
+        // kit 16: the painted aura ring on the ground (a top-down circle, squashed and turning);
+        // the drawn glow behind the body until it decodes
+        const aura = img(shippedSrc('images/legion/fx/aura-warcry.webp'))
+        if (aura) this.groundDisc(x, aura, w * 0.7 * lerp(0.92, 1.06, k), now, 14000, 1, clamp01(wholeAlpha) * ground * lerp(0.75, 1, k), true)
+        else {
+          const sz = w * 1.6 * lerp(0.86, 1.08, k)
+          x.globalAlpha = clamp01(wholeAlpha) * lerp(0.7, 1, k)
+          x.drawImage(fast(glowOf('rgba(255, 120, 40, 0.55)', 'rgba(255, 60, 30, 0.26)')), -sz / 2, T + 0.55 * h - sz / 2, sz, sz)
+        }
         x.globalAlpha = clamp01(wholeAlpha) * ground
       }
       const slowArt = (u.bits & ST.slow) ? groundOf('slow') : null
@@ -1017,7 +1027,15 @@ export class ArenaUnitLayer {
         x.restore()
       }
     }
-    if (u.bits & ST.frozen) {
+    const crust = (u.bits & ST.frozen) ? img(a.frozenCrust) : null
+    if (crust) {
+      // kit 16: an ice crust growing up round the feet, the body still readable
+      const cw = w * 1.12, ch = cw * crust.naturalHeight / crust.naturalWidth
+      x.save()
+      x.globalAlpha *= 0.95
+      x.drawImage(this.fit(crust, cw, ch), -cw / 2, T + h * 0.97 - ch, cw, ch)
+      x.restore()
+    } else if (u.bits & ST.frozen) {
       const im = img(a.ice)
       if (im) {
         x.save()
@@ -1054,7 +1072,17 @@ export class ArenaUnitLayer {
       }
       x.restore()
     }
-    if (u.bits & ST.stun) {
+    const halo = (u.bits & ST.stun) ? img(a.dizzy) : null
+    if (halo) {
+      // kit 16: the dizzy halo over the head, bobbing and wobbling
+      const p = R ? 0 : ((now % 1200) + 1200) % 1200 / 1200
+      const hw = w * 0.78, hh = hw * halo.naturalHeight / halo.naturalWidth
+      x.save()
+      x.translate(0, T + h * 0.02 + Math.sin(p * Math.PI * 2) * hh * 0.08)
+      x.rotate(Math.sin(p * Math.PI * 2) * 0.08)
+      x.drawImage(this.fit(halo, hw, hh), -hw / 2, -hh / 2, hw, hh)
+      x.restore()
+    } else if (u.bits & ST.stun) {
       const im = img(a.stun)
       const rw = w * 0.7, rh = h * 0.24
       const p = R ? 0 : ((now % 900) + 900) % 900 / 900

@@ -142,8 +142,14 @@ const tickPortal = (dt: number): void => {
 const refreshLayerArt = (): void => {
   layer.art = {
     portrait: null,
-    flame: artSrc('status-flame'), bubble: artSrc('status-bubble'), ice: artSrc('status-ice'),
-    shield: artSrc('status-shield'), stun: artSrc('status-stun'),
+    // kit 16 (images/legion/fx) first; the older status paintings while a file is absent
+    flame: shippedSrc('images/legion/fx/ember.webp') ?? artSrc('status-flame'),
+    bubble: shippedSrc('images/legion/fx/bubble-poison.webp') ?? artSrc('status-bubble'),
+    ice: artSrc('status-ice'),
+    shield: shippedSrc('images/legion/fx/status-shield.webp') ?? artSrc('status-shield'),
+    stun: artSrc('status-stun'),
+    frozenCrust: shippedSrc('images/legion/fx/status-frozen.webp'),
+    dizzy: shippedSrc('images/legion/fx/status-dizzy.webp'),
     wings: artSrc('revive-wings'), crest: artSrc('spell-defender'),
     hpFrame: runeKitSrc('unitbar-frame'), hpFill: runeKitSrc('hp-fill')
   }
@@ -399,7 +405,11 @@ const PAINTED_FX: Record<string, { art: string; tint?: 'radial' | 'linear' }> = 
   'lgx-stunpop': { art: 'fx/burst-stun' },
   'lgx-ko-flash': { art: 'fx/burst-ko' },
   'lgx-pop': { art: 'fx/burst-hit', tint: 'radial' },
-  'lgx-breath': { art: 'fx/cone-breath', tint: 'linear' }
+  'lgx-breath': { art: 'fx/cone-breath', tint: 'linear' },
+  // kit 16
+  'lgx-tell-orb': { art: 'fx/orb-charge', tint: 'radial' },
+  'lgx-tell-goo': { art: 'fx/goo-glow' },
+  'lgx-bh-ground': { art: 'fx/ring-void' }
 }
 const paintedFx = (cls: string): { cls: string; art: string } | null => {
   const tokens = cls.split(' ')
@@ -3070,6 +3080,10 @@ const boostClock = computed(() => {
   100%
     transform: translate(-50%, -50%) scale(0) rotate(160deg)
     opacity: 0
+// kit 16: the painted void ring keeps a dark core under it (its painted black centre is
+// cut to transparent), so the hole still reads as a hole in the ground
+.lgx.lgx-bh-ground.lgx-painted
+  background: var(--art) center / 100% 100% no-repeat, radial-gradient(ellipse at center, rgba(12, 0, 26, 0.85) 0%, rgba(12, 0, 26, 0.55) 26%, transparent 44%)
 .lgx-bh-ground
   border-radius: 50%
   background: radial-gradient(ellipse at center, rgba(20, 0, 40, 0.75) 0%, rgba(90, 40, 180, 0.3) 45%, transparent 70%)

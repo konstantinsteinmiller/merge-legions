@@ -66,22 +66,22 @@ Ground and status sigils — light on black, cut to alpha (`reports/smash-b/kit1
 Still drawn in code (`BattleView` CSS `.lgx-*`, `arenaCanvas`):
 
 - [x] **Boss tell ring** — the thin red ellipse a boss telegraphs a slam with (`.lgx-tell`) → `fx/ring-boss-tell` (kit 15, inward teeth)
-- [ ] **Boss tell orb and goo** — the breath tell orb at the mouth (`.lgx-tell-orb`) and the spawn goo glow (`.lgx-tell-goo`)
+- [x] **Boss tell orb and goo** — the breath tell orb at the mouth (`.lgx-tell-orb`) → `fx/orb-charge` tinted with the element; the spawn goo glow (`.lgx-tell-goo`) → `fx/goo-glow` (kit 16)
 - [x] **Trait activation ring** (`.lgx-traitring`, a coloured ellipse flash at a unit's feet; also the slow-hit pop) → `fx/ring-trait`, white, tinted with the trait's colour
 - [x] **Flash rings** (`.lgx-flash-ring`): the Shield Crest taunt flash → `ground/taunt`; the meteor / KO / boss-landing flashes → `fx/ring-trait` tinted
 - [x] **Dragon breath cone** (`.lgx-breath`, a CSS gradient wedge) → `fx/cone-breath`, white wisps tinted with the element's colour
 - [x] **Chain lightning** (`.lgx-chain-core` / `.lgx-chain-glow`, SVG lines) → `fx/bolt-chain`, one painted bolt stretched along every hop
 - [x] **Nova ring and dome** for every element but frost, and the explode blast (`.lgx-nova`, `.lgx-nova-dome`) → `fx/ring-nova` tinted (frost keeps `vfx-frost-nova`)
 - [x] **Warcry shockwave** at the cast (`.lgx-warcry`) → `fx/ring-warcry`
-- [ ] **Warcry aura** — the soft orange glow under every unit while it lasts (canvas `glowOf`)
+- [x] **Warcry aura** — the soft orange glow under every unit while it lasts → `fx/aura-warcry`, a turning ground ring (kit 16)
 - [x] **Meteor target** on the ground (`.lgx-meteor-target`) → `fx/ring-meteor`
 - [x] **Stun pop** (`.lgx-stunpop`) → `fx/burst-stun`
 - [x] **KO flash** when a unit falls (`.lgx-ko-flash`) → `fx/burst-ko`
 - [x] **Melee hit pop** (`.lgx-pop`, the burst when no impact sheet plays) → `fx/burst-hit` tinted
-- [ ] **Spark / ember / bubble particles** of hits, burn and poison (the particle canvas draws coloured dots)
-- [ ] **Black hole ground shadow** (`.lgx-bh-ground`)
+- [x] **Spark / ember / bubble particles** of hits, burn and poison → `fx/spark`, `fx/ember`, `fx/bubble`, tinted per particle colour once and cached (kit 16; dust, confetti, snow and shards stay drawn)
+- [x] **Black hole ground shadow** (`.lgx-bh-ground`) → `fx/ring-void` over a dark core (kit 16)
 - [x] **Lesson beckon halo** at a unit's feet in battle → `fx/ring-beckon`
-- [ ] A **red outline around an enemy HP bar** seen in a staged boss fight (2026-12-15) — not yet traced to its code; check while painting the boss tells
+- [x] A **red outline around an enemy HP bar** seen in a staged boss fight (2026-12-15) — traced 2026-12-16: the deliberate low-health warning (`arenaCanvas` drawHp: below a quarter of its health a unit's bar rim throbs red). Not a leftover; nothing to paint
 
 Painted, but in the old Merge Idle War hand (soft, glossy, no bronze or runes) — repaint so the
 whole arena is one hand:
@@ -89,7 +89,7 @@ whole arena is one hand:
 - [x] Melee **slash** crescent — the white arc in the owner's screenshot → `fx/slash` (kit 15, icy white with a cyan edge; `fx-slash` stays the fallback)
 - [ ] Projectiles and their impacts: `proj-*`, `proj-anim-*`, `impact-*` (fire, ice, wind, stone, cosmic, shadow, water)
 - [ ] Spell sheets: `vfx-heal-burst`, `vfx-regrow`, `vfx-revive`, `vfx-summon`, `vfx-execute`, `vfx-frost-nova`, `vfx-black-hole`, `vfx-meteor`
-- [ ] Status overlays: `status-flame`, `status-bubble`, `status-ice`, `status-shield` (the big glass bubble), `status-stun`
+- [x] Status overlays (kit 16): burn → three `fx/ember` flames, poison → `fx/bubble-poison`, frozen → `fx/status-frozen` (an ice crust at the feet), shield → `fx/status-shield`, stun → `fx/status-dizzy` (a star halo). The old `status-*` paintings stay the fallback
 - [ ] Ground decals: `decal-crack`, `decal-scorch`, `decal-mound`, `decal-goo`
 
 ## Shipped bitmaps wired in (no painting needed)
