@@ -19,8 +19,8 @@
 - [ ] #5 fancy decorations around the fight area showing a glance like through a portal onto a battle field, so the game is visually appealing and makes sense why there is a differentiation between the merge game field, the shop and the battle arena.
 - [x] #6 redo the fully elemental family trees, currently the trees end at tier 5 and are a mix of different tier units from the Merge Idle War Universe, but the families should be more consistent in their design, lets keep the tier-1 units of each family and design ever evolving unit designs for each family, e.g. the fire family. Start with conceptualizing 10 (9 + 1 starting unit we already have) tier designs for now, but later there will be 6 different cross-family merge line fusion-family tiers with 5 tiers in each cross-family line. We focus on the 10 tiers for each family for now. After you finished conceptualizing start painting the fire family with art-desk in the **Rune Forge art style** (decided 2026-12-13 after the test paint in `reports/fire-rune-test/`: bronze armour, cyan runes, a bigger silhouette each tier). **Every family must be ONE fully consistent tier-to-tier evolution line**: the same creature growing up, each tier recognisably the one before plus more armour/size/power. The test paint broke this (T3 turned into a stocky magma golem, T4 went back to a flame in a knight's armour), so conceptualise the whole 10-tier line per family first, check it reads as one creature before painting, and repaint T3/T4-style breaks. you can pack 4 or 8 tiers per character sheet for faster painting and usage saving, but dont throw away the full sheet if one or 2 tiers are not fitting or have flaw, just slice the usable one if they are good. 
 - [x] #7 paint the front and back pads with art-desk to make them look like high-effort artwork and not like low-effort procedural circles.
-- [ ] #8 create a new logo and paint with art-desk that fits the new "Rune Forge" art style we are using for the UI design.
-- [ ] #9 do #120 with the new "Rune Forge" art style and the new logo.
+- [x] #8 create a new logo and paint with art-desk that fits the new "Rune Forge" art style we are using for the UI design.
+- [x] #9 do #120 with the new "Rune Forge" art style and the new logo.
 - [x] #10 paint goblin, orcs, spiders, trolls, golems and other enemy designs we need for the rune forge enemies coming out of the portal vortexes and reuse the old boss designs in the new rune forge art style too, paint with art-desk. 
 - [ ] #11 
 - [ ] #12  the 1x/2x toggle is bad at showing that the button is  
@@ -29,9 +29,30 @@
   paint a MovieIcon for this use case, add it to the     
   paint queue[Image #39]. this shield [Image #40] and    
   this bubble also need to be painted[Image #41], add    
-  to paint queue.
-- [ ] #13   
-- [ ] #14 
+  to paint queue. the arena frame image is painted behind the arena      
+  part[Image #42], making the frame looking cut out on   
+  the inner corners. these 2 units are still facing the  
+  wrong direction:[Image #43] and [Image #44] and        
+  [Image #46] and [Image #47]. this badge/pill           
+  (bordered element)[Image #45] is also not painted,     
+  use one of the existing ui elements to make all UI     
+  elements consistent. this broken drawn line is not     
+  consistent with the rest of the UI, better paint a     
+  seperate icon[Image #48] with the broken up heart.     
+  the skills are not well centered in the shop           
+  cards[Image #49]. Give those shop cards [Image #50]    
+  and those rounded backdrop UI[Image #51] also a        
+  nicely fitting.  this font size is also a bit too big and goes a bit    
+  out of bounds of the painted badge[Image #52], lower   
+  the font sizes and check all viewport sizes. move the  
+  Win/loose label on the result modal a bit lower so     
+  its better centered between the crown/broken heart     
+  and badge below[Image #53] [Image #54], this +1 pill   
+  is not fitting well on that crown pill[Image #55],     
+  adjust the placement and make the +1 pill look more    
+  professional and better contrast.
+- [x] #13 ![img.png](img.png) what does this frost icon pill do that I can click on, it seems to select the shop card, but nobody every though this to the player or what the player can do with it, make an animated tuturials the first time this comes up in shop draft.
+- [x] #14 The hot loading is a bit too optimistic and closes the Loading screen or FLogoProgress too early with several images not loaded yet that are needed to render the current arena bgs and most unit images and portals etc. The loader must find out which assets will be needed at the current save progress or first-time player and correctly preload all assets (music and sounds with lowest priority as always after the game has started) that are needed to flawlessly display the game without any asset popins during the game, fix that and verify with different network connections and devices that all assets are loaded in time before the loading screen disappears.
 - [ ] #15
 - [ ] #16
 - [ ] #17
@@ -58,15 +79,34 @@
   Create 4 different new cover image scenarios (like the current non-painted ones), paint them once in Gemini and compare them with the old cover images(not painted) for the CTR value. Go with the best results that would potentially and based on web-search evidence yield the best CTR results on web game platforms and Steam.
   put into promotion folder in the project root.
 
-- [ ] #X1 Create a cinematic trailer using the gameplay-preview-pipeline (but use a separate package.json script called "cinematic-trailer" with the file name called trailer to 
-  volt-bolt-cinematic-trailer.mp4) which shows off the correct in game behaviour to the watching audience and make it epic with epic 
-  gameplay mechanics like the robot shell, the charge sayajing minigame, bosses and other cool mechanics like the overchargd and different attack skills being useful at taking down hard enemies, secrets, shortcuts etc. . the cinematic trailer uses english elevenlab voice or a very emphatic sounding narrator to tell a short story of what the game is about and what's so exciting about playing the game
-  . make it energetic and cool. The cinematic trailer should be around 60-90 seconds long. Dont include HUD.
-- [ ] #vid-3 use the preview-video skill: `pnpm preview:video` records 8 clips into preview-videos/{lossless,high}: success + fail, 10 s and 30 s, portrait and landscape; the headless balance bot plays the real
-  Volt Ball game and the action keeps climbing: wall-jumping up a tower, the charged shot tearing through turrets and crystal plugs, grabbing energy capsules and secret tanks, the OVERPOWERED rush, the ride-in robot punching through steel barricades, and ends with a boss going down, rampage and all; the 30 s clips continue with the Storm Dynamo charge-up and more cool game moments. create platform videos using preview:video for Volt Ball, choose the best scene to show off the best part of the gameplay, so the video is a compelling reason to click on the game. Dont include HUD. take a look at #X1 for refrence on cool scenes.
-  create a 2:3 portrait video too like crazygames requires it now with e.g. 1080x1620 format like in C:\Users\konst\Documents\__p\trials-of-faith\preview-videos.
-  videos should be in full-hd, hd and the requested 1080x1620.mp4 format as at __p/trials-of-faith/preview-videos.
-- [ ] #Screen-1 Do create 5 different screenshots, 1 with hud at the start of stage 1 before the player moves, the other 4 of different action scenarios: 1 of the ride-in robot punching through a steel barricade, 1 of a boss fight mid-attack (e.g. Storm Flicker diving in the open sky), 1 of a tall tower climb with a long drop below and some shiny energy capsules and a secret tank around the player to pickup, and 1 of the OVERPOWERED rush through enemies. Use different stages so every screenshot has its own backdrop. Put all screens into promotion/screenshots.
+- [x] #X1 Cinematic trailer (60-90 s, MP4 H.264, 1920x1080 plus a 1080x1920 cut) with the `cinematic-trailer` skill on top of the
+  preview-video pipeline: its own script `pnpm cinematic-trailer`, output `trailer/merge-legions-cinematic-trailer.mp4`
+  (+ `-portrait.mp4`). Real game footage only, recorded through `window.__video` (no mock-ups), no HUD (no hearts, coins, wins,
+  meta buttons or tips; the arena, the bench and the shop cards may be in frame where a merge is the shot).
+  Story beats, rising: draft three cards from the shop -> two of a kind fuse, the tier-reveal spotlight climbing rank 1 -> 5 ->
+  a full line of five lights up its family traits (Glut burns, Frost freezes, Himmel crits, Leere's black hole pulls the enemy
+  line together, the Kuriosum chain lightning) -> relics turning a fight (meteor strike, war cry, revive guard) -> a close
+  fight against another player's legion won on the last hit, a heart lost on another -> the boss rounds (Slime Tower, Orc Warlord
+  ground slam, Fire Dragon breath, Cave Troll regen, Sand Worm burrow, Silver Dragon frost breath), ending on a boss going down ->
+  the tenth win and the crown. An emphatic English narrator (ElevenLabs) tells it in a few lines: build a legion, merge it
+  stronger, beat other players' armies and the bosses, take the crown. Energetic music under it, the logo and "Play free" at the
+  end only. Use #vid-3's scenarios and staging as the shot library.
+- [x] #vid-3 Platform preview videos with `pnpm preview:video` (the preview-video skill; scenarios in tools/preview-video/scenarios,
+  real game driven through `window.__video`, virtual clock, seeded): success + fail, 10 s and 30 s, portrait and landscape, into
+  preview-videos/{lossless,high}, plus the CrazyGames set like __p/trials-of-faith/preview-videos: `pnpm preview:video:cg` ->
+  1920x1080 (full HD), 1280x720 (HD), 1080x1620 (2:3 portrait) and 1080x1920.
+  No HUD: hide the top bar (hearts, wins, coins, war chest, settings), the meta buttons, tips and lessons; keep the arena, the
+  bench and the shop cards, because buying and merging is the gameplay. Pick the scene that sells the game in the first 3 s:
+  a merge with the tier-reveal spotlight, a full line whose traits light up, and a boss going down. The action keeps climbing:
+  buy -> merge -> bigger unit to the front -> FIGHT -> traits and relics fire -> win. The 30 s clips play a different story
+  (a lost round, then the comeback merges and a boss round won). The fail clips end on a close loss that makes a player want
+  to retry. See #X1 for the cool scenes.
+- [x] #Screen-1 Five screenshots into promotion/screenshots (1920x1080, plus portrait 1080x1920 copies): 1 WITH the HUD in the
+  shop of round 1 before the first buy; 4 action shots without HUD: a merge mid tier-reveal (two rank-3 units fusing into
+  rank 4, spotlight and rays), a boss fight mid-attack (the Fire Dragon breathing over the line in the boss arena), a full
+  line of five with two family traits active in battle (Leere's black hole pulling the enemy together, Glut fire on the
+  enemies), and a late-round brawl against another player's legion with a relic firing (meteor strike). Use a different
+  arena (league backdrop or the boss arena) for every screenshot.
 - [x] #Description also create a description.md with a short description (max 150 chars), a description (max 500 chars) and a "how to play" section and a "controls" section, make the texts sound like an excited young adult and not like an AI writer. Update Readme.md.
   . create a poki categories and mechanics section and for Crazygames genre submission.
  Use a advertising friendly type of writing style that makes the game sound exciting and not a monotonous breakdown of features.
@@ -93,17 +133,28 @@ give me a report and open a structured report in
   optimize levels and gameplay behaviour. I want to use this data collection with the next and following Poki builds
 
 - [ ] #Event-Analysis I ran a Player Fit Test was an average playtime
- of 4 minutes 41 seconds with version "0.9.2". In order for this game to be successful it 
+ of 5 minutes 41 seconds with version "0.2.6". In order for this game to be successful it 
  needs to reach a minimum of 8 minutes' average playtime (which is the new goal). 
- Analyze the game events page https://app.poki.dev/hyperg8/games//game-events/progress-events as we had added the analytics events. 
+ Analyze the game events page https://app.poki.dev/hyperg8/games/4413f109-1139-48f3-b46b-5d46a38cf7ae/game-events/progress-events as we had added the analytics events. 
  Find out why the players are quitting at certain moments and how we can avoid that. 
  Is it something in the level design that we can change to make the game more interesting to play? Is it some point in the level that is frustrating or some point in the level that is so boring that people quit? How can we raise the average playtime and keep more players engaged because I can see a lot of players are playing for 5 to 10 minutes? A big cohort is actually playing exactly 5 minutes. How can we keep early quitters from quitting? The lightning strike entrance is already a cool start but maybe it needs some kind of attention hook. Maybe something in the background flying around or maybe some other cool shit that is happening early, which surprises 
  the player and keeps him interested in the game to try out.
  create and open a structured report in brave
 
+- [ ] it seems our changes to the first few minutes are not enough as the engagement is still at 36% and average playtime did not rise, actually so far the 0.1.0 version with the old art performed better. Why can that be? 
+  Do #Event-Analysis and evaluate what the problem is still!. Also why is the Median FPS
+  only 38, this is super bad considering how simple the game actually is and how it should actually 
+  have a flawless performance, 
+  try further optimization to minimize paint work (did you already migrate to the small area canvas 
+  and rendering the rest in HTML+CSS? shouldn't that reduce the paint jobs? 
+  Try to remove all performance heavy blurs and glows, so all devices benefit from them, 
+  only leave them for devices whose fps stays above 50 most of the time)
+
 - [ ] #playtest-2 run an opus high effort subagent that reruns the        
   playtest from file:///C:/Users/konst/Documents/__p/volt-ball/reports/  
   pt-2026-11-28/report.html and update the report and opens in brave
+
+- [x] #intro create an intro for the game and feature flag it behind VITE_APP_INTRO_ENABLED=true in .env . if intro is disabled, game starts directly into the gameplay/tutorial, if intro is enabled and the window already has focus, start the intro immediately, wihtout focus show a "Start" button in the UI design of the Rune Forge. The Intro shows in 8-12 seconds the lore and follows up with the tactical and strategic depth exposition and explaining the threat.
 
 - [x] #playtest-flaws Run a different type of playtesters with 3 opus playtester subagents, 1
   desktop, 1 mobile phone, one tablet, all play in landscape mode. They only play through levels 1-5 and report on whether the pacing of the levels is good or boring or too hard or to repetitive or have other flaws, which flaws
@@ -119,4 +170,5 @@ give me a report and open a structured report in
   `src/use/useBreakInterstitial.ts`) only while the pre-1.0 Poki Player Fit Tests run (owner, 3 Dec 2026). Set it back to
   `BREAK_AD_FIRST_GAP_RELEASE_S` (240 s) no later than the version that reaches 1.0.0 — `tests/platforms/breakInterstitial.test.ts`
   fails from 1.0.0 on until it is.
-
+q
+- [x] #perf-2 ![img_1.png](img_1.png) had consistently 4-7 fps on the game, the device is weak, but a tablet with 1.3125 pixels ratio it should be able to be playable, no? How can we optimize the game for such weak devices to get them at least to 25 fps. Do all you can do. its ok to draw less on the screen to handle this, e.g. a smaller drawn viewport that constantly refreshes to save paint time.
