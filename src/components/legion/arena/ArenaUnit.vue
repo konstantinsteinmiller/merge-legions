@@ -22,7 +22,7 @@
  * boxes with the same transform / opacity animations; the CSS shapes stay the
  * fallback. Only static filters — nothing animates a filter per frame here.
  */
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import IngredientUnit from '@/components/organisms/IngredientUnit.vue'
 import EnemyUnit from '@/components/organisms/EnemyUnit.vue'
 import { artSrc, shippedSrc } from '@/use/useArtOverrides'
@@ -42,6 +42,9 @@ const props = withDefaults(defineProps<{
   battle?: boolean
   /** Rank pips under the feet. */
   pips?: boolean
+  /** A merge on the line made this unit (a fresh uid, so a fresh component): the rank it came
+   *  from, and an id per merge. Plays the rank-up once (LineView sets it). */
+  rankUp?: { from: number; id: number } | null
   /** Family ground ring. */
   ring?: boolean
   /** Render size multiplier (bosses ≈2). */
@@ -95,6 +98,35 @@ const sigil = computed(() => {
   return shippedSrc(`images/legion/ui/ground/${name}.webp`)
 })
 const pipCount = computed(() => (props.pips && props.family ? Math.max(0, Math.min(8, Math.floor(props.rank))) : 0))
+
+// ── Rank-up (owner 2026-12-16): a merge on the line raised this unit's rank. The old
+// row tumbles off to the sides, the new diamonds pop in one by one, and a short warm
+// celebration leaves the unit: a gold halo, a ring of firework streaks and a few painted
+// twinkle stars — a dozen elements, transform / opacity only, gone in under a second.
+const RANKUP_MS = 950
+const oldPips = ref(0)
+const rankUps = ref(0)
+let rankUpTimer = 0
+const reducedMotion = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+watch(() => props.rankUp?.id ?? 0, (id) => {
+  const from = props.rankUp?.from ?? 0
+  if (!id || props.battle || !props.pips || !props.family || from <= 0 || from >= props.rank) return
+  rankUps.value++
+  if (reducedMotion) return
+  oldPips.value = Math.max(0, Math.min(8, Math.floor(from)))
+  window.clearTimeout(rankUpTimer)
+  rankUpTimer = window.setTimeout(() => { oldPips.value = 0 }, RANKUP_MS)
+}, { immediate: true })
+onBeforeUnmount(() => window.clearTimeout(rankUpTimer))
+const goldStar = shippedSrc('images/legion/icons/star.webp')
+const rankUpArt = {
+  // the painted gold star (the twinkle, washed gold, while it is absent)
+  star: goldStar ?? shippedSrc('images/legion/fx/spark.webp'),
+  starIsGold: !!goldStar,
+  halo: shippedSrc('images/legion/fx/ring-beckon.webp')
+}
+/** The painted stars: angle (deg, 0 = up), distance (× unit), delay (s), size (× unit). */
+const RANKUP_STARS = [[-62, 0.95, 0.12, 0.34], [-24, 1.15, 0.2, 0.26], [8, 1.05, 0.14, 0.4], [40, 1.1, 0.24, 0.28], [70, 0.9, 0.17, 0.32]] as const
 </script>
 
 <template lang="pug">
@@ -150,8 +182,20 @@ const pipCount = computed(() => (props.pips && props.family ? Math.max(0, Math.m
             circle(cx="50" cy="50" r="33" fill="none" stroke="#ff6a78" stroke-width="2.2")
             path(d="M50 9 V23 M50 77 V91 M9 50 H23 M77 50 H91" stroke="#ff2d4a" stroke-width="4.5" stroke-linecap="round")
         img.au-crest(v-if="crestArt" :src="crestArt" alt="" draggable="false")
-    div.au-pips(v-if="pipCount > 0" data-rank-pips)
-      span.au-pip(v-for="i in pipCount" :key="i")
+    div.au-pips(v-if="pipCount > 0" data-rank-pips :key="'pips-' + rankUps" :class="{ 'is-rankup': oldPips > 0 }")
+      span.au-pip(v-for="i in pipCount" :key="i" :style="{ '--i': i - 1 }")
+    //- Rank-up: the old row falling away, and the celebration off the unit.
+    div.au-pips.au-pips--old(v-if="oldPips > 0" :key="'old-' + rankUps" aria-hidden="true")
+      span.au-pip(v-for="i in oldPips" :key="i" :style="{ '--i': i - 1, '--dir': i - (oldPips + 1) / 2 < 0 ? -1 : 1 }")
+    div.au-rankup(v-if="oldPips > 0" :key="'cel-' + rankUps" aria-hidden="true")
+      img.au-rankup-halo(v-if="rankUpArt.halo" :src="rankUpArt.halo" alt="" draggable="false")
+      span.au-rankup-streak(v-for="k in 8" :key="'s' + k" :style="{ '--a': (k * 45 - 22.5) + 'deg', '--d': ((k % 3) * 0.03) + 's' }")
+      template(v-if="rankUpArt.star")
+        img.au-rankup-star(
+          v-for="(s, k) in RANKUP_STARS" :key="'t' + k" :src="rankUpArt.star" alt="" draggable="false"
+          :class="{ 'is-gold': rankUpArt.starIsGold }"
+          :style="{ '--a': s[0] + 'deg', '--r': s[1], '--d': s[2] + 's', '--s': s[3] }"
+        )
     div.au-hp(v-if="battle")
       div.au-hp-groove
         div.au-hp-shield
@@ -306,6 +350,122 @@ const pipCount = computed(() => (props.pips && props.family ? Math.max(0, Math.m
   background: linear-gradient(135deg, #ffffff 0%, var(--fc) 42%, var(--fcd) 100%)
   border: 1px solid rgba(0, 0, 0, 0.75)
   box-shadow: 0 0 3px color-mix(in srgb, var(--fc) 80%, transparent)
+// ── Rank-up ──
+// New row: the plate swells in, then each diamond spins in with a little overshoot.
+.au-pips.is-rankup
+  animation: au-plate-in 0.28s 0.1s cubic-bezier(0.3, 1.4, 0.5, 1) both
+  .au-pip
+    animation: au-pip-in 0.42s cubic-bezier(0.3, 1.6, 0.5, 1) both
+    animation-delay: calc(0.2s + var(--i) * 0.075s)
+// Old row: no plate of its own; each diamond hops and falls away to its side.
+.au-pips--old
+  background: none
+  box-shadow: none
+  z-index: 4
+  pointer-events: none
+  &::before
+    display: none
+  .au-pip
+    animation: au-pip-fall 0.5s cubic-bezier(0.4, 0, 0.9, 0.6) forwards
+    animation-delay: calc(var(--i) * 0.03s)
+@keyframes au-plate-in
+  from
+    opacity: 0
+    transform: translateX(-50%) scaleX(0.6)
+  to
+    opacity: 1
+    transform: translateX(-50%) scaleX(1)
+@keyframes au-pip-in
+  0%
+    opacity: 0
+    transform: rotate(-135deg) scale(0)
+  60%
+    opacity: 1
+    transform: rotate(60deg) scale(1.45)
+  100%
+    opacity: 1
+    transform: rotate(45deg) scale(1)
+@keyframes au-pip-fall
+  0%
+    opacity: 1
+    transform: translate(0, 0) rotate(45deg)
+  25%
+    opacity: 1
+    transform: translate(calc(var(--dir) * var(--u, 56px) * 0.12), calc(var(--u, 56px) * -0.14)) rotate(calc(45deg + var(--dir) * 90deg))
+  100%
+    opacity: 0
+    transform: translate(calc(var(--dir) * var(--u, 56px) * 0.42), calc(var(--u, 56px) * 0.32)) rotate(calc(45deg + var(--dir) * 320deg))
+// The celebration, centred on the body.
+.au-rankup
+  position: absolute
+  left: 50%
+  top: 52%
+  width: 0
+  height: 0
+  z-index: 5
+  pointer-events: none
+  // the base sheet's img { max-width: 100% } would size them to this 0 px box
+  img
+    max-width: none
+.au-rankup-halo
+  position: absolute
+  left: calc(var(--u, 56px) * -0.8)
+  top: calc(var(--u, 56px) * -0.8)
+  width: calc(var(--u, 56px) * 1.6)
+  height: calc(var(--u, 56px) * 1.6)
+  animation: au-halo 0.7s ease-out both
+.au-rankup-streak
+  position: absolute
+  left: -1.5px
+  top: 0
+  width: 3px
+  height: calc(var(--u, 56px) * 0.22)
+  border-radius: 3px
+  background: linear-gradient(180deg, #fffbe0 0%, #ffd23a 45%, rgba(255, 150, 40, 0))
+  transform-origin: 50% 0
+  animation: au-streak 0.6s cubic-bezier(0.2, 0.7, 0.4, 1) both
+  animation-delay: var(--d)
+.au-rankup-star
+  position: absolute
+  left: calc(var(--u, 56px) * var(--s) * -0.5)
+  top: calc(var(--u, 56px) * var(--s) * -0.5)
+  width: calc(var(--u, 56px) * var(--s))
+  height: calc(var(--u, 56px) * var(--s))
+  // the white twinkle, warmed to gold once (a static filter, never animated)
+  filter: sepia(1) saturate(3.2) hue-rotate(-8deg) brightness(1.15)
+  &.is-gold
+    filter: none
+  animation: au-star 0.75s cubic-bezier(0.2, 0.8, 0.4, 1) both
+  animation-delay: var(--d)
+@keyframes au-halo
+  0%
+    opacity: 0.95
+    transform: scale(0.25, 0.1)
+  100%
+    opacity: 0
+    transform: scale(1.25, 0.45)
+@keyframes au-streak
+  0%
+    opacity: 0
+    transform: rotate(var(--a)) translateY(calc(var(--u, 56px) * -0.15)) scaleY(0.3)
+  20%
+    opacity: 1
+  100%
+    opacity: 0
+    transform: rotate(var(--a)) translateY(calc(var(--u, 56px) * -0.95)) scaleY(1)
+@keyframes au-star
+  0%
+    opacity: 0
+    transform: rotate(var(--a)) translateY(0) rotate(calc(-1 * var(--a))) scale(0.2)
+  30%
+    opacity: 1
+    transform: rotate(var(--a)) translateY(calc(var(--u, 56px) * var(--r) * -0.55)) rotate(calc(-1 * var(--a) + 40deg)) scale(1.15)
+  100%
+    opacity: 0
+    transform: rotate(var(--a)) translateY(calc(var(--u, 56px) * var(--r) * -1)) rotate(calc(-1 * var(--a) + 120deg)) scale(0.6)
+@media (prefers-reduced-motion: reduce)
+  .au-pips.is-rankup, .au-pips.is-rankup .au-pip
+    animation: none
 .au-battle .au-pips
   opacity: 0.9
   top: 95%

@@ -164,7 +164,9 @@ const mergeJuice = (key: string, result: UnitRef, discovered: boolean): void => 
         return
       }
     }
-    const r = elRect(el) ?? elRect(slotElFor(key))
+    // A line merge celebrates on the unit itself (ArenaUnit's rank-up: the old diamonds fall
+    // away, painted stars and a few firework streaks): no paper confetti on top (owner 2026-12-16).
+    const r = isLine(key) ? null : elRect(el) ?? elRect(slotElFor(key))
     if (r) {
       const c = centerOf(r)
       emitConfetti(c.x, c.y, 10 + Math.min(rank * 2, 14), 0.9 + rank * 0.06)

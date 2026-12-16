@@ -120,6 +120,10 @@ const playFx = (key: string, kind: 'land' | 'merge'): void => {
   })
 }
 
+/** The rank-up a merge hands to the unit it made (ArenaUnit `rankUp`): the old row falls away. */
+const rankUp = reactive<Record<string, { from: number; id: number } | null>>({})
+let rankUpSeq = 0
+
 /** A landing thump — unless the unit is still flying in: then the scene's
  *  `landedKeys` plays it the moment the token touches down. */
 const land = (key: string): void => {
@@ -136,7 +140,14 @@ onMounted(() => {
     else if (e.type === 'move' && e.to.zone === 'line') {
       land(`line-${e.to.index}`)
       if (e.swapped && e.from.zone === 'line') land(`line-${e.from.index}`)
-    } else if (e.type === 'merge' && e.at.zone === 'line') playFx(`line-${e.at.index}`, 'merge')
+    } else if (e.type === 'merge' && e.at.zone === 'line') {
+      playFx(`line-${e.at.index}`, 'merge')
+      const k = `line-${e.at.index}`
+      const id = ++rankUpSeq
+      rankUp[k] = { from: e.result.rank - 1, id }
+      // one-shot: a later remount of this slot (back from a battle) must not replay it
+      window.setTimeout(() => { if (rankUp[k]?.id === id) rankUp[k] = null }, 1200)
+    }
     else if (e.type === 'soulPact') {
       for (let i = 0; i < props.line.length; i++) {
         const u = props.line[i]
@@ -186,6 +197,7 @@ onUnmounted(() => {
           :look="fighterLook(s.unit.family, s.unit.rank)"
           :family="s.unit.family"
           :rank="s.unit.rank"
+          :rank-up="rankUp[s.key] ?? null"
           :scale="unitScale(s.unit)"
           side="player"
           :facing="1"
