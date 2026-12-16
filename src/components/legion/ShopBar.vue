@@ -192,15 +192,21 @@ const onFreeze = (i: number): void => {
   box-shadow: inset 0 0 0 2.5px var(--rk-bronze), inset 0 0 0 4px var(--rk-bronze-deep), inset 0 0 30px rgba(255, 190, 60, 0.3)
   transition: box-shadow 0.15s ease, background 0.15s ease, transform 0.15s ease
   touch-action: none
+  // kit 17 `sell-panel` (ui-todo UI-05): the carved slab with gold coin corners;
+  // the gold glow moves onto the ring, which lies over the slab's face
+  border: 0 solid transparent
+  border-image: var(--rk-sell-panel) 21% 11% fill / clamp(18px, 6cqh, 28px) stretch
   &.is-hover
     transform: scale(1.02)
     background: radial-gradient(ellipse at 50% 60%, rgba(255, 220, 100, 0.55), transparent 72%), linear-gradient(180deg, rgba(42, 58, 82, 0.92), rgba(20, 29, 44, 0.95))
     box-shadow: inset 0 0 0 3px var(--rk-gold-hi), inset 0 0 0 4.5px var(--rk-bronze-deep), inset 0 0 40px rgba(255, 210, 70, 0.6), 0 0 22px rgba(255, 200, 60, 0.55)
 .sell-zone__ring
   position: absolute
-  inset: 8px
+  inset: var(--rk-sell-panel-ring-inset, 8px)
   border-radius: 14px
-  border: 2px dashed rgba(246, 205, 140, 0.6)
+  border: var(--rk-sell-panel-clear, 2px dashed rgba(246, 205, 140, 0.6))
+  // with the painted slab: a soft gold glow on its face instead of dashes
+  background: var(--rk-sell-panel-glow, none)
   animation: sell-dash 1.6s linear infinite
 @keyframes sell-dash
   from

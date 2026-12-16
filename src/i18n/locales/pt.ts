@@ -342,7 +342,7 @@ export default {
     // Roadmap #1 (Phase B/C): HUD labels, rival banner, merge hint, row tags.
     'hud': { 'lives': 'Vidas', 'wins': 'Vitórias {n}/{max}' },
     'rival': { 'unknown': 'Legião rival', 'round': 'Rodada {n}', 'aria': 'Próximo oponente: {name}, rodada {n}' },
-    'hint': { 'merge': 'Dois iguais viram um mais forte!' },
+    'hint': { 'merge': 'Dois iguais viram um mais forte!', 'mergeRankUp': 'Funda unidades para subir de nível!' },
     'rows': { 'front': 'Frente +20% PV', 'back': 'Trás +20% DANO' }, 'nudge': { 'benchTitle': 'Unidades no banco não lutam', 'benchBody': 'Arraste-a para a linha!', 'emptyTitle': 'Sua linha está vazia', 'emptyBody': 'Arraste uma unidade para a linha!' },
     // The one word on the thumb-zone button.
     'fight': 'Lutar',

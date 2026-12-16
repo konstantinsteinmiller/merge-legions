@@ -342,7 +342,7 @@ export default {
     // Roadmap #1 (Phase B/C): HUD labels, rival banner, merge hint, row tags.
     'hud': { 'lives': 'Can', 'wins': 'Galibiyet {n}/{max}' },
     'rival': { 'unknown': 'Rakip lejyon', 'round': 'Tur {n}', 'aria': 'Sıradaki rakip: {name}, tur {n}' },
-    'hint': { 'merge': 'İki aynısı daha güçlü bir tane yapar!' },
+    'hint': { 'merge': 'İki aynısı daha güçlü bir tane yapar!', 'mergeRankUp': 'Rütbe atlamak için birimleri birleştir!' },
     'rows': { 'front': 'Ön +%20 CAN', 'back': 'Arka +%20 HASAR' }, 'nudge': { 'benchTitle': 'Yedekteki birimler savaşmaz', 'benchBody': 'Onu hatta sürükle!', 'emptyTitle': 'Hattın boş', 'emptyBody': 'Bir birimi hatta sürükle!' },
     'fight': 'Savaş',
     'recap': {

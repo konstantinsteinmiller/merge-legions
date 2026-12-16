@@ -73,19 +73,22 @@ describe('boot', () => {
     expect(api.profile.value.trophies).toBe(0)
     expect(api.stats.value.battles).toBe(0)
     api.closeRecap()
-    expect(api.line.value.every((u) => u === null)).toBe(true)
+    // the Mote stays on the line: the first-run gift
+    expect(api.line.value[0]).toMatchObject({ family: 'ember', rank: 1 })
+    expect(api.line.value.slice(1).every((u) => u === null)).toBe(true)
     expect(api.battleFirst.value).toBe(false)
   })
 
-  it('…then run 1, round 1 shop: three Magma Motes', async () => {
+  it('…then run 1, round 1 shop: two Magma Motes + a Frost, the gift Mote on the line', async () => {
     const { api } = await load()
     expect(api.phase.value).toBe('shop')
     expect(api.round.value).toBe(1)
     expect(api.isFirstRun.value).toBe(true)
     expect(api.gold.value).toBe(10)
     expect(api.offers.value.map((o) => o.unit)).toEqual([
-      { family: 'ember', rank: 1 }, { family: 'ember', rank: 1 }, { family: 'ember', rank: 1 }
+      { family: 'ember', rank: 1 }, { family: 'ember', rank: 1 }, { family: 'frost', rank: 1 }
     ])
+    expect(api.line.value[0]).toMatchObject({ family: 'ember', rank: 1 })
     expect(api.profile.value.runsStarted).toBe(1)
   })
 
@@ -103,7 +106,8 @@ describe('shop actions + events', () => {
     expect(api.buy(0)).toBe(true)
     expect(api.buy(1)).toBe(true)
     expect(types('buy')).toHaveLength(2)
-    expect(api.mergeTargets.value).toEqual(new Set(['bench-0', 'bench-1']))
+    // two on the bench + the gift Mote on the line: all three twins
+    expect(api.mergeTargets.value).toEqual(new Set(['bench-0', 'bench-1', 'line-0']))
     // Buying a rank-1 marks the codex silently.
     expect(types('discover')).toHaveLength(0)
     expect(api.profile.value.discovered).toEqual([101])
@@ -122,26 +126,26 @@ describe('shop actions + events', () => {
     const { api, types } = await load()
     api.buy(0); api.buy(1)
     api.moveUnit({ zone: 'bench', index: 0 }, { zone: 'bench', index: 1 })
-    // Hand-feed another pair of motes via the persisted state is overkill —
-    // reuse the third card + a rank-1 already on board: buy → bench-0.
+    // the third card (a Frost) twins nothing; then the bench rank-2 can't take the gift's rank-1
     api.buy(2)
     expect(types('merge')).toHaveLength(1)
-    expect(api.profile.value.discovered).toEqual([101, 102])
+    expect(types('discover')).toHaveLength(1)
   })
 
   it('bench → line emits move + place; two of a family in the line → traitActive', async () => {
     const { api, events, types } = await load()
     api.buy(0); api.buy(1)
     events.length = 0
-    expect(api.moveUnit({ zone: 'bench', index: 0 }, { zone: 'line', index: 0 })).toBe('moved')
-    expect(types('move')).toEqual([{ type: 'move', from: { zone: 'bench', index: 0 }, to: { zone: 'line', index: 0 }, swapped: false }])
-    expect(types('place')).toEqual([{ type: 'place', unit: { family: 'ember', rank: 1 }, to: { zone: 'line', index: 0 } }])
-    expect(types('traitActive')).toHaveLength(0)
-    expect(api.canFight.value).toBe(true)
-    // Buy the third mote straight into the line: place + the Ember 2-trait.
-    expect(api.buy(2, { zone: 'line', index: 1 })).toBe(true)
+    expect(api.moveUnit({ zone: 'bench', index: 0 }, { zone: 'line', index: 1 })).toBe('moved')
+    expect(types('move')).toEqual([{ type: 'move', from: { zone: 'bench', index: 0 }, to: { zone: 'line', index: 1 }, swapped: false }])
+    expect(types('place')).toEqual([{ type: 'place', unit: { family: 'ember', rank: 1 }, to: { zone: 'line', index: 1 } }])
+    // with the gift Mote: two Embers in the line → the Ember 2-trait
     expect(types('traitActive')).toEqual([{ type: 'traitActive', family: 'ember', level: 2 }])
-    expect(api.lineTraits.value).toEqual([{ family: 'ember', count: 2, level: 2 }])
+    expect(api.canFight.value).toBe(true)
+    // The Frost straight into the line: a place, no new trait.
+    expect(api.buy(2, { zone: 'line', index: 2 })).toBe(true)
+    expect(types('traitActive')).toHaveLength(1)
+    expect(api.lineTraits.value).toContainEqual({ family: 'ember', count: 2, level: 2 })
   })
 
   const runWith = (over: Record<string, unknown>) => ({
@@ -376,6 +380,9 @@ describe('battle flow', () => {
 
   it('fight is refused with an empty line', async () => {
     const { api } = await load()
+    // round 1 starts with the gift Mote on the line: move it to the bench
+    expect(api.canFight.value).toBe(true)
+    api.moveUnit({ zone: 'line', index: 0 }, { zone: 'bench', index: 0 })
     expect(api.canFight.value).toBe(false)
     expect(await api.fight()).toBe(false)
   })

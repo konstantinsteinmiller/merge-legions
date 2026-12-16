@@ -380,6 +380,13 @@ export interface UnitArt {
   crest: string | null
   hpFrame: string | null
   hpFill: string | null
+  /** kit 17 per-side frames (512×83), drawn OVER the fill; absent → the old capsule. */
+  hpFrameHero?: string | null
+  hpFrameFoe?: string | null
+  /** rank pips (ui-todo UI-03): grey gem to tint, its bronze setting, the bronze capsule */
+  rankGem?: string | null
+  rankGemRing?: string | null
+  rankCapsule?: string | null
 }
 
 export class CanvasUnit {
@@ -1158,8 +1165,36 @@ export class ArenaUnitLayer {
       x.globalAlpha = base * wave(now, 3200)
       x.drawImage(fast(glowOf('rgba(255, 248, 210, 1)', 'rgba(255, 226, 122, 0.95)')), -pw / 2 - 18, top - 12, pw + 36, ph + 24)
     }
-    const key = `${u.pips}|${u.color}|${u.colorDeep}`
+    // the painted pips, as the DOM ones draw them: all three parts, or none
+    const gem = img(this.art.rankGem ?? null), ring = img(this.art.rankGemRing ?? null), cap = img(this.art.rankCapsule ?? null)
+    const painted = !!(gem && ring && cap)
+    const key = `${u.pips}|${u.color}|${u.colorDeep}|${painted ? 1 : 0}`
     let sp = this.pipCache.get(key)
+    if (!sp && painted) {
+      const k = this.dpr
+      sp = canvas((pw + 2) * k, (ph + 2) * k)
+      const c = sp.getContext('2d')!
+      c.scale(k, k)
+      c.imageSmoothingQuality = 'high'
+      c.translate(1, 1)
+      // the capsule's round caps are ≈ 58 % of its height wide
+      nineSlice(c, cap!, 0.24, 0.5, 0, 0, pw, ph, ph * 0.58, ph / 2)
+      // one gem tile in the family colour: grey gem, `color` tint, its own alpha back, setting on top
+      const t = Math.ceil(dd * k)
+      const tile = canvas(t, t)
+      const g = tile.getContext('2d')!
+      g.imageSmoothingQuality = 'high'
+      g.drawImage(gem!, 0, 0, t, t)
+      g.globalCompositeOperation = 'color'
+      g.fillStyle = u.color
+      g.fillRect(0, 0, t, t)
+      g.globalCompositeOperation = 'destination-in'
+      g.drawImage(gem!, 0, 0, t, t)
+      g.globalCompositeOperation = 'source-over'
+      g.drawImage(ring!, 0, 0, t, t)
+      for (let i = 0; i < u.pips; i++) c.drawImage(tile, padX + i * (dd + gap), padY, dd, dd)
+      this.pipCache.set(key, sp)
+    }
     if (!sp) {
       const k = this.dpr
       sp = canvas((pw + 2) * k, (ph + 2) * k)
@@ -1191,16 +1226,22 @@ export class ArenaUnitLayer {
 
   private drawHp(x: CanvasRenderingContext2D, u: CanvasUnit, w: number, h: number, L: number, T: number): void {
     const boss = u.boss
-    const bl = L + w * (boss ? 0.26 : 0.14)
-    const bw = w * (boss ? 0.48 : 0.72)
-    const bh = Math.max(boss ? 11 : 9, h * (boss ? 0.09 : 0.14))
-    const bt = T + h * (boss ? -0.07 : -0.12)
-    const frame = img(this.art.hpFrame)
-    // the groove sits inside the frame's 2 px / 5 px rim
-    const gx = bl + 5, gy = bt + 2, gw = bw - 10, gh = bh - 4
-    const r = gh / 2
+    // kit 17 (owner 2026-12-16, "not clean — more fancy"): the per-side frame lies
+    // OVER the groove + fill, 9-sliced at one small scale (the rim and caps scale with the bar),
+    // so the fill tucks under the bronze. Same geometry as ArenaUnit's `.au-hp`;
+    // ⅔ of the first cut's height (owner 2026-12-16: "too chunky"), rim 3 px, caps 4.4 px.
+    const over = img(u.side === 'enemy' ? this.art.hpFrameFoe ?? null : this.art.hpFrameHero ?? null)
+    const bl = L + w * (boss ? 0.26 : over ? 0.12 : 0.14)
+    const bw = w * (boss ? 0.48 : over ? 0.76 : 0.72)
+    const bh = over ? Math.max(boss ? 10 : 9.5, h * (boss ? 0.067 : 0.134)) : Math.max(boss ? 11 : 9, h * (boss ? 0.09 : 0.14))
+    const bt = T + h * (boss ? (over ? -0.053 : -0.07) : over ? -0.107 : -0.12)
+    const frame = over ? null : img(this.art.hpFrame)
+    // the groove sits inside the rim: the old frame's 2 px / 5 px, or just under the new one's
+    const ix = over ? 3.4 : 5, iy = over ? 2.3 : 2
+    const gx = bl + ix, gy = bt + iy, gw = bw - 2 * ix, gh = bh - 2 * iy
+    const r = over ? 2 : gh / 2
     // the frame + empty groove, baked once per bar size
-    const key = `${bw.toFixed(1)}|${bh.toFixed(1)}|${frame ? 1 : 0}`
+    const key = `${bw.toFixed(1)}|${bh.toFixed(1)}|${frame ? 1 : 0}|${over ? 1 : 0}`
     let bar = this.barCache.get(key)
     if (!bar) {
       const k = this.dpr
@@ -1208,9 +1249,9 @@ export class ArenaUnitLayer {
       const c = bar.getContext('2d')!
       c.scale(k, k)
       if (frame) nineSlice(c, frame, 0.07, 0.22, 0, 0, bw, bh, 5, 2)
-      else { c.fillStyle = '#b8782e'; c.beginPath(); c.roundRect?.(0, 0, bw, bh, bh / 2); c.fill() }
-      c.fillStyle = 'rgba(8, 6, 14, 0.9)'
-      c.beginPath(); c.roundRect?.(5, 2, gw, gh, r); c.fill()
+      else if (!over) { c.fillStyle = '#b8782e'; c.beginPath(); c.roundRect?.(0, 0, bw, bh, bh / 2); c.fill() }
+      c.fillStyle = 'rgba(8, 6, 14, 0.92)'
+      c.beginPath(); c.roundRect?.(ix, iy, gw, gh, r); c.fill()
       this.barCache.set(key, bar)
     }
     x.drawImage(fast(bar), bl, bt, bw, bh)
@@ -1240,9 +1281,23 @@ export class ArenaUnitLayer {
       }
     }
     // 25 / 50 / 75 % notches
-    x.fillStyle = 'rgba(10, 6, 12, 0.6)'
+    x.fillStyle = over ? 'rgba(10, 6, 12, 0.36)' : 'rgba(10, 6, 12, 0.6)'
     for (const q of [0.25, 0.5, 0.75]) x.fillRect(gx + gw * q - 0.5, gy, 1, gh)
     x.restore()
+    if (over) {
+      // the frame on top, baked once per size and side
+      const fk = `f|${bw.toFixed(1)}|${bh.toFixed(1)}|${u.side}`
+      let fr = this.barCache.get(fk)
+      if (!fr) {
+        const k = this.dpr
+        fr = canvas(bw * k, bh * k)
+        const c = fr.getContext('2d')!
+        c.scale(k, k)
+        nineSlice(c, over, 0.092, 0.365, 0, 0, bw, bh, 4.4, 3, false)
+        this.barCache.set(fk, fr)
+      }
+      x.drawImage(fast(fr), bl, bt, bw, bh)
+    }
     // Juice: below a quarter of its health the bar's rim throbs red — "this one is about to fall".
     if (u.hp > 0 && u.hp < 0.25 && !this.reduced) {
       const k = wave(this.clockNow, 700)
@@ -1257,7 +1312,7 @@ export class ArenaUnitLayer {
 }
 
 /** Draw `im` as a 9-slice: `fx`/`fy` = the rim as a fraction of the art, `dx`/`dy` = the drawn rim. */
-const nineSlice = (x: CanvasRenderingContext2D, im: HTMLImageElement, fx: number, fy: number, l: number, t: number, w: number, h: number, dx: number, dy: number): void => {
+const nineSlice = (x: CanvasRenderingContext2D, im: HTMLImageElement, fx: number, fy: number, l: number, t: number, w: number, h: number, dx: number, dy: number, center = true): void => {
   const W = im.naturalWidth, H = im.naturalHeight
   const sx = W * fx, sy = H * fy
   const xs = [0, sx, W - sx, W], ys = [0, sy, H - sy, H]
@@ -1266,6 +1321,7 @@ const nineSlice = (x: CanvasRenderingContext2D, im: HTMLImageElement, fx: number
     for (let j = 0; j < 3; j++) {
       const sw = xs[i + 1]! - xs[i]!, shh = ys[j + 1]! - ys[j]!
       const dw = xd[i + 1]! - xd[i]!, dh = yd[j + 1]! - yd[j]!
+      if (!center && i === 1 && j === 1) continue
       if (sw > 0 && shh > 0 && dw > 0 && dh > 0) x.drawImage(im, xs[i]!, ys[j]!, sw, shh, xd[i]!, yd[j]!, dw, dh)
     }
   }

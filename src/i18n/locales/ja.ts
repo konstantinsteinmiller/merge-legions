@@ -344,7 +344,7 @@ export default {
     // Roadmap #1 (Phase B/C): HUD labels, rival banner, merge hint, row tags.
     'hud': { 'lives': 'ライフ', 'wins': '勝利 {n}/{max}' },
     'rival': { 'unknown': 'ライバル軍団', 'round': 'ラウンド {n}', 'aria': '次の相手：{name}、ラウンド {n}' },
-    'hint': { 'merge': '同じ2体で1体の強いユニットに！' },
+    'hint': { 'merge': '同じ2体で1体の強いユニットに！', 'mergeRankUp': 'ユニットをマージしてランクアップ！' },
     'rows': { 'front': '前列 +20% HP', 'back': '後列 +20% 攻撃' }, 'nudge': { 'benchTitle': 'ベンチのユニットは戦わない', 'benchBody': '列にドラッグしよう！', 'emptyTitle': '列が空っぽ', 'emptyBody': 'ユニットを列にドラッグしよう！' },
     // The one word on the thumb-zone button.
     'fight': '戦う',

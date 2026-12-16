@@ -45,7 +45,7 @@ import { isAdShowing } from '@/use/useGamePause'
 import { isDebug } from '@/use/useMatch'
 
 /** Seconds of active play before the FIRST interstitial of a session. */
-export const BREAK_AD_FIRST_GAP_S = 150
+export const BREAK_AD_FIRST_GAP_S = 720
 /** Bounds of every gap after the first — re-rolled per ad so the cadence is
  *  not a metronome the player can set their watch by. */
 export const BREAK_AD_MIN_GAP_S = 150

@@ -88,6 +88,8 @@ const stage = (plan: StagePlan): void => {
     lives: plan.lives ?? cur.lives,
     gold: plan.gold ?? cur.gold,
     phase: 'shop',
+    // a staged shop is never the first run's show-off prologue (that one has no shop)
+    showOff: false,
     opponent: null,
     battleInputs: [],
     relics: plan.relics ?? cur.relics,

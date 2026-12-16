@@ -8,6 +8,7 @@
  * watchers) in every Merge Legions session. `useCheats` re-exports everything
  * here, so the dormant scene keeps working unchanged.
  */
+import { toggleBot } from '@/game/bot/state'
 import { ref } from 'vue'
 import { toggleDebug } from '@/use/useMatch'
 import { fireDebugInterstitial, fireDebugRewarded } from '@/use/useAdDebugChord'
@@ -69,6 +70,10 @@ export const installDebugUnlock = (): void => {
     } else if (buf === 'cminc') {
       buf = ''
       void fireDebugRewarded()
+    } else if (buf === 'cmbot') {
+      // The trained bot (/trained-bot): a hidden autopilot, lazy-loaded.
+      buf = ''
+      toggleBot()
     } else if (buf === 'cmarc') {
       buf = ''
       toggleDebug()

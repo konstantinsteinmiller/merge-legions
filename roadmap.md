@@ -51,9 +51,10 @@
   is not fitting well on that crown pill[Image #55],     
   adjust the placement and make the +1 pill look more    
   professional and better contrast.
-- [x] #13 ![img.png](img.png) what does this frost icon pill do that I can click on, it seems to select the shop card, but nobody every though this to the player or what the player can do with it, make an animated tuturials the first time this comes up in shop draft.
-- [x] #14 The hot loading is a bit too optimistic and closes the Loading screen or FLogoProgress too early with several images not loaded yet that are needed to render the current arena bgs and most unit images and portals etc. The loader must find out which assets will be needed at the current save progress or first-time player and correctly preload all assets (music and sounds with lowest priority as always after the game has started) that are needed to flawlessly display the game without any asset popins during the game, fix that and verify with different network connections and devices that all assets are loaded in time before the loading screen disappears.
-- [ ] #15
+- [x] #13 
+- [x] #14 The hot loading is a bit too optimistic and closes the Loading screen or FLogoProgress too early with several images not loaded yet that are needed to render the current arena bgs and most unit images and portals etc. The loader must find out which assets will be needed at the current save progress or first-time player and correctly preload all assets (music and sounds with lowest priority as always after the game has started) that are needed to flawlessly display the game without any asset pop-ins during the game, fix that and verify with different network connections and devices that all assets are loaded in time before the loading screen disappears.
+- [x] #15 Please analyse all UI elements in Merge Legion, how do they fit in the Rune Forge art style and UI art-design, open a structured browser report in brave that shows screenshots of elements that are still drawn procedurally and a recommendation if painting them would benefit the UI consistency or not. write a ui-todo.md that contains all ui elements that could be painted to improve the overall Design cleanliness and professional look of Merge Legions. track future additions of UI elements in ui-todo.md, write yourself a project-wide memory to not overlook this next time. 
+  → done 2026-12-16: report `reports/ui-audit/index.html` (opened in Brave): 34 captured states, a paint census per state, 12 findings — 7 worth painting (inset panel, tooltip frame, rank gems, delta pills, sell zone, VS emblem, bot/live glyph), 3 wires of art that already exists (painted `bar-fill` for every progress bar, toast plates, garrison frame), 1 owner decision (intro backdrop), 1 keep, plus the effects that stay procedural. Open list + rule for new UI: `ui-todo.md`; re-run: `tools/ui-audit/`.
 - [ ] #16
 - [ ] #17
 - [ ] #18
@@ -108,22 +109,17 @@
   enemies), and a late-round brawl against another player's legion with a relic firing (meteor strike). Use a different
   arena (league backdrop or the boss arena) for every screenshot.
 - [x] #Description also create a description.md with a short description (max 150 chars), a description (max 500 chars) and a "how to play" section and a "controls" section, make the texts sound like an excited young adult and not like an AI writer. Update Readme.md.
-  . create a poki categories and mechanics section and for Crazygames genre submission.
+  . create a Poki categories and mechanics section and for Crazygames genre submission.
  Use a advertising friendly type of writing style that makes the game sound exciting and not a monotonous breakdown of features.
 - [x] #ad-trigger-1 create a 20 click/tap chord on the levelBadge (within 25 seconds) triggers a rewarded ad on ad-Provider builds (no counters shown), similarly trigger an interstitial ad when 20 click/taps on the energy bar of the player during a level gameplay.
 - [x] #perf-2 instrumentalise the code to measure cycles on        
   mobile 4x throttles weak mobile phones. What easy     
   way is there to bring the game from 6-7 fps to 30+.   
-  e.g. painting less collectables? generate less tiles  
-  around the players viewport? calculate all item       
-  positions underground in a webworker before the run,  
-  or even for the next run ahead in time? remove        
-  polish animations? less particles? Give me real       
-  solutions and then implement and test them. This is   
-  such a simple game, it should run butter smooth 
-give me a report and open a structured report in      
-  brave that details code time spent and optimizations  
-  options that can cut features and therefore times spent per frame. 
+  e.g. painting less collectables? generate less tiles around the players viewport? calculate all item       
+  positions underground in a webworker before the run, or even for the next run ahead in time? remove        
+  polish animations? less particles? Give me real solutions and then implement and test them. This is   
+  such a simple game, it should run butter smooth give me a report and open a structured report in      
+  brave that details code time spent and optimizations options that can cut features and therefore times spent per frame. 
   First of all I think we can safely move the background art and parallax art onto a background canvas that renders once per level and is not overwritten, instead the foreground canvas is cleared with transparent pixels and only paints the moving characters, enemies and other dynamic parts in the game that have more than one state, that should already reduce the paint time by a lot. Then you could reduce particle density for weak/medium phones and weak desktop devices like chromebooks.
 
 - [x] #Analytics-1 please add a full gameplay events recording for Pokis playtests e.g.    
@@ -133,7 +129,7 @@ give me a report and open a structured report in
   optimize levels and gameplay behaviour. I want to use this data collection with the next and following Poki builds
 
 - [ ] #Event-Analysis I ran a Player Fit Test was an average playtime
- of 5 minutes 41 seconds with version "0.2.6". In order for this game to be successful it 
+ of 7 minutes 35 seconds with version "0.3.4". In order for this game to be successful it 
  needs to reach a minimum of 8 minutes' average playtime (which is the new goal). 
  Analyze the game events page https://app.poki.dev/hyperg8/games/4413f109-1139-48f3-b46b-5d46a38cf7ae/game-events/progress-events as we had added the analytics events. 
  Find out why the players are quitting at certain moments and how we can avoid that. 
@@ -170,5 +166,5 @@ give me a report and open a structured report in
   `src/use/useBreakInterstitial.ts`) only while the pre-1.0 Poki Player Fit Tests run (owner, 3 Dec 2026). Set it back to
   `BREAK_AD_FIRST_GAP_RELEASE_S` (240 s) no later than the version that reaches 1.0.0 — `tests/platforms/breakInterstitial.test.ts`
   fails from 1.0.0 on until it is.
-q
+
 - [x] #perf-2 ![img_1.png](img_1.png) had consistently 4-7 fps on the game, the device is weak, but a tablet with 1.3125 pixels ratio it should be able to be playable, no? How can we optimize the game for such weak devices to get them at least to 25 fps. Do all you can do. its ok to draw less on the screen to handle this, e.g. a smaller drawn viewport that constantly refreshes to save paint time.

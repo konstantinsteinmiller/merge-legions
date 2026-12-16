@@ -40,7 +40,12 @@ export const RUNE_KIT_PARTS = [
   // 2026-12-15: the merge board's slot, the owner's pick of five pitches
   // (reports/rune-slots/slots.mjs → "Gem Cradle"); `socket` stays for the
   // relic strip, Armory and Codex
-  'bench-slot'
+  'bench-slot',
+  // ui-todo.md (roadmap #15, 2026-12-16): bar-fill's amber liquid without its own bronze rim (UI-10),
+  // and kit 17 (reports/smash-b/kit17.mjs): inset panel, tip plate + pointer, sell panel, unit HP frames,
+  // gain / loss pills, level tag, rank capsule and the VS emblem
+  'bar-liquid', 'inset-panel', 'tip-plate', 'tip-arrow', 'sell-panel', 'pill-gain', 'pill-loss',
+  'level-tag', 'rank-capsule', 'vs-emblem', 'rank-gem', 'rank-gem-ring', 'unitbar-frame-hero', 'unitbar-frame-foe'
 ] as const
 export type RuneKitPart = typeof RUNE_KIT_PARTS[number]
 
@@ -51,7 +56,10 @@ export type RuneKitPart = typeof RUNE_KIT_PARTS[number]
  */
 export const FIRST_SCREEN_KIT: readonly RuneKitPart[] = [
   'panel', 'hud-plate', 'hud-chip', 'socket', 'bench-slot', 'ring', 'card', 'nameplate', 'chip',
-  'btn-primary-off', 'btn-buy', 'btn-buy-off', 'btn-round', 'pip-off', 'plus', 'arrow', 'pad-front', 'pad-back', 'panel-frame'
+  'btn-primary-off', 'btn-buy', 'btn-buy-off', 'btn-round', 'pip-off', 'plus', 'arrow', 'pad-front', 'pad-back', 'panel-frame',
+  // kit 17: on every unit (rank gems + capsule), in the first fight (VS emblem,
+  // unit HP frames) and the first recap (pills): small files, no pop-in
+  'rank-gem', 'rank-gem-ring', 'rank-capsule', 'vs-emblem', 'unitbar-frame-hero', 'unitbar-frame-foe', 'pill-gain', 'pill-loss'
 ]
 
 /** Fetch + decode the first-screen kit; settles when all are done or failed. */
@@ -94,6 +102,50 @@ export const runeKitVars = (): Record<string, string> => {
   }
   // Switches for CSS-drawn buttons that wear the slab: with the art, their
   // own face gradient and 3D base step aside (the slab's points are clear).
+  // The painted amber liquid as a whole `background` (rk-bar-fill): a stretched
+  // layer, so a var() can carry it with the drawn gradient as its fallback.
+  // A drawn rim that sits in a box-shadow LIST beside a depth shadow: `none`
+  // would void the whole list, so the painted plate swaps in an empty shadow.
+  if (vars['--rk-hud-plate']) vars['--rk-plate-rim'] = '0 0 0 transparent'
+  // kit 17 inset panel (rk-panel): the rim takes 0.4em of layout, no ink line
+  if (vars['--rk-inset-panel']) {
+    vars['--rk-inset-panel-border'] = '0.4em'
+    vars['--rk-inset-panel-ink'] = 'transparent'
+    vars['--rk-panel-rim'] = '0 0 0 transparent'
+  }
+  // kit 17 tip pointer (rk-tip-arrow): the painted wedge instead of the 45° gem
+  if (vars['--rk-tip-arrow']) {
+    Object.assign(vars, {
+      '--rk-tip-arrow-bg': `${vars['--rk-tip-arrow']} center / 100% 100% no-repeat`,
+      '--rk-tip-arrow-border': '0 none',
+      '--rk-tip-arrow-rot': '0deg',
+      '--rk-tip-arrow-w': '18px',
+      '--rk-tip-arrow-h': '14px',
+      '--rk-tip-arrow-drop': '11px',
+      '--rk-tip-arrow-flip': '-1'
+    })
+  }
+  if (vars['--rk-sell-panel']) {
+    vars['--rk-sell-panel-ring-inset'] = 'clamp(16px, 5cqh, 24px)'
+    vars['--rk-sell-panel-glow'] = 'radial-gradient(ellipse at 50% 60%, rgba(255, 200, 70, 0.3), transparent 70%)'
+  }
+  if (vars['--rk-bar-liquid']) vars['--rk-bar-liquid-bg'] = `${vars['--rk-bar-liquid']} center / 100% 100% no-repeat`
+  // Rank gems (ui-todo UI-03): the HUD pip's own art split in two — a grey gem the
+  // family colour tints (a `color` layer between), and its bronze setting on top.
+  // Both drawn upright and the size of the old 45°-turned square's diagonal.
+  if (vars['--rk-rank-gem'] && vars['--rk-rank-gem-ring']) {
+    const gem = `${vars['--rk-rank-gem']} center / 100% 100% no-repeat`
+    const ring = `${vars['--rk-rank-gem-ring']} center / 100% 100% no-repeat`
+    Object.assign(vars, {
+      '--rk-rank-gem-img': gem,
+      '--rk-rank-gem-top': ring,
+      '--rk-rank-gem-mask': `${ring}, ${gem}`,
+      '--rk-rank-gem-rot': '0deg',
+      '--rk-rank-gem-w': '1.42',
+      '--rk-rank-gem-h': '1.42',
+      '--rk-rank-gem-radius': '0'
+    })
+  }
   if (vars['--rk-btn-primary']) {
     vars['--rk-btn-face-bg'] = 'none'
     vars['--rk-btn-base'] = 'none'

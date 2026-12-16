@@ -344,7 +344,7 @@ export default {
     // Roadmap #1 (Phase B/C): HUD labels, rival banner, merge hint, row tags.
     'hud': { 'lives': '생명', 'wins': '승리 {n}/{max}' },
     'rival': { 'unknown': '라이벌 군단', 'round': '라운드 {n}', 'aria': '다음 상대: {name}, 라운드 {n}' },
-    'hint': { 'merge': '같은 둘이 더 강한 하나로!' },
+    'hint': { 'merge': '같은 둘이 더 강한 하나로!', 'mergeRankUp': '유닛을 합체해 랭크 업!' },
     'rows': { 'front': '전열 +20% HP', 'back': '후열 +20% 피해' }, 'nudge': { 'benchTitle': '벤치 유닛은 싸우지 않아요', 'benchBody': '전열로 끌어다 놓으세요!', 'emptyTitle': '전열이 비어 있어요', 'emptyBody': '유닛을 전열로 끌어다 놓으세요!' },
     // The one word on the thumb-zone button.
     'fight': '전투',

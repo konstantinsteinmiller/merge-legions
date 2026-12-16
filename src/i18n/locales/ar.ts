@@ -247,7 +247,7 @@ export default {
     // Roadmap #1 (Phase B/C): HUD labels, rival banner, merge hint, row tags.
     'hud': { 'lives': 'الأرواح', 'wins': 'انتصارات {n}/{max}' },
     'rival': { 'unknown': 'فيلق منافس', 'round': 'الجولة {n}', 'aria': 'الخصم التالي: {name}، الجولة {n}' },
-    'hint': { 'merge': 'اثنان متشابهان يصنعان واحدًا أقوى!' },
+    'hint': { 'merge': 'اثنان متشابهان يصنعان واحدًا أقوى!', 'mergeRankUp': 'ادمج الوحدات لترتقي برتبتها!' },
     'rows': { 'front': 'الأمام ‎+20% صحة', 'back': 'الخلف ‎+20% ضرر' }, 'nudge': { 'benchTitle': 'وحدات الاحتياط لا تقاتل', 'benchBody': 'اسحبها إلى الصف!', 'emptyTitle': 'صفّك فارغ', 'emptyBody': 'اسحب وحدة إلى الصف!' },
     'fight': 'قتال',
     'recap': {

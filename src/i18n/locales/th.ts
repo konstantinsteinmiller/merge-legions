@@ -249,7 +249,7 @@ export default {
     // Roadmap #1 (Phase B/C): HUD labels, rival banner, merge hint, row tags.
     'hud': { 'lives': 'ชีวิต', 'wins': 'ชนะ {n}/{max}' },
     'rival': { 'unknown': 'กองทัพคู่แข่ง', 'round': 'รอบ {n}', 'aria': 'คู่แข่งถัดไป: {name} รอบ {n}' },
-    'hint': { 'merge': 'สองตัวเหมือนกันรวมเป็นตัวที่แกร่งกว่า!' },
+    'hint': { 'merge': 'สองตัวเหมือนกันรวมเป็นตัวที่แกร่งกว่า!', 'mergeRankUp': 'รวมยูนิตเพื่อเลื่อนแรงก์!' },
     'rows': { 'front': 'แถวหน้า +20% HP', 'back': 'แถวหลัง +20% ดาเมจ' }, 'nudge': { 'benchTitle': 'ยูนิตบนม้านั่งไม่ต่อสู้', 'benchBody': 'ลากไปไว้ในแนวรบ!', 'emptyTitle': 'แนวรบของคุณว่างเปล่า', 'emptyBody': 'ลากยูนิตไปไว้ในแนวรบ!' },
     // The one word on the thumb-zone button.
     'fight': 'ต่อสู้',

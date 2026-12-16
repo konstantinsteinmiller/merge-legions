@@ -372,14 +372,22 @@ const pick = (tier: number): void => {
   max-width: calc(4 * 5px + 3 * 2px + 6px)
   padding: 1.5px 3px
   border-radius: 999px
-  background: var(--rk-ink)
-  box-shadow: 0 0 0 1px var(--rk-bronze-deep)
+  background: var(--rk-rank-capsule-clear, var(--rk-ink))
+  box-shadow: var(--rk-rank-capsule-clear, 0 0 0 1px var(--rk-bronze-deep))
+  // the painted bronze rank capsule (kit 17, ui-todo UI-03), else the drawn dark pill
+  border-image: var(--rk-rank-capsule) 50% 24% fill / 50% 5px stretch
   i
-    width: 5px
-    height: 5px
-    rotate: 45deg
-    border-radius: 1px
-    background: linear-gradient(135deg, #fff 0%, var(--fc) 40%, var(--fcd) 100%)
+    width: calc(5px * var(--rk-rank-gem-w, 1))
+    height: calc(5px * var(--rk-rank-gem-h, 1))
+    rotate: var(--rk-rank-gem-rot, 45deg)
+    border-radius: var(--rk-rank-gem-radius, 1px)
+    // the painted rank gem (ui-todo UI-03, the HUD pip's art): a grey gem tinted by a
+    // `color` layer, its bronze setting on top, both as the mask; else the drawn diamond
+    background: var(--rk-rank-gem-top, linear-gradient(transparent, transparent)), linear-gradient(var(--fc), var(--fc)), var(--rk-rank-gem-img, linear-gradient(135deg, #fff 0%, var(--fc) 40%, var(--fcd) 100%))
+    background-size: 100% 100%
+    background-blend-mode: normal, color, normal
+    -webkit-mask: var(--rk-rank-gem-mask, none)
+    mask: var(--rk-rank-gem-mask, none)
     box-shadow: 0 0 0 0.75px rgba(0, 0, 0, 0.8)
   &.is-dim
     opacity: 0.55

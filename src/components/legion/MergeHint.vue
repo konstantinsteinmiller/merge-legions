@@ -3,7 +3,10 @@
  * The merge chain, shown BEFORE the first merge (roadmap #1, Phase C: "the
  * core verb is never shown"): two of the unit on offer → the bigger form they
  * become. A Rune Forge plate at the bottom of the arena during the shop, until
- * the `merge` lesson is learned. Wordless but for one short caption.
+ * the `merge` lesson is learned. Since 2026-12-16 (owner) it is a banner: the headline
+ * "Merge Units to rank up!" on the Rune Forge plate, the chain under it. It must fit every
+ * viewport and orientation: the plate never exceeds the arena's width and the headline
+ * wraps (balanced) before it would overflow.
  */
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -47,8 +50,9 @@ const show = computed(() => legion.phase.value === 'shop' && !legion.battleFirst
 
 <template lang="pug">
   Transition(name="mh-solved")
-    div.mh(v-if="show && pick" :class="{ 'is-solved': solved }" aria-hidden="true")
-      div.mh-row
+    div.mh(v-if="show && pick" :class="{ 'is-solved': solved }" role="status")
+      span.mh-title.game-text {{ t('legion.hint.mergeRankUp') }}
+      div.mh-row(aria-hidden="true")
         IngredientUnit.mh-u(:tier="portraitTier(pick.family, pick.rank)" :still="true" :bare="true")
         img.mh-plus.mh-plus--art(v-if="plusArt" :src="plusArt" alt="" draggable="false")
         span.mh-plus(v-else) +
@@ -57,17 +61,18 @@ const show = computed(() => legion.phase.value === 'shop' && !legion.battleFirst
         svg.mh-arrow(v-else viewBox="0 0 24 16")
           path(d="M2 8 H17 M12 2.5 L19 8 L12 13.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round")
         IngredientUnit.mh-u.mh-u--big(:tier="portraitTier(pick.family, pick.rank + 1)" :still="true" :bare="true")
-      span.mh-cap.game-text {{ t('legion.hint.merge') }}
 </template>
 
 <style scoped lang="sass">
 .mh
-  --s: clamp(22px, 9cqmin, 44px)
+  --s: clamp(20px, 8cqmin, 40px)
   display: flex
   flex-direction: column
   align-items: center
-  gap: 1px
-  padding: 3px 12px 4px
+  gap: 2px
+  box-sizing: border-box
+  max-width: 92cqw
+  padding: 4px clamp(10px, 4cqmin, 22px) 5px
   background: linear-gradient(180deg, rgba(44, 60, 88, 0.92), rgba(22, 30, 46, 0.94))
   border: 2px solid #b47a36
   border-radius: 10px
@@ -100,11 +105,22 @@ const show = computed(() => legion.phase.value === 'shop' && !legion.battleFirst
   width: calc(var(--s) * 0.7)
   color: #ffd75a
   filter: drop-shadow(0 1px 0 #3a2000)
-.mh-cap
-  font-size: clamp(9px, 3cqmin, 13px)
-  color: #9fe7ff
-  letter-spacing: 0.04em
-  white-space: nowrap
+// RTL (ar): the chain row mirrors with the text, so the arrow must point left too,
+// or it reads "result ← ingredients" backwards
+.mh-arrow:dir(rtl)
+  transform: scaleX(-1)
+// The headline: forge gold on the plate, the scene's game face.
+.mh-title
+  max-width: 100%
+  font-size: clamp(12px, 5.2cqmin, 24px)
+  font-weight: 900
+  line-height: 1.1
+  letter-spacing: 0.03em
+  text-align: center
+  text-wrap: balance
+  overflow-wrap: anywhere
+  color: #ffe2a0
+  text-shadow: 0 2px 0 #3a2000, 0 0 8px rgba(0, 0, 0, 0.6)
 .mh.is-solved
   border-color: #ffe27a
   box-shadow: 0 0 18px 4px rgba(255, 220, 110, 0.75), 0 4px 10px rgba(0, 0, 0, 0.45)

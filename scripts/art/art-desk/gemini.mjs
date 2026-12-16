@@ -84,6 +84,8 @@ const QUOTA = /\b(limit|limits|quota|kontingent)\b|too many|zu viele|try again (
 const SIGNED_OUT = /signed out|sign in to|melde dich an|abgemeldet/i
 
 const NUDGE = 'Generate the image now: one image, exactly as described above, using the LAST attached image as the layout.'
+// Text-only jobs have no attachment: a nudge naming one confuses the reply.
+const NUDGE_TEXT = 'Please generate the image now: one picture, exactly as described above.'
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const fail = (code, message, extra = {}) => Object.assign(new Error(message), { code, ...extra })
@@ -312,7 +314,7 @@ export class Gemini {
         this.log(`Gemini replied in words: "${e.text.slice(0, 160)}" — asking for the image`, 'err')
         onPhase('asking again for the image')
         before = await page.locator(SEL.response).count()
-        await this.type(page, NUDGE)
+        await this.type(page, textOnly ? NUDGE_TEXT : NUDGE)
         await this.send(page)
         res = await this.waitForImage(page, before, timeoutMs, onPhase).catch((e2) => { e2.nudged = true; throw e2 })
       }

@@ -33,6 +33,7 @@ import { featureVisible, featureFresh } from '@/use/useFeatureReveal'
 import type { ShopOffer } from '@/game/legion/types'
 import { runeIconSrc, runeKitSrc } from '@/use/useRuneKit'
 import { shippedSrc } from '@/use/useArtOverrides'
+import { vFitText, softHyphenate } from '@/use/useFitText'
 import type { FamilyId } from '@/game/legion/types'
 /** The painted snowflake (Rune Forge helper icons); the SVG stays the fallback. */
 const freezeArt = runeIconSrc('freeze')
@@ -115,7 +116,7 @@ const markTappable = (): void => {}
       //- read as three units and twins read as twins.
       div.card-name(v-if="isUnit && offer.unit && !offer.sold")
         FamilyGlyph.card-glyph(:family="offer.unit.family")
-        span.card-name__txt.game-text(:style="{ '--name-len': unitName(offer.unit).length }") {{ unitName(offer.unit) }}
+        span.card-name__txt.game-text(v-fit-text="unitName(offer.unit)") {{ softHyphenate(unitName(offer.unit)) }}
       //- The portrait area — `data-ghost-size` inside the token / icon sizes
       //- the drag ghost from it.
       div.card-portrait
@@ -303,19 +304,32 @@ const markTappable = (): void => {}
   overflow: hidden
   white-space: nowrap
   text-overflow: ellipsis
-  // From the card's width AND the name's length: a long name ("Frostwirbel",
-  // "Origami-Geist") on a narrow card read "ISTI" / "SBR" (owner 2026-12-14).
-  // Sized from the card itself (inside `.offer-card`, the `offer-card`
-  // container, 100cqw = the card's width). Beside the glyph and the badge
-  // reserve the name gets ≈ 65 % of the card − that reserve; a letter of the
-  // display face is 0.44-0.47 em wide (measured), so 0.5 keeps a margin.
-  font-size: clamp(6px, min(11.5cqw, calc((65cqw - var(--pr)) / (var(--name-len, 8) * 0.5))), 13px)
+  // The LARGEST size, from the card's width (100cqw, the `offer-card` container).
+  // `v-fit-text` measures the name and steps it down (or onto two lines) to fit:
+  // the old estimate from the name's length (0.5 em a letter) under-sized the
+  // wide capitals and cut "Magma Moth" at both ends (owner 2026-12-16).
+  font-size: clamp(6px, 11.5cqw, 13px)
   line-height: 1
   color: #ffe2a0
   text-shadow: 0 1px 0 #2a1806
-  display: flex
-  align-items: center
-  justify-content: center
+  // A centred BLOCK, not a centred flex box: an overflowing flex line spilled out
+  // on both sides and cut the first letter ("agma Moti", owner 2026-12-16), and
+  // ellipsis never worked on it. `v-fit-text` measures the name and shrinks it
+  // to fit; the font size above is only its maximum.
+  display: block
+  text-align: center
+  // the plate centres it vertically (align-items); room for the text shadow
+  padding-bottom: 1px
+  // a long name the fit could only keep readable on two lines (German compounds)
+  &.is-fit-2line
+    white-space: normal
+    text-overflow: clip
+    // break at the soft hyphens softHyphenate() put in (Windows Chrome has no
+    // dictionary for `auto`); `anywhere` only as the last resort
+    hyphens: manual
+    overflow-wrap: anywhere
+    line-height: 1
+    padding-bottom: 0
 // A card too narrow for any legible name (the compact landscape console on a
 // short window): the family glyph alone tells the cards apart.
 @container offer-card (max-width: 46px)
@@ -328,7 +342,7 @@ const markTappable = (): void => {}
   .card-glyph
     display: none
   .card-name__txt
-    font-size: clamp(6px, min(13cqw, calc((86cqw - var(--pr)) / (var(--name-len, 8) * 0.5))), 13px)
+    font-size: clamp(6px, 13cqw, 13px)
 .relic-socket
   // centred in the portrait box both ways (it hugged the box's top-left: the
   // box is not a flex container, so the spare 14 % all went to the right)

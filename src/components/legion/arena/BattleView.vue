@@ -58,6 +58,7 @@ import { ArenaParticles } from '@/components/legion/arena/arenaParticles'
 import { createArenaSfx, impactKindFor } from '@/components/legion/arena/arenaSfx'
 import { FOURTH_DOWN, FOURTH_UP } from '@/use/legionSfxPitch'
 import { publishBattleEvents } from '@/use/lessons/battleTap'
+import TapFinger from '@/components/atoms/TapFinger.vue'
 import { adChordAvailable, registerArmyBarChordTap } from '@/use/useAdDebugChord'
 import type { ArenaBattle, ArenaOpponent, CreateBattleFn, PortalState } from '@/components/legion/arena/arenaTypes'
 import {
@@ -87,9 +88,11 @@ const props = withDefaults(defineProps<{
   meteorLocked?: boolean
   /** Render the in-arena HUD (speed toggle, meteor, side HP bars). */
   hud?: boolean
+  /** The show-off prologue's one-time meteor: the button bounces hard and a hand taps it. */
+  meteorCoach?: boolean
 }>(), {
   speed: 1, paused: false, opponent: null, factory: null, replay: () => [], hold: false, skipIntro: false,
-  showSpeed: false, speedFresh: false, meteorLocked: false, hud: true
+  showSpeed: false, speedFresh: false, meteorLocked: false, hud: true, meteorCoach: false
 })
 
 const emit = defineEmits<{
@@ -151,7 +154,10 @@ const refreshLayerArt = (): void => {
     frozenCrust: shippedSrc('images/legion/fx/status-frozen.webp'),
     dizzy: shippedSrc('images/legion/fx/status-dizzy.webp'),
     wings: artSrc('revive-wings'), crest: artSrc('spell-defender'),
-    hpFrame: runeKitSrc('unitbar-frame'), hpFill: runeKitSrc('hp-fill')
+    hpFrame: runeKitSrc('unitbar-frame'), hpFill: runeKitSrc('hp-fill'),
+    // kit 17 (owner 2026-12-16): the fancier per-side frames, laid OVER the fill
+    hpFrameHero: runeKitSrc('unitbar-frame-hero'), hpFrameFoe: runeKitSrc('unitbar-frame-foe'),
+    rankGem: runeKitSrc('rank-gem'), rankGemRing: runeKitSrc('rank-gem-ring'), rankCapsule: runeKitSrc('rank-capsule')
   }
 }
 /** Health as a clip: keep the left part (`cutRight`) or the right part (`cutLeft`). */
@@ -658,6 +664,8 @@ const RING = 2 * Math.PI * 21
 const RING_IN = 2 * Math.PI * 16.5
 const meteorArt = computed(() => artSrc('meteor-button'))
 const canCast = computed(() => meteorUi.value.ready && !meteorUi.value.cast && !props.meteorLocked && !returning.value)
+/** The prologue's coach: shown while the one-time meteor can be cast. */
+const coaching = computed(() => props.meteorCoach && canCast.value)
 
 const onMeteorTap = (): void => {
   if (!canCast.value || props.paused) return
@@ -1986,7 +1994,7 @@ const boostClock = computed(() => {
           v-if="meteorUi.owned && !meteorUi.cast"
           type="button"
           data-lesson="meteor-btn"
-          :class="{ 'is-ready': canCast, 'is-locked': meteorLocked }"
+          :class="{ 'is-ready': canCast, 'is-locked': meteorLocked, 'is-coach': coaching }"
           :disabled="!canCast"
           :aria-label="t('legionArena.meteor')"
           @click="onMeteorTap"
@@ -2011,6 +2019,9 @@ const boostClock = computed(() => {
             i
             i
             i
+      Transition(name="bv-coach")
+        div.bv-coach(v-if="coaching" aria-hidden="true")
+          TapFinger.bv-coach-hand
 </template>
 
 <style scoped lang="sass">
@@ -2774,6 +2785,48 @@ const boostClock = computed(() => {
     filter: drop-shadow(0 0 14px rgba(255, 160, 40, 1))
 .bv-meteor.is-locked
   opacity: 0.7
+// The prologue's one-time meteor: a big, springy bounce that cannot be missed —
+// a hop with squash and stretch, the "tap me" of the scene (no extra box or frame).
+.bv-meteor.is-coach
+  animation: bv-meteor-coach 0.75s cubic-bezier(0.3, 0, 0.4, 1) infinite
+  transform-origin: 50% 100%
+@keyframes bv-meteor-coach
+  0%, 100%
+    transform: translateY(0) scale(1.12, 0.9)
+  18%
+    transform: translateY(-4%) scale(0.94, 1.1)
+  42%
+    transform: translateY(-30%) scale(1.06, 1.06) rotate(-6deg)
+  60%
+    transform: translateY(-34%) scale(1.08, 1.04) rotate(5deg)
+  82%
+    transform: translateY(0) scale(1.16, 0.86)
+// The hand stands over the button, its fingertip on the button's centre.
+.bv-coach
+  position: absolute
+  right: 2.5%
+  bottom: 3%
+  z-index: 1241
+  width: clamp(52px, 16cqmin, 76px)
+  height: clamp(52px, 16cqmin, 76px)
+  pointer-events: none
+.bv-coach-hand
+  position: absolute
+  left: 50%
+  bottom: 50%
+  width: 120%
+  height: auto
+  aspect-ratio: 120 / 190
+  transform: translateX(-50%)
+.bv-coach-enter-active
+  transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.2, 1.3, 0.4, 1)
+.bv-coach-leave-active
+  transition: opacity 0.2s ease
+.bv-coach-enter-from
+  opacity: 0
+  transform: translateY(-30%)
+.bv-coach-leave-to
+  opacity: 0
 .bv-meteor-embers
   position: absolute
   inset: 0
@@ -2808,6 +2861,8 @@ const boostClock = computed(() => {
 @media (prefers-reduced-motion: reduce)
   .bv-meteor.is-ready, .bv-meteor-embers i, .bv-sd .bv-vignette-sd, .bv-warcry-p .bv-vignette-warcry
     animation: none
+  .bv-meteor.is-coach.is-ready
+    animation: bv-meteor-coach 1.5s ease-in-out infinite
 </style>
 
 <style lang="sass">

@@ -247,7 +247,7 @@ export default {
     // Roadmap #1 (Phase B/C): HUD labels, rival banner, merge hint, row tags.
     'hud': { 'lives': 'Nyawa', 'wins': 'Menang {n}/{max}' },
     'rival': { 'unknown': 'Legiun saingan', 'round': 'Ronde {n}', 'aria': 'Lawan berikutnya: {name}, ronde {n}' },
-    'hint': { 'merge': 'Dua yang sama jadi satu yang lebih kuat!' },
+    'hint': { 'merge': 'Dua yang sama jadi satu yang lebih kuat!', 'mergeRankUp': 'Gabungkan unit untuk naik peringkat!' },
     'rows': { 'front': 'Depan +20% HP', 'back': 'Belakang +20% DMG' }, 'nudge': { 'benchTitle': 'Unit di bangku tidak bertarung', 'benchBody': 'Seret ke barisan!', 'emptyTitle': 'Barisanmu kosong', 'emptyBody': 'Seret satu unit ke barisan!' },
     'fight': 'Tempur',
     'recap': {

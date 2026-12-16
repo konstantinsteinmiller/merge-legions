@@ -74,7 +74,7 @@ describe('newRun / openShop', () => {
     expect(s.adRerolls).toBe(0)
   })
 
-  it('the first run opens on the show-off prologue: one T1 Ember, no shop, no gold — then 0.1.0\'s round 1, board wiped', () => {
+  it('the first run opens on the show-off prologue: one T1 Ember, no shop, no gold — then round 1 with the Mote kept as a gift', () => {
     const s = newRun({ runIndex: 1, seed: 99, runId: 'r1', ctx: STARTER_CTX })
     expect(s.phase).toBe('shop')
     expect(s.round).toBe(1)
@@ -86,7 +86,7 @@ describe('newRun / openShop', () => {
     ])
     expect(s.bench.every((x) => x === null)).toBe(true)
     expect(isBattleFirst(s)).toBe(true)
-    // Won: no win, no heart; closing the recap opens round 1 with three Magma Motes and an empty board.
+    // Won: no win, no heart; closing the recap opens round 1 (two Motes + a Frost) with the gift Mote still on the line.
     const won = applyBattleResult(inBattle(s, 1), { outcome: 'win' }, STARTER_CTX)
     expect(won.ok && won.state.wins).toBe(0)
     const c = won.ok ? closeRecap(won.state, STARTER_CTX) : null
@@ -94,8 +94,16 @@ describe('newRun / openShop', () => {
     if (!c?.ok) return
     expect(c.state).toMatchObject({ round: 1, wins: 0, lives: START_LIVES, phase: 'shop', history: [] })
     expect(c.state.showOff).toBeUndefined()
-    expect(c.state.shop.offers.map((o) => o.unit)).toEqual([{ family: 'ember', rank: 1 }, { family: 'ember', rank: 1 }, { family: 'ember', rank: 1 }])
-    expect([...c.state.line, ...c.state.bench].every((u) => u === null)).toBe(true)
+    expect(c.state.shop.offers.map((o) => o.unit)).toEqual([{ family: 'ember', rank: 1 }, { family: 'ember', rank: 1 }, { family: 'frost', rank: 1 }])
+    expect(c.state.line).toEqual(won.ok ? won.state.line : null)
+    expect(s.line.map((u) => (u ? { family: u.family, rank: u.rank } : null))).toEqual([
+      { family: 'ember', rank: 1 }, null, null, null, null
+    ])
+    expect(c.state.bench.every((u) => u === null)).toBe(true)
+    // The prologue lends its meteor only to itself.
+    expect(playerSide(s)).toMatchObject({ relics: ['meteor'], meteorAim: 0.35 })
+    expect(playerSide(c.state).relics).toEqual([])
+    expect(playerSide(c.state).meteorAim).toBeUndefined()
     expect(isBattleFirst(c.state)).toBe(false)
     // Even a lost show-off costs nothing.
     const lost = applyBattleResult(inBattle(s, 1), { outcome: 'loss' }, STARTER_CTX)

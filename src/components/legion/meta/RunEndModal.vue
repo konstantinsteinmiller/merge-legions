@@ -813,10 +813,8 @@ img.re-league__trophy
 .re-league__fill
   height: 0.38rem
   margin: 0 0.12rem
-  +rk-bar-fill
-  --g-hi: color-mix(in srgb, var(--lg) 55%, #fff)
-  --g-mid: var(--lg)
-  --g-rim: color-mix(in srgb, var(--lg) 60%, #000)
+  // the painted liquid in the league's colour (the drawn bar read pale white)
+  +rk-bar-fill-tint(var(--lg))
 
 .re-league__next
   font-size: 0.7rem

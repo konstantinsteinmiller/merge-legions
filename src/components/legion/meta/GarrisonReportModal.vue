@@ -252,10 +252,28 @@ onUnmounted(() => {
   height: clamp(5.5rem, 22vw, 8rem)
   border-radius: 1rem
   overflow: hidden
+  // the painted frame's drawn width (21 % slice of panel-frame)
+  --gf: clamp(17px, 4.4vw, 23.7px)
   background: linear-gradient(180deg, #2a3f73 0%, #1a2748 55%, #3b2f24 56%, #2a2119 100%)
   background-size: cover
   background-position: center 70%
-  border: 2px solid rgba(255, 255, 255, 0.15)
+  // The picture ends under the frame's rim, as the recap card's fill does: inset
+  // 0.4 × the frame, so its corners can never show past the notched outer
+  // corners of the frame (they did: a violet sliver at each corner).
+  background-origin: content-box
+  background-clip: content-box
+  padding: calc(var(--gf) * 0.4)
+  border-radius: 0
+  border: 2px solid var(--rk-panel-frame-clear, rgba(255, 255, 255, 0.15))
+  // the painted arena frame over the picture (ui-todo UI-11), as on the arena
+  &::after
+    content: ''
+    position: absolute
+    inset: 0
+    z-index: 3
+    pointer-events: none
+    // 21 % as the arena frame: a 12.4 % cut splits the corner gems and drops the bevel
+    border-image: var(--rk-panel-frame) 21% / var(--gf) stretch
 
 .garrison__scene.has-art
   height: auto

@@ -49,6 +49,8 @@ import { isCrazyWeb, isCompactHud, isRoomyHud } from '@/use/useUser'
 import { artSrc, shippedSrc } from '@/use/useArtOverrides'
 import { SHIPPED_ICON } from '@/game/legionArtKeys'
 import { adChordAvailable, registerRankChordTap } from '@/use/useAdDebugChord'
+// The trained bot's touch trigger: 30 taps on the hearts within 30 s (src/game/bot/state.ts).
+import { registerBotTap } from '@/game/bot/state'
 
 defineProps<{ stacked: boolean }>()
 const emit = defineEmits<{ (e: 'settings'): void }>()
@@ -347,7 +349,7 @@ defineExpose({ goldEl })
     //- ── Left: hearts + the road to the crown ──
     div.hud-left.hud-plate(ref="leftEl")
       div.hud-row
-        div.hud-hearts(data-lesson="hearts" role="img" :aria-label="t('legion.aria.hearts', { n: lives, max: maxLives })")
+        div.hud-hearts(data-lesson="hearts" role="img" :aria-label="t('legion.aria.hearts', { n: lives, max: maxLives })" @pointerdown="registerBotTap()")
           span.heart(
             v-for="i in maxLives"
             :key="i"

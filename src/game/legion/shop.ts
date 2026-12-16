@@ -140,10 +140,13 @@ const relicOffer = (id: number, relic: RelicId): ShopOffer => ({
 /** Scripted first-run unit cards, or null when the round is not scripted. */
 const scriptedUnits = (a: ShopRollArgs): UnitRef[] | null => {
   if (a.runIndex !== 1 || a.rerollIndex !== 0) return null
-  // 0.1.0's opening (restored 2026-12-15, after the show-off prologue): round 1 =
-  // three Magma Motes (buy, merge, deploy); round 2 = two Frost + a Mote (a second
-  // family and an Ember twin).
-  if (a.round === 1) return [{ family: 'ember', rank: 1 }, { family: 'ember', rank: 1 }, { family: 'ember', rank: 1 }]
+  // Round 1 is balanced around the prologue's gift Mote (owner, 2026-12-16): the
+  // first Mote dropped on it is the first merge (rank 2), a second Mote and a Frost
+  // fill the line — the same three cards of value as 0.1.0's three Motes, so the
+  // line is one T1 stronger, and round 1's enemy is tuned to the line actually built.
+  // Round 2 = two Frost + a Mote: the Frost pair, and the Mote twins round 1's spare
+  // Mote — two rank-2 Embers that merge on into rank 3.
+  if (a.round === 1) return [{ family: 'ember', rank: 1 }, { family: 'ember', rank: 1 }, { family: 'frost', rank: 1 }]
   if (a.round === 2) return [{ family: 'frost', rank: 1 }, { family: 'frost', rank: 1 }, { family: 'ember', rank: 1 }]
   return null
 }

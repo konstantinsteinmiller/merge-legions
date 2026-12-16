@@ -463,6 +463,9 @@ export const LESSON_DEFS: readonly LessonDef[] = [
     id: 'merge',
     core: true,
     phases: ['shop'],
+    // The first shop after the show-off prologue (owner, 2026-12-16): the ghost hand drags a
+    // shop Mote onto the gift Mote on the line at once — the scene's first lesson, no idle wait.
+    idleMs: (c) => (c.w.runIndex === 1 && c.w.round === 1 ? 0 : 900),
     doneOn: (e) => e.type === 'merge',
     plan: twinVisual
   },
@@ -646,11 +649,12 @@ export const LESSON_DEFS: readonly LessonDef[] = [
     id: 'fight',
     core: true,
     phases: ['shop'],
-    // The show-off prologue (the first run, before round 1: no shop): FIGHT is the
-    // only thing to do, so it bounces from the first frame, without the idle wait.
-    idleMs: (c) => (c.w.runIndex === 1 && c.w.round === 1 && c.w.offers.length === 0 && c.w.gold === 0 ? 0 : 900),
+    idleMs: 900,
     doneOn: (e) => e.type === 'fight',
     plan: (c) => {
+      // The show-off prologue's FIGHT (first run, no shop, no gold) is the button's own:
+      // it bounces and grows by itself (FightButton `eager`), so no beckon.
+      if (c.w.runIndex === 1 && c.w.round === 1 && c.w.offers.length === 0 && c.w.gold === 0) return null
       if (lineCount(c.w) < 1 || !c.has('fight-btn')) return null
       // "Done shopping": out of gold, out of room, nothing left to buy — or simply
       // standing still with a ready line for a while.

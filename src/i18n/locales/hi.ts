@@ -247,7 +247,7 @@ export default {
     // Roadmap #1 (Phase B/C): HUD labels, rival banner, merge hint, row tags.
     'hud': { 'lives': 'जान', 'wins': 'जीत {n}/{max}' },
     'rival': { 'unknown': 'प्रतिद्वंदी सेना', 'round': 'राउंड {n}', 'aria': 'अगला प्रतिद्वंदी: {name}, राउंड {n}' },
-    'hint': { 'merge': 'दो एक जैसे मिलकर एक मज़बूत बनते हैं!' },
+    'hint': { 'merge': 'दो एक जैसे मिलकर एक मज़बूत बनते हैं!', 'mergeRankUp': 'रैंक बढ़ाने के लिए इकाइयाँ मर्ज करें!' },
     'rows': { 'front': 'आगे +20% HP', 'back': 'पीछे +20% नुकसान' }, 'nudge': { 'benchTitle': 'बेंच की इकाइयाँ नहीं लड़तीं', 'benchBody': 'उसे पंक्ति में खींचें!', 'emptyTitle': 'आपकी पंक्ति खाली है', 'emptyBody': 'एक इकाई को पंक्ति में खींचें!' },
     'fight': 'लड़ें',
     'recap': {

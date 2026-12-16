@@ -25,12 +25,14 @@ import { introPhase, introMode, isIntroShown, beginIntro, finishIntro, noteIntro
 import { isAudioPaused } from '@/use/useGamePause'
 import useSounds from '@/use/useSound'
 import {
-  introPortal, introLogo, introRing, introMergeIn, introMergeOut, introLadder, introLineUnits, introPadFront,
+  introBackdrop, introPortal, introLogo, introRing, introMergeIn, introMergeOut, introLadder, introLineUnits, introPadFront,
   introPadBack, introShield, introSword, introStoneGlyph, introRivals, introBoss, introHeart, introCrown
 } from '@/use/introArt'
 import FButton from '@/components/atoms/FButton.vue'
 
 const { t } = useI18n()
+/** The loading screen's legion painting behind the story (preloaded at round 2). */
+const bgStyle = introBackdrop ? { backgroundImage: `linear-gradient(180deg, rgba(8, 12, 22, 0.55), rgba(8, 12, 22, 0.35) 45%, rgba(8, 12, 22, 0.7)), url(${introBackdrop})` } : undefined
 const { playSound } = useSounds()
 
 /** Beat start times (s) and the end of the last beat; the overlay then fades for FADE_S. */
@@ -165,7 +167,7 @@ const progress = computed(() => {
       :class="{ 'is-held': held, 'is-fading': fading, 'is-waiting': introPhase === 'await-start' }"
       @pointerdown.self="advance"
     )
-      div.intro__bg(aria-hidden="true")
+      div.intro__bg(aria-hidden="true" :style="bgStyle")
       div.intro__vignette(aria-hidden="true")
 
       //- ── Waiting for the player (the window had no focus) ──
@@ -280,11 +282,13 @@ const progress = computed(() => {
     pointer-events: none
     -webkit-user-drag: none
 .intro__bg
-  // The scene's own Rune Forge slate (a warm forge glow low, a cold rune glow
-  // high) rather than the splash photo, which a portrait phone stretches ~2.3×.
+  // The loading screen's legion painting (bgStyle, dimmed so the story reads);
+  // without it, the scene's own Rune Forge slate (the gradients below).
   position: absolute
   inset: -4%
   background-color: #0b111b
+  background-size: cover
+  background-position: center 62%
   background-image: radial-gradient(ellipse 70% 45% at 15% 92%, rgba(224, 164, 86, 0.2) 0%, rgba(224, 164, 86, 0) 70%), radial-gradient(ellipse 60% 40% at 88% 8%, rgba(95, 230, 255, 0.14) 0%, rgba(95, 230, 255, 0) 70%), radial-gradient(ellipse at 50% 42%, #22304f 0%, #121a28 55%, #0b111b 100%)
   animation: kenburns 12s linear both
 .intro__vignette
@@ -698,16 +702,20 @@ const progress = computed(() => {
   left: 50%
   bottom: calc(env(safe-area-inset-bottom, 0px) + 4.5%)
   width: min(46vmin, 60vw)
-  height: 0.7vmin
-  min-height: 4px
+  height: max(12px, 1.6vmin)
   transform: translateX(-50%)
-  border-radius: 999px
-  background: rgba(255, 255, 255, 0.12)
-  overflow: hidden
+  // the kit's painted bar well + amber liquid (ui-todo UI-10)
+  font-size: max(12px, 1.6vmin)
+  +rk-bar-well
+  display: flex
+  align-items: center
 .intro__bar-fill
-  height: 100%
+  flex: 1 1 auto
+  height: 0.4em
+  margin: 0 0.1em
   transform-origin: left center
-  background: linear-gradient(90deg, #e0a456, #ffd36a)
+  +rk-bar-fill
+  border-radius: 999px
 
 .intro__skip
   position: absolute

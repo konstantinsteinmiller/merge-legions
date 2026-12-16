@@ -510,7 +510,7 @@ const cellStyle = (i: number): Record<string, string> | undefined => {
   max-width: min(60vw, 16rem)
   padding: 0.35rem 0.7rem 0.35rem 0.45rem
   +rk-plate
-  box-shadow: inset 0 0 0 0.09em var(--rk-gold), inset 0 0.16em 0 rgba(255, 255, 255, 0.1), var(--rk-depth-1), 0 0 12px rgba(255, 210, 90, 0.35)
+  box-shadow: var(--rk-plate-rim, inset 0 0 0 0.09em var(--rk-gold), inset 0 0.16em 0 rgba(255, 255, 255, 0.1)), var(--rk-depth-1), 0 0 12px rgba(255, 210, 90, 0.35)
   +rk-display(0.78rem)
   white-space: nowrap
   pointer-events: none

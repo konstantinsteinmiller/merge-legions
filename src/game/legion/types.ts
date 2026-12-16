@@ -83,6 +83,12 @@ export interface BattleSideSpec {
   relics: RelicId[]
   /** Balance knob for bots / scripted rounds: multiplies HP and damage. 1 for real players. */
   power?: number
+  /**
+   * The show-off prologue's one-time meteor (owner, 2026-12-16): a PLAYER side with this
+   * never auto-casts its meteor, and a tap aims the salvo's damage (`BattleInput.scale`) so the
+   * fight is won with about this HP fraction left, whenever the tap comes.
+   */
+  meteorAim?: number
 }
 
 export type OpponentSource = 'scripted' | 'bot' | 'ghost' | 'boss'
@@ -192,6 +198,8 @@ export interface BattleInput {
   /** Logic step index the input applies before. */
   step: number
   action: 'meteor'
+  /** Meteor damage multiplier (the show-off prologue's aimed salvo, `meteorAim`); 1 when absent. */
+  scale?: number
 }
 
 export interface BattleResult {
@@ -260,9 +268,9 @@ export interface RunState {
   adRerolls?: number
   /**
    * The first run's show-off fight (a prologue before round 1, 2026-12-15): one
-   * Ember on the line, any tap starts it. It awards no win and costs no heart,
-   * and closing its recap wipes the board and opens round 1's shop exactly as
-   * 0.1.0 did (three Magma Motes), so the balance after it is untouched.
+   * T1 Magma Mote on the line against two T1 enemies, with a one-time meteor; FIGHT
+   * starts it. It awards no win and costs no heart; closing its recap keeps the
+   * Mote on the line as a gift (2026-12-16) and opens round 1's shop.
    * Optional: snapshots written before it read as false.
    */
   showOff?: boolean

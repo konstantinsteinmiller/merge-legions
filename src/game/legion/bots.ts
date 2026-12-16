@@ -38,7 +38,7 @@ import { canMergePair, rollShop } from '@/game/legion/shop'
 import { lineTraits, unitPower } from '@/game/legion/stats'
 import { ALL_BOSSES, bossLevelForRound, bossNameKey } from '@/game/legion/enemies'
 import { tunePower } from '@/game/legion/tuning'
-import type { BattleInit } from '@/game/legion/battle'
+import { simulateBattle, type BattleInit } from '@/game/legion/battle'
 import type { BattleSideSpec, BattleUnitSpec, BossId, OpponentInfo, RelicId, ShopOffer, UnitRef, WalkerId } from '@/game/legion/types'
 
 // ─── Outcome bands ──────────────────────────────────────────────────────────
@@ -50,10 +50,13 @@ export interface TuneTarget { want: 'win' | 'loss'; hpBand: [number, number] }
  * fraction (player's on a win, the enemy's on a loss).
  */
 export const BANDS = {
-  /** Run 1's show-off prologue: one Ember against one goblin — a quick win with some drama (~7 s). */
-  showOff: { want: 'win', hpBand: [0.3, 0.7] },
-  /** Run 1, round 1: two slimes — a clear, happy first win. */
-  ftue1: { want: 'win', hpBand: [0.45, 1] },
+  /** Run 1's show-off prologue: one Mote against two T1 walkers. WITHOUT the meteor tap it is a
+   *  knife-edge win (owner, 2026-12-16: 1–5 % HP left, guaranteed); the tapped meteor aims the win
+   *  at ~35 % instead (`SHOW_OFF_METEOR_HP`, `BattleSideSpec.meteorAim`). */
+  showOff: { want: 'win', hpBand: [0.015, 0.05] },
+  /** Run 1, round 1: two slimes — a clear, happy first win; tuned against the line round 1
+   *  built on the prologue's gift Mote, and capped so even the full line meets a real fight. */
+  ftue1: { want: 'win', hpBand: [0.45, 0.85] },
   /** Run 1, round 2: three walkers — a win with a little sweat. */
   ftue2: { want: 'win', hpBand: [0.3, 0.9] },
   /** Run 1, round 3: the corrupted Stone line — a NEAR-MISS loss (forgiven). */
@@ -74,10 +77,45 @@ export const BANDS = {
  * Tune `side`'s power so the battle `init` (player vs this side) lands in
  * `target`. Returns a new side; the input is untouched.
  */
-export const tuneSide = (init: Omit<BattleInit, 'enemy'>, side: BattleSideSpec, target: TuneTarget): BattleSideSpec => {
+export const tuneSide = (init: Omit<BattleInit, 'enemy'>, side: BattleSideSpec, target: TuneTarget, strict = false): BattleSideSpec => {
   const base: BattleSideSpec = { ...side, units: side.units.slice(), relics: side.relics.slice(), power: 1 }
-  const power = tunePower({ init: { ...init, enemy: base }, want: target.want, hpBand: [target.hpBand[0], target.hpBand[1]] })
-  return { ...base, power: Number.isFinite(power) && power > 0 ? power : 1 }
+  let power = tunePower({ init: { ...init, enemy: base }, want: target.want, hpBand: [target.hpBand[0], target.hpBand[1]] })
+  if (!(Number.isFinite(power) && power > 0)) power = 1
+  if (strict) power = scanIntoBand({ ...init, enemy: base }, power, target)
+  return { ...base, power }
+}
+
+/**
+ * The show-off prologue's knife-edge (1.5–5 % HP): one enemy blow is a big step of a lone
+ * T1's HP, so the band often lies between two powers, and its side has an HP floor in the
+ * sim (`SHOW_OFF_FLOOR`) that makes every stronger enemy "in band" — by grazing a nearly
+ * dead Mote for many seconds. So take the WEAKEST enemy that reaches the band: bisect
+ * between a power whose fight ends above the band and one that ends in it. The floor then
+ * only softens the last blow or two, and the fight is as short as the knife-edge allows.
+ * Deterministic.
+ */
+const scanIntoBand = (init: BattleInit, power: number, target: TuneTarget): number => {
+  const hi = target.hpBand[1]
+  const hp = (p: number): number => {
+    const r = simulateBattle({ ...init, enemy: { ...init.enemy, power: p } })
+    return r.outcome === 'win' ? r.hpFrac.player : -1
+  }
+  let weak = power
+  let strong = power
+  if (hp(power) > hi) {
+    // stronger until the band is reached
+    for (let i = 0; i < 24 && hp(strong) > hi; i++) strong *= 1.15
+  } else {
+    // weaker until the fight ends above the band
+    for (let i = 0; i < 24 && hp(weak) <= hi; i++) weak /= 1.15
+  }
+  for (let i = 0; i < 16; i++) {
+    const m = Math.sqrt(weak * strong)
+    if (hp(m) > hi) weak = m
+    else strong = m
+  }
+  // No rounding: the edge is a hair wide, and a rounded power can fall back out of the band.
+  return strong
 }
 
 // ─── Names ──────────────────────────────────────────────────────────────────
@@ -321,11 +359,10 @@ export const botSide = (a: BotArgs): BattleSideSpec => {
 const walker = (w: WalkerId, level = 1): BattleUnitSpec => ({ kind: 'walker', walker: w, level })
 const corrupted = (family: FamilyId, rank: number): BattleUnitSpec => ({ kind: 'fighter', family, rank, corrupted: true })
 
-/** The show-off prologue's enemy: ONE goblin (owner, 2026-12-16: the fight starts with a T1 fire unit and
- *  must be short). Of slime / goblin it is the quickest close fight: fast blows, little HP after tuning —
- *  ~7 s of battle (the walk-in is most of it) where the old four-walker horde took 9–13 s. */
+/** The show-off prologue's enemy: TWO T1 walkers (owner, 2026-12-16), a goblin in front and a slime —
+ *  enough of a crowd that the meteor salvo has something to hit, still a short fight after tuning. */
 export const showOffSide = (): BattleSideSpec => ({
-  units: [walker('goblin')],
+  units: [walker('goblin'), walker('slime')],
   relics: [],
   power: 1
 })

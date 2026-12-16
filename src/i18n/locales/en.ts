@@ -365,7 +365,7 @@ export default {
     // Roadmap #1 (Phase B/C): HUD labels, rival banner, merge hint, row tags.
     'hud': { 'lives': 'Lives', 'wins': 'Wins {n}/{max}' },
     'rival': { 'unknown': 'Rival legion', 'round': 'Round {n}', 'aria': 'Next opponent: {name}, round {n}' },
-    'hint': { 'merge': 'Two alike make one stronger!' },
+    'hint': { 'merge': 'Two alike make one stronger!', 'mergeRankUp': 'Merge Units to rank up!' },
     'rows': { 'front': 'Front +20% HP', 'back': 'Back +20% DMG' }, 'nudge': { 'benchTitle': 'Bench units don\'t fight', 'benchBody': 'Drag it onto the line!', 'emptyTitle': 'Your line is empty', 'emptyBody': 'Drag a unit onto the line!' },
     // The one word on the thumb-zone button.
     'fight': 'Fight',

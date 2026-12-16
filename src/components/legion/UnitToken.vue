@@ -132,24 +132,33 @@ const style = computed(() => ({
   gap: 3.4cqw
   padding: max(2px, 2.4cqw) max(3px, 4cqw)
   border-radius: 999px
-  background: rgba(6, 9, 20, 0.94)
-  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--fc) 80%, #fff 20%), 0 2px 4px rgba(0, 0, 0, 0.6)
+  background: var(--rk-rank-capsule-clear, rgba(6, 9, 20, 0.94))
+  box-shadow: var(--rk-rank-capsule-clear, 0 0 0 1.5px color-mix(in srgb, var(--fc) 80%, #fff 20%), 0 2px 4px rgba(0, 0, 0, 0.6))
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6))
+  // the painted bronze rank capsule (kit 17, ui-todo UI-03), else the drawn dark pill
+  border-image: var(--rk-rank-capsule) 50% 24% fill / 50% max(5px, 6cqw) stretch
 .ut-pip
-  width: 9cqw
-  height: 9cqw
+  width: calc(9cqw * var(--rk-rank-gem-w, 1))
+  height: calc(9cqw * var(--rk-rank-gem-h, 1))
   min-width: 4.5px
   min-height: 4.5px
-  rotate: 45deg
-  border-radius: 1.5px
-  background: linear-gradient(135deg, #fff 0%, var(--fc) 40%, var(--fd) 100%)
+  rotate: var(--rk-rank-gem-rot, 45deg)
+  border-radius: var(--rk-rank-gem-radius, 1.5px)
+  // the painted rank gem (ui-todo UI-03, the HUD pip's art): a grey gem tinted by a
+  // `color` layer, its bronze setting on top, both as the mask; else the drawn diamond
+  background: var(--rk-rank-gem-top, linear-gradient(transparent, transparent)), linear-gradient(var(--fc), var(--fc)), var(--rk-rank-gem-img, linear-gradient(135deg, #fff 0%, var(--fc) 40%, var(--fd) 100%))
+  background-size: 100% 100%
+  background-blend-mode: normal, color, normal
+  -webkit-mask: var(--rk-rank-gem-mask, none)
+  mask: var(--rk-rank-gem-mask, none)
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.8), 0 0 4px color-mix(in srgb, var(--fc) 85%, transparent)
 // Six to eight diamonds (the long families' capstones) stay inside the token.
 .ut-pips--many
   gap: 2.4cqw
   padding: max(2px, 2cqw) max(3px, 3cqw)
   .ut-pip
-    width: 7.4cqw
-    height: 7.4cqw
+    width: calc(7.4cqw * var(--rk-rank-gem-w, 1))
+    height: calc(7.4cqw * var(--rk-rank-gem-h, 1))
 
 .ut-crown
   position: absolute

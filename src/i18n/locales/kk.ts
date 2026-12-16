@@ -247,7 +247,7 @@ export default {
     // Roadmap #1 (Phase B/C): HUD labels, rival banner, merge hint, row tags.
     'hud': { 'lives': 'Өмір', 'wins': 'Жеңіс {n}/{max}' },
     'rival': { 'unknown': 'Қарсылас легионы', 'round': '{n}-раунд', 'aria': 'Келесі қарсылас: {name}, {n}-раунд' },
-    'hint': { 'merge': 'Екі бірдей бір күштірек болады!' },
+    'hint': { 'merge': 'Екі бірдей бір күштірек болады!', 'mergeRankUp': 'Дәреже көтеру үшін бірліктерді біріктіріңіз!' },
     'rows': { 'front': 'Алдыңғы +20% ДС', 'back': 'Артқы +20% ЗАҚЫМ' }, 'nudge': { 'benchTitle': 'Қосалқы бөлімдер соғыспайды', 'benchBody': 'Оны сапқа сүйре!', 'emptyTitle': 'Сабың бос', 'emptyBody': 'Бір бөлімді сапқа сүйре!' },
     'fight': 'Шайқас',
     'recap': {

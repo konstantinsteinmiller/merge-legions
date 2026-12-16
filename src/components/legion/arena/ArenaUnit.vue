@@ -339,14 +339,23 @@ const RANKUP_STARS = [[-72, 0.16, 0.22], [-32, 0.22, 0.18], [32, 0.19, 0.2], [72
   gap: max(2.5px, calc(var(--u, 56px) * 0.042))
   padding: max(2px, calc(var(--u, 56px) * 0.028)) max(3px, calc(var(--u, 56px) * 0.05))
   border-radius: 999px
-  background: rgba(6, 9, 20, 0.86)
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--fc) 70%, transparent), 0 1px 3px rgba(0, 0, 0, 0.5)
+  background: var(--rk-rank-capsule-clear, rgba(6, 9, 20, 0.86))
+  box-shadow: var(--rk-rank-capsule-clear, 0 0 0 1px color-mix(in srgb, var(--fc) 70%, transparent), 0 1px 3px rgba(0, 0, 0, 0.5))
+  // the painted bronze rank capsule (kit 17, ui-todo UI-03), else the drawn dark pill
+  border-image: var(--rk-rank-capsule) 50% 24% fill / 50% max(5px, calc(var(--u, 56px) * 0.08)) stretch
   z-index: 3
 .au-pip
-  width: max(4.5px, calc(var(--u, 56px) * 0.08))
-  height: max(4.5px, calc(var(--u, 56px) * 0.08))
-  transform: rotate(45deg)
-  background: linear-gradient(135deg, #ffffff 0%, var(--fc) 42%, var(--fcd) 100%)
+  width: calc(max(4.5px, calc(var(--u, 56px) * 0.08)) * var(--rk-rank-gem-w, 1))
+  height: calc(max(4.5px, calc(var(--u, 56px) * 0.08)) * var(--rk-rank-gem-h, 1))
+  rotate: var(--rk-rank-gem-rot, 45deg)
+  // the painted rank gem (ui-todo UI-03, the HUD pip's art): a grey gem tinted by a
+  // `color` layer, its bronze setting on top, both as the mask; else the drawn diamond
+  background: var(--rk-rank-gem-top, linear-gradient(transparent, transparent)), linear-gradient(var(--fc), var(--fc)), var(--rk-rank-gem-img, linear-gradient(135deg, #fff 0%, var(--fc) 40%, var(--fcd) 100%))
+  background-size: 100% 100%
+  background-blend-mode: normal, color, normal
+  background-origin: border-box
+  -webkit-mask: var(--rk-rank-gem-mask, none)
+  mask: var(--rk-rank-gem-mask, none)
   border: 1px solid rgba(0, 0, 0, 0.75)
   box-shadow: 0 0 3px color-mix(in srgb, var(--fc) 80%, transparent)
 // ── Rank-up ── (owner 2026-12-16, reworked after a frame-by-frame look: one thing at a time,
@@ -362,6 +371,7 @@ const RANKUP_STARS = [[-72, 0.16, 0.22], [-32, 0.22, 0.18], [32, 0.19, 0.2], [72
 .au-pips--old
   background: none
   box-shadow: none
+  border-image: none
   z-index: 2
   pointer-events: none
   &::before
@@ -378,10 +388,10 @@ const RANKUP_STARS = [[-72, 0.16, 0.22], [-32, 0.22, 0.18], [32, 0.19, 0.2], [72
 @keyframes au-pip-in
   0%
     opacity: 0
-    transform: rotate(45deg) scale(0)
+    transform: scale(0)
   65%
     opacity: 1
-    transform: rotate(45deg) scale(1.18)
+    transform: scale(1.18)
   100%
     opacity: 1
     transform: rotate(45deg) scale(1)
@@ -389,10 +399,10 @@ const RANKUP_STARS = [[-72, 0.16, 0.22], [-32, 0.22, 0.18], [32, 0.19, 0.2], [72
 @keyframes au-pip-drop
   0%
     opacity: 1
-    transform: translate(0, 0) rotate(45deg)
+    transform: translate(0, 0)
   100%
     opacity: 0
-    transform: translate(calc(var(--dir) * var(--u, 56px) * 0.34), calc(var(--u, 56px) * 0.2)) rotate(calc(45deg + var(--dir) * 120deg)) scale(0.7)
+    transform: translate(calc(var(--dir) * var(--u, 56px) * 0.34), calc(var(--u, 56px) * 0.2)) rotate(calc(var(--dir) * 120deg)) scale(0.7)
 // The celebration, centred on the body.
 .au-rankup
   position: absolute
@@ -478,38 +488,49 @@ const RANKUP_STARS = [[-72, 0.16, 0.22], [-32, 0.22, 0.18], [32, 0.19, 0.2], [72
 
 // ── HP bar (the battle view clips the fill at the health line: a flat edge) ──
 .au-hp
-  // a slim framed bar: the painted capsule frame (336×60: a 22 % rim, 7 %
-  // caps), or a drawn bronze rim, round a dark groove with 25/50/75 % notches
+  // Owner 2026-12-16 ("not clean, make it more fancy"): the kit 17 frames — bronze
+  // with cyan end gems for the player, spiked iron with red gems for foes —
+  // LIE OVER the groove (::after), so the fill tucks under the rim instead of
+  // butting against a 2 px edge. 9-sliced at one small scale (≈ 0.14 of the
+  // 512×83 art): rim and gems keep their shape, the groove stretches to a
+  // readable 4–5 px (⅔ height since the owner's "too chunky"). Without the art: the old capsule frame round the groove.
   position: absolute
-  left: 14%
-  right: 14%
-  // big enough to read at a glance on a phone (owner: the 3× bar was 25 % too thick)
-  top: -12%
-  height: max(9px, 14%)
-  border: 0 solid transparent
-  border-width: 2px 5px
-  border-image: var(--rk-unitbar-frame) 22% 7% fill / 2px 5px stretch
-  border-radius: 9999px
-  background: var(--rk-unitbar-frame-clear, linear-gradient(180deg, var(--rk-bronze-hi), var(--rk-bronze-deep)))
-  box-shadow: var(--rk-unitbar-frame-clear, 0 0 0 1px var(--rk-ink))
+  // Owner 2026-12-16: "too chunky" — ⅔ the height, the rim and caps scaled
+  // with it so the groove keeps its share; centred where the old bar was.
+  left: 12%
+  right: 12%
+  top: -10.7%
+  height: max(9.5px, 13.4%)
   z-index: 4
   transition: opacity 0.25s ease
+  &::after
+    content: ''
+    position: absolute
+    inset: 0
+    z-index: 2
+    pointer-events: none
+    border-image: var(--rk-unitbar-frame-hero, var(--rk-unitbar-frame)) 36% 9.2% 37% / 3px 4.4px stretch
+.au-side-enemy .au-hp::after
+  border-image: var(--rk-unitbar-frame-foe, var(--rk-unitbar-frame)) 36% 9.2% 37% / 3px 4.4px stretch
 .au-hp-groove
   position: absolute
-  inset: 0
-  border-radius: 9999px
+  // just under the painted rim's inner edge (3 px / 4.4 px drawn)
+  inset: 2.3px 3.4px
+  border-radius: 2px
   overflow: hidden
-  background: rgba(8, 6, 14, 0.9)
+  background: rgba(8, 6, 14, 0.92)
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.8)
 .au-hp-marks
+  // the quarter marks, kept (owner: the 25/50/75 % reads) but hairline-soft
   position: absolute
   inset: 0
   pointer-events: none
-  background: linear-gradient(90deg, transparent calc(25% - 0.5px), rgba(10, 6, 12, 0.55) calc(25% - 0.5px) calc(25% + 0.5px), transparent calc(25% + 0.5px) calc(50% - 0.5px), rgba(10, 6, 12, 0.65) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px) calc(75% - 0.5px), rgba(10, 6, 12, 0.55) calc(75% - 0.5px) calc(75% + 0.5px), transparent calc(75% + 0.5px))
+  background: linear-gradient(90deg, transparent calc(25% - 0.5px), rgba(10, 6, 12, 0.32) calc(25% - 0.5px) calc(25% + 0.5px), transparent calc(25% + 0.5px) calc(50% - 0.5px), rgba(10, 6, 12, 0.42) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px) calc(75% - 0.5px), rgba(10, 6, 12, 0.32) calc(75% - 0.5px) calc(75% + 0.5px), transparent calc(75% + 0.5px))
 .au-boss .au-hp
   left: 26%
   right: 26%
-  top: -7%
-  height: max(11px, 9%)
+  top: -5.3%
+  height: max(10px, 6.7%)
 .au-hp-fill, .au-hp-shield
   position: absolute
   inset: 0

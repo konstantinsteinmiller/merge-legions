@@ -342,7 +342,7 @@ export default {
     // Roadmap #1 (Phase B/C): HUD labels, rival banner, merge hint, row tags.
     'hud': { 'lives': 'Levens', 'wins': 'Winst {n}/{max}' },
     'rival': { 'unknown': 'Rivaliserend legioen', 'round': 'Ronde {n}', 'aria': 'Volgende tegenstander: {name}, ronde {n}' },
-    'hint': { 'merge': 'Twee gelijke worden één sterkere!' },
+    'hint': { 'merge': 'Twee gelijke worden één sterkere!', 'mergeRankUp': 'Fuseer eenheden om in rang te stijgen!' },
     'rows': { 'front': 'Voor +20% HP', 'back': 'Achter +20% SCHADE' }, 'nudge': { 'benchTitle': 'Bankeenheden vechten niet', 'benchBody': 'Sleep hem naar de linie!', 'emptyTitle': 'Je linie is leeg', 'emptyBody': 'Sleep een eenheid naar de linie!' },
     'fight': 'Vecht',
     'recap': {

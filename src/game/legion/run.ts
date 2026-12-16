@@ -221,15 +221,21 @@ export interface NewRunArgs {
 /**
  * The first run opens on a SHOW-OFF fight (owner, 2026-12-15): a single Ember on
  * the line — a T1 Magma Mote since 2026-12-16, so the first thing the player sees
- * is the unit the shop then sells — no shop, any tap on the game starts it. It is a prologue, not a
- * round: no win, no heart, nothing carried. Closing its recap wipes the board
- * and opens round 1's shop with 0.1.0's balance (three Magma Motes; every later
- * round as it was). 0.2.6 handed over a merged Ember + a Sky that STAYED, and the
- * early rounds were won without needing the shop — too easy, so it bored.
+ * is the unit the shop then sells — no shop, FIGHT starts it, against two T1 enemies,
+ * with a one-time meteor (`SHOW_OFF_METEOR_HP`). It is a prologue, not a round: no win,
+ * no heart. Closing its recap opens round 1's shop with the Mote STAYING on the line
+ * as a gift (owner, 2026-12-16, event analysis 0.3.4 item A: round 1's shop lost a
+ * quarter of its players before FIGHT) — one bought Mote dropped on it is the first
+ * merge. Round 1's shop is balanced around it (`scriptedUnits` in shop.ts).
+ * (0.2.6 handed over a merged Ember + a Sky that stayed and the early rounds were won
+ * without the shop; a single T1 is one card's worth, and the rounds are tuned.)
  */
 export const SHOW_OFF_LINE: readonly { slot: number; unit: UnitRef }[] = [
   { slot: 0, unit: { family: 'ember', rank: 1 } }
 ]
+
+/** The show-off meteor aims the win at this much of the Mote's HP left (owner, 2026-12-16: ~35 %). */
+export const SHOW_OFF_METEOR_HP = 0.35
 
 /** The show-off fight is waiting for its tap (the prologue's shop phase: no shop, only the fight). */
 export const isBattleFirst = (s: Pick<RunState, 'phase' | 'showOff'>): boolean =>
@@ -505,9 +511,12 @@ export const canFight = (s: RunState): boolean => s.phase === 'shop' && s.line.s
 export const battleSeed = (s: Pick<RunState, 'seed' | 'round'>): number => hashSeed(s.seed, s.round, 'battle')
 
 /** The player's battle side: the line as fighters + the slot relics. */
-export const playerSide = (s: Pick<RunState, 'line' | 'relics'>): BattleSideSpec => ({
+export const playerSide = (s: Pick<RunState, 'line' | 'relics' | 'showOff'>): BattleSideSpec => ({
   units: s.line.map((u) => (u ? { kind: 'fighter' as const, family: u.family, rank: u.rank } : null)),
-  relics: s.relics.filter((r) => r !== 'soulPact')
+  // The show-off prologue lends its one-time meteor (never auto-cast, aimed at SHOW_OFF_METEOR_HP).
+  ...(s.showOff
+    ? { relics: ['meteor' as const], meteorAim: SHOW_OFF_METEOR_HP }
+    : { relics: s.relics.filter((r) => r !== 'soulPact') })
 })
 
 /** The deterministic battle of the current round (needs the opponent). */
@@ -525,12 +534,19 @@ export const beginBattle = (s: RunState, opponent: OpponentInfo): SimpleResult =
   return { ok: true, state: d }
 }
 
+/** A stored input: whole step, and the aimed salvo's scale only when it is a real number. */
+const cleanInput = (i: BattleInput): BattleInput => {
+  const out: BattleInput = { step: Math.max(0, Math.floor(i.step)), action: 'meteor' }
+  if (typeof i.scale === 'number' && Number.isFinite(i.scale) && i.scale >= 0) out.scale = i.scale
+  return out
+}
+
 /** Record a live battle input (meteor tap) so a re-sim reproduces the fight. */
 export const recordInput = (s: RunState, input: BattleInput): SimpleResult => {
   if (s.phase !== 'battle') return blocked(s, 'phase')
   if (!input || !Number.isFinite(input.step) || input.action !== 'meteor') return blocked(s, 'badLoc')
   const d = draft(s)
-  d.battleInputs.push({ step: Math.max(0, Math.floor(input.step)), action: 'meteor' })
+  d.battleInputs.push(cleanInput(input))
   return { ok: true, state: d }
 }
 
@@ -605,7 +621,7 @@ export const endRun = (s: RunState): RunState => {
 export const closeRecap = (s: RunState, ctx: ShopContext): RecapClosed => {
   if (s.phase !== 'recap') return blocked(s, 'phase')
   if (s.showOff) {
-    // The prologue is over: its legion leaves, round 1 opens as in 0.1.0.
+    // The prologue is over: its Mote stays on the line as the first-run gift, round 1 opens.
     const { showOff: _prologue, ...rest } = s
     const fresh: RunState = {
       ...rest,
@@ -613,7 +629,7 @@ export const closeRecap = (s: RunState, ctx: ShopContext): RecapClosed => {
       wins: 0,
       lives: s.maxLives,
       bench: s.bench.map(() => null),
-      line: s.line.map(() => null),
+      line: s.line.slice(),
       history: [],
       opponent: null,
       battleInputs: []
@@ -718,7 +734,7 @@ export const sanitizeRun = (raw: unknown): RunState | null => {
   const history = (Array.isArray(r.history) ? r.history : []).filter((h): h is RoundRecord =>
     !!h && typeof h === 'object' && Number.isFinite((h as RoundRecord).round) && ['win', 'loss', 'draw'].includes((h as RoundRecord).outcome))
   const inputs = (Array.isArray(r.battleInputs) ? r.battleInputs : []).filter((i): i is BattleInput =>
-    !!i && typeof i === 'object' && Number.isFinite((i as BattleInput).step) && (i as BattleInput).action === 'meteor')
+    !!i && typeof i === 'object' && Number.isFinite((i as BattleInput).step) && (i as BattleInput).action === 'meteor').map(cleanInput)
   let phase = r.phase as RunPhase
   const opponent = (r.opponent && typeof r.opponent === 'object' && (r.opponent as OpponentInfo).side) ? r.opponent as OpponentInfo : null
   // A battle without its opponent cannot be replayed — fall back to the shop

@@ -21,6 +21,8 @@ import { FAMILIES } from '@/game/legion/families'
 import { isBossRound } from '@/game/legion/constants'
 import { artSrc } from '@/use/useArtOverrides'
 import { runeKitSrc } from '@/use/useRuneKit'
+import { isGamePaused } from '@/use/useGamePause'
+import { isAnyModalOpen } from '@/use/useModalState'
 
 const { t } = useI18n()
 const legion = useLegionRun()
@@ -122,17 +124,66 @@ const onPress = async (): Promise<void> => {
   }
 }
 
-/** The battle-first opening (the first run's round 1): a tap anywhere on the
- *  arena fights too (`LegionScene` → `requestFight()`), through this one press. */
+// ── Eager: the very first FIGHT (owner, 2026-12-16; event analysis 0.3.4 B) ──
+// The show-off prologue is where first-timers leave without ever pressing FIGHT. There the
+// button itself does the asking — no frame, box or glow round it: it bounces hard from the
+// moment the player has control, and every few seconds without a press it bounces harder,
+// wiggles and grows, up to EAGER_MAX_LEVEL. Time only runs while the game does (no pause,
+// no modal, tab visible). A tap anywhere else on the scene kicks it once. (Round 1's shop
+// keeps the lesson's bounce: there the hopping, growing slab would cover the shop cards.)
+const EAGER_ESCALATE_MS = [5000, 10000, 16000] as const
+const EAGER_MAX_LEVEL = EAGER_ESCALATE_MS.length
+const eagerMs = ref(0)
+const kick = ref(false)
+const eager = computed(() => legion.battleFirst.value && ready.value && !quiet.value && !pressing.value)
+const eagerLevel = computed(() => EAGER_ESCALATE_MS.filter((ms) => eagerMs.value >= ms).length)
+watch(eager, (on) => { if (!on) eagerMs.value = 0 })
+let lastTick = 0
+let eagerTimer = 0
+const tickEager = (): void => {
+  const now = performance.now()
+  const dt = Math.min(500, now - lastTick)
+  lastTick = now
+  if (!eager.value || isGamePaused.value || isAnyModalOpen.value || document.hidden) return
+  if (eagerLevel.value < EAGER_MAX_LEVEL) eagerMs.value += dt
+}
+let kickTimer = 0
+const onNudge = (): void => {
+  if (!eager.value) return
+  kick.value = false
+  window.clearTimeout(kickTimer)
+  // re-arm on the next frame (the class must drop for the pop to replay), and only then
+  // start the clock that drops it again — a late frame can never leave it stuck on
+  requestAnimationFrame(() => {
+    kick.value = true
+    kickTimer = window.setTimeout(() => { kick.value = false }, 520)
+  })
+}
+
+/** The scene raises FIGHT_REQUEST to press FIGHT from elsewhere (kept for tools), and
+ *  FIGHT_NUDGE when a first-timer taps the scene instead of the button. */
 const onRequest = (): void => { void onPress() }
-onMounted(() => window.addEventListener(FIGHT_REQUEST, onRequest))
-onBeforeUnmount(() => window.removeEventListener(FIGHT_REQUEST, onRequest))
+onMounted(() => {
+  window.addEventListener(FIGHT_REQUEST, onRequest)
+  window.addEventListener(FIGHT_NUDGE, onNudge)
+  lastTick = performance.now()
+  eagerTimer = window.setInterval(tickEager, 200)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener(FIGHT_REQUEST, onRequest)
+  window.removeEventListener(FIGHT_NUDGE, onNudge)
+  window.clearInterval(eagerTimer)
+  window.clearTimeout(kickTimer)
+})
 </script>
 
 <script lang="ts">
 /** A window event the scene raises to press FIGHT from somewhere else. */
 export const FIGHT_REQUEST = 'legion:fight-request'
 export const requestFight = (): void => { window.dispatchEvent(new Event(FIGHT_REQUEST)) }
+/** A first-timer tapped the scene instead of FIGHT: the eager button jumps once. */
+export const FIGHT_NUDGE = 'legion:fight-nudge'
+export const nudgeFight = (): void => { window.dispatchEvent(new Event(FIGHT_NUDGE)) }
 </script>
 
 <template lang="pug">
@@ -143,11 +194,11 @@ export const requestFight = (): void => { window.dispatchEvent(new Event(FIGHT_R
     :aria-label="quiet ? t('legion.aria.fighting') : t('legion.fight')"
     :aria-disabled="!ready || quiet"
     :style="{ '--fit-len': fitLen }"
-    :class="{ 'has-kit': kit, 'is-ready': ready && !quiet, 'is-off': !ready && !quiet, 'is-boss': boss && !quiet, 'is-quiet': quiet, 'is-pressing': pressing, 'is-waking': waking }"
+    :class="[{ 'has-kit': kit, 'is-ready': ready && !quiet, 'is-off': !ready && !quiet, 'is-boss': boss && !quiet, 'is-quiet': quiet, 'is-pressing': pressing, 'is-waking': waking, 'is-eager': eager, 'is-kick': kick }, eager ? 'eager-' + eagerLevel : '']"
     @click="onPress"
   )
-    //- Ready / disabled: the 3D button.
-    template(v-if="!quiet")
+    //- Ready / disabled: the 3D button (the body holds base + face for the eager hop).
+    span.fight-btn__body(v-if="!quiet")
       span.fight-btn__base
       span.fight-btn__face
         span.fight-btn__shine
@@ -288,6 +339,69 @@ export const requestFight = (): void => { window.dispatchEvent(new Event(FIGHT_R
     translate: 0 0
 .is-ready:active .fight-btn__face, .is-pressing .fight-btn__face
   transform: translateY(4px)
+
+// ── Eager (the first run's first FIGHTs): see `eager` in the script ──
+// The body holds base + face together. Base and face share one hop per level
+// (translate / rotate / squash), so the slab and its 3D foot move as one, and the
+// level's GROWTH is multiplied into that hop's own `scale` keyframes — not put on the
+// body: Chrome fixes an animating layer's raster scale when its animation starts, so a
+// grow on the parent arriving later stretched a 1× raster to 1.24× (blur-probe BLURRY).
+// In the keyframes it is part of the animation's max scale and rasterized for. Growth is
+// anchored at the bottom: the button grows UP.
+.fight-btn__body
+  position: absolute
+  inset: 0
+  transform-origin: 50% 100%
+.is-eager .fight-btn__face
+  animation: none
+$eager: (0: (0.9s, -24%, 0deg, 1), 1: (0.8s, -30%, 3deg, 1.08), 2: (0.7s, -36%, 6deg, 1.16), 3: (0.62s, -40%, 8deg, 1.24))
+@each $lv, $p in $eager
+  $dur: nth($p, 1)
+  $jump: nth($p, 2)
+  $rot: nth($p, 3)
+  $grow: nth($p, 4)
+  .fight-btn.eager-#{$lv} .fight-btn__base, .fight-btn.eager-#{$lv} .fight-btn__face
+    transform-origin: 50% 100%
+    animation: fight-eager-#{$lv} $dur infinite
+  @keyframes fight-eager-#{$lv}
+    0%, 100%
+      translate: 0 0
+      rotate: 0deg
+      scale: #{1.14 * $grow} #{0.86 * $grow}
+      animation-timing-function: cubic-bezier(0.2, 0.8, 0.4, 1)
+    16%
+      translate: 0 -4%
+      scale: #{0.92 * $grow} #{1.1 * $grow}
+      animation-timing-function: cubic-bezier(0.2, 0.7, 0.5, 1)
+    44%
+      translate: 0 $jump
+      rotate: -$rot
+      scale: #{1.03 * $grow} #{1.02 * $grow}
+      animation-timing-function: cubic-bezier(0.5, 0, 0.7, 0.5)
+    58%
+      translate: 0 calc(#{$jump} * 0.85)
+      rotate: $rot
+      scale: $grow
+      animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5)
+    80%
+      translate: 0 0
+      rotate: 0deg
+      scale: #{1.18 * $grow} #{0.82 * $grow}
+// A tap elsewhere on the scene: one sharp extra pop (transform composes with `scale`).
+.is-kick .fight-btn__body
+  animation: fight-kick 0.5s cubic-bezier(0.3, 1.6, 0.5, 1)
+@keyframes fight-kick
+  0%
+    transform: scale(1)
+  35%
+    transform: scale(1.22) rotate(-5deg)
+  65%
+    transform: scale(0.96) rotate(3deg)
+  100%
+    transform: scale(1)
+@media (prefers-reduced-motion: reduce)
+  .fight-btn[class*="eager-"] .fight-btn__base, .fight-btn[class*="eager-"] .fight-btn__face
+    animation-duration: 1.6s
 
 .is-boss .fight-btn__base
   background: #5a0a1c

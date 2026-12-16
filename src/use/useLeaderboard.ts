@@ -1,4 +1,5 @@
 import { computed, ref, type ComputedRef, type Ref } from 'vue'
+import { botUsed } from '@/game/bot/state'
 import { getState, setState } from '@/use/useEpicState'
 import { POSTED_NAME_KEY, SUBMITTED_SCORE_KEY } from '@/keys'
 import { resolveIdentity, type PlayerIdentity } from '@/use/usePlayerIdentity'
@@ -367,7 +368,7 @@ export const ensureBoard = async (): Promise<void> => {
  * instead of being silently forgotten.
  */
 export const submitScore = async (score: number, flair: number): Promise<boolean> => {
-  if (!LIVE) return false
+  if (!LIVE || botUsed()) return false
   pending.value = true
   try {
     const { id, name } = await identity()
@@ -456,6 +457,8 @@ export const reportRun = async (
   // snapshot, which no run can change, so this is the one entry point that stays
   // switched off where `leaderboardEnabled` is true.
   if (!LIVE) return
+  // A save the trained bot played (/trained-bot) never posts a score.
+  if (botUsed()) return
   try {
     // Both numbers come off the save blob, which a cloud restore can hand back
     // anything for, and the worker rejects a non-integer outright.

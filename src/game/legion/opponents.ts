@@ -178,7 +178,7 @@ export const resolveBotOpponent = (run: RunState, profile: LegionProfile): Oppon
     return bossOpponent(firstBoss ? tuneSide(init, side, BANDS.firstBoss) : side)
   }
 
-  if (run.showOff) return botOpponent('scripted', seed, tuneSide(init, showOffSide(), BANDS.showOff), profile.trophies)
+  if (run.showOff) return botOpponent('scripted', seed, tuneSide(init, showOffSide(), BANDS.showOff, true), profile.trophies)
 
   if (plan === 'scripted') {
     const side = scriptedSide(run.round, seed, families)!

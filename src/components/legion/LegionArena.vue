@@ -94,6 +94,8 @@ const battleKey = ref<string | null>(null)
 const hold = ref(false)
 const replay = shallowRef<BattleInput[]>([])
 const meteorLocked = ref(false)
+/** The show-off prologue's fight: its one-time meteor is coached (BattleView). */
+const showOffFight = computed(() => !!runApi?.run.value.showOff)
 const portal = ref<PortalState>('dormant')
 let finishedKey: string | null = null
 let returning: Promise<void> | null = null
@@ -196,6 +198,7 @@ defineExpose({ rootEl })
       :show-speed="showSpeed"
       :speed-fresh="featureFresh('speed')"
       :meteor-locked="meteorLocked"
+      :meteor-coach="showOffFight"
       @finished="onFinished"
       @portal="onPortal"
       @pick-speed="onPickSpeed"
@@ -227,8 +230,12 @@ defineExpose({ rootEl })
   position: absolute
   // Clear of the scene's painted arena frame (clamp(14px, 3.6vmin, 24px)).
   bottom: calc(clamp(14px, 3.6vmin, 24px) + 4px)
-  left: 50%
-  transform: translateX(-50%)
+  // full width, centred by flex: `left: 50%` + translate would shrink-wrap the
+  // banner into HALF the arena and break its headline over three lines
+  left: 0
+  right: 0
+  display: flex
+  justify-content: center
   z-index: 5
   pointer-events: none
 .arena-rival
@@ -249,6 +256,13 @@ defineExpose({ rootEl })
     top: auto
     bottom: calc(clamp(14px, 3.6vmin, 24px) + 4px)
     max-width: 86cqw
+  // the merge banner (headline + chain, MergeHint) is up to ~95px tall
   .legion-arena:has(.arena-hint:not(:empty)) .arena-rival
-    bottom: calc(clamp(14px, 3.6vmin, 24px) + 78px)
+    bottom: calc(clamp(14px, 3.6vmin, 24px) + 104px)
+// A short narrow arena (360×640 phones) has no ground left above the banner: the
+// raised plate would sit on the line — on the very unit the banner says to merge.
+// The rival steps aside until the first merge is learned and the banner goes.
+@container (max-width: 500px) and (max-height: 420px)
+  .legion-arena:has(.arena-hint:not(:empty)) .arena-rival
+    visibility: hidden
 </style>

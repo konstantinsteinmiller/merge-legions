@@ -124,6 +124,16 @@ export function createBattle(init: BattleInit, replay?: readonly BattleInput[]):
   return new Sim(init, replay, true)
 }
 
+/** The show-off prologue's side keeps at least this fraction of every unit's max HP. */
+export const SHOW_OFF_FLOOR = 0.02
+/** Ceiling of an aimed meteor's damage multiplier (`BattleInput.scale`). */
+export const METEOR_SCALE_MAX = 256
+/** The player side's meteor aim (`BattleSideSpec.meteorAim`), or null. */
+const aimOf = (spec: BattleSideSpec | undefined): number | null => {
+  const a = spec?.meteorAim
+  return typeof a === 'number' && Number.isFinite(a) && a > 0 && a < 1 ? a : null
+}
+
 /** Run a whole battle headless (no events) — tuning, bots, Garrison, the Worker. */
 export function simulateBattle(init: BattleInit, inputs?: readonly BattleInput[]): BattleResult {
   const sim = new Sim(init, inputs, false)
@@ -283,6 +293,8 @@ interface SideState {
   meteorOwned: boolean
   meteorFired: boolean
   meteorAutoStep: number
+  /** Fraction of max HP no unit of this side drops below (the show-off prologue), 0 = none. */
+  floorHp: number
   startHp: number
   dealt: number
   healed: number
@@ -365,7 +377,9 @@ class Sim implements Battle {
     this.fx = createRng(hashSeed(init.seed, init.round, 'fx'))
     this.inputs = (replay ?? [])
       .filter((i) => i && i.action === 'meteor' && Number.isFinite(i.step) && i.step >= 0)
-      .map((i) => ({ step: Math.floor(i.step), action: i.action }))
+      .map((i): BattleInput => (typeof i.scale === 'number' && Number.isFinite(i.scale) && i.scale >= 0
+        ? { step: Math.floor(i.step), action: i.action, scale: Math.min(METEOR_SCALE_MAX, i.scale) }
+        : { step: Math.floor(i.step), action: i.action }))
       .sort((a, b) => a.step - b.step)
     this.replayMeteor = this.inputs.length > 0
 
@@ -405,6 +419,7 @@ class Sim implements Battle {
       frostNovaStep: -1, holeStep: -1, holeEverySteps: 0,
       warcryArmed: false, warcryLatestStep: -1, warcryEndStep: -1, legionStep: -1, healArmed: false,
       meteorOwned: false, meteorFired: false, meteorAutoStep: -1,
+      floorHp: side === 'player' && aimOf(spec) !== null ? SHOW_OFF_FLOOR : 0,
       startHp: 0, dealt: 0, healed: 0, absorbed: 0
     } as unknown as SideState
     return ss
@@ -609,7 +624,8 @@ class Sim implements Battle {
     if (ss.relics.has('meteor')) {
       ss.meteorOwned = true
       if (ss.side === 'player') {
-        ss.meteorAutoStep = at(R.meteor.autoAt)
+        // An aimed (show-off) meteor waits for the tap however long it takes.
+        ss.meteorAutoStep = aimOf(ss.spec) !== null ? Number.MAX_SAFE_INTEGER : at(R.meteor.autoAt)
       } else {
         const j = createRng(hashSeed(this.init.seed, this.init.round, 'enemy-meteor')).next()
         ss.meteorAutoStep = at(R.meteor.enemyAutoMin + (R.meteor.enemyAutoMax - R.meteor.enemyAutoMin) * j)
@@ -705,6 +721,8 @@ class Sim implements Battle {
   castMeteor(): boolean {
     if (!this.meteor.ready) return false
     const input: BattleInput = { step: this.stepIndex, action: 'meteor' }
+    const aim = aimOf(this.player.spec)
+    if (aim !== null) input.scale = this.aimMeteor(aim, input.step)
     let i = this.inputs.length
     while (i > this.inputCursor && this.inputs[i - 1]!.step > input.step) i--
     this.inputs.splice(i, 0, input)
@@ -727,7 +745,7 @@ class Sim implements Battle {
     // Recorded / live inputs that apply before this step.
     while (this.inputCursor < this.inputs.length && this.inputs[this.inputCursor]!.step <= k) {
       const inp = this.inputs[this.inputCursor++]!
-      if (inp.action === 'meteor') this.castSideMeteor(this.player)
+      if (inp.action === 'meteor') this.castSideMeteor(this.player, inp.scale ?? 1)
     }
     this.scheduled(k)
     this.statuses(k)
@@ -1150,7 +1168,14 @@ class Sim implements Battle {
       blocked = tgt.shield < a ? tgt.shield : a
       tgt.shield -= blocked
     }
-    const hpDmg = a - blocked
+    let hpDmg = a - blocked
+    // The show-off prologue is scripted to be WON (owner, 2026-12-16: "guaranteed"): its
+    // side (`meteorAim`) cannot drop below SHOW_OFF_FLOOR of a unit's HP — the last
+    // blows only graze. Every other fight is untouched.
+    if (tgt.ss.floorHp > 0) {
+      const floor = tgt.maxHp * tgt.ss.floorHp
+      if (tgt.hp - hpDmg < floor) hpDmg = Math.max(0, tgt.hp - floor)
+    }
     const hpTaken = hpDmg < tgt.hp ? hpDmg : tgt.hp
     tgt.hp -= hpDmg
     const taken = blocked + hpTaken
@@ -1473,7 +1498,47 @@ class Sim implements Battle {
 
   // ── Relics in battle ───────────────────────────────────────────────────────
 
-  castSideMeteor(ss: SideState): void {
+  /**
+   * The show-off prologue's aimed salvo: the damage multiplier that makes THIS fight,
+   * with the salvo cast at `step`, end in a win with about `aim` of the player's HP
+   * left. The fight is deterministic, so a handful of headless re-sims find it: a
+   * doubling ladder to bracket the aim, then a bisection; the best WIN seen is kept
+   * (a late tap, the line already below the aim, gets the strongest salvo).
+   */
+  aimMeteor(aim: number, step: number): number {
+    const before = this.inputs.filter((i) => i.step <= step)
+    const score = (x: number): number => {
+      const r = simulateBattle(this.init, [...before, { step, action: 'meteor', scale: x }])
+      return r.outcome === 'win' ? r.hpFrac.player : r.outcome === 'loss' ? -r.hpFrac.enemy : 0
+    }
+    let best = METEOR_SCALE_MAX
+    let bestMiss = Infinity
+    const note = (x: number, s: number): void => {
+      if (s <= 0) return
+      const miss = Math.abs(s - aim)
+      if (miss < bestMiss - 1e-9) { best = x; bestMiss = miss }
+    }
+    let lo = 0
+    let hi = -1
+    for (let x = 0.5; x <= METEOR_SCALE_MAX; x *= 2) {
+      const s = score(x)
+      note(x, s)
+      if (s >= aim) { hi = x; break }
+      lo = x
+    }
+    if (hi > 0) {
+      for (let i = 0; i < 9 && bestMiss > 0.02; i++) {
+        const m = (lo + hi) / 2
+        const s = score(m)
+        note(m, s)
+        if (s >= aim) hi = m
+        else lo = m
+      }
+    }
+    return Math.round(best * 1000) / 1000
+  }
+
+  castSideMeteor(ss: SideState, scale = 1): void {
     if (!ss.meteorOwned || ss.meteorFired) return
     if (ss.side === 'player' && this.stepIndex < this.readyStep) return
     ss.meteorFired = true
@@ -1481,7 +1546,7 @@ class Sim implements Battle {
     const M = RELIC_NUMBERS.meteor
     let dps = 0
     for (const u of ss.units) if (u.alive && u.counts) dps += u.atk / u.interval
-    const each = (dps * M.dmgSecs) / M.count
+    const each = (dps * M.dmgSecs * scale) / M.count
     const c = this.centroid(ss.foe)
     this.emit({ type: 'relic', side: ss.side, relic: 'meteor', x: c.x, y: c.y })
     const gap = at(M.interval)

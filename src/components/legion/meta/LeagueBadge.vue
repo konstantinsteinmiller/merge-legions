@@ -132,7 +132,7 @@ onUnmounted(() => {
               span.league-tip__trophies.game-text {{ t('legionMeta.leagueBadge.trophies', { n: trophies }) }}
           template(v-if="nextLeague")
             div.league-tip__bar
-              div.league-tip__fill(:style="{ width: (standing.progress * 100) + '%', background: `linear-gradient(90deg, ${standing.league.color}, ${nextLeague.color})` }")
+              div.league-tip__fill(:style="{ width: (standing.progress * 100) + '%', '--lg': standing.league.color }")
             div.league-tip__next.game-text
               span {{ t('legionMeta.leagueBadge.toNext', { n: toNext, league: t(`legionMeta.leagues.${nextLeague.id}`) }) }}
               span.league-tip__next-emblem
@@ -246,12 +246,16 @@ onUnmounted(() => {
 
 .league-tip__bar
   margin-top: 0.45rem
-  height: 0.6rem
-  +rk-well
+  height: 0.75rem
+  +rk-bar-well
+  display: flex
+  align-items: center
 
+// the painted liquid in the league's colour, as on the run-end league bar
 .league-tip__fill
-  height: 100%
-  border-radius: 999px
+  height: 0.36rem
+  margin: 0 0.1rem
+  +rk-bar-fill-tint(var(--lg))
   transition: width 0.6s ease
 
 .league-tip__next

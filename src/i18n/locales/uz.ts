@@ -340,7 +340,7 @@ export default {
     // Roadmap #1 (Phase B/C): HUD labels, rival banner, merge hint, row tags.
     'hud': { 'lives': 'Jonlar', 'wins': 'G‘alaba {n}/{max}' },
     'rival': { 'unknown': 'Raqib legioni', 'round': '{n}-raund', 'aria': 'Keyingi raqib: {name}, {n}-raund' },
-    'hint': { 'merge': 'Ikki bir xil bitta kuchliroqqa aylanadi!' },
+    'hint': { 'merge': 'Ikki bir xil bitta kuchliroqqa aylanadi!', 'mergeRankUp': 'Darajani oshirish uchun birliklarni birlashtiring!' },
     'rows': { 'front': 'Old +20% HP', 'back': 'Orqa +20% ZARAR' }, 'nudge': { 'benchTitle': 'Zaxiradagi birliklar jang qilmaydi', 'benchBody': 'Uni safga torting!', 'emptyTitle': 'Safingiz bo\'sh', 'emptyBody': 'Bir birlikni safga torting!' },
     'fight': 'Jang',
     'recap': {

@@ -10,6 +10,10 @@ import type { FamilyId } from '@/game/legion/types'
 const img = (path: string): string | null => shippedSrc(path)
 const unitSrc = (family: FamilyId, rank: number): string | null => img(`images/units/fighter-${portraitTier(family, rank)}.webp`)
 
+// The backdrop (ui-todo UI-09, owner 2026-12-16): the loading screen's own legion
+// painting — no new image mid-game: the loader already fetched it, and the
+// round-2 preload below re-decodes it right before the intro plays.
+export const introBackdrop = img('images/legion/splash-bg.webp')
 export const introPortal = img('images/arena/portal.webp')
 // The 512 px logo: the 256 px one is blown up ~6× on a 3× phone (blur-probe BLURRY).
 export const introLogo = img('images/logo/logo_512x512.png') ?? img('images/logo/logo_256x256.webp')
@@ -36,7 +40,7 @@ export const introCrown = img('images/legion/icons/crown.webp')
 /** Every bitmap the intro shows, deduplicated. */
 export const introArtSrcs = (): string[] => {
   const all = [
-    introPortal, introLogo, introMergeIn, introMergeOut, introPadFront, introPadBack, introShield, introSword,
+    introBackdrop, introPortal, introLogo, introMergeIn, introMergeOut, introPadFront, introPadBack, introShield, introSword,
     introStoneGlyph, introBoss, introHeart, introCrown,
     ...introRing.map((r) => r.src), ...introLadder.map((l) => l.src), ...introLineUnits.map((u) => u.src), ...introRivals
   ]

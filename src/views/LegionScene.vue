@@ -64,7 +64,7 @@ import TraitChips from '@/components/legion/TraitChips.vue'
 import RelicStrip from '@/components/legion/RelicStrip.vue'
 import BenchGrid from '@/components/legion/BenchGrid.vue'
 import ShopBar from '@/components/legion/ShopBar.vue'
-import FightButton, { requestFight } from '@/components/legion/FightButton.vue'
+import FightButton, { nudgeFight } from '@/components/legion/FightButton.vue'
 import { isAnyModalOpen } from '@/use/useModalState'
 import RerollButton from '@/components/legion/RerollButton.vue'
 import RecapCard from '@/components/legion/RecapCard.vue'
@@ -96,16 +96,17 @@ const showOptions = ref(false)
 
 const phase = computed(() => legion.phase.value)
 const inBattle = computed(() => phase.value === 'battle')
-/** The first run's show-off prologue: one Ember, the shop folded away, FIGHT pulsing — and a
- *  tap ANYWHERE in the game starts it (owner, 2026-12-15), except on a control of its own
- *  (settings, a meta button) or while a modal is up. */
+/** The first run's show-off prologue: one Ember, the shop folded away, FIGHT bouncing. Only
+ *  FIGHT starts it (event analysis 0.3.4 item B, 2026-12-16): a tap anywhere used to start it
+ *  too, so a click into the frame or to unmute counted as "started the fight". A tap elsewhere
+ *  now makes FIGHT jump instead — except on a control of its own or while a modal is up. */
 const battleFirst = computed(() => legion.battleFirst.value)
 const onSceneTap = (e: MouseEvent): void => {
   if (!battleFirst.value || isAnyModalOpen.value) return
   const t = e.target as Element | null
   const control = t?.closest?.('button, a, [role="button"], input, select, label')
   if (control) return // the FIGHT button fights itself; any other control does its own job
-  requestFight()
+  nudgeFight()
 }
 /** The battle layout (a tall arena, no shop row): every battle, and the battle-first round, whose
  *  folded shop would otherwise leave an empty strip — the show-off fight gets the room instead. */
@@ -943,6 +944,10 @@ onBeforeUnmount(() => {
   left: 0
   bottom: 0
   width: var(--arena-w)
+  // Over the arena's painted frame (.arena-wrap::after, z 4): the eager FIGHT
+  // hop jumps into the arena, and under the frame its rim cut the slab in two
+  // (CG check at 800×450). Still under the recap (z 25).
+  z-index: 5
 .is-sbs-compact.phase-recap .bottom-row
   height: var(--fight-h)
 

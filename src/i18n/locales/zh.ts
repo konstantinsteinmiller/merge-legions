@@ -344,7 +344,7 @@ export default {
     // Roadmap #1 (Phase B/C): HUD labels, rival banner, merge hint, row tags.
     'hud': { 'lives': '生命', 'wins': '胜利 {n}/{max}' },
     'rival': { 'unknown': '对手军团', 'round': '第 {n} 回合', 'aria': '下一个对手：{name}，第 {n} 回合' },
-    'hint': { 'merge': '两个相同的合成一个更强的！' },
+    'hint': { 'merge': '两个相同的合成一个更强的！', 'mergeRankUp': '合成单位来升阶！' },
     'rows': { 'front': '前排 +20% 生命', 'back': '后排 +20% 伤害' }, 'nudge': { 'benchTitle': '替补单位不会参战', 'benchBody': '把它拖到阵线上！', 'emptyTitle': '你的阵线是空的', 'emptyBody': '把一个单位拖到阵线上！' },
     // The one word on the thumb-zone button.
     'fight': '战斗',

@@ -801,6 +801,15 @@ export default defineConfig(({ mode, command }) => {
         )
       }
     })
+    // The developer note about the bundled Bridge names Playgama: reviewers on
+    // other portals read the source, and another portal's branding is a
+    // rejection reason (CrazyGames). Cannot cross a `-->` (see the Poki strip).
+    plugins.push({
+      name: 'strip-playgama-note',
+      transformIndexHtml(html: string) {
+        return html.replace(/<!--(?:(?!-->)[\s\S])*?Playgama Bridge(?:(?!-->)[\s\S])*?-->\s*/, '')
+      }
+    })
   }
 
   // Strip the GamePix SDK <script> tag from non-GamePix builds. Same reason

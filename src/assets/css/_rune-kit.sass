@@ -86,10 +86,12 @@
 // small rim, or the drawn slate panel. The drop shadow is a filter so it
 // follows the painted outline and the pointer. Pair with +rk-tip-arrow.
 =rk-tip($rim: 11px)
-  +rk-art(panel, 13%, $rim)
+  // kit 17 `tip-plate` (slim rounded plate, ui-todo UI-02); the big panel
+  // frame was too chunky for a tip
+  +rk-art(tip-plate, 18% 8%, $rim)
   border-radius: var(--rk-r-md)
-  background: var(--rk-panel-clear, var(--rk-grad-panel))
-  box-shadow: var(--rk-panel-clear, inset 0 0 0 2px var(--rk-bronze), 0 0 0 1.5px var(--rk-ink))
+  background: var(--rk-tip-plate-clear, var(--rk-grad-panel))
+  box-shadow: var(--rk-tip-plate-clear, inset 0 0 0 2px var(--rk-bronze), 0 0 0 1.5px var(--rk-ink))
   filter: drop-shadow(0 6px 8px rgba(3, 6, 12, 0.55))
 
 // The tip's pointer: a bronze-rimmed slate gem standing on the frame's outer
@@ -100,30 +102,41 @@
     content: ''
     position: absolute
     left: var(--arrow-x, 50%)
-    width: 11px
-    height: 11px
-    background: #24334c
-    border: 2px solid var(--rk-bronze)
-    box-shadow: 0 0 0 1.5px var(--rk-ink)
+    // the painted `tip-arrow` (kit 17, points down; flipped below the anchor),
+    // or a drawn slate gem turned 45°
+    width: var(--rk-tip-arrow-w, 11px)
+    height: var(--rk-tip-arrow-h, 11px)
+    background: var(--rk-tip-arrow-bg, #24334c)
+    border: var(--rk-tip-arrow-border, 2px solid var(--rk-bronze))
+    box-shadow: var(--rk-tip-arrow-clear, 0 0 0 1.5px var(--rk-ink))
     translate: -50% 0
-    rotate: 45deg
+    rotate: var(--rk-tip-arrow-rot, 45deg)
   &.is-above::#{$pseudo}
     top: auto
-    bottom: calc(-#{$rim} - 8px)
+    bottom: calc(-#{$rim} - var(--rk-tip-arrow-drop, 8px))
     border-top-color: transparent
     border-left-color: transparent
   &.is-below::#{$pseudo}
     bottom: auto
-    top: calc(-#{$rim} - 8px)
+    top: calc(-#{$rim} - var(--rk-tip-arrow-drop, 8px))
+    scale: 1 var(--rk-tip-arrow-flip, 1)
     border-bottom-color: transparent
     border-right-color: transparent
 
 // A carved stone panel inside a window (sections, cards in a list).
+// With the art (kit 17 `inset-panel`, ui-todo UI-01) the painted bronze rim and
+// corner gems lie over the edge; the face stays the CSS slate so each panel keeps
+// its own tint (family glow, violet war chest, red second chance) — no `fill`.
+// The rim is drawn 0.75em wide but takes 0.4em of layout (0.35em outset).
 =rk-panel($radius: var(--rk-r-md))
   border: var(--rk-line) solid var(--rk-ink)
   border-radius: $radius
   background: radial-gradient(120% 60% at 50% 0%, rgba(95, 230, 255, 0.1), transparent 60%), var(--rk-grad-panel)
-  box-shadow: var(--rk-rim-thin), var(--rk-depth-1)
+  box-shadow: var(--rk-panel-rim, var(--rk-rim-thin)), var(--rk-depth-1)
+  border-width: var(--rk-inset-panel-border, var(--rk-line))
+  border-color: var(--rk-inset-panel-ink, var(--rk-ink))
+  border-image: var(--rk-inset-panel) 16% 8% / 0.75em / 0.35em stretch
+  background-clip: padding-box
 
 // A list row: the painted row plate (bronze rim, tiny end gems) or a drawn one.
 =rk-row
@@ -147,12 +160,14 @@
   background: var(--rk-chip-clear, linear-gradient(180deg, #2f4262, #19243a))
   box-shadow: var(--rk-chip-clear, inset 0 0 0 0.11em var(--rk-bronze), inset 0 0 0 0.18em var(--rk-bronze-deep), 0 0.12em 0 rgba(3, 6, 12, 0.6))
 
-// A plain stone plate with a thin bronze ring (no painted part: any shape).
+// A stone plate: the painted HUD plate (toasts, banners — ui-todo UI-07), or
+// the drawn slate plate with a thin bronze ring without the art.
 =rk-plate($radius: var(--rk-r-pill))
   border: var(--rk-line) solid var(--rk-ink)
   border-radius: $radius
   background: linear-gradient(180deg, rgba(46, 64, 94, 0.97), rgba(22, 31, 48, 0.97))
-  box-shadow: inset 0 0 0 0.09em rgba(224, 164, 86, 0.85), inset 0 0.16em 0 rgba(255, 255, 255, 0.1), var(--rk-depth-1)
+  box-shadow: var(--rk-plate-rim, inset 0 0 0 0.09em rgba(224, 164, 86, 0.85), inset 0 0.16em 0 rgba(255, 255, 255, 0.1)), var(--rk-depth-1)
+  +rk-art(hud-plate, 32% 9%, 0.45em 0.7em)
 
 // A light parchment card (scroll copy that must read as "paper").
 =rk-parch($radius: var(--rk-r-md))
@@ -234,8 +249,18 @@
   // flat at the progress line: only a full bar is round (the well's rounded
   // clip rounds it) — a fully round end read as a shrunken capsule
   border-radius: 999px 1px 1px 999px
-  background: linear-gradient(180deg, var(--g-hi, #ffe27a) 0%, var(--g-hi, #ffe27a) 44%, var(--g-mid, #f5a524) 56%, var(--g-mid, #f5a524) 100%)
-  box-shadow: inset 0 0.09em 0 rgba(255, 255, 255, 0.45), inset 0 -0.13em 0 var(--g-rim, #b85e08), inset -0.14em 0 0 var(--g-rim, #b85e08)
+  // The painted amber liquid (`bar-liquid`, cut from bar-fill.webp without its
+  // own rim: it sits inside the painted well). The drawn gem is the fallback.
+  background: var(--rk-bar-liquid-bg, linear-gradient(180deg, var(--g-hi, #ffe27a) 0%, var(--g-hi, #ffe27a) 44%, var(--g-mid, #f5a524) 56%, var(--g-mid, #f5a524) 100%))
+  box-shadow: var(--rk-bar-liquid-clear, inset 0 0.09em 0 rgba(255, 255, 255, 0.45), inset 0 -0.13em 0 var(--g-rim, #b85e08), inset -0.14em 0 0 var(--g-rim, #b85e08))
+
+// The painted liquid recoloured to `$color` (a league's colour): the colour
+// layer keeps the liquid's gloss and shading (blend `color`).
+=rk-bar-fill-tint($color)
+  +rk-bar-fill
+  background: linear-gradient(#{$color}, #{$color}), var(--rk-bar-liquid, linear-gradient(180deg, #fff 0%, #ddd 50%, #999 100%))
+  background-size: 100% 100%
+  background-blend-mode: color
 
 // ── Behaviour ───────────────────────────────────────────────────────────────
 

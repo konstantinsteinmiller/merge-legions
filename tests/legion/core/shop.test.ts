@@ -151,11 +151,11 @@ describe('rollShop — twins (merging is the natural play)', () => {
 })
 
 describe('rollShop — FIRST RUN script', () => {
-  it('round 1 = exactly three Magma Motes (ember rank 1), on every seed', () => {
+  it('round 1 = two Magma Motes + a Frost (balanced around the prologue\'s gift Mote), on every seed', () => {
     for (let seed = 0; seed < 50; seed++) {
       const offers = rollShop(args({ seed, round: 1, runIndex: 1 }))
       expect(offers.map((o) => o.unit)).toEqual([
-        { family: 'ember', rank: 1 }, { family: 'ember', rank: 1 }, { family: 'ember', rank: 1 }
+        { family: 'ember', rank: 1 }, { family: 'ember', rank: 1 }, { family: 'frost', rank: 1 }
       ])
     }
   })

@@ -750,16 +750,24 @@ const zIndex = 71
   padding: calc(var(--pip) * 0.34) calc(var(--pip) * 0.6)
   border-radius: 999px
 .trf-pips__row
-  background: var(--rk-ink)
-  box-shadow: 0 0 0 1.5px var(--rk-bronze-deep), 0 0 6px color-mix(in srgb, var(--pc) 60%, transparent), 0 2px 0 rgba(3, 6, 12, 0.6)
+  background: var(--rk-rank-capsule-clear, var(--rk-ink))
+  box-shadow: var(--rk-rank-capsule-clear, 0 0 0 1.5px var(--rk-bronze-deep), 0 0 6px color-mix(in srgb, var(--pc) 60%, transparent), 0 2px 0 rgba(3, 6, 12, 0.6))
+  // the painted bronze rank capsule (kit 17, ui-todo UI-03), else the drawn dark pill
+  border-image: var(--rk-rank-capsule) 50% 24% fill / 50% calc(var(--pip) * 0.8) stretch
   animation: trf-pips-row 5s ease-out both
   animation-delay: var(--t0, 0ms)
 .trf-pip
-  width: var(--pip)
-  height: var(--pip)
-  rotate: 45deg
-  border-radius: 2px
-  background: linear-gradient(135deg, #fff 0%, var(--pc) 40%, var(--pd) 100%)
+  width: calc(var(--pip) * var(--rk-rank-gem-w, 1))
+  height: calc(var(--pip) * var(--rk-rank-gem-h, 1))
+  rotate: var(--rk-rank-gem-rot, 45deg)
+  border-radius: var(--rk-rank-gem-radius, 2px)
+  // the painted rank gem (ui-todo UI-03, the HUD pip's art): a grey gem tinted by a
+  // `color` layer, its bronze setting on top, both as the mask; else the drawn diamond
+  background: var(--rk-rank-gem-top, linear-gradient(transparent, transparent)), linear-gradient(var(--pc), var(--pc)), var(--rk-rank-gem-img, linear-gradient(135deg, #fff 0%, var(--pc) 40%, var(--pd) 100%))
+  background-size: 100% 100%
+  background-blend-mode: normal, color, normal
+  -webkit-mask: var(--rk-rank-gem-mask, none)
+  mask: var(--rk-rank-gem-mask, none)
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.8), 0 0 5px color-mix(in srgb, var(--pc) 85%, transparent)
 .trf-pip.is-new
   animation: trf-pip-new 5s cubic-bezier(0.3, 1.5, 0.5, 1) both

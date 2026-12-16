@@ -10,6 +10,7 @@ import { useI18n } from 'vue-i18n'
 import IngredientUnit from '@/components/organisms/IngredientUnit.vue'
 import { artSrc, shippedSrc } from '@/use/useArtOverrides'
 import { SHIPPED_ICON } from '@/game/legionArtKeys'
+import { runeKitSrc } from '@/use/useRuneKit'
 import type { ArenaOpponent } from '@/components/legion/arena/arenaTypes'
 import { bossArt, WALKER_ART } from '@/components/legion/arena/arenaLook'
 
@@ -29,12 +30,18 @@ const portrait = computed(() => {
 })
 const trophies = computed(() => Math.max(0, Math.round(props.opponent.trophies)))
 const trophyArt = shippedSrc(SHIPPED_ICON.trophy)
+// ui-todo UI-06 (kit17): the painted bronze "VS" emblem — only where the word IS
+// "VS" (a locale with its own word, e.g. Arabic, keeps the text).
+const vsArt = runeKitSrc('vs-emblem')
+const vsWord = computed(() => t('legionArena.vs'))
+const showVsArt = computed(() => !!vsArt && vsWord.value.trim().toUpperCase() === 'VS')
 </script>
 
 <template lang="pug">
   div.vs(:class="'vs-' + tone" role="status" aria-live="polite")
     div.vs-slash
-    span.vs-word.game-text {{ t('legionArena.vs') }}
+    img.vs-word.vs-word--art(v-if="showVsArt" :src="vsArt ?? ''" :alt="vsWord" draggable="false")
+    span.vs-word.game-text(v-else) {{ vsWord }}
     div.vs-card
       div.vs-portrait(v-if="portrait")
         IngredientUnit.vs-fighter(v-if="portrait.tier" :tier="portrait.tier" :still="true" :bare="true")
@@ -93,6 +100,14 @@ const trophyArt = shippedSrc(SHIPPED_ICON.trophy)
   text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 0 0 14px var(--tone), 0 0 26px #ffb13b
   animation: vs-slam 0.42s cubic-bezier(0.2, 1.5, 0.4, 1) both
   letter-spacing: -0.04em
+.vs-word--art
+  // the painted emblem (≈ 1.5 : 1) in place of the word, the same slam
+  width: auto
+  height: clamp(34px, 14cqmin, 84px)
+  object-fit: contain
+  text-shadow: none
+  filter: drop-shadow(0 0 10px var(--tone)) drop-shadow(0 3px 0 rgba(0, 0, 0, 0.6))
+  -webkit-user-drag: none
 
 // The Rune Forge rival plate (RivalBanner's parts): the portrait in the painted ring,
 // the name on the bronze nameplate; the side's tone stays as the ring's glow.

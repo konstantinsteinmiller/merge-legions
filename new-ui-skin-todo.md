@@ -239,3 +239,16 @@ painted parts on `:root`, so teleported menus find them.
 | [~] | bubble | `images/legion/ui/icons/bubble.webp` | the heart's protective bubble (replaces the CSS ring) |
 | [~] | shop card frame | `images/legion/ui/card-shop.webp` | shop offer cards (family tint in CSS) |
 | [~] | unit backdrop | `images/legion/ui/unit-backdrop.webp` | shop / bench / codex unit tiles (family tint in CSS) |
+
+## Sheets 17 — Kit 17 (2026-12-16) — UI audit leftovers · `reports/smash-b/kit17.mjs`
+
+These are the parts from the #15 UI audit (`ui-todo.md`). They were painted with short, plain prompts on a text-only desk, as 2×2 or 1×2 sheets on magenta. The first long single-sheet prompt failed: Gemini went quiet, returned "I'm having a hard time", and the 420 s timeout ran out.
+
+- `rune-kit-panels` → `ui/inset-panel`, `ui/tip-plate`, `ui/tip-arrow`, `ui/sell-panel`
+- `rune-kit-pills` → `ui/pill-gain`, `ui/pill-loss`, `ui/level-tag`, `ui/rank-capsule`
+- `rune-vs` → `ui/vs-emblem`
+- `rune-kit-hpbar` → `ui/unitbar-frame-hero`, `ui/unitbar-frame-foe`
+- `rune-icons-rivals` → `icons/opp-bot`, `icons/opp-live`
+- `rune-icons-gems`: painted, **not cut**. The diamond sits on a square slate tile, which is too busy at pip size. `ui/rank-gem` + `ui/rank-gem-ring` are derived from `pip-on` instead (grey gem plus bronze setting).
+- Not painted: `ui/bar-liquid` is a crop of `bar-fill` (the liquid without its rim).
+- Refused prompt: putting gems on the same sheet as a "robot head" and a "knight helmet" got "I'm having a hard time fulfilling your request" twice. Split into separate sheets and described as "cute round game avatar icons", it painted first try.
