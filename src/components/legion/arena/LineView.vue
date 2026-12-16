@@ -90,7 +90,8 @@ const slotClass = (key: string, u: LegionUnit | null): Record<string, boolean> =
     // Still flying in from the shop / bench (scene-ui's flight token): hide it.
     'is-incoming': !!u && incomingKeys.value.has(key),
     'fx-land': fx[key] === 'land',
-    'fx-merge': fx[key] === 'merge'
+    'fx-merge': fx[key] === 'merge',
+    'has-rankup': fx[key] === 'merge' && !!rankUp[key]
   }
 }
 
@@ -180,6 +181,9 @@ onUnmounted(() => {
         img.lv-pad(v-if="padFor(s.i)" :src="padFor(s.i)" alt="" draggable="false" :class="{ 'is-empty': !s.unit }")
         //- Ground glow for the merge / swap / pact states.
         div.lv-glow
+        //- The landing / merge ring on the ground: before the unit, so it rings the feet
+        //- instead of cutting across the legs (owner 2026-12-16).
+        div.lv-burst
         //- A place target: the painted rune circle on the pad, turning slowly
         //- (every free pad while a unit is carried; bright and big under it).
         div.lv-circle(v-if="dragActive && !s.unit && circleFor(s.i)" aria-hidden="true")
@@ -207,7 +211,6 @@ onUnmounted(() => {
           svg(viewBox="0 0 48 24")
             path(d="M6 8 H36 L30 3 M6 8" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round")
             path(d="M42 16 H12 L18 21 M42 16" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round")
-        div.lv-burst
     //- Row tags (front: +health, back: +damage, takes more) while carrying a unit.
     Transition(name="lv-tag")
       div.lv-tags(v-if="showRows")
@@ -518,6 +521,19 @@ onUnmounted(() => {
     scale: 1.15 0.85
   100%
     translate: 0 0
+    scale: 1
+// A merge that ranks a unit up: the squash only. The unit's own rank-up (ArenaUnit) is the
+// flash, and a filter here would wash its stars and diamonds yellow too (owner 2026-12-16).
+.fx-merge.has-rankup .lv-unit
+  animation: lv-rankup 0.5s cubic-bezier(0.34, 1.56, 0.64, 1)
+@keyframes lv-rankup
+  0%
+    scale: 1
+  30%
+    scale: 0.88
+  65%
+    scale: 1.08
+  100%
     scale: 1
 @keyframes lv-merge
   0%
