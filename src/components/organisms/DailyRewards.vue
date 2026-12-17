@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { cssUrl } from '@/utils/function'
 import { runeIconSrc } from '@/use/useRuneKit'
 /**
  * Daily rewards — a 7-day war-chest streak. Two ways to mount it:
@@ -85,7 +86,7 @@ const onCardClick = (event: MouseEvent, idx: number) => {
 }
 // The painted tick on a claimed day (kit sheet 4).
 const checkArt = runeIconSrc('check')
-const checkStyle = checkArt ? { '--dr-check': `url("${checkArt}")` } : undefined
+const checkStyle = checkArt ? { '--dr-check': cssUrl(checkArt) } : undefined
 </script>
 
 <template lang="pug">

@@ -56,12 +56,22 @@ const load = async () => {
 const seedBlob = (blob: Record<string, unknown>) => localStorage.setItem(STATE_KEY, JSON.stringify(blob))
 
 describe('boot', () => {
-  it('a fresh profile boots into the show-off prologue: one T1 Ember, no shop; a tap fights it', async () => {
+  it('the prologue free card (#16): merging it clears prologueCard and the Mote ranks up', async () => {
+    const { api } = await boot()
+    expect(api.prologueCard.value).toBe(true)
+    expect(api.buy(0, undefined, 'tap')).toBe(true)
+    expect(api.line.value[0]).toMatchObject({ family: 'ember', rank: 2 })
+    expect(api.prologueCard.value).toBe(false)
+    expect(api.battleFirst.value).toBe(true)
+  })
+
+  it('a fresh profile boots into the show-off prologue: one T1 Ember, its free twin card; FIGHT still fights it unmerged', async () => {
     const { api, types } = await boot()
     expect(api.phase.value).toBe('shop')
     expect(api.battleFirst.value).toBe(true)
     expect(api.gold.value).toBe(0)
-    expect(api.offers.value).toEqual([])
+    expect(api.offers.value.map((o) => ({ unit: o.unit, cost: o.cost, sold: o.sold }))).toEqual([{ unit: { family: 'ember', rank: 1 }, cost: 0, sold: false }])
+    expect(api.prologueCard.value).toBe(true)
     expect(api.line.value[0]).toMatchObject({ family: 'ember', rank: 1 })
     // a guest: not entered in the codex
     expect(api.profile.value.discovered).toEqual([])

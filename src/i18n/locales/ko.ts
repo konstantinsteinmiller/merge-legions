@@ -328,7 +328,20 @@ export default {
     'rank': '{n}위',
     'of': '/ {n}명',
     'aria': '순위표: {n}명 중 {rank}위',
-    'ariaRank': '순위표: {rank}위'
+    'ariaRank': '순위표: {rank}위',
+    'title': '순위표',
+    'colRank': '순위',
+    'colPlayer': '플레이어',
+    'colTrophies': '트로피',
+    'colUnits': '유닛',
+    'you': '나',
+    'loading': '순위표 불러오는 중…',
+    'failed': '순위표에 연결할 수 없습니다. 나중에 다시 시도하세요.',
+    'empty': '아직 아무도 없어요. 첫 번째가 되어 보세요!',
+    'yourRank': '{total}명 중 {n}위',
+    'climbTop': '상위 100까지 트로피: +{n}',
+    'climbRank': '{rank}위까지 트로피: +{n}',
+    'open': '순위표 열기'
   },
   // New-tier discovery moment (TierRevealFx.vue): the label over the unit a
   // merge just created for the first time. {n} is the tier number.
@@ -352,7 +365,9 @@ export default {
       'win': '승리!',
       'bossWin': '보스 처치!',
       'loss': '패배',
-      'draw': '무승부'
+      'draw': '무승부',
+      'closeWin': '아슬아슬한 승리!',
+      'closeLoss': '아깝다!'
     },
     // Screen-reader labels for the wordless controls. {name} = unit / relic
     // name, {cost}/{n}/{max} = numbers.
@@ -605,6 +620,7 @@ export default {
     },
     'armory': {
       'title': '무기고',
+      'pactWhere': '3라운드부터 상점에 카드로 등장합니다.',
       'lead': '군자금 골드로 가문과 유물을 먼저 해금하거나, 무료로 얻을 수도 있어요.',
       'families': '가문',
       'freeTrophies': '또는 트로피 {n}개에 무료',

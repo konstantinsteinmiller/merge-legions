@@ -51,14 +51,38 @@
   is not fitting well on that crown pill[Image #55],     
   adjust the placement and make the +1 pill look more    
   professional and better contrast.
-- [x] #13 
+- [x] #13 the boss reveal effect is ugly and also needs to be painted![img.png](img.png).
 - [x] #14 The hot loading is a bit too optimistic and closes the Loading screen or FLogoProgress too early with several images not loaded yet that are needed to render the current arena bgs and most unit images and portals etc. The loader must find out which assets will be needed at the current save progress or first-time player and correctly preload all assets (music and sounds with lowest priority as always after the game has started) that are needed to flawlessly display the game without any asset pop-ins during the game, fix that and verify with different network connections and devices that all assets are loaded in time before the loading screen disappears.
 - [x] #15 Please analyse all UI elements in Merge Legion, how do they fit in the Rune Forge art style and UI art-design, open a structured browser report in brave that shows screenshots of elements that are still drawn procedurally and a recommendation if painting them would benefit the UI consistency or not. write a ui-todo.md that contains all ui elements that could be painted to improve the overall Design cleanliness and professional look of Merge Legions. track future additions of UI elements in ui-todo.md, write yourself a project-wide memory to not overlook this next time. 
   → done 2026-12-16: report `reports/ui-audit/index.html` (opened in Brave): 34 captured states, a paint census per state, 12 findings — 7 worth painting (inset panel, tooltip frame, rank gems, delta pills, sell zone, VS emblem, bot/live glyph), 3 wires of art that already exists (painted `bar-fill` for every progress bar, toast plates, garrison frame), 1 owner decision (intro backdrop), 1 keep, plus the effects that stay procedural. Open list + rule for new UI: `ui-todo.md`; re-run: `tools/ui-audit/`.
-- [ ] #16
-- [ ] #17
-- [ ] #18
-- [ ] #19
+- [x] #16 **The prologue is a merge, not a spectator fight** (hook 1 of `reports/event-analysis-046` §6).
+  Goal: the game's very first input is the core verb. R00 start on desktop ≥ 90 % (0.4.6: 77 %), R00 recap ≥ 85 % of loads.
+- [x] #17 **Show the evolution path: a curiosity gap after every early merge** (hook 2 of the report).
+  Goal: turn "win the next fight" into "what does the Mote become?". KPI: merges per player in R01–R03, R02 → R04.
+- [x] #18 **Close the loop in the fight: the merged unit's hero moment** (hook 3 of the report).
+  Goal: teach "more diamonds = you win". KPI: R01 → R03 retention, share of R02 shops with a merge.
+- [x] #19 sometimes the campaign enemies are well balanced, but there are also situations where my team is completely demolishing the enemies and it feels like 0 challenge with my team having 90+% health left. Build in an adaptive difficulty balancer that calculates the strength of the players team and makes battles more close, more "I almost lost!" and "I barely won!" moments, also there should be more or less scripted losses that the player cannot prevent e.g. every 3rd-4th(randomly rolled before the 3rd round) round the player should lose very closely(e.g. the enemies team having 10-20% left so the player can win the next round with stronger merged units from the shop). These balance changes should make the game more exciting to play and not a brainless cakewalk. Simulate through this new campaign balancing and check if there are big flaws in this thinking and how the campaign plays out for an optimal player. after every  successful run (crowned) the next run should become slightly harder, with more close fights and a bit more losses(but be careful not to do it too extremely as the player only has 5 lives per run and the run should still be solvable). The goal is to not have battles where the team compositions are completely out of balance (that can only happen if the player has units on the merge bank and free pads in the arena, then overwhelming defeats are acceptable).
+  **Done 2026-12-17 — the difficulty director** (`src/game/legion/director.ts`, applied in `opponents.ts`). It only
+  scales the opponent's power (HP × damage), never its units, so the shop's preview stays true.
+  - *Fate loss*: a player who has won the last gap − 1 rounds in a row (gap 3 or 4, rolled per run from its seed) and
+    would win THIS fight comfortably (≥ 35 % HP) loses it narrowly instead: the enemy keeps 10–20 % HP. Never on boss
+    rounds or run 1's scripted rounds 1–4, never below 3 hearts, at most 2 per run (3 from heat 2). Such a round is
+    always a bot, never a ghost.
+  - *Trim*: a win with more than the cap of HP left (55 % cold, −5 points per heat step) is re-tuned into a seeded
+    window between 12 % and the cap. Bots, ghosts and the later bosses.
+  - *Soften*: a loss with the enemy above 50 % HP is eased to a close loss (15–35 %), unless the player left pads
+    empty with units on the bench.
+  - *Heat* (`profile.heat`, 0–4): +1 per crowned run, −1 per failed one. Tighter trim cap, the 3-round gap likelier,
+    one more fate loss.
+  - The recap says "So close!" / "Close call!" under the title for fights decided by a hair (21 locales; ui-todo row
+    for painting the pill).
+  - Simulated (`tests/legion/core/campaignBalance.test.ts`, careers × 6 runs, three policy players). Flaw found and
+    fixed: a FIXED every-3rd/4th-round loss stacked on top of the losses weaker players already take (~1 in 3) and
+    cut their crown rate from ~60 % to 17–33 %. Fate now follows win streaks and only replaces comfortable wins.
+    Result: blowouts (≥ 75 % HP) 12–15 % → 0 %, crushing losses → 0 %. A dominant player loses about every 4th
+    fight, always narrowly, and still crowns 93–100 % of runs with about 2 hearts left; heat 0 → 4 makes its wins
+    tighter (≤ 25 % HP: 13 % → 25 %). The plausible / expert sim players crown slightly less than before
+    (≈ −0.4 wins a run).
 - [ ] #20
 - [ ] #21
 - [ ] #22
@@ -102,6 +126,7 @@
   buy -> merge -> bigger unit to the front -> FIGHT -> traits and relics fire -> win. The 30 s clips play a different story
   (a lost round, then the comeback merges and a boss round won). The fail clips end on a close loss that makes a player want
   to retry. See #X1 for the cool scenes.
+  also add fail and success versions for CGs format of 1080x1620.mp4
 - [x] #Screen-1 Five screenshots into promotion/screenshots (1920x1080, plus portrait 1080x1920 copies): 1 WITH the HUD in the
   shop of round 1 before the first buy; 4 action shots without HUD: a merge mid tier-reveal (two rank-3 units fusing into
   rank 4, spotlight and rays), a boss fight mid-attack (the Fire Dragon breathing over the line in the boss arena), a full
@@ -110,7 +135,7 @@
   arena (league backdrop or the boss arena) for every screenshot.
 - [x] #Description also create a description.md with a short description (max 150 chars), a description (max 500 chars) and a "how to play" section and a "controls" section, make the texts sound like an excited young adult and not like an AI writer. Update Readme.md.
   . create a Poki categories and mechanics section and for Crazygames genre submission.
- Use a advertising friendly type of writing style that makes the game sound exciting and not a monotonous breakdown of features.
+ Use an advertising friendly type of writing style that makes the game sound exciting and not a monotonous breakdown of features.
 - [x] #ad-trigger-1 create a 20 click/tap chord on the levelBadge (within 25 seconds) triggers a rewarded ad on ad-Provider builds (no counters shown), similarly trigger an interstitial ad when 20 click/taps on the energy bar of the player during a level gameplay.
 - [x] #perf-2 instrumentalise the code to measure cycles on        
   mobile 4x throttles weak mobile phones. What easy     
@@ -129,13 +154,21 @@
   optimize levels and gameplay behaviour. I want to use this data collection with the next and following Poki builds
 
 - [ ] #Event-Analysis I ran a Player Fit Test was an average playtime
- of 7 minutes 35 seconds with version "0.3.4". In order for this game to be successful it 
+ of 6 minutes 57 seconds with version "0.4.6". In order for this game to be successful it 
  needs to reach a minimum of 8 minutes' average playtime (which is the new goal). 
  Analyze the game events page https://app.poki.dev/hyperg8/games/4413f109-1139-48f3-b46b-5d46a38cf7ae/game-events/progress-events as we had added the analytics events. 
  Find out why the players are quitting at certain moments and how we can avoid that. 
  Is it something in the level design that we can change to make the game more interesting to play? Is it some point in the level that is frustrating or some point in the level that is so boring that people quit? How can we raise the average playtime and keep more players engaged because I can see a lot of players are playing for 5 to 10 minutes? A big cohort is actually playing exactly 5 minutes. How can we keep early quitters from quitting? The lightning strike entrance is already a cool start but maybe it needs some kind of attention hook. Maybe something in the background flying around or maybe some other cool shit that is happening early, which surprises 
  the player and keeps him interested in the game to try out.
  create and open a structured report in brave
+  → 2026-12-17: analysed in `reports/event-analysis-046/index.html` (opened in Brave). 0.4.6 against 0.3.4,
+  both night starts: −38 s, not significant (82 s of it is noise in the 30–60 min band), but the median fell
+  120 → 81 s, so 30 more players leave inside 2 min (prologue: 15–30 s spectator fight, 23 % of desktop never
+  tap FIGHT). Done in the build: the merge hint repeats for first-timers until one bench merge AND one line
+  merge (two lessons `merge` / `mergeLine`), with a ghost of the card, a fusion and a big rank-diamond stamp.
+  The lesson rings and boxes are replaced by painted Rune Forge markers (kit 20). Open from the report's §6,
+  the three hooks: the prologue as a merge; the evolution-path silhouette; the merged unit's hero moment in
+  its first fight.
 
 - [ ] it seems our changes to the first few minutes are not enough as the engagement is still at 36% and average playtime did not rise, actually so far the 0.1.0 version with the old art performed better. Why can that be? 
   Do #Event-Analysis and evaluate what the problem is still!. Also why is the Median FPS

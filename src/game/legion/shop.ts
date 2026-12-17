@@ -76,6 +76,9 @@ export interface ShopRollArgs {
   families: readonly FamilyId[]
   /** Relics that may be offered (the profile's unlocked relics). */
   relicPool: readonly RelicId[]
+  /** An unlocked relic the player has never used (Soul Pact): the first relic card of a run (round
+   *  `RELIC_OFFER_FROM_ROUND`, opening roll) shows it, so unlocking it is followed by meeting it — and by its lesson. */
+  featureRelic?: RelicId
   /** Relics already in the player's relic strip. */
   ownedRelics: readonly RelicId[]
   /** Every unit the player owns (bench + line) — twin assist + Soul Pact gate. */
@@ -229,6 +232,9 @@ export const rollShop = (a: ShopRollArgs): ShopOffer[] => {
     if (a.runIndex === 1 && a.round === RELIC_OFFER_FROM_ROUND && a.rerollIndex === 0) {
       const ftue = FTUE_RELICS.filter((r) => pool.includes(r))
       if (ftue.length) relic = ftue[Math.floor(relicDraw * ftue.length)]
+    }
+    if (!relic && a.featureRelic && a.runIndex > 1 && a.round === RELIC_OFFER_FROM_ROUND && a.rerollIndex === 0 && pool.includes(a.featureRelic)) {
+      relic = a.featureRelic
     }
     if (!relic && pool.length) relic = pool[Math.floor(relicDraw * pool.length)]
     if (relic) out.push(relicOffer(relicSlotId, relic))

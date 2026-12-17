@@ -67,7 +67,7 @@ export const preloadGameplaySounds = (): Promise<void> => {
   // and take over their event; missing ones keep the placeholders above.
   probeSfxOverrides()
   preloadDone = Promise.allSettled(
-    GAMEPLAY_SFX.map((name) => loadAudioBuffer(prependBaseUrl(`audio/sfx/${name}.ogg`)))
+    GAMEPLAY_SFX.map((name) => loadAudioBuffer(prependBaseUrl(`audio/sfx/${name}.ogg`), 'low'))
   ).then(() => undefined)
   return preloadDone
 }

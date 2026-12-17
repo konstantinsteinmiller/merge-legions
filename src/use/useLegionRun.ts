@@ -46,6 +46,7 @@ import * as R from '@/game/legion/run'
 import * as P from '@/game/legion/profile'
 import { resolveOpponent } from '@/game/legion/opponents'
 import type { BattleInit } from '@/game/legion/battle'
+import { legionStats } from '@/use/useLegionStats'
 import type {
   BattleInput,
   BattleResult,
@@ -146,7 +147,12 @@ const freshSeed = (): number => {
 
 const newRunId = (seed: number): string => `${Date.now().toString(36)}-${seed.toString(36)}`
 
-const ctxOf = (p: LegionProfile): R.ShopContext => ({ families: p.unlockedFamilies, relicPool: p.unlockedRelics })
+/** Soul Pact, once unlocked and until the player first seals one, is the first relic card of every run: it is only ever
+ *  a shop card, so an unlock that never showed up in a shop read as "not implemented" (owner, 2026-12-17). */
+const featureRelicOf = (p: LegionProfile): RelicId | undefined =>
+  p.unlockedRelics.includes('soulPact') && (legionStats.value.soulPacts ?? 0) === 0 ? 'soulPact' : undefined
+
+const ctxOf = (p: LegionProfile): R.ShopContext => ({ families: p.unlockedFamilies, relicPool: p.unlockedRelics, featureRelic: featureRelicOf(p) })
 
 const refOf = (u: UnitRef): UnitRef => ({ family: u.family, rank: u.rank })
 
@@ -571,6 +577,8 @@ const offers = computed<ShopOffer[]>(() => runRef.value.shop.offers)
 const isFirstRun = computed(() => runRef.value.runIndex === 1)
 /** The first run's show-off prologue: one Ember, no shop, only FIGHT (`R.isBattleFirst`). */
 const battleFirst = computed(() => R.isBattleFirst(runRef.value))
+/** #16: the prologue's free card is still waiting to be merged (FIGHT holds, the shop row shows). */
+const prologueCard = computed(() => battleFirst.value && runRef.value.shop.offers.some((o) => o.kind === 'unit' && !o.sold))
 const lineTraits = computed(() => R.lineTraitCounts(runRef.value.line))
 const canFight = computed(() => R.canFight(runRef.value) && !fightPending.value)
 const benchFull = computed(() => R.isBoardFull(runRef.value))
@@ -593,7 +601,7 @@ const api = {
   run: run as Readonly<Ref<RunState>>,
   profile: profile as Readonly<Ref<LegionProfile>>,
   // derived
-  phase, round, wins, lives, gold, bench, line, relics, offers, isFirstRun, battleFirst,
+  phase, round, wins, lives, gold, bench, line, relics, offers, isFirstRun, battleFirst, prologueCard,
   lineTraits, canFight, benchFull, mergeTargets,
   // shop actions
   buy, buyRelic, soulPact, moveUnit, sell, reroll, toggleFreeze,

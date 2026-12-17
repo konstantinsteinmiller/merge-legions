@@ -418,3 +418,37 @@ describe('a player with no runs has no rank', () => {
     expect(lb.rankFor(1)).toBeGreaterThan(0)
   })
 })
+
+// ─── The board modal (2026-12-17) ───────────────────────────────────────────
+
+describe('an automated browser reads the board but never writes to it', () => {
+  it('posts nothing under navigator.webdriver: test runs and recorders stay off the real board', async () => {
+    vi.stubGlobal('navigator', { ...navigator, webdriver: true })
+    const lb = await load(ENDPOINT, async () => reply({ rank: 7, best: 42, total: 250, board: BOARD }))
+    vi.stubGlobal('navigator', { ...navigator, webdriver: true })
+    await lb.reportRun(42, 900)
+    expect(await lb.submitScore(42, 900)).toBe(false)
+    expect(posts()).toHaveLength(0)
+  })
+})
+
+describe('the climb: the fewest trophies that would hold a rank', () => {
+  it('finds the score that ties the row above (ties share a rank)', async () => {
+    const lb = await load(ENDPOINT)
+    await lb.ensureBoard()
+    expect(lb.leaderboardListEnabled).toBe(true)
+    // 12 is #4; #2 is a tie on 40, so 40 is the least score that holds #2; matching Ace (80) already shares #1.
+    expect(lb.scoreForRank(2, 12)).toBe(40)
+    expect(lb.scoreForRank(1, 12)).toBe(80)
+    expect(lb.rankFor(lb.scoreForRank(2, 12)!)).toBeLessThanOrEqual(2)
+    expect(lb.rankFor(lb.scoreForRank(2, 12)! - 1)).toBeGreaterThan(2)
+  })
+
+  it('has nothing to say without a board, and the list stays shut on a build without an endpoint', async () => {
+    const lb = await load('')
+    expect(lb.scoreForRank(1, 5)).toBeNull()
+    expect(lb.leaderboardListEnabled).toBe(false)
+    lb.openLeaderboard()
+    expect(lb.leaderboardOpen.value).toBe(false)
+  })
+})

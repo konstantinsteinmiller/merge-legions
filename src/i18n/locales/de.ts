@@ -328,7 +328,20 @@ export default {
     'rank': '#{n}',
     'of': 'von {n}',
     'aria': 'Bestenliste: Platz {rank} von {n}',
-    'ariaRank': 'Bestenliste: Platz {rank}'
+    'ariaRank': 'Bestenliste: Platz {rank}',
+    'title': 'Bestenliste',
+    'colRank': 'Platz',
+    'colPlayer': 'Spieler',
+    'colTrophies': 'Trophäen',
+    'colUnits': 'Einheiten',
+    'you': 'Du',
+    'loading': 'Bestenliste wird geladen…',
+    'failed': 'Bestenliste nicht erreichbar. Versuch es später noch mal.',
+    'empty': 'Noch niemand auf der Liste. Sei der Erste!',
+    'yourRank': 'Du bist Platz {n} von {total}',
+    'climbTop': 'Trophäen bis zu den Top 100: +{n}',
+    'climbRank': 'Trophäen bis Platz {rank}: +{n}',
+    'open': 'Bestenliste öffnen'
   },
   // New-tier discovery moment (TierRevealFx.vue): the label over the unit a
   // merge just created for the first time. {n} is the tier number.
@@ -350,7 +363,9 @@ export default {
       'win': 'Sieg!',
       'bossWin': 'Boss besiegt!',
       'loss': 'Niederlage',
-      'draw': 'Unentschieden'
+      'draw': 'Unentschieden',
+      'closeWin': 'Knapp gewonnen!',
+      'closeLoss': 'So knapp!'
     },
     // Screen-reader labels for the wordless controls. {name} = unit / relic
     // name, {cost}/{n}/{max} = numbers.
@@ -603,6 +618,7 @@ export default {
     },
     'armory': {
       'title': 'Waffenkammer',
+      'pactWhere': 'Erscheint ab Runde 3 als Karte im Laden.',
       'lead': 'Gib Gold aus der Kriegstruhe aus, um Familien und Relikte früher freizuschalten – oder verdiene sie dir gratis.',
       'families': 'Familien',
       'freeTrophies': 'oder gratis ab {n} Trophäen',

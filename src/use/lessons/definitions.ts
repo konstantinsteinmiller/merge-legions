@@ -101,9 +101,25 @@ export const bossForRound = (round: number): BossId =>
 const METEOR = '#ff7a2f'
 
 /** The merge visual: both twins breathe in lockstep, an arc carries one onto the other. */
-const twinVisual = (c: LessonCtx): LessonPlan | null => {
-  const pair = twinPair(c.w)
-  if (!pair) return buyMergeVisual(c)
+type MergeZone = 'bench' | 'line'
+
+/** What the merge demo shows after the fusion: the next tier, and its diamonds ranking up. */
+const mergeDemo = (to: UnitRef): NonNullable<ArcSpec['demo']> => {
+  const fam = FAMILIES[to.family]
+  return {
+    result: { kind: 'unit', tier: tierOf({ ...to, rank: to.rank + 1 }) },
+    pips: { from: Math.floor(to.rank), color: fam.color, deep: fam.colorDeep }
+  }
+}
+
+/**
+ * The merge visual for one ZONE (owner, 2026-12-17: a first-timer is shown it on
+ * repeat until they have merged once onto the bench AND once onto the line).
+ * An owned pair landing in `zone` first; else a shop card dropped on its owned twin.
+ */
+const twinVisual = (zone: MergeZone) => (c: LessonCtx): LessonPlan | null => {
+  const pair = twinPair(c.w, zone)
+  if (!pair) return buyMergeVisual(c, zone)
   const from = locAnchor(pair.from.loc)
   const to = locAnchor(pair.to.loc)
   const color = familyColor(pair.to.unit.family)
@@ -113,14 +129,20 @@ const twinVisual = (c: LessonCtx): LessonPlan | null => {
       { anchor: to, color, mode: 'twin' }
     ],
     // Roadmap #4: don't trust the player to find the drag — a ghost hand drags
-    // one twin onto the other and the next tier pops out where they meet.
+    // one twin onto the other, the two fuse and the next tier ranks up where they meet.
     arcs: [{
       from, to, color, color2: '#fff4d6',
       echo: { kind: 'unit', tier: tierOf(pair.from.unit) },
-      demo: { result: { kind: 'unit', tier: tierOf({ ...pair.to.unit, rank: pair.to.unit.rank + 1 }) } }
+      demo: mergeDemo(pair.to.unit)
     }],
     requires: [from, to]
   }
+}
+
+/** Any merge, wherever it lands (the bench-full way out). */
+const anyTwinVisual = (c: LessonCtx): LessonPlan | null => {
+  const pair = twinPair(c.w)
+  return twinVisual(pair ? (pair.to.loc.zone as MergeZone) : 'line')(c) ?? twinVisual('bench')(c)
 }
 
 /**
@@ -128,15 +150,16 @@ const twinVisual = (c: LessonCtx): LessonPlan | null => {
  * holds three Magma Motes, the player owns one after the buy lesson, and no
  * owned pair exists yet — so the pair visual above had nothing to show and the
  * opening minute never taught merging (owner, 2026-12-13). Here the ghost hand
- * drags the matching shop card onto the owned unit and the next tier pops out
- * where they meet; a card dropped on its twin buys and merges in one move.
+ * drags a GHOST of the matching shop card onto the owned unit; on the way it
+ * turns into the unit, the two fuse, and the next tier ranks up where they meet.
+ * A card dropped on its twin buys and merges in one move.
  */
-const buyMergeVisual = (c: LessonCtx): LessonPlan | null => {
+const buyMergeVisual = (c: LessonCtx, zone: MergeZone): LessonPlan | null => {
   for (const i of affordableUnitOffers(c.w)) {
     if (!offerTwinsOwned(c.w, i)) continue
     const card = `shop-card-${i}`
     const unit = c.w.offers[i]!.unit!
-    const twin = ownedUnits(c.w).find((o) => o.unit.family === unit.family && o.unit.rank === unit.rank)
+    const twin = ownedUnits(c.w).find((o) => o.loc.zone === zone && o.unit.family === unit.family && o.unit.rank === unit.rank)
     if (!twin || !c.has(card)) continue
     const to = locAnchor(twin.loc)
     const color = familyColor(unit.family)
@@ -148,7 +171,7 @@ const buyMergeVisual = (c: LessonCtx): LessonPlan | null => {
       arcs: [{
         from: card, to, color, color2: '#fff4d6',
         echo: { kind: 'unit', tier: tierOf(unit) },
-        demo: { result: { kind: 'unit', tier: tierOf({ ...twin.unit, rank: twin.unit.rank + 1 }) } }
+        demo: { ...mergeDemo(twin.unit), card: true }
       }],
       requires: [card, to]
     }
@@ -274,6 +297,10 @@ const unitAt = (w: LessonWorld, loc: string): UnitRef | null => {
   if (!m) return null
   return (m[1] === 'line' ? w.line : w.bench)[Number(m[2])] ?? null
 }
+
+/** The first shop after the show-off prologue: the ghost hand drags at once, no
+ *  idle wait — the scene's first lesson. Later it comes back after a short rest. */
+const mergeIdle = (c: LessonCtx): number => (c.w.runIndex === 1 && c.w.round === 1 ? 0 : 600)
 
 export const LESSON_DEFS: readonly LessonDef[] = [
   // ── Moments: short windows, highest priority ────────────────────────────
@@ -431,7 +458,7 @@ export const LESSON_DEFS: readonly LessonDef[] = [
     doneOn: (e) => e.type === 'merge' || e.type === 'sell',
     plan: (c) => {
       if (!c.pending) return null
-      return twinVisual(c) ?? (c.visible('sell') ? sellVisual(c) : null)
+      return anyTwinVisual(c) ?? (c.visible('sell') ? sellVisual(c) : null)
     }
   },
 
@@ -459,15 +486,25 @@ export const LESSON_DEFS: readonly LessonDef[] = [
       return { beckon, arcs, requires: [card] }
     }
   },
+  // The merge is THE mechanic (owner, 2026-12-17, #Event-Analysis): a first-timer
+  // is shown it on repeat — no exposure cap, back the moment the hand rests —
+  // until they have merged once onto the BENCH and once onto the LINE. Two
+  // lessons, one per zone, each retired only by a merge that lands there.
   {
     id: 'merge',
     core: true,
     phases: ['shop'],
-    // The first shop after the show-off prologue (owner, 2026-12-16): the ghost hand drags a
-    // shop Mote onto the gift Mote on the line at once — the scene's first lesson, no idle wait.
-    idleMs: (c) => (c.w.runIndex === 1 && c.w.round === 1 ? 0 : 900),
-    doneOn: (e) => e.type === 'merge',
-    plan: twinVisual
+    idleMs: mergeIdle,
+    doneOn: (e) => e.type === 'merge' && e.at.zone === 'bench',
+    plan: twinVisual('bench')
+  },
+  {
+    id: 'mergeLine',
+    core: true,
+    phases: ['shop'],
+    idleMs: mergeIdle,
+    doneOn: (e) => e.type === 'merge' && e.at.zone === 'line',
+    plan: twinVisual('line')
   },
   {
     id: 'deploy',

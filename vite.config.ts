@@ -1,6 +1,7 @@
 import { fileURLToPath, URL } from 'node:url'
 import { resolve, dirname } from 'node:path'
-import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, renameSync } from 'node:fs'
+import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, renameSync, statSync } from 'node:fs'
+import { gzipSync } from 'node:zlib'
 import { execFileSync } from 'node:child_process'
 
 import { defineConfig, loadEnv, type Plugin } from 'vite'
@@ -115,6 +116,59 @@ const warmGameplayChunks = (): Plugin => {
     }
   }
 }
+
+// ─── Loading-bar estimate (owner 2026-12-16) ─────────────────────────────────
+// public/js/loader-bar.js fills the splash's bar on a CLOCK: 0 → 95 % over a
+// heuristic load time, the last 5 % when the game is ready. Its inputs ship IN
+// the HTML (no pop-in, no extra request): `data-load-bytes` = what the first
+// screen transfers (gzipped JS + CSS on the path to the scene, plus the first-
+// screen kit and splash art), `data-load-js` = the raw JS the device parses.
+// Dev keeps the placeholders; the script falls back to its defaults.
+const LOADER_IMAGE_BYTES_EXTRA = 350_000 // portraits, arena and walkers the scene waits for (measured)
+const loaderBarEstimate = (): Plugin => ({
+  name: 'loader-bar-estimate',
+  apply: 'build',
+  enforce: 'post',
+  transformIndexHtml(html, ctx) {
+    const bundle = ctx.bundle
+    if (!bundle) return html
+    const chunks = Object.values(bundle).filter((c): c is import('vite').Rollup.OutputChunk => c.type === 'chunk')
+    const byFile = new Map(chunks.map((c) => [c.fileName, c]))
+    const seen = new Set<string>()
+    const walk = (c: import('vite').Rollup.OutputChunk | undefined): void => {
+      if (!c || seen.has(c.fileName)) return
+      seen.add(c.fileName)
+      for (const f of c.imports) walk(byFile.get(f))
+    }
+    for (const c of chunks) if (c.isEntry || c.name === 'App' || c.name === 'LegionScene') walk(c)
+    let gz = 0
+    let raw = 0
+    const css = new Set<string>()
+    for (const f of seen) {
+      const c = byFile.get(f)!
+      raw += Buffer.byteLength(c.code)
+      gz += gzipSync(c.code).length
+      for (const k of (c as unknown as { viteMetadata?: { importedCss?: Set<string> } }).viteMetadata?.importedCss ?? []) css.add(k)
+    }
+    for (const k of css) {
+      const a = bundle[k]
+      if (a && a.type === 'asset') gz += gzipSync(typeof a.source === 'string' ? a.source : Buffer.from(a.source)).length
+    }
+    // The first-screen kit (useRuneKit FIRST_SCREEN_KIT) + the splash art, from disk.
+    const pub = fileURLToPath(new URL('./public', import.meta.url))
+    const size = (rel: string): number => { try { return statSync(resolve(pub, rel)).size } catch { return 0 } }
+    let img = size('images/legion/splash-bg.webp') + size('images/logo/logo_256x256.webp')
+    // the painted loading bar and its two units (kit 19), preloaded by index.html
+    for (const p of ['loader-frame', 'loader-fill', 'loader-ember', 'loader-sky']) img += size(`images/legion/ui/${p}.webp`)
+    try {
+      const kit = readFileSync(fileURLToPath(new URL('./src/use/useRuneKit.ts', import.meta.url)), 'utf-8')
+      const list = /FIRST_SCREEN_KIT[^=]*=\s*\[([\s\S]*?)\]/.exec(kit)?.[1] ?? ''
+      for (const m of list.replace(/\/\/.*$/gm, '').matchAll(/'([\w-]+)'/g)) img += size(`images/legion/ui/${m[1]}.webp`)
+    } catch { /* estimate without the kit */ }
+    const bytes = gz + img + LOADER_IMAGE_BYTES_EXTRA
+    return html.replace('__ML_LOAD_BYTES__', String(bytes)).replace('__ML_LOAD_JS__', String(raw))
+  }
+})
 
 // ─── Drop-in override manifest ──────────────────────────────────────────────
 // The runtime drop-in probes (useArtOverrides / useSound) check every OPTIONAL
@@ -878,6 +932,8 @@ export default defineConfig(({ mode, command }) => {
     // instead of serially after it. See `warmGameplayChunks` above.
     plugins.push(warmGameplayChunks())
   }
+  // Every build, the single-file one too: the loading bar's estimate rides in the HTML.
+  plugins.push(loaderBarEstimate())
 
   // Emit `playgama-bridge-config.json` ONLY for the Playgama build. NOT
   // served from `public/` because Vite would expose it in dev and in every

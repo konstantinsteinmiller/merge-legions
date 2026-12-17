@@ -135,7 +135,13 @@ const EAGER_ESCALATE_MS = [5000, 10000, 16000] as const
 const EAGER_MAX_LEVEL = EAGER_ESCALATE_MS.length
 const eagerMs = ref(0)
 const kick = ref(false)
-const eager = computed(() => legion.battleFirst.value && ready.value && !quiet.value && !pressing.value)
+// #16: the prologue opens on its free card, and the merge starts the fight by itself — FIGHT
+// waits hidden. Never a dead-lock: after PROLOGUE_HOLD_MS of running game time without the
+// merge it appears (and goes eager) as before; a tap then fights with the one T1 Mote.
+const PROLOGUE_HOLD_MS = 12000
+const heldMs = ref(0)
+const held = computed(() => legion.prologueCard.value && heldMs.value < PROLOGUE_HOLD_MS)
+const eager = computed(() => legion.battleFirst.value && !held.value && ready.value && !quiet.value && !pressing.value)
 const eagerLevel = computed(() => EAGER_ESCALATE_MS.filter((ms) => eagerMs.value >= ms).length)
 watch(eager, (on) => { if (!on) eagerMs.value = 0 })
 let lastTick = 0
@@ -144,7 +150,9 @@ const tickEager = (): void => {
   const now = performance.now()
   const dt = Math.min(500, now - lastTick)
   lastTick = now
-  if (!eager.value || isGamePaused.value || isAnyModalOpen.value || document.hidden) return
+  if (isGamePaused.value || isAnyModalOpen.value || document.hidden) return
+  if (held.value) { heldMs.value += dt; return }
+  if (!eager.value) return
   if (eagerLevel.value < EAGER_MAX_LEVEL) eagerMs.value += dt
 }
 let kickTimer = 0
@@ -194,7 +202,7 @@ export const nudgeFight = (): void => { window.dispatchEvent(new Event(FIGHT_NUD
     :aria-label="quiet ? t('legion.aria.fighting') : t('legion.fight')"
     :aria-disabled="!ready || quiet"
     :style="{ '--fit-len': fitLen }"
-    :class="[{ 'has-kit': kit, 'is-ready': ready && !quiet, 'is-off': !ready && !quiet, 'is-boss': boss && !quiet, 'is-quiet': quiet, 'is-pressing': pressing, 'is-waking': waking, 'is-eager': eager, 'is-kick': kick }, eager ? 'eager-' + eagerLevel : '']"
+    :class="[{ 'is-held': held, 'has-kit': kit, 'is-ready': ready && !quiet, 'is-off': !ready && !quiet, 'is-boss': boss && !quiet, 'is-quiet': quiet, 'is-pressing': pressing, 'is-waking': waking, 'is-eager': eager, 'is-kick': kick }, eager ? 'eager-' + eagerLevel : '']"
     @click="onPress"
   )
     //- Ready / disabled: the 3D button (the body holds base + face for the eager hop).
@@ -234,6 +242,12 @@ export const nudgeFight = (): void => { window.dispatchEvent(new Event(FIGHT_NUD
 </template>
 
 <style scoped lang="sass">
+// the module form: the global `nth()` is deprecated (Dart Sass 3 drops it)
+@use 'sass:list'
+// #16: hidden while the prologue's free card waits for its merge
+.fight-btn.is-held
+  visibility: hidden
+  pointer-events: none
 .fight-btn
   position: relative
   display: block
@@ -356,10 +370,10 @@ export const nudgeFight = (): void => { window.dispatchEvent(new Event(FIGHT_NUD
   animation: none
 $eager: (0: (0.9s, -24%, 0deg, 1), 1: (0.8s, -30%, 3deg, 1.08), 2: (0.7s, -36%, 6deg, 1.16), 3: (0.62s, -40%, 8deg, 1.24))
 @each $lv, $p in $eager
-  $dur: nth($p, 1)
-  $jump: nth($p, 2)
-  $rot: nth($p, 3)
-  $grow: nth($p, 4)
+  $dur: list.nth($p, 1)
+  $jump: list.nth($p, 2)
+  $rot: list.nth($p, 3)
+  $grow: list.nth($p, 4)
   .fight-btn.eager-#{$lv} .fight-btn__base, .fight-btn.eager-#{$lv} .fight-btn__face
     transform-origin: 50% 100%
     animation: fight-eager-#{$lv} $dur infinite

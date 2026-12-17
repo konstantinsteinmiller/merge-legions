@@ -328,7 +328,20 @@ export default {
     'rank': '第{n}名',
     'of': '共{n}人',
     'aria': '排行榜：共{n}人，第{rank}名',
-    'ariaRank': '排行榜：第{rank}名'
+    'ariaRank': '排行榜：第{rank}名',
+    'title': '排行榜',
+    'colRank': '排名',
+    'colPlayer': '玩家',
+    'colTrophies': '奖杯',
+    'colUnits': '单位',
+    'you': '你',
+    'loading': '正在加载排行榜…',
+    'failed': '无法连接排行榜，请稍后再试。',
+    'empty': '榜上还没有人，来当第一名吧！',
+    'yourRank': '{total}人中第{n}名',
+    'climbTop': '距前100名还差奖杯：{n}',
+    'climbRank': '距第{rank}名还差奖杯：{n}',
+    'open': '打开排行榜'
   },
   // New-tier discovery moment (TierRevealFx.vue): the label over the unit a
   // merge just created for the first time. {n} is the tier number.
@@ -352,7 +365,9 @@ export default {
       'win': '胜利！',
       'bossWin': '击败BOSS！',
       'loss': '失败',
-      'draw': '平局'
+      'draw': '平局',
+      'closeWin': '险胜！',
+      'closeLoss': '差一点！'
     },
     // Screen-reader labels for the wordless controls. {name} = unit / relic
     // name, {cost}/{n}/{max} = numbers.
@@ -605,6 +620,7 @@ export default {
     },
     'armory': {
       'title': '军械库',
+      'pactWhere': '从第3回合起作为卡牌出现在商店中。',
       'lead': '花费战争宝箱金币，提前解锁派系和遗物——也可以免费赢得它们。',
       'families': '派系',
       'freeTrophies': '或达到{n}奖杯时免费',

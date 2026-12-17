@@ -12,6 +12,7 @@
  * Lesson hooks: each chip is anchor `trait-chip-<family>`; the first empty pip
  * (`.is-next`) glows while the chip beckons (the trait anticipation: "1/2").
  */
+import { cssUrl } from '@/utils/function'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import useLegionRun from '@/use/useLegionRun'
 import useLegionText from '@/use/useLegionText'
@@ -88,6 +89,10 @@ const onTap = (c: ChipView, ev: Event): void => {
   const body = lines.map((l, i) => `${i === 0 ? '②' : '④'} ${l}`).join('\n')
   showTip(ev.currentTarget as HTMLElement, familyName(c.family), body, c.color)
 }
+// The medal's CSS url, built here: in the template a `url(&quot;…&quot;)` inside a JS
+// string kept the literal `&quot;` (entities are not decoded there) — a broken request.
+const medalStyle = (src: string | null | undefined): Record<string, string> | undefined =>
+  (src ? { '--medal': cssUrl(src) } : undefined)
 </script>
 
 <template lang="pug">
@@ -104,7 +109,7 @@ const onTap = (c: ChipView, ev: Event): void => {
         :style="{ '--fc': c.color, '--fd': c.deep }"
         @click="onTap(c, $event)"
       )
-        span.trait-chip__disc(:class="{ 'has-medal': !!medals[c.family] }" :style="medals[c.family] ? { '--medal': `url(&quot;${medals[c.family]}&quot;)` } : undefined")
+        span.trait-chip__disc(:class="{ 'has-medal': !!medals[c.family] }" :style="medalStyle(medals[c.family])")
           span.trait-chip__ring(v-if="c.level === 4 && !medals[c.family]")
           span.trait-chip__flare(v-if="ignite[c.family]" :key="ignite[c.family]")
           TraitEffectGlyph.trait-chip__glyph.trait-chip__effect(v-if="ignite[c.family]" :key="'fx' + ignite[c.family]" :family="c.family")

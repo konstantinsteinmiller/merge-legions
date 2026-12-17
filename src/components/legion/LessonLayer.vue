@@ -143,7 +143,7 @@ const announced = new Set<string>()
 const announce = (): void => {
   const l = lesson.value
   if (!l) return
-  const variant = l.plan.moment?.kind === 'heart' && l.plan.moment.variant === 'forgiven' ? 'heartsForgiven' : l.id
+  const variant = l.plan.moment?.kind === 'heart' && l.plan.moment.variant === 'forgiven' ? 'heartsForgiven' : l.id === 'mergeLine' ? 'merge' : l.id
   if (announced.has(variant)) return
   announced.add(variant)
   // Per-family trait lessons share one sentence each, filled with the family
@@ -203,10 +203,16 @@ const freezeMoment = computed(() => {
 })
 const box = (name: string): Box | undefined => boxes.value[name]
 
-const halos = computed(() => (plan.value?.beckon ?? [])
-  .filter((b) => b.halo !== false)
-  .map((b) => ({ ...b, box: box(b.anchor) }))
-  .filter((b): b is typeof b & { box: Box } => !!b.box))
+// The painted arrow points at a drop SLOT, at the FIGHT button's bounce, or at
+// the one thing to tap (a lone beckon with no drag to show) — never at a twin
+// pair, where the ghost hand already shows the move.
+const halos = computed(() => {
+  const list = (plan.value?.beckon ?? []).filter((b) => b.halo !== false)
+  const lone = list.length === 1 && !(plan.value?.arcs?.length)
+  return list
+    .map((b) => ({ ...b, box: box(b.anchor), arrow: b.mode === 'slot' || b.mode === 'bounce' || (lone && b.mode !== 'twin') }))
+    .filter((b): b is typeof b & { box: Box } => !!b.box)
+})
 const arcs = computed(() => (plan.value?.arcs ?? [])
   .map((a) => ({ spec: a, from: box(a.from), to: box(a.to) }))
   .filter((a): a is { spec: typeof a.spec; from: Box; to: Box } => !!a.from && !!a.to))
@@ -313,7 +319,7 @@ defineExpose({ measure, baseAnchor })
         div.lsn-lesson(v-if="lesson && plan" :key="exposureKey ?? ''" :data-lesson-active="lesson.id")
           LessonZone(v-for="z in zones" :key="'z' + z.anchor" :box="z.box" :reduced="reduced")
           LessonThread(v-if="thread" :points="thread.points" :color="thread.color" :view="view" :reduced="reduced")
-          LessonHalo(v-for="h in halos" :key="'h' + h.anchor" :box="h.box" :color="h.color" :mode="h.mode" :strong="h.strong" :reduced="reduced")
+          LessonHalo(v-for="h in halos" :key="'h' + h.anchor" :box="h.box" :color="h.color" :mode="h.mode" :strong="h.strong" :arrow="h.arrow" :view-h="view.h" :reduced="reduced")
           LessonRipple(v-for="r in ripples" :key="'r' + r.anchor" :box="r.box" :color="r.color" :reduced="reduced")
           LessonGlint(v-for="g in glints" :key="'g' + g.anchor" :box="g.box" :tone="g.tone" :reduced="reduced")
           LessonSparks(v-for="s in sparks" :key="'s' + s.anchor" :box="s.box" :tone="s.tone" :reduced="reduced")

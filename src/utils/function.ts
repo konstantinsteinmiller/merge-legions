@@ -8,6 +8,18 @@ baseURL = baseURL.slice(0, baseURL.length - 1)
 // double-up the separator (`<base>//foo.png`) and on wavedash's CDN
 // hashed build path, that resolves to the CDN root (404) instead of
 // the build folder.
+/**
+ * `url("…")` for a CSS custom property set inline (`--art: …`). It must be an
+ * ABSOLUTE address: a relative url() inside a custom property is resolved
+ * against the stylesheet that reads the var() — the bundled CSS in `assets/` —
+ * not the page. On `--base=./` builds `./images/x.webp` became
+ * `…/assets/images/x.webp`: a 404 (CrazyGames QA "Missing resource detected").
+ */
+export const cssUrl = (src: string): string => {
+  let abs = src
+  try { abs = new URL(src, document.baseURI).href } catch { /* keep as given */ }
+  return `url("${abs.replace(/"/g, '%22')}")`
+}
 export const prependBaseUrl = (url: string): string => {
   if (!isProduction) return url
   const clean = url.startsWith('/') ? url.slice(1) : url

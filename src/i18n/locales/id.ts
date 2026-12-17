@@ -233,7 +233,20 @@ export default {
     'rank': '#{n}',
     'of': 'dari {n}',
     'aria': 'Papan peringkat: peringkat {rank} dari {n}',
-    'ariaRank': 'Papan peringkat: peringkat {rank}'
+    'ariaRank': 'Papan peringkat: peringkat {rank}',
+    'title': 'Papan Peringkat',
+    'colRank': 'Peringkat',
+    'colPlayer': 'Pemain',
+    'colTrophies': 'Trofi',
+    'colUnits': 'Unit',
+    'you': 'Kamu',
+    'loading': 'Memuat papan peringkat…',
+    'failed': 'Papan peringkat tidak dapat dijangkau. Coba lagi nanti.',
+    'empty': 'Belum ada siapa pun. Jadilah yang pertama!',
+    'yourRank': 'Kamu #{n} dari {total}',
+    'climbTop': 'Trofi menuju 100 Teratas: +{n}',
+    'climbRank': 'Trofi menuju #{rank}: +{n}',
+    'open': 'Buka papan peringkat'
   },
   // New-tier discovery moment (TierRevealFx.vue): the label over the unit a
   // merge just created for the first time. {n} is the tier number.
@@ -254,7 +267,9 @@ export default {
       'win': 'Menang!',
       'bossWin': 'Bos tumbang!',
       'loss': 'Kalah',
-      'draw': 'Seri'
+      'draw': 'Seri',
+      'closeWin': 'Nyaris saja!',
+      'closeLoss': 'Sedikit lagi!'
     },
     'aria': {
       'offer': '{name}, harga {cost} emas',
@@ -484,6 +499,7 @@ export default {
     },
     'armory': {
       'title': 'Gudang Senjata',
+      'pactWhere': 'Muncul sebagai kartu di toko mulai ronde 3.',
       'lead': 'Belanjakan emas peti perang untuk membuka keluarga dan relik lebih awal — atau dapatkan gratis.',
       'families': 'Keluarga',
       'freeTrophies': 'atau gratis di {n} trofi',

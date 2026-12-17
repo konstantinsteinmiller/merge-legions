@@ -328,7 +328,20 @@ export default {
     'rank': '#{n}',
     'of': 'з {n}',
     'aria': 'Рейтинг: місце {rank} з {n}',
-    'ariaRank': 'Рейтинг: місце {rank}'
+    'ariaRank': 'Рейтинг: місце {rank}',
+    'title': 'Рейтинг',
+    'colRank': 'Місце',
+    'colPlayer': 'Гравець',
+    'colTrophies': 'Трофеї',
+    'colUnits': 'Загони',
+    'you': 'Ви',
+    'loading': 'Завантаження рейтингу…',
+    'failed': 'Не вдалося завантажити рейтинг. Спробуйте пізніше.',
+    'empty': 'У рейтингу ще нікого. Будьте першим!',
+    'yourRank': 'Ви на {n}-му місці з {total}',
+    'climbTop': 'Трофеїв до Топ-100: +{n}',
+    'climbRank': 'Трофеїв до {rank}-го місця: +{n}',
+    'open': 'Відкрити рейтинг'
   },
   // New-tier discovery moment (TierRevealFx.vue): the label over the unit a
   // merge just created for the first time. {n} is the tier number.
@@ -349,7 +362,9 @@ export default {
       'win': 'Перемога!',
       'bossWin': 'Боса повалено!',
       'loss': 'Поразка',
-      'draw': 'Нічия'
+      'draw': 'Нічия',
+      'closeWin': 'На волосинці!',
+      'closeLoss': 'Ще трохи!'
     },
     // Screen-reader labels for the wordless controls.
     'aria': {
@@ -582,6 +597,7 @@ export default {
     },
     'armory': {
       'title': 'Зброярня',
+      'pactWhere': 'Зʼявляється карткою в крамниці з 3-го раунду.',
       'lead': 'Витрачайте золото з воєнної скрині, щоб відкрити родини й реліквії раніше, — або отримайте їх безкоштовно.',
       'families': 'Родини',
       'freeTrophies': 'або безкоштовно: трофеїв {n}',

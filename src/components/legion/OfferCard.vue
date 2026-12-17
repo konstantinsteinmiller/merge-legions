@@ -22,6 +22,7 @@
  * the pointer pipeline hands back any touch the browser still moves onto the
  * badge from outside it (`useLegionDrag` onDown).
  */
+import { cssUrl } from '@/utils/function'
 import { computed } from 'vue'
 import useLegionText from '@/use/useLegionText'
 import UnitToken from '@/components/legion/UnitToken.vue'
@@ -35,10 +36,15 @@ import { runeIconSrc, runeKitSrc } from '@/use/useRuneKit'
 import { shippedSrc } from '@/use/useArtOverrides'
 import { vFitText, softHyphenate } from '@/use/useFitText'
 import type { FamilyId } from '@/game/legion/types'
+import useLegionRun from '@/use/useLegionRun'
+import { twinBadge } from '@/use/evolutionPath'
+import IngredientUnit from '@/components/organisms/IngredientUnit.vue'
 /** The painted snowflake (Rune Forge helper icons); the SVG stays the fallback. */
 const freezeArt = runeIconSrc('freeze')
 /** The kit's emerald gem button frames the price (the CSS pill is the fallback). */
 const buyArt = !!runeKitSrc('btn-buy')
+/** kit 21: the twin badge's painted socket and tag plate (#17). */
+const badgeArt = !!runeKitSrc('form-socket') && !!runeKitSrc('evo-plate')
 
 const props = defineProps<{
   offer: ShopOffer
@@ -68,7 +74,7 @@ const cardArtUrl = (name: FamilyId | 'skill'): string | null => {
 const famStyle = computed(() => {
   const u = props.offer.unit
   const art = cardArtUrl(u ? u.family : 'skill')
-  const vars: Record<string, string> = art ? { '--card-art': `url("${art}")` } : {}
+  const vars: Record<string, string> = art ? { '--card-art': cssUrl(art) } : {}
   if (!u) return vars
   const f = FAMILIES[u.family]
   return { ...vars, '--fc': f.color, '--fd': f.colorDeep }
@@ -80,6 +86,11 @@ const ariaLabel = computed(() => {
   const name = o.unit ? unitName(o.unit) : o.relic ? relicName(o.relic) : ''
   return o.sold ? t('legion.aria.sold', { name }) : t('legion.aria.offer', { name, cost: o.cost })
 })
+
+// #17: "1/2 → evolves" — in run 1's first shops a card that twins an owned unit shows the
+// dark silhouette of the form the pair would make (the open loop of the evolution strip).
+const legion = useLegionRun()
+const badge = computed(() => twinBadge(props.offer, [...legion.line.value, ...legion.bench.value], legion.run.value.runIndex, legion.round.value))
 
 const canFreeze = computed(() => featureVisible('freeze') && !props.offer.sold)
 
@@ -125,6 +136,11 @@ const markTappable = (): void => {}
           div.relic-socket(v-else-if="offer.relic")
             RelicIcon(:relic="offer.relic")
         div.sold-socket(v-else)
+      //- #17: one more of these and it evolves — "1/2" + the next form, dark.
+      div.twin-badge(v-if="badge" aria-hidden="true" :class="{ 'is-painted': badgeArt }")
+        span.twin-badge__unit
+          IngredientUnit(:tier="badge.nextTier" bare still)
+        span.twin-badge__n.game-text 1/2
       //- Ice: frost gradient + crystal shards in two corners.
       div.ice(v-if="offer.frozen && !offer.sold" aria-hidden="true")
         span.ice-shard.ice-shard--a
@@ -552,5 +568,57 @@ const markTappable = (): void => {}
   .card-shine
     animation: none !important
   .ice
+    animation: none
+// ── #17 twin badge: the next form, dark, with "1/2" ──
+.twin-badge
+  position: absolute
+  top: 22%
+  right: 4%
+  z-index: 3
+  width: 34%
+  aspect-ratio: 1
+  pointer-events: none
+  border-radius: 50%
+  background: radial-gradient(closest-side, rgba(10, 14, 24, 0.9), rgba(10, 14, 24, 0.75) 70%, transparent 72%)
+  box-shadow: 0 0 0 1.5px #e0b25a, 0 0 8px 2px color-mix(in srgb, var(--fc, #ffd25a) 55%, transparent)
+  animation: twin-badge-bob 1.6s ease-in-out infinite
+.twin-badge__unit
+  position: absolute
+  inset: 10%
+  filter: brightness(0) drop-shadow(0 0 1px color-mix(in srgb, var(--fc, #ffd25a) 90%, #fff))
+.twin-badge__n
+  position: absolute
+  left: 50%
+  bottom: -18%
+  translate: -50% 0
+  padding: 0 4px
+  border-radius: 6px
+  font-size: clamp(9px, 2.6cqh, 13px)
+  line-height: 1.25
+  color: #ffe08a
+  background: rgba(10, 14, 24, 0.92)
+  box-shadow: 0 0 0 1px #b98a3e
+  white-space: nowrap
+.twin-badge.is-painted
+  background: var(--rk-form-socket) center / 100% 100% no-repeat
+  box-shadow: none
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--fc, #ffd25a) 60%, transparent))
+  .twin-badge__unit
+    inset: 20%
+  .twin-badge__n
+    background: none
+    box-shadow: none
+    border-style: solid
+    border-color: transparent
+    border-width: 0 0.6em
+    border-image: var(--rk-evo-plate) 0 17% fill / 0 0.6em stretch
+    padding: 0.1em 0
+@keyframes twin-badge-bob
+  0%, 100%
+    translate: 0 0
+  50%
+    translate: 0 -2px
+@media (prefers-reduced-motion: reduce)
+  .twin-badge
     animation: none
 </style>

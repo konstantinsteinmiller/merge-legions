@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import { whenLoaderGone } from '@/use/useLoaderGone'
 import { prependBaseUrl } from '@/utils/function'
 
 // merge-legions draws all gameplay art programmatically (via Canvas 2D)
@@ -179,7 +180,18 @@ export const getCachedImage = (src: string): HTMLImageElement => {
 
 const pendingDecodes = new Map<string, Promise<AudioBuffer | null>>()
 
-export const loadAudioBuffer = async (src: string): Promise<AudioBuffer | null> => {
+/**
+ * Sound files load at the lower tier (owner 2026-12-16: "middle priority").
+ * `fetch` offers only high / low / auto — Chrome's Medium cannot be asked for —
+ * so the background loads (the SFX warm-up, the music) use `low`: behind the
+ * urgent post-load set (coach hand, popup chunks, FX sheet: High), ahead of
+ * prefetches (Lowest). A sound fetched because it must play NOW keeps `auto`.
+ */
+export type AudioFetchPriority = 'low' | 'auto'
+export const audioFetch = (src: string, priority: AudioFetchPriority): Promise<Response> =>
+  fetch(src, { priority } as RequestInit)
+
+export const loadAudioBuffer = async (src: string, priority: AudioFetchPriority = 'auto'): Promise<AudioBuffer | null> => {
   const cached = resourceCache.audioBuffers.get(src)
   if (cached) return cached
   const existing = pendingDecodes.get(src)
@@ -190,7 +202,7 @@ export const loadAudioBuffer = async (src: string): Promise<AudioBuffer | null> 
 
   const promise = (async () => {
     try {
-      const res = await fetch(src)
+      const res = await audioFetch(src, priority)
       if (!res.ok) return null
       const arrayBuffer = await res.arrayBuffer()
       const buffer = await ctx.decodeAudioData(arrayBuffer)
@@ -254,6 +266,9 @@ const runBackgroundWarmup = (): void => {
   backgroundWarmStarted = true
   void (async () => {
     try {
+      // Sound is never part of the first load (owner 2026-12-16): not before
+      // the loading screen is gone, whatever released the warm-up.
+      await whenLoaderGone
       const sp = await import('@/use/useSoundPreload')
       await sp.preloadGameplaySounds()
     } catch { /* non-critical */ }

@@ -78,8 +78,8 @@ const BATTLE_OK: ReadonlySet<FeatureId> = new Set<FeatureId>(['speed'])
 const URGENT: ReadonlySet<FeatureId> = new Set<FeatureId>(['relics'])
 
 export const REVEAL_ORDER: readonly FeatureId[] = [
-  'speed', 'relics', 'codex', 'league', 'reroll', 'sell', 'freeze',
-  'achievements', 'battlePass', 'leaderboard', 'garrison', 'armory', 'dailyRewards'
+  'speed', 'relics', 'codex', 'league', 'leaderboard', 'reroll', 'sell', 'freeze',
+  'achievements', 'battlePass', 'garrison', 'armory', 'dailyRewards'
 ]
 
 export const localDay = (d: Date = new Date()): string => {
@@ -125,8 +125,11 @@ export const createRevealRules = (deps: RevealRuleDeps): RevealRules => {
       if (laterRun || w.round >= 6) out.push('reroll')
       // freeze — run 3.
       if ((w.runIndex ?? 1) >= 3) out.push('freeze')
-      // league — the first round win.
-      if (facts.won || w.wins > 0 || (p?.trophies ?? 0) > 0 || finishedRun) out.push('league')
+      // league — the first round win. The global rank comes with it (owner
+      // 2026-12-16: the first win already scores trophies — "wanna be the best"
+      // belongs there, not at the end of the first run); it pops right after
+      // the league badge (REVEAL_ORDER).
+      if (facts.won || w.wins > 0 || (p?.trophies ?? 0) > 0 || finishedRun) out.push('league', 'leaderboard')
     } else if (facts.won) {
       out.push('league')
     }
@@ -136,6 +139,7 @@ export const createRevealRules = (deps: RevealRuleDeps): RevealRules => {
     // sell — run 2, or the first buy blocked by a full bench.
     if (laterRun || facts.blockedFull) out.push('sell')
     if (facts.achievement) out.push('achievements')
+    // (`leaderboard` stays here too: the catch-up for a world-less check.)
     if (finishedRun) out.push('battlePass', 'leaderboard', 'garrison')
     // armory — the war chest can first afford an unlock, or the first run ends.
     const chest = deps.warChest ? deps.warChest() : (w?.warChest ?? 0)

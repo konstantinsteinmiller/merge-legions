@@ -35,6 +35,9 @@ import {
 import { getIngredient } from '@/game/ingredients'
 import { emitConfetti, emitSparkle } from '@/use/usePrismParticles'
 import { FAMILIES, familyOfTier } from '@/game/legion/families'
+import type { FamilyId } from '@/game/legion/types'
+import { hasNextForm, takeEvolutionPathShow } from '@/use/evolutionPath'
+import EvolutionPath from '@/components/legion/EvolutionPath.vue'
 
 const { t, te } = useI18n()
 
@@ -67,6 +70,21 @@ const rankRow = computed(() => {
   const fam = FAMILIES[fr.family]
   return { rank: Math.min(8, fr.rank), color: fam.color, deep: fam.colorDeep }
 })
+
+/**
+ * #17: the family's evolution strip under the label — the next form as a dark "?" (the
+ * open loop). Merge Legions only, while the family has a next form, within the budget
+ * (`takeEvolutionPathShow`: first 3 discoveries, then a family's first). Decided once per
+ * discovery, so a retarget or a remount never spends the budget again.
+ */
+const evo = ref<{ family: FamilyId; rank: number } | null>(null)
+let evoFor = 0
+const decideEvo = (r: TierReveal): void => {
+  if (r.id === evoFor) return
+  evoFor = r.id
+  const fr = r.target.kind === 'el' ? familyOfTier(r.tier) : null
+  evo.value = fr && hasNextForm(fr.family, fr.rank) && takeEvolutionPathShow(fr.family) ? fr : null
+}
 
 // ─── Following the unit ─────────────────────────────────────────────────────
 const rootEl = ref<HTMLElement | null>(null)
@@ -190,6 +208,7 @@ const stopTimers = (): void => {
 
 const start = (r: TierReveal): void => {
   stopTimers()
+  decideEvo(r)
   misses = 0
   lastX = lastY = lastR = -1
   lastShift = 0
@@ -289,6 +308,7 @@ const zIndex = 71
             //- Legions units read their rank from the token's own pips; a MIW
             //- portrait-tier number there would contradict it.
             div.trf-label__tier(v-if="reveal.target.kind !== 'el'") {{ t('tierReveal.tier', { n: reveal.tier }) }}
+            EvolutionPath(v-if="evo" :family="evo.family" :rank="evo.rank")
 </template>
 
 <style scoped lang="sass">

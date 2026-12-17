@@ -35,8 +35,10 @@ import { SHIPPED_ICON } from '@/game/legionArtKeys'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
-  leaderboardEnabled, leaderboardFailed, playerTotal, rankFor
+  leaderboardEnabled, leaderboardFailed, leaderboardListEnabled, openLeaderboard, playerTotal, rankFor
 } from '@/use/useLeaderboard'
+/** On a build with a LIVE board the badge opens it (2026-12-17); a baked board has no list to show. */
+const opens = leaderboardListEnabled
 
 const props = withDefaults(defineProps<{
   /** The ranked lifetime best, else 0 (= not ranked). */
@@ -126,9 +128,14 @@ const trophyArt = shippedSrc(SHIPPED_ICON.trophy)
     div.rank-badge(
       v-if="rank > 0 || waiting"
       :class="[`rank-badge--${variant}`, { 'rank-badge--tucked': tucked && variant === 'chip', 'rank-badge--plate': true, 'rank-badge--glint': glint }]"
-      role="img"
-      :aria-label="rank > 0 ? ariaLabel : undefined"
+      :role="opens ? 'button' : 'img'"
+      :tabindex="opens ? 0 : undefined"
+      :aria-label="rank > 0 ? (opens ? `${ariaLabel}. ${t('leaderboard.open')}` : ariaLabel) : undefined"
       :aria-hidden="rank > 0 ? undefined : 'true'"
+      :data-opens="opens ? '' : undefined"
+      @click="opens && openLeaderboard()"
+      @keydown.enter.prevent="opens && openLeaderboard()"
+      @keydown.space.prevent="opens && openLeaderboard()"
     )
       span.rank-badge__glow(aria-hidden="true")
       div.rank-badge__row
@@ -370,4 +377,23 @@ const trophyArt = shippedSrc(SHIPPED_ICON.trophy)
 .rank-pop-enter-from, .rank-pop-leave-to
   transform: scale(0.4)
   opacity: 0
+
+// A badge that opens the board (live-board builds, 2026-12-17): it takes taps — the base rule above lets them fall
+// through — and reads as pressable: a pointer, a small lift and a brighter rim on hover / press. Last in the file so
+// it wins over the base and tucked rules.
+.rank-badge[data-opens]
+  cursor: pointer
+  pointer-events: auto
+  touch-action: manipulation
+  -webkit-tap-highlight-color: transparent
+  transition: translate 0.12s ease, filter 0.12s ease
+  &:hover
+    translate: 0 -1px
+    filter: brightness(1.1)
+  &:active
+    translate: 0 1px
+    filter: brightness(0.95)
+  &:focus-visible
+    outline: 2px solid #ffd84a
+    outline-offset: 2px
 </style>

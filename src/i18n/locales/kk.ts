@@ -233,7 +233,20 @@ export default {
     'rank': '#{n}',
     'of': '{n} ішінен',
     'aria': 'Рейтинг: {n} ішінен {rank}-орын',
-    'ariaRank': 'Рейтинг: {rank}-орын'
+    'ariaRank': 'Рейтинг: {rank}-орын',
+    'title': 'Рейтинг',
+    'colRank': 'Орын',
+    'colPlayer': 'Ойыншы',
+    'colTrophies': 'Кубоктар',
+    'colUnits': 'Жасақтар',
+    'you': 'Сен',
+    'loading': 'Рейтинг жүктелуде…',
+    'failed': 'Рейтингке қосылу мүмкін болмады. Кейінірек қайталап көр.',
+    'empty': 'Рейтингте әлі ешкім жоқ. Бірінші бол!',
+    'yourRank': '{total} ішінен {n}-орындасың',
+    'climbTop': 'Үздік 100-ге дейін кубок: +{n}',
+    'climbRank': '{rank}-орынға дейін кубок: +{n}',
+    'open': 'Рейтингті ашу'
   },
   // New-tier discovery moment (TierRevealFx.vue): the label over the unit a
   // merge just created for the first time. {n} is the tier number.
@@ -254,7 +267,9 @@ export default {
       'win': 'Жеңіс!',
       'bossWin': 'Босс жеңілді!',
       'loss': 'Жеңіліс',
-      'draw': 'Тең ойын'
+      'draw': 'Тең ойын',
+      'closeWin': 'Әрең жеңдің!',
+      'closeLoss': 'Сәл ғана жетпеді!'
     },
     'aria': {
       'offer': '{name}, бағасы {cost} алтын',
@@ -484,6 +499,7 @@ export default {
     },
     'armory': {
       'title': 'Қару-жарақ қоймасы',
+      'pactWhere': '3-раундтан бастап дүкенде карта ретінде шығады.',
       'lead': 'Отбасылар мен жәдігерлерді ертерек ашу үшін соғыс сандығының алтынын жұмса — не оларды тегін ал.',
       'families': 'Отбасылар',
       'freeTrophies': 'не {n} кубокта тегін',

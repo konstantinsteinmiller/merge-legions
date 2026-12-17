@@ -330,7 +330,20 @@ export default {
     'rank': '#{n}',
     'of': 'trên {n}',
     'aria': 'Bảng xếp hạng: hạng {rank} trên {n}',
-    'ariaRank': 'Bảng xếp hạng: hạng {rank}'
+    'ariaRank': 'Bảng xếp hạng: hạng {rank}',
+    'title': 'Bảng xếp hạng',
+    'colRank': 'Hạng',
+    'colPlayer': 'Người chơi',
+    'colTrophies': 'Cúp',
+    'colUnits': 'Đơn vị',
+    'you': 'Bạn',
+    'loading': 'Đang tải bảng xếp hạng…',
+    'failed': 'Không kết nối được bảng xếp hạng. Hãy thử lại sau.',
+    'empty': 'Chưa có ai trên bảng. Hãy là người đầu tiên!',
+    'yourRank': 'Bạn hạng {n} trên {total}',
+    'climbTop': 'Cúp để vào Top 100: +{n}',
+    'climbRank': 'Cúp để lên hạng {rank}: +{n}',
+    'open': 'Mở bảng xếp hạng'
   },
   // New-tier discovery moment (TierRevealFx.vue): the label over the unit a
   // merge just created for the first time. {n} is the tier number.
@@ -354,7 +367,9 @@ export default {
       'win': 'Chiến thắng!',
       'bossWin': 'Hạ trùm!',
       'loss': 'Thất bại',
-      'draw': 'Hòa'
+      'draw': 'Hòa',
+      'closeWin': 'Thắng sát nút!',
+      'closeLoss': 'Chỉ chút nữa thôi!'
     },
     // Screen-reader labels for the wordless controls. {name} = unit / relic
     // name, {cost}/{n}/{max} = numbers.
@@ -607,6 +622,7 @@ export default {
     },
     'armory': {
       'title': 'Kho vũ khí',
+      'pactWhere': 'Xuất hiện dưới dạng thẻ trong cửa hàng từ vòng 3.',
       'lead': 'Tiêu vàng từ rương chiến tranh để mở khóa sớm các hệ và di vật — hoặc nhận miễn phí.',
       'families': 'Các hệ',
       'freeTrophies': 'hoặc miễn phí khi đạt {n} cúp',

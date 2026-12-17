@@ -349,7 +349,20 @@ export default {
     'rank': '#{n}',
     'of': 'of {n}',
     'aria': 'Leaderboard rank {rank} of {n}',
-    'ariaRank': 'Leaderboard rank {rank}'
+    'ariaRank': 'Leaderboard rank {rank}',
+    'title': 'Leaderboard',
+    'colRank': 'Rank',
+    'colPlayer': 'Player',
+    'colTrophies': 'Trophies',
+    'colUnits': 'Units',
+    'you': 'You',
+    'loading': 'Loading the leaderboard…',
+    'failed': 'Couldn\'t reach the leaderboard. Try again later.',
+    'empty': 'No one is on the board yet. Be the first!',
+    'yourRank': 'You are #{n} of {total}',
+    'climbTop': 'Trophies to the Top 100: +{n}',
+    'climbRank': 'Trophies to #{rank}: +{n}',
+    'open': 'Open the leaderboard'
   },
   // New-tier discovery moment (TierRevealFx.vue): the label over the unit a
   // merge just created for the first time. {n} is the tier number.
@@ -373,7 +386,10 @@ export default {
       'win': 'Victory!',
       'bossWin': 'Boss slain!',
       'loss': 'Defeat',
-      'draw': 'Draw'
+      'draw': 'Draw',
+      // A fight the director kept close (roadmap #19): under the title — won with ≤ 20 % HP left / lost with the enemy at ≤ 25 %.
+      'closeWin': 'Close call!',
+      'closeLoss': 'So close!'
     },
     // Screen-reader labels for the wordless controls. {name} = unit / relic
     // name, {cost}/{n}/{max} = numbers.
@@ -628,6 +644,7 @@ export default {
     // amount (trophies, gold), {runs} = a run number, {name} = a family / relic.
     'armory': {
       'title': 'Armory',
+      'pactWhere': 'Shows up as a shop card from round 3.',
       'lead': 'Spend war-chest gold to unlock families and relics early — or earn them for free.',
       'families': 'Families',
       'freeTrophies': 'or free at {n} trophies',

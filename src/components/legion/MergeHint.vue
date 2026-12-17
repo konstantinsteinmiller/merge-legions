@@ -35,7 +35,7 @@ const pick = computed<{ family: FamilyId; rank: number } | null>(() => {
 
 // The lesson just got learned: hold the plate a beat in its "solved" glow so
 // the leave reads as a tick, not a blink.
-const learned = computed(() => isLessonLearned('merge'))
+const learned = computed(() => isLessonLearned('merge') && isLessonLearned('mergeLine'))
 const solved = ref(false)
 watch(learned, (now, was) => {
   if (!now || was) return
@@ -44,8 +44,11 @@ watch(learned, (now, was) => {
 })
 
 // Out of the way while a unit is carried (the row tags use the arena's foot then),
-// and in the battle-first round: nothing can be merged there, FIGHT is the only move.
-const show = computed(() => legion.phase.value === 'shop' && !legion.battleFirst.value && !dragActive.value && (!learned.value || solved.value) && !!pick.value)
+// and in the battle-first round once its free card is merged (#16: until then the merge IS the move).
+// Never from round 3 on (owner 2026-12-16): by then a player merges all the time,
+// whatever the lesson store says.
+const SHOW_UNTIL_ROUND = 2
+const show = computed(() => legion.phase.value === 'shop' && legion.round.value <= SHOW_UNTIL_ROUND && (!legion.battleFirst.value || legion.prologueCard.value) && !dragActive.value && (!learned.value || solved.value) && !!pick.value)
 </script>
 
 <template lang="pug">

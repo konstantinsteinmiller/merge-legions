@@ -8,9 +8,9 @@ const bounce: { seen: number | null } = { seen: null }
  * The top HUD (GDD §11): hearts · win pips → crown · global rank · league
  * badge · round gold · mute · settings. Icons and numbers only.
  *
- * The global rank (`RankBadge`, chip variant) is the whole leaderboard: always
+ * The global rank (`RankBadge`, chip variant; on live-board builds a tap opens the top 100): always
  * on screen once the `leaderboard` feature is revealed (the first run's end),
- * no list behind it. It glows when the placing improves.
+ * It glows when the placing improves.
  *
  * Juice lives here too:
  *   • a heart CRACKS into shards on `lifeLost`, and cracks-then-HEALS on

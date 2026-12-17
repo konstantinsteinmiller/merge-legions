@@ -1,6 +1,13 @@
 <script setup lang="ts">
 /**
- * A soft ring of light around a lesson target — bloom, a crisp rim, and a
+ * The Rune Forge target marker (owner 2026-12-17, #Event-Analysis: "ugly procedural
+ * circles / boxes … low-effort"): four PAINTED bronze corner brackets lock onto the
+ * target in the beckon's own breath (out, then snapping in), over a soft bloom of
+ * the family's light; a painted pointer ARROW bobs over a drop slot or a lone tap
+ * target. The drawn rim + comet below is only the fallback for a build that does
+ * not ship the kit-20 parts.
+ *
+ * (Fallback) a soft ring of light around a lesson target — bloom, a crisp rim, and a
  * comet of light running round the rim. Drawn in the lesson layer ABOVE the
  * element but hollow (outer shadows + a masked ring), so the element itself is
  * never covered. It breathes with the SAME keyframes as the element's
@@ -9,6 +16,7 @@
 import { computed } from 'vue'
 import type { Box } from '@/use/lessons/geometry'
 import type { BeckonMode } from '@/use/lessons/plan'
+import { runeKitSrc } from '@/use/useRuneKit'
 
 const props = defineProps<{
   box: Box
@@ -17,7 +25,20 @@ const props = defineProps<{
   /** A second, wider bloom (the 4-trait anticipation: "this one is bigger"). */
   strong?: boolean
   reduced?: boolean
+  /** Point at it with the painted arrow (a drop slot, or the one thing to tap). */
+  arrow?: boolean
+  /** Viewport height — the arrow flips under the target when there is no room above. */
+  viewH?: number
 }>()
+
+// Read once: the kit-20 markers ship (else the drawn rim + comet).
+const painted = !!runeKitSrc('marker-corner')
+const paintedArrow = !!runeKitSrc('marker-arrow')
+// Corner brackets: about a third of the target's short side, never tiny or huge.
+const corner = computed(() => Math.round(Math.max(14, Math.min(34, Math.min(props.box.w, props.box.h) * 0.3))))
+const arrowSize = computed(() => Math.round(Math.max(30, Math.min(58, Math.min(props.box.w, props.box.h) * 0.55))))
+// No room above (a top-row target): the arrow points up from below instead.
+const arrowBelow = computed(() => props.box.y - arrowSize.value * 1.25 < 4 && (props.viewH ?? Infinity) > props.box.y + props.box.h + arrowSize.value * 1.25)
 
 // Twins usually sit side by side: a tighter ring keeps the two halos apart.
 const pad = computed(() => (props.mode === 'twin' ? 3 : Math.max(4, Math.min(10, Math.min(props.box.w, props.box.h) * 0.08))))
@@ -32,6 +53,8 @@ const style = computed(() => {
     width: `${props.box.w + p * 2}px`,
     height: `${props.box.h + p * 2}px`,
     '--c': props.color,
+    '--cs': `${corner.value}px`,
+    '--as': `${arrowSize.value}px`,
     // A drop target glows as an elliptical landing pad, whatever its hit box.
     '--r': props.mode === 'slot' ? '50%' : `${Math.min(r, (Math.min(props.box.w, props.box.h) + p * 2) / 2)}px`
   }
@@ -39,13 +62,17 @@ const style = computed(() => {
 </script>
 
 <template lang="pug">
-  div.lsn-halo(:style="style" :class="[`lsn-halo--${mode ?? 'breathe'}`, { 'lsn-halo--reduced': reduced, 'lsn-halo--strong': strong }]")
-    div.lsn-halo-outer(v-if="strong")
+  div.lsn-halo(:style="style" :class="[`lsn-halo--${mode ?? 'breathe'}`, { 'lsn-halo--reduced': reduced, 'lsn-halo--strong': strong, 'is-painted': painted }]")
+    div.lsn-halo-outer(v-if="strong && !painted")
     div.lsn-halo-bloom
-    div.lsn-halo-rim
-    div.lsn-halo-comet
-      div.lsn-halo-comet-spin
-    div.lsn-halo-pad(v-if="mode === 'slot'")
+    template(v-if="painted")
+      i.lsn-halo-corner(v-for="c in ['tl', 'tr', 'br', 'bl']" :key="c" :class="'is-' + c")
+    template(v-else)
+      div.lsn-halo-rim
+      div.lsn-halo-comet
+        div.lsn-halo-comet-spin
+      div.lsn-halo-pad(v-if="mode === 'slot'")
+    div.lsn-halo-arrow(v-if="arrow && paintedArrow" :class="{ 'is-below': arrowBelow }")
 </template>
 
 <style scoped lang="sass">
@@ -136,4 +163,81 @@ const style = computed(() => {
 @keyframes lsn-halo-spin
   to
     rotate: 360deg
+
+// ── The painted markers (kit 20) ──
+.lsn-halo.is-painted
+  // the brackets do the moving; the target itself breathes on its own
+  animation: none
+  .lsn-halo-bloom
+    // a soft pool of the family's light — no outline, nothing box-shaped: the brackets carry it
+    inset: -14%
+    border-radius: 50%
+    box-shadow: none
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 34%, transparent), color-mix(in srgb, var(--c) 12%, transparent) 62%, transparent)
+.lsn-halo-corner
+  position: absolute
+  width: var(--cs)
+  height: var(--cs)
+  // the painted piece is a TOP-RIGHT corner; the others are it, turned
+  background: var(--rk-marker-corner) center / 100% 100% no-repeat
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 4px color-mix(in srgb, var(--c) 70%, transparent))
+  animation: lsn-corner-lock 1.6s ease-in-out infinite
+  --o: calc(var(--cs) * -0.28)
+  &.is-tr
+    top: var(--o)
+    right: var(--o)
+    --dx: 1
+    --dy: -1
+  &.is-br
+    bottom: var(--o)
+    right: var(--o)
+    rotate: 90deg
+    --dx: 1
+    --dy: 1
+  &.is-bl
+    bottom: var(--o)
+    left: var(--o)
+    rotate: 180deg
+    --dx: -1
+    --dy: 1
+  &.is-tl
+    top: var(--o)
+    left: var(--o)
+    rotate: 270deg
+    --dx: -1
+    --dy: -1
+// out a few px, then SNAP back in: a lock-on, in the beckon's 1.6 s beat
+@keyframes lsn-corner-lock
+  0%, 100%
+    translate: 0 0
+  45%
+    translate: calc(var(--dx) * 5px) calc(var(--dy) * 5px)
+  62%
+    translate: calc(var(--dx) * -1.5px) calc(var(--dy) * -1.5px)
+  72%
+    translate: 0 0
+.lsn-halo--twin .lsn-halo-corner
+  --o: calc(var(--cs) * -0.16)
+.lsn-halo-arrow
+  position: absolute
+  left: 50%
+  bottom: calc(100% + 4px)
+  width: calc(var(--as) * 0.82)
+  height: var(--as)
+  margin-left: calc(var(--as) * -0.41)
+  background: var(--rk-marker-arrow) center / contain no-repeat
+  filter: drop-shadow(0 4px 3px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 8px color-mix(in srgb, var(--c) 60%, transparent))
+  animation: lsn-arrow-bob 0.8s ease-in-out infinite alternate
+  &.is-below
+    bottom: auto
+    top: calc(100% + 4px)
+    rotate: 180deg
+@keyframes lsn-arrow-bob
+  from
+    translate: 0 -7px
+  to
+    translate: 0 2px
+.lsn-halo--reduced
+  .lsn-halo-corner, .lsn-halo-arrow
+    animation: none
 </style>

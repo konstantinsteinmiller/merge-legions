@@ -233,7 +233,20 @@ export default {
     'rank': '#{n}',
     'of': '{n} में से',
     'aria': 'लीडरबोर्ड: {n} में से {rank}वाँ स्थान',
-    'ariaRank': 'लीडरबोर्ड: {rank}वाँ स्थान'
+    'ariaRank': 'लीडरबोर्ड: {rank}वाँ स्थान',
+    'title': 'लीडरबोर्ड',
+    'colRank': 'स्थान',
+    'colPlayer': 'खिलाड़ी',
+    'colTrophies': 'ट्रॉफ़ी',
+    'colUnits': 'यूनिट',
+    'you': 'आप',
+    'loading': 'लीडरबोर्ड लोड हो रहा है…',
+    'failed': 'लीडरबोर्ड तक नहीं पहुँच सके। बाद में फिर कोशिश करें।',
+    'empty': 'अभी बोर्ड पर कोई नहीं है। पहले बनें!',
+    'yourRank': 'आप {total} में से #{n} हैं',
+    'climbTop': 'टॉप 100 तक ट्रॉफ़ी: +{n}',
+    'climbRank': '#{rank} तक ट्रॉफ़ी: +{n}',
+    'open': 'लीडरबोर्ड खोलें'
   },
   // New-tier discovery moment (TierRevealFx.vue): the label over the unit a
   // merge just created for the first time. {n} is the tier number.
@@ -254,7 +267,9 @@ export default {
       'win': 'जीत!',
       'bossWin': 'बॉस ढेर!',
       'loss': 'हार',
-      'draw': 'बराबरी'
+      'draw': 'बराबरी',
+      'closeWin': 'बाल-बाल बचे!',
+      'closeLoss': 'बस ज़रा सा!'
     },
     'aria': {
       'offer': '{name}, कीमत {cost} सोना',
@@ -484,6 +499,7 @@ export default {
     },
     'armory': {
       'title': 'शस्त्रागार',
+      'pactWhere': 'राउंड 3 से दुकान में कार्ड के रूप में आता है।',
       'lead': 'युद्ध संदूक का सोना खर्च करके परिवार और अवशेष पहले अनलॉक करें — या उन्हें मुफ़्त में कमाएँ।',
       'families': 'परिवार',
       'freeTrophies': 'या {n} ट्रॉफ़ी पर मुफ़्त',

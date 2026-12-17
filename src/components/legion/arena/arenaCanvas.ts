@@ -389,6 +389,9 @@ export interface UnitArt {
   rankCapsule?: string | null
 }
 
+/** #18: how long the hero beat's diamond flare lasts (effect-clock ms). */
+export const HERO_PIPS_MS = 1100
+
 export class CanvasUnit {
   // identity
   readonly look: UnitLook
@@ -422,6 +425,8 @@ export class CanvasUnit {
   /** The lesson anchor (`.au`) and its pip row — read for `data-lesson-beckon`. */
   anchor: HTMLElement | null = null
   pipsAnchor: HTMLElement | null = null
+  /** #18 hero beat: when the rank row last flashed and swelled (clock ms; -1e9 = never). */
+  heroPipsAt = -1e9
   // renderer state
   bobT = 0
   burrowK = 0
@@ -444,6 +449,9 @@ export class CanvasUnit {
     this.foe = o.look.kind !== 'fighter'
     this.pips = o.showPips && o.family ? Math.max(0, Math.min(8, Math.floor(o.rank))) : 0
   }
+
+  /** #18: the hero beat's diamond flare. */
+  heroPips(now: number): void { this.heroPipsAt = now }
 
   private add(kind: TweenKind, now: number, dur: number, a = 0, b = 0, color?: string): void {
     // one of each kind at a time: a re-trigger restarts it
@@ -1161,6 +1169,20 @@ export class ArenaUnitLayer {
     const ph = dd + padY * 2
     const top = T + h * 0.95
     const base = x.globalAlpha
+    // #18 hero beat: the diamonds flare gold and swell (1.9×) about their row's centre, then settle.
+    const hk = (now - u.heroPipsAt) / HERO_PIPS_MS
+    const hero = hk >= 0 && hk < 1 ? (hk < 0.22 ? hk / 0.22 : 1 - (hk - 0.22) / 0.78) : 0
+    x.save()
+    if (hero > 0) {
+      const cy = top + ph / 2
+      x.globalAlpha = base * hero
+      x.drawImage(fast(glowOf('rgba(255, 250, 220, 1)', 'rgba(255, 205, 70, 0.95)')), -pw / 2 - 40, top - 28, pw + 80, ph + 56)
+      x.globalAlpha = base
+      const sc = this.reduced ? 1 : 1 + 0.9 * hero
+      x.translate(0, cy)
+      x.scale(sc, sc)
+      x.translate(0, -cy)
+    }
     if (u.pipsAnchor?.hasAttribute('data-lesson-beckon')) {
       x.globalAlpha = base * wave(now, 3200)
       x.drawImage(fast(glowOf('rgba(255, 248, 210, 1)', 'rgba(255, 226, 122, 0.95)')), -pw / 2 - 18, top - 12, pw + 36, ph + 24)
@@ -1219,9 +1241,10 @@ export class ArenaUnitLayer {
       }
       this.pipCache.set(key, sp)
     }
-    x.globalAlpha = base * 0.9
+    x.globalAlpha = base * (0.9 + 0.1 * hero)
     x.drawImage(fast(sp), -pw / 2 - 1, top - 1, pw + 2, ph + 2)
     x.globalAlpha = base
+    x.restore()
   }
 
   private drawHp(x: CanvasRenderingContext2D, u: CanvasUnit, w: number, h: number, L: number, T: number): void {

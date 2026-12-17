@@ -143,17 +143,27 @@ describe('league — the first round win', () => {
     r.advance(250)
     expect(r.visible.has('league')).toBe(true)
   })
+  it('the global rank follows the league badge after the first win (owner 2026-12-16)', () => {
+    const r = rig({ world: world({ phase: 'battle' }) })
+    r.emit({ type: 'battleEnd', round: 1, outcome: 'win', boss: false })
+    r.set(world({ phase: 'recap', wins: 1 }))
+    r.advance(4000)
+    expect(r.visible.has('leaderboard')).toBe(true)
+    const pops = r.order.filter((o) => o.f === 'league' || o.f === 'leaderboard').map((o) => o.f)
+    expect(pops).toEqual(['league', 'leaderboard'])
+  })
   it('a loss reveals nothing', () => {
     const r = rig({ world: world({ phase: 'recap' }) })
     r.emit({ type: 'battleEnd', round: 1, outcome: 'loss', boss: false })
     r.advance(3000)
     expect(r.visible.has('league')).toBe(false)
+    expect(r.visible.has('leaderboard')).toBe(false)
   })
 })
 
 describe('reroll — run 1 round 6, or any later run', () => {
   it('pops just after round 6\'s shop has settled', () => {
-    const r = rig({ world: world({ round: 6, wins: 3 }), revealed: ['speed', 'relics', 'league', 'codex'] })
+    const r = rig({ world: world({ round: 6, wins: 3 }), revealed: ['speed', 'relics', 'league', 'leaderboard', 'codex'] })
     r.emit({ type: 'shopOpen', round: 6 })
     r.advance(250)
     expect(r.visible.has('reroll')).toBe(false)
@@ -161,7 +171,7 @@ describe('reroll — run 1 round 6, or any later run', () => {
     expect(r.visible.has('reroll')).toBe(true)
   })
   it('round 5 is still too early', () => {
-    const r = rig({ world: world({ round: 5, wins: 3 }), revealed: ['speed', 'relics', 'league'] })
+    const r = rig({ world: world({ round: 5, wins: 3 }), revealed: ['speed', 'relics', 'league', 'leaderboard'] })
     r.advance(3000)
     expect(r.visible.has('reroll')).toBe(false)
   })
@@ -208,6 +218,8 @@ describe('achievements — the first achievement unlocks', () => {
 })
 
 describe('battle pass, leaderboard, garrison — the first run ends', () => {
+  // (A player who won a round already has the rank from then — 'league' above;
+  // a run with no win at all gets it here, in REVEAL_ORDER, after the league badge.)
   it('all three arrive after the run-end screen, one at a time', () => {
     const r = rig({ world: world({ phase: 'ended' }) })
     r.state.busy = true // the run-end modal
@@ -217,7 +229,7 @@ describe('battle pass, leaderboard, garrison — the first run ends', () => {
     r.state.busy = false
     r.advance(4000)
     const pops = r.order.filter((o) => ['battlePass', 'leaderboard', 'garrison'].includes(o.f))
-    expect(pops.map((o) => o.f)).toEqual(['battlePass', 'leaderboard', 'garrison'])
+    expect(pops.map((o) => o.f)).toEqual(['leaderboard', 'battlePass', 'garrison'])
     for (let i = 1; i < pops.length; i++) expect(pops[i]!.at - pops[i - 1]!.at).toBeGreaterThanOrEqual(1200)
   })
   it('a profile with a finished run catches up', () => {
@@ -240,7 +252,7 @@ describe('armory — the war chest can first afford an unlock, or the first run 
     const r = rig({ world: world({ round: 2, warChest: 149, profile }) })
     r.advance(1000)
     r.set(world({ round: 2, warChest: 150, profile }))
-    r.advance(1500)
+    r.advance(3000) // (behind the league + rank reveals this profile's trophies are due)
     expect(r.visible.has('armory')).toBe(true)
   })
   it('the first run end reveals it too (after the run-end screen, paced with the others)', () => {
@@ -338,6 +350,10 @@ describe('reveals go first', () => {
     expect(r.rules.pendingNow()).toBe(true)
     r.advance(250)
     expect(r.visible.has('league')).toBe(true)
+    // the global rank is next (it follows the league badge), then nothing
+    expect(r.rules.pendingNow()).toBe(true)
+    r.advance(1500)
+    expect(r.visible.has('leaderboard')).toBe(true)
     expect(r.rules.pendingNow()).toBe(false)
   })
 })

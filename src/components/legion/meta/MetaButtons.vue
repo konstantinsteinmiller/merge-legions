@@ -7,23 +7,25 @@
  * (`markFeatureSeen`), and carries a red dot / count for claimable rewards.
  *
  * The global rank is deliberately NOT a button here: it is always on screen as
- * the HUD's rank chip (`RankBadge` in `LegionHud`), with no list behind it.
+ * the HUD's rank chip (`RankBadge` in `LegionHud`), which opens the board itself on live-board builds.
  *
  * The codex button shows the next undiscovered form of the player's most-used
  * family as a ghosting silhouette — a curiosity hook, not a label.
  *
  * Achievement completions surface as a short toast chip beside the stack.
  */
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { cssUrl } from '@/utils/function'
+import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch } from 'vue'
 import useTreasureChest, { formatChestTime } from '@/use/useTreasureChest'
 import { spawnCoinExplosion } from '@/use/useCoinExplosion'
 import { useI18n } from 'vue-i18n'
 import IngredientUnit from '@/components/organisms/IngredientUnit.vue'
-import AchievementsModal from '@/components/organisms/AchievementsModal.vue'
-import BattlePass from '@/components/organisms/BattlePass.vue'
-import DailyRewards from '@/components/organisms/DailyRewards.vue'
-import LegionCodexModal from '@/components/legion/meta/LegionCodexModal.vue'
-import ArmoryModal from '@/components/legion/meta/ArmoryModal.vue'
+const AchievementsModal = lateComponent(loadAchievementsModal)
+const BattlePass = lateComponent(loadBattlePass)
+const DailyRewards = lateComponent(loadDailyRewards)
+const LegionCodexModal = lateComponent(loadCodexModal)
+// The Armory: its own chunk, fetched only when this save has unlocked it (or it is opened).
+const ArmoryModal = defineAsyncComponent(() => import('@/components/legion/meta/ArmoryModal.vue'))
 import IconWarChest from '@/components/icons/IconWarChest.vue'
 import { armoryAffordable } from '@/game/legion/armory'
 import { emitLegionEvent } from '@/game/legion/events'
@@ -33,6 +35,8 @@ import useAchievements, { achievementToast } from '@/use/useAchievements'
 import useBattlePass, { onBattlePassTier } from '@/use/useBattlePass'
 import { isDailyCollectable } from '@/use/useDailyRewards'
 import { featureVisible, featureFresh, markFeatureSeen } from '@/use/useFeatureReveal'
+import { loaderGone } from '@/use/useLoaderGone'
+import { lateComponent, loadAchievementsModal, loadBattlePass, loadDailyRewards, loadCodexModal } from '@/use/useLateUi'
 import { FAMILIES, familyOfTier } from '@/game/legion/families'
 import type { FeatureId } from '@/game/legion/types'
 import useSounds from '@/use/useSound'
@@ -80,6 +84,7 @@ const armoryOpen = computed({ get: () => open.value === 'armory', set: (v: boole
 // never be mistaken for the round gold in the HUD. A dot when it can buy.
 const warChest = computed(() => meta.coins.value)
 const warChestLabel = computed(() => formatBig(warChest.value, { decimals: 1, floor: true, trim: true, lower: true }))
+const armoryNeeded = computed(() => featureVisible('armory') || armoryOpen.value)
 const canBuyInArmory = computed(() => armoryAffordable(meta.legion.profile.value, warChest.value))
 
 const tease = computed(() => codexTeaseTier(meta.legion.profile.value, meta.stats.value.familyUse))
@@ -191,7 +196,7 @@ const cellStyle = (i: number): Record<string, string> | undefined => {
           template(v-if="b.key === 'chest'")
             img.meta-btn__glyph.meta-btn__glyph--treasure(v-if="CHEST_ART" :src="CHEST_ART" alt="" draggable="false")
             IconWarChest.meta-btn__glyph.meta-btn__glyph--chest(v-else)
-            span.meta-btn__sweep(v-if="chest.phase.value === 'cooldown' && CHEST_ART" :style="{ '--cd': chest.cooldownLeft.value.toFixed(3), '--chest-url': `url(${CHEST_ART})` }" aria-hidden="true")
+            span.meta-btn__sweep(v-if="chest.phase.value === 'cooldown' && CHEST_ART" :style="{ '--cd': chest.cooldownLeft.value.toFixed(3), '--chest-url': cssUrl(CHEST_ART) }" aria-hidden="true")
           template(v-else-if="b.key === 'codex'")
             span.meta-btn__tease(v-if="tease !== null" :style="{ '--tc': teaseColor }")
               IngredientUnit(:tier="tease" :still="true" :bare="true")
@@ -245,11 +250,14 @@ const cellStyle = (i: number): Record<string, string> | undefined => {
           path(d="M5 17 L12 12 L19 17")
         span.game-text {{ toast.text }}
 
-    LegionCodexModal(v-model="codexOpen")
-    AchievementsModal(v-model="achOpen" war-chest)
-    BattlePass(buttonless v-model:open="bpOpen" war-chest)
-    DailyRewards(buttonless v-model:open="dailyOpen" war-chest)
-    ArmoryModal(v-model="armoryOpen")
+    //- the late UI bundle (useLateUi): mounted once the loading screen is gone
+    template(v-if="loaderGone")
+      LegionCodexModal(v-model="codexOpen")
+      AchievementsModal(v-model="achOpen" war-chest)
+      BattlePass(buttonless v-model:open="bpOpen" war-chest)
+      DailyRewards(buttonless v-model:open="dailyOpen" war-chest)
+      //- the Armory only once this save has it
+      ArmoryModal(v-if="armoryNeeded" v-model="armoryOpen")
 </template>
 
 <style scoped lang="sass">

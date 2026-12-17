@@ -16,7 +16,7 @@ import { firstShop, harness, relicOffer, slots, u, unitOffer, world } from './he
  */
 
 const allLessons: LessonId[] = [
-  'buy', 'merge', 'deploy', 'fight', 'arrange', 'speed', 'meteor', 'relic',
+  'buy', 'merge', 'mergeLine', 'deploy', 'fight', 'arrange', 'speed', 'meteor', 'relic',
   'soulPact', 'reroll', 'sell', 'freeze', 'hearts', 'crownPath', 'boss', 'benchFull',
   'traitHint', 'traitHint4', 'rank', 'rankOffer', 'rankBattle', 'armory',
   ...FAMILY_ORDER.map((f): LessonId => `traitOn-${f}`),
@@ -183,7 +183,7 @@ describe('first-timer detection', () => {
     const vet = world({ ...firstShop(), runIndex: 3, profile: { runsStarted: 3, runsFinished: 2, trophies: 40, discovered: [1, 10] } })
     const h = harness({ world: vet })
     h.advance(250)
-    for (const id of ['buy', 'merge', 'deploy', 'fight'] as const) expect(h.engine.isLearned(id)).toBe(true)
+    for (const id of ['buy', 'merge', 'mergeLine', 'deploy', 'fight'] as const) expect(h.engine.isLearned(id)).toBe(true)
     expect(h.activeId()).toBeNull()
   })
 
@@ -215,11 +215,35 @@ describe('merge', () => {
     })
     h.advance(1000)
     const a = h.engine.active.value
-    expect(a?.id).toBe('merge')
+    expect(a?.id).toBe('mergeLine')
     expect(a?.plan.beckon?.map((b) => b.mode)).toEqual(['twin', 'twin'])
     expect(a?.plan.arcs?.[0]).toMatchObject({ from: 'bench-3', to: 'line-0' })
+    // The demo carries the diamonds it ranks up: rank 1 → two rows of one fuse into two.
+    expect(a?.plan.arcs?.[0]?.demo?.pips?.from).toBe(1)
     h.emit({ type: 'merge', result: u('ember', 2), at: { zone: 'line', index: 0 }, discovered: true })
     expect(h.activeId()).toBeNull()
+  })
+
+  it('a first-timer is taught BOTH merges: one on the line does not retire the bench one', () => {
+    const h = harness({ learned: ['buy'], world: world({ gold: 0, bench: slots(BENCH_SIZE, { 0: u('ember'), 1: u('ember') }) }) })
+    h.emit({ type: 'merge', result: u('ember', 2), at: { zone: 'line', index: 0 }, discovered: true })
+    expect(h.engine.isLearned('mergeLine')).toBe(true)
+    expect(h.engine.isLearned('merge')).toBe(false)
+    h.advance(1000)
+    expect(h.activeId()).toBe('merge')
+    expect(h.engine.active.value?.plan.arcs?.[0]).toMatchObject({ from: 'bench-1', to: 'bench-0' })
+    h.emit({ type: 'merge', result: u('ember', 2), at: { zone: 'bench', index: 0 }, discovered: false })
+    expect(h.engine.isLearned('merge')).toBe(true)
+  })
+
+  it('repeats until done — ignoring it never retires it, it is back right after the hand rests', () => {
+    const h = harness({ learned: ['buy'], world: world({ gold: 0, bench: slots(BENCH_SIZE, { 0: u('ember'), 1: u('ember') }) }) })
+    for (let i = 0; i < 12; i++) {
+      h.advance(4000)
+      expect(h.activeId()).toBe('merge')
+      h.touch()
+    }
+    expect(h.engine.isLearned('merge')).toBe(false)
   })
 
   it('never suggests merging capstones', () => {
@@ -232,7 +256,7 @@ describe('merge', () => {
 describe('deploy', () => {
   it('arcs the best bench unit to the FRONT-most empty line slot, which glows', () => {
     const h = harness({
-      learned: ['buy', 'merge'],
+      learned: ['buy', 'merge', 'mergeLine'],
       world: world({ gold: 1, bench: slots(BENCH_SIZE, { 0: u('frost'), 2: u('ember', 2) }), line: slots(LINE_SIZE, { 0: u('stone') }) })
     })
     h.advance(1000)
@@ -256,13 +280,15 @@ describe('deploy', () => {
     expect(arc?.from).toBe('shop-card-1')
     expect(arc?.to).toBe('bench-0')
     expect(arc?.demo?.result).toBeTruthy()
+    // A card source: the demo carries a ghost of the card itself.
+    expect(arc?.demo?.card).toBe(true)
     h.emit({ type: 'merge', result: { family: 'ember', rank: 2 }, at: { zone: 'bench', index: 0 }, discovered: false })
     expect(h.engine.isLearned('merge')).toBe(true)
   })
 
   it('gives the player room to buy the twin first (longer idle while a twin is buyable)', () => {
     const h = harness({
-      learned: ['buy', 'merge'],
+      learned: ['buy', 'merge', 'mergeLine'],
       world: world({ gold: 7, bench: slots(BENCH_SIZE, { 0: u('ember') }), offers: [unitOffer(1, 'ember', 1, 3, { sold: true }), unitOffer(2, 'ember'), unitOffer(3, 'ember')] })
     })
     h.advance(1500)
@@ -274,7 +300,7 @@ describe('deploy', () => {
 
 describe('fight', () => {
   it('bounces (no halo, no ripple) once the line holds a unit and shopping is done', () => {
-    const h = harness({ learned: ['buy', 'merge', 'deploy'], world: world({ gold: 1, line: slots(LINE_SIZE, { 0: u('ember', 2) }) }) })
+    const h = harness({ learned: ['buy', 'merge', 'mergeLine', 'deploy'], world: world({ gold: 1, line: slots(LINE_SIZE, { 0: u('ember', 2) }) }) })
     h.advance(1000)
     const a = h.engine.active.value
     expect(a?.id).toBe('fight')
@@ -286,7 +312,7 @@ describe('fight', () => {
 
   it('stays quiet while there is still gold and something to buy — unless the player stalls 5 s', () => {
     const h = harness({
-      learned: ['buy', 'merge', 'deploy'],
+      learned: ['buy', 'merge', 'mergeLine', 'deploy'],
       world: world({ gold: 7, line: slots(LINE_SIZE, { 0: u('ember') }), offers: [unitOffer(1, 'frost')] })
     })
     h.advance(4500)
@@ -296,7 +322,7 @@ describe('fight', () => {
   })
 
   it('never fights an empty line', () => {
-    const h = harness({ learned: ['buy', 'merge', 'deploy'], world: world({ gold: 0 }) })
+    const h = harness({ learned: ['buy', 'merge', 'mergeLine', 'deploy'], world: world({ gold: 0 }) })
     h.advance(6000)
     expect(h.activeId()).toBeNull()
   })
@@ -304,7 +330,7 @@ describe('fight', () => {
 
 describe('arrange', () => {
   const rangedFront = world({ gold: 0, line: slots(LINE_SIZE, { 0: u('frost'), 1: u('ember') }) })
-  const basics: LessonId[] = ['buy', 'merge', 'deploy', 'fight']
+  const basics: LessonId[] = ['buy', 'merge', 'mergeLine', 'deploy', 'fight']
 
   it('shows a soft swap arc between a ranged unit in front and a melee unit behind', () => {
     const h = harness({ learned: basics, world: rangedFront })
@@ -384,7 +410,7 @@ describe('battle lessons', () => {
 })
 
 describe('earned-feature lessons', () => {
-  const basics: LessonId[] = ['buy', 'merge', 'deploy', 'fight']
+  const basics: LessonId[] = ['buy', 'merge', 'mergeLine', 'deploy', 'fight']
 
   it('relic: glints gold and arcs the skill into the first empty slot of the bar', () => {
     const h = harness({ learned: basics, features: ['relics'], world: world({ round: 3, offers: [unitOffer(1, 'ember'), relicOffer(2, 'warcry')] }) })
@@ -476,7 +502,7 @@ describe('earned-feature lessons', () => {
 
 describe('moments', () => {
   it('hearts (lost): the emptied heart cracks, then it retires by itself', () => {
-    const h = harness({ learned: ['buy', 'merge', 'deploy', 'fight'], world: world({ phase: 'recap', lives: 4 }) })
+    const h = harness({ learned: ['buy', 'merge', 'mergeLine', 'deploy', 'fight'], world: world({ phase: 'recap', lives: 4 }) })
     h.emit({ type: 'lifeLost', lives: 4 })
     h.advance(250)
     const a = h.engine.active.value
@@ -494,7 +520,7 @@ describe('moments', () => {
   })
 
   it('hearts: nothing without the event (a loss is not a lesson until it happens)', () => {
-    const h = harness({ learned: ['buy', 'merge', 'deploy', 'fight'], world: world({ phase: 'recap', lives: 4 }) })
+    const h = harness({ learned: ['buy', 'merge', 'mergeLine', 'deploy', 'fight'], world: world({ phase: 'recap', lives: 4 }) })
     h.advance(2000)
     expect(h.activeId()).toBeNull()
   })
@@ -515,7 +541,7 @@ describe('moments', () => {
   })
 
   it('boss: the first boss round looms a silhouette in the portal, then retires', () => {
-    const h = harness({ learned: ['buy', 'merge', 'deploy', 'fight'], world: world({ round: 5, gold: 10, line: slots(LINE_SIZE, { 0: u('ember', 3) }) }) })
+    const h = harness({ learned: ['buy', 'merge', 'mergeLine', 'deploy', 'fight'], world: world({ round: 5, gold: 10, line: slots(LINE_SIZE, { 0: u('ember', 3) }) }) })
     h.advance(1000)
     expect(h.engine.active.value?.plan.moment).toEqual({ kind: 'boss', boss: 'slime-tower' })
     h.advance(4500)
@@ -525,7 +551,7 @@ describe('moments', () => {
   it('benchFull: a blocked buy points at the twins, and a merge clears it', () => {
     const bench = slots(BENCH_SIZE, Object.fromEntries(Array.from({ length: BENCH_SIZE }, (_, i) => [i, u('ember', 1 + (i % 4))])))
     const line = slots(LINE_SIZE, { 0: u('stone', 3), 1: u('frost', 3), 2: u('sky', 3), 3: u('stone', 2), 4: u('sky', 2) })
-    const h = harness({ learned: ['buy', 'merge', 'deploy', 'fight'], world: world({ gold: 5, bench, line }) })
+    const h = harness({ learned: ['buy', 'merge', 'mergeLine', 'deploy', 'fight'], world: world({ gold: 5, bench, line }) })
     h.advance(1000)
     expect(h.activeId()).not.toBe('benchFull')
     h.emit({ type: 'buyBlocked', reason: 'full' })

@@ -70,6 +70,8 @@ export const AD_REROLLS_PER_RUN = 3
 export interface ShopContext {
   families: readonly FamilyId[]
   relicPool: readonly RelicId[]
+  /** A relic the player has unlocked but never used (Soul Pact): offered on the first relic card of each run. */
+  featureRelic?: RelicId
 }
 
 export type BlockReason =
@@ -234,8 +236,24 @@ export const SHOW_OFF_LINE: readonly { slot: number; unit: UnitRef }[] = [
   { slot: 0, unit: { family: 'ember', rank: 1 } }
 ]
 
+/**
+ * #16 (owner, 2026-12-17; event analysis 0.4.6 hook 1): the prologue's first input is the core
+ * verb. Its shop holds ONE free Magma Mote — the twin of the line's Mote — and dropping it on
+ * the Mote (or simply tapping it) buys and merges it; the fight then starts by itself.
+ */
+export const SHOW_OFF_OFFER: ShopOffer = { id: 1, kind: 'unit', unit: { family: 'ember', rank: 1 }, cost: 0, frozen: false, sold: false }
+
 /** The show-off meteor aims the win at this much of the Mote's HP left (owner, 2026-12-16: ~35 %). */
 export const SHOW_OFF_METEOR_HP = 0.35
+
+/**
+ * The show-off fight's pace (owner, 2026-12-17, event analysis 0.4.6: the prologue fight took
+ * 15–30 s of watching before the first decision; "max 10 seconds"): every hit deals this many
+ * times its damage, so the same tuned knife-edge win (and the aimed meteor) plays out faster:
+ * about 5 sim s, and FIGHT → round 1 shop ≤ 10 s on screen with the intro, the win slow-mo,
+ * the banner hold and the self-closing recap (`PROLOGUE_RECAP_MS`).
+ */
+export const SHOW_OFF_TEMPO = 3.4
 
 /** The show-off fight is waiting for its tap (the prologue's shop phase: no shop, only the fight). */
 export const isBattleFirst = (s: Pick<RunState, 'phase' | 'showOff'>): boolean =>
@@ -270,6 +288,7 @@ export const newRun = (a: NewRunArgs): RunState => {
   if (s.runIndex !== 1) return openShop(s, a.ctx)
   s.showOff = true
   for (const { slot, unit } of SHOW_OFF_LINE) s.line[slot] = mint(s, unit)
+  s.shop = { ...s.shop, offers: [{ ...SHOW_OFF_OFFER, unit: { ...SHOW_OFF_OFFER.unit! } }] }
   return s
 }
 
@@ -279,6 +298,7 @@ export const openShop = (s: RunState, ctx: ShopContext): RunState => {
   d.phase = 'shop'
   d.gold = GOLD_PER_ROUND
   d.opponent = null
+  delete d.mergedThisShop
   d.battleInputs = []
   d.shop = {
     offers: rollShop({
@@ -288,6 +308,7 @@ export const openShop = (s: RunState, ctx: ShopContext): RunState => {
       runIndex: d.runIndex,
       families: ctx.families,
       relicPool: ctx.relicPool,
+      featureRelic: ctx.featureRelic,
       ownedRelics: d.relics,
       owned: ownedUnits(d),
       carry: s.shop.offers
@@ -322,6 +343,12 @@ export const buy = (s: RunState, offerIndex: number, to?: UnitLoc): BuyResult =>
 
   let target: UnitLoc | null
   let occupant: LegionUnit | null = null
+  // The prologue (#16): its bench is folded away, so a tap on the free card, or a drop on the
+  // bench, lands on the card's twin on the line — the merge is the one thing it teaches.
+  if (s.showOff && (to === undefined || to.zone === 'bench')) {
+    const twin = s.line.findIndex((u) => !!u && isTwin(u, offer.unit!) && canMergePair(u, offer.unit!))
+    if (twin >= 0) to = { zone: 'line', index: twin }
+  }
   if (to !== undefined) {
     if (!isValidLoc(to)) return blocked(s, 'badLoc')
     target = to
@@ -344,6 +371,7 @@ export const buy = (s: RunState, offerIndex: number, to?: UnitLoc): BuyResult =>
     const result = mint(d, { family: occupant.family, rank: occupant.rank + 1 })
     put(d, target, result)
     merged = { result, at: target }
+    d.mergedThisShop = [...(d.mergedThisShop ?? []), result.uid]
   } else {
     put(d, target, unit)
   }
@@ -431,6 +459,7 @@ export const moveUnit = (s: RunState, from: UnitLoc, to: UnitLoc): MoveResult =>
     const result = mint(d, { family: other.family, rank: other.rank + 1 })
     put(d, from, null)
     put(d, to, result)
+    d.mergedThisShop = [...(d.mergedThisShop ?? []), result.uid]
     return { ok: true, state: d, kind: 'merged', from, to, unit, displaced: other, merged: { result, at: to } }
   }
   put(d, from, other)
@@ -479,6 +508,7 @@ export const reroll = (s: RunState, ctx: ShopContext, opts: { ad?: boolean } = {
       runIndex: d.runIndex,
       families: ctx.families,
       relicPool: ctx.relicPool,
+      featureRelic: ctx.featureRelic,
       ownedRelics: d.relics,
       owned: ownedUnits(d),
       carry: s.shop.offers
@@ -515,7 +545,7 @@ export const playerSide = (s: Pick<RunState, 'line' | 'relics' | 'showOff'>): Ba
   units: s.line.map((u) => (u ? { kind: 'fighter' as const, family: u.family, rank: u.rank } : null)),
   // The show-off prologue lends its one-time meteor (never auto-cast, aimed at SHOW_OFF_METEOR_HP).
   ...(s.showOff
-    ? { relics: ['meteor' as const], meteorAim: SHOW_OFF_METEOR_HP }
+    ? { relics: ['meteor' as const], meteorAim: SHOW_OFF_METEOR_HP, tempo: SHOW_OFF_TEMPO }
     : { relics: s.relics.filter((r) => r !== 'soulPact') })
 })
 
@@ -596,7 +626,8 @@ export const applyBattleResult = (s: RunState, result: Pick<BattleResult, 'outco
     },
     lifeLost,
     bossRound: boss,
-    ...(relicReward ? { relicReward } : {})
+    ...(relicReward ? { relicReward } : {}),
+    ...(opp?.director ? { director: opp.director } : {})
   }
   d.history.push(record)
   d.phase = 'recap'
@@ -767,6 +798,9 @@ export const sanitizeRun = (raw: unknown): RunState | null => {
     secondChanceUsed: r.secondChanceUsed === true,
     adRerolls: Math.min(AD_REROLLS_PER_RUN, int(r.adRerolls, 0, 0)),
     ...(r.showOff === true ? { showOff: true } : {}),
+    ...(Array.isArray(r.mergedThisShop) && phase !== 'ended'
+      ? { mergedThisShop: (r.mergedThisShop as unknown[]).map(Number).filter((n) => Number.isInteger(n) && n > 0 && n < nextUid).slice(-16) }
+      : {}),
     end: phase === 'ended' ? (end ?? { crowned: int(r.wins, 0, 0) >= WINS_TO_CROWN, wins: int(r.wins, 0, 0), rounds: history.length }) : null
   }
   out.nextUid = nextUid

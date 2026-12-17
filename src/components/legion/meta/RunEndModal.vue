@@ -143,7 +143,21 @@ const reveal = (): void => {
     stage.value = 'panel'
     later(250, () => countUp(v.trophiesBefore, v.trophiesAfter, 1200))
     later(300, flipCards)
+    later(1600, revealClaim)
   })
+}
+
+/** On a short landscape screen the chest's Claim sits just under the sticky "Next run": once the trophy count-up has
+ *  played, scroll the panel so Claim is in view (owner, 2026-12-17: "elements off-screen"). */
+const actionsRef = ref<HTMLElement | null>(null)
+const revealClaim = (): void => {
+  const el = actionsRef.value
+  if (!el || !shortLandscape.value) return
+  // the panel's own scroller only (scrollIntoView would also shift the overflow-hidden layout around it)
+  const sc = el.closest('.run-end__scroll')
+  if (!sc) return
+  const over = el.getBoundingClientRect().bottom + 6 - sc.getBoundingClientRect().bottom
+  if (over > 0) sc.scrollBy({ top: over, behavior: reducedMotion ? 'auto' : 'smooth' })
 }
 
 /** Tap on the moment → skip straight to the panel. */
@@ -156,6 +170,7 @@ const skipMoment = (): void => {
   stage.value = 'panel'
   countUp(v.trophiesBefore, v.trophiesAfter, 600)
   flipCards()
+  later(900, revealClaim)
 }
 
 // Promotion: the displayed trophies crossing a league floor.
@@ -326,6 +341,15 @@ const embers = Array.from({ length: 14 }, (_, i) => ({
   dur: 4 + ((i * 17) % 10) / 3
 }))
 
+/** A phone in landscape (the layout's own media query): the war chest's "2× Gold" stacks its price under the label,
+ *  so it and Claim share one row in the narrow panel and Claim stays clear of "Next run" (owner, 2026-12-17). */
+const SHORT_LANDSCAPE = '(orientation: landscape) and (max-height: 560px)'
+const shortLandscapeMq = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(SHORT_LANDSCAPE) : null
+const shortLandscape = ref(!!shortLandscapeMq?.matches)
+const onShortLandscape = (e: MediaQueryListEvent): void => { shortLandscape.value = e.matches }
+shortLandscapeMq?.addEventListener?.('change', onShortLandscape)
+onUnmounted(() => shortLandscapeMq?.removeEventListener?.('change', onShortLandscape))
+
 onMounted(() => { if (view.value) void begin() })
 onUnmounted(() => {
   clearTimers()
@@ -439,14 +463,18 @@ onUnmounted(() => {
                     svg.re-gold__check(v-if="claimed" viewBox="0 0 24 24" aria-hidden="true")
                       circle(cx="12" cy="12" r="11" fill="#10a35a" stroke="#b6ffd9" stroke-width="1.5")
                       path(d="M6.5 12.5 l3.5 3.5 l7.5 -8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round")
-                  div.re-gold__actions(v-if="!claimed")
+                  div.re-gold__actions(v-if="!claimed" ref="actionsRef")
                     RewardButton(
                       :label="t('legionMeta.runEnd.double')"
                       :cost="doubleCost"
                       :busy="busy"
+                      :stacked="shortLandscape"
                       size="md"
                       @redeem="onDouble"
                     )
+                      //- stacked (landscape) shows a glyph over the price instead of the label: the doubling mark
+                      template(#glyph)
+                        span.re-gold__x2glyph.game-text ×2
                     button.re-btn.re-btn--claim(type="button" :disabled="busy" @click="onClaim")
                       span.game-text {{ t('achievements.claim') }}
 
@@ -639,6 +667,9 @@ onUnmounted(() => {
 img.run-end__crown
   aspect-ratio: 1.25
   object-fit: cover
+  // The painted crown sits low in its square (22 % empty above, under 3 % below): a centred 5:4 crop took 10 % off
+  // the bottom and cut the crown's band flat (owner, 2026-12-17). Crop from the top only.
+  object-position: 50% 100%
 .run-end__banner
   width: 90%
   filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.6))
@@ -872,6 +903,11 @@ img.re-league__trophy
   background: var(--rk-grad-moss)
   box-shadow: inset 0 0 0 1px var(--rk-bronze), 0 0 0 1px var(--rk-ink)
   transform: rotate(-8deg)
+
+.re-gold__x2glyph
+  font-size: 1.1em
+  line-height: 1
+  color: #fff6d6
 
 .re-gold__actions
   display: flex
@@ -1116,24 +1152,33 @@ img.re-league__trophy
     gap: 0.55rem
     padding: 0.6rem 0.7rem 0.8rem
 
-  .re-cards, .re-offers, .re-rank, .re-teaser
+  // The league and the war chest each take the full row: side by side at half a phone's landscape panel (~130 px)
+  // the chest's wallet chip and its "2× Gold" price ran out of the panel, and Claim slid under "Next run"
+  // (owner, 2026-12-17). The league keeps its compact emblem-beside-text row.
+  .re-cards, .re-offers, .re-rank, .re-teaser, .re-league, .re-gold
     grid-column: 1 / -1
 
-  .re-league
-    flex-direction: column
-    align-items: stretch
-    gap: 0.3rem
-
   .re-league__emblem
-    width: 44px
-    height: 44px
-    align-self: center
+    width: 40px
+    height: 40px
 
   .re-gold
-    padding: 0.45rem 0.55rem
+    gap: 0.3rem
+    padding: 0.4rem 0.55rem
 
   .re-gold__amount
-    font-size: 1.5rem
+    font-size: 1.35rem
+
+  // "2× Gold" and "Claim" on ONE row, so Claim never wraps under the sticky "Next run" on a short screen
+  .re-gold__actions
+    flex-wrap: nowrap
+    gap: 0.35rem
+    :deep(.reward-btn)
+      font-size: 0.78rem
+  .re-gold__actions .re-btn--claim
+    min-height: 38px
+    padding: 0.3rem 0.75rem 0.4rem
+    font-size: 0.85rem
 
   // flat tiles (art beside the text): every card stays above "Next run"
   .re-cards

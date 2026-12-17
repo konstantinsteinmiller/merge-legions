@@ -32,6 +32,7 @@
 import { FAMILIES, FAMILY_ORDER, FAMILY_UNLOCK_ORDER, STARTER_FAMILIES, isFamilyId, migrateTier, type FamilyId } from '@/game/legion/families'
 import { WINS_TO_CROWN } from '@/game/legion/constants'
 import { leagueFor } from '@/game/legion/leagues'
+import { heatAfterRun, heatOf } from '@/game/legion/director'
 import type { LegionProfile, RelicId, RunState } from '@/game/legion/types'
 
 /** Relics a brand-new profile can be offered. */
@@ -110,6 +111,7 @@ export const sanitizeProfile = (raw: unknown): LegionProfile => {
     }
   }
   const trophies = nat(r.trophies)
+  const heat = heatOf({ heat: nat(r.heat) })
   return {
     v: 1,
     runsStarted: nat(r.runsStarted),
@@ -120,7 +122,8 @@ export const sanitizeProfile = (raw: unknown): LegionProfile => {
     bestWins: nat(r.bestWins),
     unlockedFamilies: FAMILY_ORDER.filter((f) => families.has(f)),
     unlockedRelics: ALL_RELIC_IDS.filter((x) => relics.has(x)),
-    discovered: [...discovered].sort((a, b) => a - b)
+    discovered: [...discovered].sort((a, b) => a - b),
+    ...(heat ? { heat } : {})
   }
 }
 
@@ -227,8 +230,10 @@ export const applyRunEnd = (p: LegionProfile, run: Pick<RunState, 'wins'>): RunE
     ...p,
     runsFinished: p.runsFinished + 1,
     crowns: p.crowns + (crowned ? 1 : 0),
-    bestWins: Math.max(p.bestWins, run.wins)
+    bestWins: Math.max(p.bestWins, run.wins),
+    heat: heatAfterRun(heatOf(p), crowned)
   }, trophies)
+  if (!next.heat) delete next.heat
   const unlocked = applyUnlocks(next)
   next = unlocked.profile
   return {

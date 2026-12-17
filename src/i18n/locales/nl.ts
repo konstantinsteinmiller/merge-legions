@@ -328,7 +328,20 @@ export default {
     'rank': '#{n}',
     'of': 'van {n}',
     'aria': 'Ranglijst: plaats {rank} van {n}',
-    'ariaRank': 'Ranglijst: plaats {rank}'
+    'ariaRank': 'Ranglijst: plaats {rank}',
+    'title': 'Ranglijst',
+    'colRank': 'Plaats',
+    'colPlayer': 'Speler',
+    'colTrophies': 'Trofeeën',
+    'colUnits': 'Eenheden',
+    'you': 'Jij',
+    'loading': 'Ranglijst laden…',
+    'failed': 'Ranglijst niet bereikbaar. Probeer het later opnieuw.',
+    'empty': 'Nog niemand op de lijst. Wees de eerste!',
+    'yourRank': 'Je staat op #{n} van {total}',
+    'climbTop': 'Trofeeën tot de Top 100: +{n}',
+    'climbRank': 'Trofeeën tot #{rank}: +{n}',
+    'open': 'Ranglijst openen'
   },
   // New-tier discovery moment (TierRevealFx.vue): the label over the unit a
   // merge just created for the first time. {n} is the tier number.
@@ -349,7 +362,9 @@ export default {
       'win': 'Overwinning!',
       'bossWin': 'Baas verslagen!',
       'loss': 'Nederlaag',
-      'draw': 'Gelijkspel'
+      'draw': 'Gelijkspel',
+      'closeWin': 'Op het nippertje!',
+      'closeLoss': 'Zo dichtbij!'
     },
     // Screen-reader labels for the wordless controls.
     'aria': {
@@ -582,6 +597,7 @@ export default {
     },
     'armory': {
       'title': 'Wapenkamer',
+      'pactWhere': 'Verschijnt vanaf ronde 3 als kaart in de winkel.',
       'lead': 'Besteed goud uit je oorlogskist om families en relikwieën eerder vrij te spelen, of verdien ze gratis.',
       'families': 'Families',
       'freeTrophies': 'of gratis bij {n} trofeeën',

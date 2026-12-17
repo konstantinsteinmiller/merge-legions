@@ -147,8 +147,9 @@ const pick = (tier: number): void => {
           )
             span.codex__portrait(:class="{ 'is-silhouette': !f.found }")
               IngredientUnit(:tier="f.tier" :still="true" :bare="true")
-            //- The rank as the same diamonds every unit wears (up to four a row).
-            span.codex__pips(aria-hidden="true" :class="{ 'is-dim': !f.found }")
+            //- The rank as the same diamonds every unit wears (up to four a row; 7-8 as a 4x2 block and 9+ as
+            //- 5x2, so a high form never stacks three rows deep over its portrait — owner, 2026-12-17).
+            span.codex__pips(aria-hidden="true" :class="{ 'is-dim': !f.found, 'is-4x2': f.rank >= 7 && f.rank <= 8, 'is-5x2': f.rank >= 9 }")
               i(v-for="n in f.rank" :key="n")
 </template>
 
@@ -371,6 +372,19 @@ const pick = (tier: number): void => {
   width: max-content
   max-width: calc(4 * 5px + 3 * 2px + 6px)
   padding: 1.5px 3px
+  &.is-4x2, &.is-5x2
+    display: grid
+    grid-template-columns: repeat(4, auto)
+    max-width: none
+    border-radius: 6px
+  &.is-5x2
+    grid-template-columns: repeat(5, auto)
+    gap: 1.5px 1.5px
+    padding: 1.5px 2.5px
+    // five a row must stay inside the tile: slightly smaller gems
+    i
+      width: calc(4.2px * var(--rk-rank-gem-w, 1))
+      height: calc(4.2px * var(--rk-rank-gem-h, 1))
   border-radius: 999px
   background: var(--rk-rank-capsule-clear, var(--rk-ink))
   box-shadow: var(--rk-rank-capsule-clear, 0 0 0 1px var(--rk-bronze-deep))

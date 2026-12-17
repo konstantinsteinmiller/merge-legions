@@ -16,6 +16,8 @@
  * `cut.keepEnclosed` keeps magenta-ish colour INSIDE a silhouette (a violet galaxy
  * in a crystal shell was keyed to holes): only ground reachable from the sheet's
  * edge — or near-pure magenta — goes transparent.
+ * `cut.ground` ([r, g, b]): a return painted on an off-magenta ground (a dull
+ * #CC33BB keyed to a 25 % film): pixels within ~70 of it become pure magenta first.
  *
  * Node has no image codec here (no sharp), so like the slicer it uses Chrome.
  */
@@ -52,7 +54,7 @@ for (const job of mod.jobs) {
     const hit = t && squareTo.find(([re]) => re.test(t))
     return hit ? hit[1] : 0
   })
-  const res = await page.evaluate(async ({ src, count, maxPx, squares, dilate, dropText, joinRects, clearRects, keepEnclosed }) => {
+  const res = await page.evaluate(async ({ src, count, maxPx, squares, dilate, dropText, joinRects, clearRects, keepEnclosed, ground }) => {
     const img = new Image()
     img.src = src
     await img.decode()
@@ -66,6 +68,11 @@ for (const job of mod.jobs) {
     for (const [x0, y0, x1, y1] of clearRects) g.fillRect(x0, y0, x1 - x0, y1 - y0)
     const id = g.getImageData(0, 0, W, H)
     const d = id.data
+    if (ground) {
+      for (let i = 0; i < d.length; i += 4) {
+        if (Math.hypot(d[i] - ground[0], d[i + 1] - ground[1], d[i + 2] - ground[2]) < 70) { d[i] = 255; d[i + 1] = 0; d[i + 2] = 255 }
+      }
+    }
     const orig = keepEnclosed ? new Uint8ClampedArray(d) : null
     // Key: distance from pure magenta; JPEG returns smear it, so a soft ramp.
     for (let i = 0; i < d.length; i += 4) {
@@ -274,7 +281,7 @@ for (const job of mod.jobs) {
       out.push({ w: ow, h: oh, src: [x0, y0, w, h], b64: btoa(bin) })
     }
     return { out }
-  }, { src: `data:${mime};base64,${bytes.toString('base64')}`, count: job.cut.count, maxPx: job.cut.maxPx, squares, dilate: job.cut.dilate ?? 2, dropText: job.cut.dropText ?? 0, joinRects: job.cut.joinRects ?? [], clearRects: job.cut.clearRects ?? [], keepEnclosed: !!(job.cut.keepEnclosed || process.env.KEEP_ENCLOSED) })
+  }, { src: `data:${mime};base64,${bytes.toString('base64')}`, count: job.cut.count, maxPx: job.cut.maxPx, squares, dilate: job.cut.dilate ?? 2, dropText: job.cut.dropText ?? 0, joinRects: job.cut.joinRects ?? [], clearRects: job.cut.clearRects ?? [], keepEnclosed: !!(job.cut.keepEnclosed || process.env.KEEP_ENCLOSED), ground: job.cut.ground ?? null })
   if (res.error) { console.log(`! ${job.id}: ${res.error} — not cut`); failed++; continue }
   console.log(`✓ ${job.id} (${file})`)
   for (const [i, o] of res.out.entries()) {

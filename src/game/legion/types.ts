@@ -89,9 +89,19 @@ export interface BattleSideSpec {
    * fight is won with about this HP fraction left, whenever the tap comes.
    */
   meteorAim?: number
+  /**
+   * The show-off prologue's pace (owner, 2026-12-17: "max 10 seconds"): every hit in the
+   * fight — both sides, meteors and DoTs included — deals this many times its damage, so the
+   * same knife-edge fight plays out faster. Read from the PLAYER side only; 1 when absent.
+   */
+  tempo?: number
 }
 
 export type OpponentSource = 'scripted' | 'bot' | 'ghost' | 'boss'
+
+/** What the difficulty director (`director.ts`, roadmap #19) did to a fight: a scheduled near-miss loss, a
+ *  trimmed blowout win, or a softened crushing loss. */
+export type DirectorTag = 'fate' | 'trim' | 'soften'
 
 export interface OpponentInfo {
   source: OpponentSource
@@ -106,6 +116,8 @@ export interface OpponentInfo {
   ghostId?: string
   /** Portrait tier or boss id shown on the "vs" card. */
   banner: { kind: 'fighter'; tier: number } | { kind: 'boss'; boss: BossId } | { kind: 'walker'; walker: WalkerId }
+  /** Set when the difficulty director re-tuned this opponent's power (roadmap #19). */
+  director?: DirectorTag
 }
 
 // ─── Battle ─────────────────────────────────────────────────────────────────
@@ -234,6 +246,8 @@ export interface RoundRecord {
   bossRound: boolean
   /** Relic granted by a boss win. */
   relicReward?: RelicId
+  /** The difficulty director's hand in this fight (the run's fate budget counts the 'fate' ones). */
+  director?: DirectorTag
 }
 
 export interface RunState {
@@ -274,6 +288,12 @@ export interface RunState {
    * Optional: snapshots written before it read as false.
    */
   showOff?: boolean
+  /**
+   * #18: uids of the units merges made in THIS shop (cleared when a shop opens). The fight
+   * gives the strongest of them on the line a hero beat on its first hit (run 1, rounds 1–3).
+   * Optional: snapshots written before it read as none.
+   */
+  mergedThisShop?: number[]
   /** How the run ended (phase 'ended'). */
   end: null | { crowned: boolean; wins: number; rounds: number }
 }
@@ -292,6 +312,8 @@ export interface LegionProfile {
   unlockedRelics: RelicId[]
   /** Portrait tiers ever created (codex + discovery reveal). */
   discovered: number[]
+  /** Difficulty heat (`director.ts`): +1 per crowned run, −1 per failed one, 0..HEAT_MAX. Absent = 0. */
+  heat?: number
 }
 
 // ─── Lessons & progressive reveal ───────────────────────────────────────────
@@ -315,7 +337,8 @@ export type FeatureId =
 /** Wordless lessons — each teaches ONE mechanic the first time it matters. */
 export type LessonId =
   | 'buy'         // tap a shop card → it lands on the bench
-  | 'merge'       // two identical units → drag one onto the other
+  | 'merge'       // two identical units → drag one onto the other (a merge that lands on the BENCH)
+  | 'mergeLine'   // the same, landing on the LINE (first-timers are shown both)
   | 'deploy'      // bench unit → empty line slot in the arena
   | 'fight'       // line holds a unit → FIGHT breathes
   | 'arrange'     // a ranged unit stands in front of a melee one → swap hint

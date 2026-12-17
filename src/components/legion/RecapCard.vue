@@ -141,6 +141,18 @@ const titleKey = computed(() => {
   return 'legion.recap.draw'
 })
 
+/** A fight decided by a hair (roadmap #19, the director keeps them coming): won with ≤ 20 % of the line's HP, or
+ *  lost with the enemy at ≤ 25 % — said under the title, so a near miss reads as one and not as a plain defeat. */
+const CLOSE_WIN_HP = 0.2
+const CLOSE_LOSS_HP = 0.25
+const closeKey = computed<string | null>(() => {
+  const r = result.value
+  if (!r || brief.value) return null
+  if (outcome.value === 'win' && r.hpFrac.player > 0 && r.hpFrac.player <= CLOSE_WIN_HP) return 'legion.recap.closeWin'
+  if (outcome.value === 'loss' && r.hpFrac.enemy > 0 && r.hpFrac.enemy <= CLOSE_LOSS_HP) return 'legion.recap.closeLoss'
+  return null
+})
+
 const fmt = (n: number): string => (n >= 10000 ? `${(n / 1000).toFixed(n >= 100000 ? 0 : 1)}k` : String(n))
 
 // ── The moment ──
@@ -244,6 +256,7 @@ const onContinue = (): void => {
               path(d="M18.5 22.5 L22.5 26.5 L25.5 23.5 L21.5 19.5 Z" fill="#9aa6c8")
               path(d="M13.5 22.5 L9.5 26.5 L6.5 23.5 L10.5 19.5 Z" fill="#9aa6c8")
           div.hero-title.game-text {{ t(titleKey) }}
+          div.hero-close.game-text(v-if="closeKey") {{ t(closeKey) }}
 
         //- ── 2. Who ──
         div.recap-opp(v-if="record && !brief")
@@ -581,6 +594,32 @@ img.hero-crown
   margin-top: clamp(4px, 2.6cqh, 16px)
   margin-bottom: clamp(-6px, -1cqh, -2px)
   animation: title-in 0.4s cubic-bezier(0.3, 1.5, 0.5, 1) 0.25s both
+.hero-close
+  position: relative
+  margin-top: clamp(4px, 1.4cqh, 8px)
+  padding: 0.12em 0.7em 0.18em
+  border-radius: 999px
+  font-weight: 900
+  font-size: clamp(11px, 3.4cqh, 17px)
+  letter-spacing: 0.05em
+  text-transform: uppercase
+  line-height: 1.1
+  color: #fff3c4
+  background: linear-gradient(180deg, rgba(120, 40, 20, 0.85), rgba(70, 20, 10, 0.85))
+  box-shadow: inset 0 0 0 1px rgba(255, 200, 120, 0.55), 0 2px 6px rgba(0, 0, 0, 0.45)
+  animation: close-in 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 0.55s both
+.recap--loss .hero-close
+  color: #ffe0d6
+  background: linear-gradient(180deg, rgba(150, 30, 40, 0.88), rgba(80, 12, 22, 0.88))
+@keyframes close-in
+  from
+    opacity: 0
+    transform: scale(0.4) rotate(-6deg)
+  60%
+    transform: scale(1.12) rotate(2deg)
+  to
+    opacity: 1
+    transform: scale(1) rotate(0)
 .recap--win .hero-title
   color: #ffe27a
 .recap--loss .hero-title
@@ -991,6 +1030,6 @@ img.stat__icon, img.mvp__star, img.why-icon
   filter: brightness(1.08)
 
 @media (prefers-reduced-motion: reduce)
-  .recap-shell, .hero-crown, .hero-rays, .hero-heart, .hero-title, .why-item, .recap-reward__icon, .recap-reward__rays, .recap-continue, .stat__delta
+  .recap-shell, .hero-crown, .hero-rays, .hero-heart, .hero-title, .hero-close, .why-item, .recap-reward__icon, .recap-reward__rays, .recap-continue, .stat__delta
     animation: none !important
 </style>

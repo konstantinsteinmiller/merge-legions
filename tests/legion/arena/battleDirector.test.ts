@@ -165,3 +165,25 @@ describe('the killing blow: a win is the longer, deeper bullet time (roadmap #1,
     expect(SLOWMO_WIN_RATE).toBeLessThan(SLOWMO_RATE)
   })
 })
+
+describe('#18 hero beat', () => {
+  it('a light bullet time once per battle, only mid-fight, and it leaves the killing blow its own slow-mo', async () => {
+    const { HERO_BEAT_SECS, HERO_BEAT_RATE } = await import('@/components/legion/arena/battleDirector')
+    const b = fakeBattle(400)
+    const cb = { onSlowmo: vi.fn() }
+    const d = new BattleDirector(b, cb)
+    expect(d.heroBeat()).toBe(false) // still in the intro
+    run(d, INTRO_SECS + 0.1)
+    expect(d.phase).toBe('fight')
+    const t0 = b.t
+    expect(d.heroBeat()).toBe(true)
+    expect(d.slowmoRate).toBe(HERO_BEAT_RATE)
+    run(d, HERO_BEAT_SECS * 0.5)
+    expect(b.t - t0).toBeLessThan(HERO_BEAT_SECS * 0.5 * HERO_BEAT_RATE + 2 * DT)
+    expect(d.heroBeat()).toBe(false) // once
+    run(d, HERO_BEAT_SECS)
+    expect(d.slowmoLeft).toBe(0)
+    run(d, 20)
+    expect(cb.onSlowmo).toHaveBeenCalledTimes(1) // the knockout's own bullet time still plays
+  })
+})

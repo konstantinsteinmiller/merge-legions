@@ -101,6 +101,9 @@ describe('MetaButtons + LeagueBadge: earned, never shown up front', () => {
   it('a revealed feature pops in glowing, and stops glowing on first tap', async () => {
     const { reveal } = await core()
     const { default: MetaButtons } = await import('@/components/legion/meta/MetaButtons.vue')
+    // The popups are the late UI bundle: they mount once the loading screen is gone.
+    const { markLoaderGone } = await import('@/use/useLoaderGone')
+    markLoaderGone()
     const w = mount(MetaButtons, opts)
     reveal.revealFeature('codex')
     await flushPromises()
@@ -111,10 +114,10 @@ describe('MetaButtons + LeagueBadge: earned, never shown up front', () => {
     expect(reveal.featureFresh('codex')).toBe(false)
     expect(w.find('[data-lesson="codex-btn"]').classes()).not.toContain('reveal-fresh')
     // The codex opened (FModal teleports to <body>).
-    await flushPromises()
-    expect(document.body.querySelector('.codex')).not.toBeNull()
+    // (an async component: its chunk resolves first)
+    await vi.waitFor(async () => { await flushPromises(); expect(document.body.querySelector('.codex')).not.toBeNull() }, { timeout: 20_000 })
     w.unmount()
-  })
+  }, 30_000)
 
   it('the league badge shows the trophy count once revealed', async () => {
     const { api, reveal } = await core()

@@ -1,8 +1,8 @@
 {
   "source": "https://merge-legions-leaderboard.rodent-race.workers.dev",
-  "fetchedAt": 1797451861156,
-  "updatedAt": 1797451862486,
-  "total": 263,
+  "fetchedAt": 1797535334079,
+  "updatedAt": 1797535334134,
+  "total": 269,
   "entries": [
     {
       "rank": 1,
@@ -54,555 +54,555 @@
     },
     {
       "rank": 9,
+      "name": "Marshal887130",
+      "score": 32,
+      "flair": 24
+    },
+    {
+      "rank": 10,
       "name": "Legionary555981",
       "score": 30,
       "flair": 26
     },
     {
-      "rank": 10,
+      "rank": 11,
       "name": "Sentinel278363",
       "score": 29,
       "flair": 27
     },
     {
-      "rank": 11,
+      "rank": 12,
       "name": "Sentinel153553",
       "score": 25,
       "flair": 24
     },
     {
-      "rank": 11,
+      "rank": 12,
       "name": "Warlord971853",
       "score": 25,
       "flair": 22
     },
     {
-      "rank": 11,
+      "rank": 12,
       "name": "Gladiator196331",
       "score": 25,
       "flair": 21
     },
     {
-      "rank": 14,
+      "rank": 15,
       "name": "Warden529300",
       "score": 24,
       "flair": 27
     },
     {
-      "rank": 15,
+      "rank": 16,
       "name": "Marshal835304",
       "score": 22,
       "flair": 26
     },
     {
       "rank": 16,
+      "name": "Warlord675623",
+      "score": 22,
+      "flair": 22
+    },
+    {
+      "rank": 18,
       "name": "Legionary347653",
       "score": 15,
       "flair": 18
     },
     {
-      "rank": 16,
+      "rank": 18,
       "name": "Legionary246281",
       "score": 15,
       "flair": 17
     },
     {
-      "rank": 16,
+      "rank": 18,
       "name": "Vanguard195852",
       "score": 15,
       "flair": 15
     },
     {
-      "rank": 16,
+      "rank": 18,
       "name": "Knight936187",
       "score": 15,
       "flair": 6
     },
     {
-      "rank": 16,
+      "rank": 18,
       "name": "Warlord534356",
       "score": 15,
       "flair": 16
     },
     {
-      "rank": 16,
+      "rank": 18,
       "name": "Vanguard448359",
       "score": 15,
       "flair": 5
     },
     {
-      "rank": 16,
+      "rank": 18,
       "name": "Sentinel447121",
       "score": 15,
       "flair": 10
     },
     {
-      "rank": 23,
+      "rank": 18,
+      "name": "Sentinel694190",
+      "score": 15,
+      "flair": 19
+    },
+    {
+      "rank": 18,
+      "name": "Liltle",
+      "score": 15,
+      "flair": 19
+    },
+    {
+      "rank": 27,
       "name": "Warden783507",
       "score": 13,
       "flair": 21
     },
     {
-      "rank": 24,
+      "rank": 28,
       "name": "Captain109208",
       "score": 12,
       "flair": 23
     },
     {
-      "rank": 25,
+      "rank": 29,
       "name": "Legionary673024",
       "score": 11,
       "flair": 23
     },
     {
-      "rank": 25,
+      "rank": 29,
       "name": "Warlord503188",
       "score": 11,
       "flair": 21
     },
     {
-      "rank": 27,
+      "rank": 31,
       "name": "Warden785654",
       "score": 10,
       "flair": 22
     },
     {
-      "rank": 27,
+      "rank": 31,
       "name": "Warden235620",
       "score": 10,
       "flair": 18
     },
     {
-      "rank": 29,
+      "rank": 33,
       "name": "Marshal403182",
       "score": 9,
       "flair": 17
     },
     {
-      "rank": 29,
+      "rank": 33,
       "name": "Gladiator242280",
       "score": 9,
       "flair": 5
     },
     {
-      "rank": 29,
+      "rank": 33,
       "name": "Knight888158",
       "score": 9,
       "flair": 8
     },
     {
-      "rank": 32,
+      "rank": 36,
       "name": "Vanguard754989",
       "score": 8,
       "flair": 17
     },
     {
-      "rank": 32,
+      "rank": 36,
       "name": "Warlord592334",
       "score": 8,
       "flair": 18
     },
     {
-      "rank": 32,
+      "rank": 36,
       "name": "Vanguard710111",
       "score": 8,
       "flair": 6
     },
     {
-      "rank": 35,
+      "rank": 39,
       "name": "Vanguard385218",
       "score": 7,
       "flair": 15
     },
     {
-      "rank": 35,
+      "rank": 39,
       "name": "Gladiator223551",
       "score": 7,
       "flair": 9
     },
     {
-      "rank": 35,
+      "rank": 39,
       "name": "Warlord314222",
       "score": 7,
       "flair": 9
     },
     {
-      "rank": 35,
+      "rank": 39,
       "name": "Marshal651859",
       "score": 7,
       "flair": 8
     },
     {
-      "rank": 39,
+      "rank": 43,
       "name": "Vanguard117403",
       "score": 6,
       "flair": 13
     },
     {
-      "rank": 39,
+      "rank": 43,
       "name": "Warden344663",
       "score": 6,
       "flair": 8
     },
     {
-      "rank": 39,
+      "rank": 43,
       "name": "Marshal560068",
       "score": 6,
       "flair": 6
     },
     {
-      "rank": 39,
+      "rank": 43,
       "name": "Ranger737332",
       "score": 6,
       "flair": 8
     },
     {
-      "rank": 39,
+      "rank": 43,
       "name": "Knight686835",
       "score": 6,
       "flair": 5
     },
     {
-      "rank": 39,
+      "rank": 43,
       "name": "Captain454937",
       "score": 6,
       "flair": 9
     },
     {
-      "rank": 39,
+      "rank": 43,
       "name": "Gladiator624971",
       "score": 6,
       "flair": 3
     },
     {
-      "rank": 39,
+      "rank": 43,
       "name": "Sentinel397570",
       "score": 6,
       "flair": 6
     },
     {
-      "rank": 39,
+      "rank": 43,
       "name": "Marshal961267",
       "score": 6,
       "flair": 8
     },
     {
-      "rank": 39,
+      "rank": 43,
       "name": "Vanguard227195",
       "score": 6,
       "flair": 6
     },
     {
-      "rank": 39,
+      "rank": 43,
       "name": "Vanguard513971",
       "score": 6,
       "flair": 6
     },
     {
-      "rank": 50,
+      "rank": 43,
+      "name": "_N3XuS_",
+      "score": 6,
+      "flair": 14
+    },
+    {
+      "rank": 55,
       "name": "Sentinel899780",
       "score": 5,
       "flair": 12
     },
     {
-      "rank": 50,
+      "rank": 55,
       "name": "Legionary736363",
       "score": 5,
       "flair": 11
     },
     {
-      "rank": 50,
+      "rank": 55,
       "name": "Captain119966",
       "score": 5,
       "flair": 13
     },
     {
-      "rank": 50,
+      "rank": 55,
       "name": "Gladiator357701",
       "score": 5,
       "flair": 6
     },
     {
-      "rank": 50,
+      "rank": 55,
       "name": "Gladiator410522",
       "score": 5,
       "flair": 3
     },
     {
-      "rank": 50,
+      "rank": 55,
       "name": "Ranger858362",
       "score": 5,
       "flair": 9
     },
     {
-      "rank": 50,
+      "rank": 55,
       "name": "Warlord753312",
       "score": 5,
       "flair": 9
     },
     {
-      "rank": 50,
+      "rank": 55,
       "name": "Knight747967",
       "score": 5,
       "flair": 5
     },
     {
-      "rank": 50,
+      "rank": 55,
       "name": "Warlord331111",
       "score": 5,
       "flair": 7
     },
     {
-      "rank": 50,
+      "rank": 55,
       "name": "Knight917619",
       "score": 5,
       "flair": 8
     },
     {
-      "rank": 50,
+      "rank": 55,
       "name": "Gladiator948067",
       "score": 5,
       "flair": 7
     },
     {
-      "rank": 50,
+      "rank": 55,
       "name": "Legionary271328",
       "score": 5,
       "flair": 7
     },
     {
-      "rank": 62,
+      "rank": 67,
       "name": "Warden849298",
       "score": 4,
       "flair": 8
     },
     {
-      "rank": 62,
+      "rank": 67,
       "name": "Ranger443117",
       "score": 4,
       "flair": 8
     },
     {
-      "rank": 62,
+      "rank": 67,
       "name": "Knight280449",
       "score": 4,
       "flair": 4
     },
     {
-      "rank": 62,
+      "rank": 67,
       "name": "Marshal395180",
       "score": 4,
       "flair": 6
     },
     {
-      "rank": 62,
+      "rank": 67,
       "name": "Warlord293197",
       "score": 4,
       "flair": 3
     },
     {
-      "rank": 62,
+      "rank": 67,
       "name": "Captain397768",
       "score": 4,
       "flair": 6
     },
     {
-      "rank": 62,
+      "rank": 67,
       "name": "Ranger539548",
       "score": 4,
       "flair": 3
     },
     {
-      "rank": 62,
+      "rank": 67,
       "name": "Marshal436401",
       "score": 4,
       "flair": 5
     },
     {
-      "rank": 62,
+      "rank": 67,
       "name": "Legionary987208",
       "score": 4,
       "flair": 3
     },
     {
-      "rank": 62,
+      "rank": 67,
       "name": "Sentinel609516",
       "score": 4,
       "flair": 7
     },
     {
-      "rank": 62,
+      "rank": 67,
       "name": "Marshal148740",
       "score": 4,
       "flair": 5
     },
     {
-      "rank": 62,
+      "rank": 67,
       "name": "Ranger896381",
       "score": 4,
       "flair": 8
     },
     {
-      "rank": 62,
+      "rank": 67,
       "name": "Warden430750",
       "score": 4,
       "flair": 6
     },
     {
-      "rank": 75,
+      "rank": 80,
       "name": "Marshal608179",
       "score": 3,
       "flair": 9
     },
     {
-      "rank": 75,
+      "rank": 80,
       "name": "Legionary875441",
       "score": 3,
       "flair": 6
     },
     {
-      "rank": 75,
+      "rank": 80,
       "name": "Warlord420468",
       "score": 3,
       "flair": 2
     },
     {
-      "rank": 75,
+      "rank": 80,
       "name": "Knight432191",
       "score": 3,
       "flair": 7
     },
     {
-      "rank": 75,
+      "rank": 80,
       "name": "Knight154916",
       "score": 3,
       "flair": 6
     },
     {
-      "rank": 75,
+      "rank": 80,
       "name": "Knight797381",
       "score": 3,
       "flair": 8
     },
     {
-      "rank": 75,
+      "rank": 80,
       "name": "Sentinel638531",
       "score": 3,
       "flair": 4
     },
     {
-      "rank": 75,
+      "rank": 80,
       "name": "Gladiator169283",
       "score": 3,
       "flair": 2
     },
     {
-      "rank": 75,
+      "rank": 80,
       "name": "Vanguard580653",
       "score": 3,
       "flair": 3
     },
     {
-      "rank": 75,
+      "rank": 80,
       "name": "Sentinel338740",
       "score": 3,
       "flair": 3
     },
     {
-      "rank": 75,
+      "rank": 80,
       "name": "Captain553673",
       "score": 3,
       "flair": 3
     },
     {
-      "rank": 75,
+      "rank": 80,
       "name": "Marshal424361",
       "score": 3,
       "flair": 4
     },
     {
-      "rank": 75,
+      "rank": 80,
       "name": "Captain650618",
       "score": 3,
       "flair": 5
     },
     {
-      "rank": 75,
+      "rank": 80,
       "name": "Knight432225",
       "score": 3,
       "flair": 4
     },
     {
-      "rank": 75,
+      "rank": 80,
       "name": "Warlord354970",
       "score": 3,
       "flair": 7
     },
     {
-      "rank": 75,
+      "rank": 80,
       "name": "Marshal331988",
       "score": 3,
       "flair": 2
     },
     {
-      "rank": 75,
+      "rank": 80,
       "name": "Ranger884873",
       "score": 3,
       "flair": 2
     },
     {
-      "rank": 75,
+      "rank": 80,
       "name": "Marshal742394",
       "score": 3,
       "flair": 3
     },
     {
-      "rank": 75,
+      "rank": 80,
       "name": "Warden298285",
       "score": 3,
       "flair": 5
     },
     {
-      "rank": 75,
+      "rank": 80,
       "name": "Marshal434605",
       "score": 3,
       "flair": 5
     },
     {
-      "rank": 75,
+      "rank": 80,
       "name": "Legionary197821",
       "score": 3,
       "flair": 8
-    },
-    {
-      "rank": 75,
-      "name": "Gladiator446995",
-      "score": 3,
-      "flair": 6
-    },
-    {
-      "rank": 75,
-      "name": "Marshal413701",
-      "score": 3,
-      "flair": 5
-    },
-    {
-      "rank": 98,
-      "name": "Gladiator338941",
-      "score": 2,
-      "flair": 5
-    },
-    {
-      "rank": 98,
-      "name": "Warlord263033",
-      "score": 2,
-      "flair": 2
-    },
-    {
-      "rank": 98,
-      "name": "Knight920389",
-      "score": 2,
-      "flair": 5
     }
   ],
   "dist": [
@@ -639,6 +639,10 @@
       1
     ],
     [
+      32,
+      1
+    ],
+    [
       30,
       1
     ],
@@ -656,11 +660,11 @@
     ],
     [
       22,
-      1
+      2
     ],
     [
       15,
-      7
+      9
     ],
     [
       13,
@@ -692,7 +696,7 @@
     ],
     [
       6,
-      11
+      12
     ],
     [
       5,
@@ -712,7 +716,7 @@
     ],
     [
       1,
-      127
+      128
     ]
   ]
 }

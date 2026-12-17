@@ -26,7 +26,9 @@ import {
   soulPact,
   soulPactDonor,
   toggleFreeze,
-  trailingStreak
+  trailingStreak,
+  SHOW_OFF_TEMPO,
+  SHOW_OFF_OFFER
 } from '@/game/legion/run'
 import { BENCH_SIZE, GOLD_PER_ROUND, LINE_SIZE, RELIC_SLOTS, REROLL_COST, START_LIVES, WINS_TO_CROWN } from '@/game/legion/constants'
 import { hashSeed } from '@/game/legion/rng'
@@ -74,13 +76,31 @@ describe('newRun / openShop', () => {
     expect(s.adRerolls).toBe(0)
   })
 
-  it('the first run opens on the show-off prologue: one T1 Ember, no shop, no gold — then round 1 with the Mote kept as a gift', () => {
+  it('the prologue free card (#16): a tap, a bench drop or a drop on the twin all merge it into the line Mote', () => {
+    const s = newRun({ runIndex: 1, seed: 99, runId: 'r1', ctx: STARTER_CTX })
+    for (const to of [undefined, { zone: 'bench' as const, index: 2 }, { zone: 'line' as const, index: 0 }]) {
+      const r = buy(s, 0, to)
+      expect(r.ok).toBe(true)
+      if (!r.ok) continue
+      expect(r.merged?.at).toEqual({ zone: 'line', index: 0 })
+      expect(r.state.line[0]).toMatchObject({ family: 'ember', rank: 2 })
+      expect(r.state.bench.every((u) => u === null)).toBe(true)
+      expect(r.state.gold).toBe(0)
+      expect(r.state.shop.offers[0]!.sold).toBe(true)
+      expect(canFight(r.state)).toBe(true)
+    }
+    // an empty line slot is still a legal drop (the fight is then two T1 Motes)
+    const placed = buy(s, 0, { zone: 'line', index: 1 })
+    expect(placed.ok && placed.merged).toBe(null)
+  })
+
+  it('the first run opens on the show-off prologue: one T1 Ember, one free twin card, no gold — then round 1 with the Mote kept as a gift', () => {
     const s = newRun({ runIndex: 1, seed: 99, runId: 'r1', ctx: STARTER_CTX })
     expect(s.phase).toBe('shop')
     expect(s.round).toBe(1)
     expect(s.gold).toBe(0)
     expect(s.showOff).toBe(true)
-    expect(s.shop.offers).toEqual([])
+    expect(s.shop.offers).toEqual([SHOW_OFF_OFFER])
     expect(s.line.map((u) => (u ? { family: u.family, rank: u.rank } : null))).toEqual([
       { family: 'ember', rank: 1 }, null, null, null, null
     ])
@@ -101,7 +121,7 @@ describe('newRun / openShop', () => {
     ])
     expect(c.state.bench.every((u) => u === null)).toBe(true)
     // The prologue lends its meteor only to itself.
-    expect(playerSide(s)).toMatchObject({ relics: ['meteor'], meteorAim: 0.35 })
+    expect(playerSide(s)).toMatchObject({ relics: ['meteor'], meteorAim: 0.35, tempo: SHOW_OFF_TEMPO })
     expect(playerSide(c.state).relics).toEqual([])
     expect(playerSide(c.state).meteorAim).toBeUndefined()
     expect(isBattleFirst(c.state)).toBe(false)

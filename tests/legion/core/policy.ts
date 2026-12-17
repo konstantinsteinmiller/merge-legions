@@ -18,6 +18,7 @@ import {
   moveUnit,
   newRun,
   ownedWithLoc,
+  reroll,
   sell,
   type ShopContext
 } from '@/game/legion/run'
@@ -28,7 +29,7 @@ import { canMergePair } from '@/game/legion/shop'
 import { FAMILIES } from '@/game/legion/families'
 import { createRng, hashSeed, type Rng } from '@/game/legion/rng'
 import { unitPower } from '@/game/legion/stats'
-import { isBossRound, RELIC_SLOTS } from '@/game/legion/constants'
+import { isBossRound, RELIC_COST, RELIC_SLOTS, REROLL_COST, UNIT_COST } from '@/game/legion/constants'
 import type { BattleOutcome, LegionProfile, OpponentSource, RunState, UnitLoc } from '@/game/legion/types'
 
 export interface RoundLog {
@@ -41,6 +42,8 @@ export interface RoundLog {
   /** The winner's remaining HP fraction (player's on a win, enemy's on a loss). */
   winnerHp: number
   enemyPower: number
+  /** What the difficulty director did to this fight (roadmap #19), when it acted. */
+  director?: string
 }
 
 export interface RunLog {
@@ -81,7 +84,7 @@ const power = (s: RunState, loc: UnitLoc): number => {
 }
 
 /** Fill empty line slots with the strongest bench units, swap up, order melee first (usually). */
-const arrange = (s: RunState, rng: Rng): RunState => {
+const arrange = (s: RunState, rng: Rng, alwaysOrder = false): RunState => {
   for (let guard = 0; guard < 20; guard++) {
     const bench = s.bench.map((u, index) => ({ u, index })).filter((x) => x.u).sort((a, b) => unitPower(b.u!) - unitPower(a.u!))
     const best = bench[0]
@@ -96,7 +99,7 @@ const arrange = (s: RunState, rng: Rng): RunState => {
     if (unitPower(best.u!) <= power(s, { zone: 'line', index: weakest })) break
     s = moveUnit(s, { zone: 'bench', index: best.index }, { zone: 'line', index: weakest }).state
   }
-  if (rng.chance(0.75)) {
+  if (alwaysOrder || rng.chance(0.75)) {
     // Melee to the front, tanks first — a bubble sort of swaps (real moves).
     const key = (i: number): number => {
       const u = s.line[i]
@@ -147,11 +150,50 @@ export const playShop = (s: RunState, rngSeed: number): RunState => {
 }
 
 /**
+ * A STRONG player (roadmap #19: "how the campaign plays out for an optimal player"): always takes a relic it can
+ * afford, buys every twin first (the highest rank), fills the board with the best cards, rerolls its spare gold
+ * hunting twins, merges everything and always orders tanks / melee in front.
+ */
+export const playShopExpert = (s: RunState, rngSeed: number, ctx: ShopContext): RunState => {
+  const rng = createRng(hashSeed(rngSeed, s.round, 'expert'))
+  const ri = s.shop.offers.findIndex((o) => o.kind === 'relic' && !o.sold && o.relic !== 'soulPact')
+  if (ri >= 0 && s.relics.length < RELIC_SLOTS && s.gold >= RELIC_COST) {
+    const r = buyRelic(s, ri)
+    if (r.ok) s = r.state
+  }
+  for (let guard = 0; guard < 30; guard++) {
+    const cards = s.shop.offers.map((o, i) => ({ o, i })).filter(({ o }) => o.kind === 'unit' && !o.sold && o.unit && o.cost <= s.gold)
+    const owned = ownedWithLoc(s).map((x) => x.unit)
+    const twins = cards.filter(({ o }) => owned.some((u) => canMergePair(u, o.unit!))).sort((a, b) => b.o.unit!.rank - a.o.unit!.rank)
+    const free = s.bench.some((u) => !u) || s.line.some((u) => !u)
+    const pick = twins[0] ?? (free ? cards.sort((a, b) => b.o.unit!.rank - a.o.unit!.rank)[0] : undefined)
+    if (pick) {
+      let r = buy(s, pick.i)
+      if (!r.ok && r.reason === 'full') {
+        const benchUnits = s.bench.map((u, index) => ({ u, index })).filter((x) => x.u)
+        const weakest = benchUnits.sort((a, b) => unitPower(a.u!) - unitPower(b.u!))[0]
+        if (weakest && weakest.u!.rank <= pick.o.unit!.rank) {
+          s = sell(s, { zone: 'bench', index: weakest.index }).state
+          r = buy(s, pick.i)
+        }
+      }
+      if (r.ok) { s = mergeEverything(r.state); continue }
+    }
+    if (s.gold >= REROLL_COST + UNIT_COST) {
+      const r = reroll(s, ctx)
+      if (r.ok) { s = r.state; continue }
+    }
+    break
+  }
+  return arrange(mergeEverything(s), rng, true)
+}
+
+/**
  * Play a whole run (no ghost service → bots / bosses / script only). The
  * run's index is the profile's next run (`defaultProfile()` → the first run).
  * Returns the final run, the profile after the run end, and a per-round log.
  */
-export const playRun = (a: { seed: number; profile: LegionProfile; maxRounds?: number }): RunLog => {
+export const playRun = (a: { seed: number; profile: LegionProfile; maxRounds?: number; expert?: boolean; bonusGold?: number }): RunLog => {
   // Exactly like useLegionRun: count the run, then its index is runsStarted.
   let profile = noteRunStarted(a.profile)
   let s = newRun({ runIndex: profile.runsStarted, seed: a.seed, runId: `sim-${a.seed}`, ctx: ctxOf(profile) })
@@ -160,7 +202,9 @@ export const playRun = (a: { seed: number; profile: LegionProfile; maxRounds?: n
   const maxRounds = a.maxRounds ?? 40
   while (s.phase !== 'ended' && s.round <= maxRounds) {
     const prologue = !!s.showOff
-    if (!prologue) s = playShop(s, hashSeed(a.seed, 'player'))
+    // `bonusGold`: a stand-in for a DOMINANT player (perfect rerolls, Soul Pact, timed skills): extra gold every shop.
+    if (!prologue && a.bonusGold) s = { ...s, gold: s.gold + a.bonusGold }
+    if (!prologue) s = a.expert ? playShopExpert(s, hashSeed(a.seed, 'player'), ctxOf(profile)) : playShop(s, hashSeed(a.seed, 'player'))
     const opponent = resolveBotOpponent(s, profile)
     const b = beginBattle(s, opponent)
     if (!b.ok) throw new Error(`round ${s.round}: cannot fight (${b.reason})`)
@@ -178,7 +222,8 @@ export const playRun = (a: { seed: number; profile: LegionProfile; maxRounds?: n
       lifeLost: applied.lifeLost,
       forgiven: applied.forgiven,
       winnerHp: result.outcome === 'win' ? result.hpFrac.player : result.hpFrac.enemy,
-      enemyPower: opponent.side.power ?? 1
+      enemyPower: opponent.side.power ?? 1,
+      ...(opponent.director ? { director: opponent.director } : {})
     }
     if (prologue) showOff = log
     else rounds.push(log)

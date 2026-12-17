@@ -267,3 +267,30 @@ describe('twin helpers', () => {
     expect(canMergePair({ family: 'ember', rank: 1 }, { family: 'frost', rank: 1 })).toBe(false)
   })
 })
+
+// 2026-12-17: Soul Pact is only ever a shop card, so an unlock that never met the player read as "not implemented".
+describe('a freshly unlocked Soul Pact is the first relic card of a run', () => {
+  const owned = [{ family: STARTER_FAMILIES[0]!, rank: 1 }, { family: STARTER_FAMILIES[1]!, rank: 1 }]
+  const pool = [...STARTER_RELICS, 'soulPact' as const]
+  const relicOf = (o: ShopOffer[]) => o.find((x) => x.kind === 'relic')?.relic
+
+  it('shows it on the opening roll of the first relic round, for every seed', () => {
+    for (let seed = 1; seed < 40; seed++) {
+      expect(relicOf(rollShop(args({ seed, round: RELIC_OFFER_FROM_ROUND, relicPool: pool, owned, featureRelic: 'soulPact' })))).toBe('soulPact')
+    }
+  })
+
+  it('leaves later rounds, rerolls and the scripted first run to the normal draw', () => {
+    const later = new Set<string | undefined>()
+    for (let seed = 1; seed < 40; seed++) later.add(relicOf(rollShop(args({ seed, round: RELIC_OFFER_FROM_ROUND + 1, relicPool: pool, owned, featureRelic: 'soulPact' }))))
+    expect(later.size).toBeGreaterThan(1)
+    const rerolled = new Set<string | undefined>()
+    for (let seed = 1; seed < 40; seed++) rerolled.add(relicOf(rollShop(args({ seed, round: RELIC_OFFER_FROM_ROUND, rerollIndex: 1, relicPool: pool, owned, featureRelic: 'soulPact' }))))
+    expect(rerolled.size).toBeGreaterThan(1)
+    expect(relicOf(rollShop(args({ seed: 3, round: RELIC_OFFER_FROM_ROUND, runIndex: 1, relicPool: pool, owned, featureRelic: 'soulPact' })))).not.toBe('soulPact')
+  })
+
+  it('cannot show it without two units to pair (the pact needs a donor)', () => {
+    expect(relicOf(rollShop(args({ seed: 5, round: RELIC_OFFER_FROM_ROUND, relicPool: pool, owned: [owned[0]!], featureRelic: 'soulPact' })))).not.toBe('soulPact')
+  })
+})

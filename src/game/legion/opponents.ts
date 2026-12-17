@@ -18,6 +18,11 @@
  *                                    so the player wins narrowly; after 3 wins
  *                                    in a row the bot plays sharper.
  *
+ * On top of all that, the difficulty DIRECTOR (`director.ts`, roadmap #19)
+ * keeps fights close: a scheduled near-miss loss every 3–4 rounds (a bot even
+ * when a ghost could come), trimmed blowout wins and softened crushing losses —
+ * on bots, ghosts and the later bosses alike (power only, never the units).
+ *
  * The ghost transport is injected (`setGhostProvider`, installed by
  * `useGhosts.installGhostService()`), so this module stays PURE apart from the
  * promise race: no fetch, no DOM, no clock in the decisions. Zero-request
@@ -33,6 +38,9 @@ import { leagueFor } from '@/game/legion/leagues'
 import { hashSeed } from '@/game/legion/rng'
 import { isRelicId } from '@/game/legion/profile'
 import { battleSeed, playerSide, trailingStreak } from '@/game/legion/run'
+import { simulateBattle, type BattleInit } from '@/game/legion/battle'
+import { createRng } from '@/game/legion/rng'
+import { FATE_BAND, FATE_IF_WIN_ABOVE, SOFTEN_ABOVE, SOFTEN_BAND, TRIM_FLOOR, heatOf, isFateEligible, slackLine, trimCap } from '@/game/legion/director'
 import {
   BANDS,
   bannerFor,
@@ -162,6 +170,25 @@ export const botSkill = (run: Pick<RunState, 'round' | 'runIndex' | 'history'>, 
 export const opponentSeed = (run: Pick<RunState, 'seed' | 'round'>): number => hashSeed(run.seed, run.round, 'opponent')
 
 /**
+ * The director's trim and soften (roadmap #19) on an opponent about to be fought: a win the player would take with
+ * more than `trimCap(heat)` of its HP becomes a narrower one — aimed at a seeded 10-point window between
+ * TRIM_FLOOR and the cap, so trimmed wins still differ — and a loss the enemy would take with more than SOFTEN_ABOVE
+ * of its HP becomes a close loss, unless the player left pads empty with units on the bench. Otherwise untouched.
+ */
+const directed = (run: RunState, init: Omit<BattleInit, 'enemy'>, o: OpponentInfo, heat: number, soften = true): OpponentInfo => {
+  const natural = simulateBattle({ ...init, enemy: o.side })
+  const cap = trimCap(heat)
+  if (natural.outcome === 'win' && natural.hpFrac.player > cap) {
+    const lo = TRIM_FLOOR + createRng(hashSeed(run.seed, run.round, 'trim')).next() * Math.max(0, cap - 0.1 - TRIM_FLOOR)
+    return { ...o, side: tuneSide(init, o.side, { want: 'win', hpBand: [lo, lo + 0.1] }), director: 'trim' }
+  }
+  if (soften && natural.outcome === 'loss' && natural.hpFrac.enemy > SOFTEN_ABOVE && !slackLine(run)) {
+    return { ...o, side: tuneSide(init, o.side, { want: 'loss', hpBand: [SOFTEN_BAND[0], SOFTEN_BAND[1]] }), director: 'soften' }
+  }
+  return o
+}
+
+/**
  * Every non-ghost opponent, synchronously: boss, scripted, warm-up or a
  * (rubber-banded) bot. Deterministic in (run, profile).
  */
@@ -171,11 +198,13 @@ export const resolveBotOpponent = (run: RunState, profile: LegionProfile): Oppon
   const families = profile.unlockedFamilies
   const relicPool = profile.unlockedRelics
   const plan = opponentPlan(run)
+  const heat = heatOf(profile)
 
   if (plan === 'boss') {
     const side = bossSide({ runIndex: run.runIndex, round: run.round, leagueIndex: leagueFor(profile.trophies).index })
     const firstBoss = run.runIndex === 1 && run.round === 5
-    return bossOpponent(firstBoss ? tuneSide(init, side, BANDS.firstBoss) : side)
+    // A boss loss costs no heart: the director only trims a boss the line would flatten.
+    return firstBoss ? bossOpponent(tuneSide(init, side, BANDS.firstBoss)) : directed(run, init, bossOpponent(side), heat, false)
   }
 
   if (run.showOff) return botOpponent('scripted', seed, tuneSide(init, showOffSide(), BANDS.showOff, true), profile.trophies)
@@ -185,16 +214,32 @@ export const resolveBotOpponent = (run: RunState, profile: LegionProfile): Oppon
     return botOpponent('scripted', seed, tuneSide(init, side, scriptedBand(run.round, r3Variant(run.seed))!), profile.trophies)
   }
 
-  if (plan === 'warmup') {
-    const side = botSide({ seed, round: run.round, skill: 0.3, families, relicPool })
-    return botOpponent('bot', seed, tuneSide(init, side, BANDS.warmup), profile.trophies)
+  const side = botSide({ seed, round: run.round, skill: plan === 'warmup' ? 0.3 : botSkill(run, profile.trophies), families, relicPool })
+
+  // The director's near miss: a player who would win this one comfortably loses it narrowly instead (the enemy
+  // keeps 10–20 % HP) — the line was nearly enough, the next shop's merges carry it.
+  if (isFateEligible(run, heat)) {
+    const natural = simulateBattle({ ...init, enemy: { ...side, power: 1 } })
+    if (natural.outcome === 'win' && natural.hpFrac.player >= FATE_IF_WIN_ABOVE) {
+      return { ...botOpponent('bot', seed, tuneSide(init, side, { want: 'loss', hpBand: [FATE_BAND[0], FATE_BAND[1]] }), profile.trophies), director: 'fate' }
+    }
   }
 
-  const side = botSide({ seed, round: run.round, skill: botSkill(run, profile.trophies), families, relicPool })
+  if (plan === 'warmup') {
+    // A gentle warm-up, but never a walkover: the band's top follows the director's trim cap.
+    const hi = Math.max(BANDS.warmup.hpBand[0] + 0.15, Math.min(BANDS.warmup.hpBand[1], trimCap(heat) + 0.1))
+    return botOpponent('bot', seed, tuneSide(init, side, { want: 'win', hpBand: [BANDS.warmup.hpBand[0], hi] }), profile.trophies)
+  }
+
   const streak = trailingStreak(run.history)
   const mercy = streak.outcome === 'loss' && streak.length >= MERCY_AFTER_LOSSES
-  return botOpponent('bot', seed, mercy ? tuneSide(init, side, BANDS.mercy) : side, profile.trophies)
+  if (mercy) return botOpponent('bot', seed, tuneSide(init, side, BANDS.mercy), profile.trophies)
+  return directed(run, init, botOpponent('bot', seed, side, profile.trophies), heat)
 }
+
+/** A round whose ghost could come — unless it may be the director's near miss (always a bot). */
+const ghostRound = (run: RunState, profile: LegionProfile): boolean =>
+  opponentPlan(run) === 'ghostOrBot' && !!ghostProvider && !isFateEligible(run, heatOf(profile))
 
 /**
  * What the SHOP may show of the coming opponent (the rival banner and the
@@ -215,7 +260,7 @@ export interface OpponentPreview {
 
 export const previewOpponent = (run: RunState, profile: LegionProfile): OpponentPreview => {
   const plan = opponentPlan(run)
-  if (plan === 'ghostOrBot' && ghostProvider) return { plan, name: null, nameIsKey: false, units: null }
+  if (ghostRound(run, profile)) return { plan, name: null, nameIsKey: false, units: null }
   const seed = opponentSeed(run)
   const families = profile.unlockedFamilies
   const relicPool = profile.unlockedRelics
@@ -241,7 +286,7 @@ export const previewOpponent = (run: RunState, profile: LegionProfile): Opponent
  * @param now epoch ms of the FIGHT tap — forwarded to the ghost provider only.
  */
 export const resolveOpponent = async (run: RunState, profile: LegionProfile, now?: number): Promise<OpponentInfo> => {
-  if (opponentPlan(run) === 'ghostOrBot' && ghostProvider) {
+  if (ghostRound(run, profile)) {
     const ghost = await fetchGhost({
       round: run.round,
       trophies: profile.trophies,
@@ -250,7 +295,13 @@ export const resolveOpponent = async (run: RunState, profile: LegionProfile, now
       runIndex: run.runIndex,
       ...(now !== undefined ? { now } : {})
     })
-    if (ghost) return ghost
+    if (ghost) {
+      // Somebody's real army: the units stay theirs, the director may still trim or soften its power. Mercy too.
+      const init = { seed: battleSeed(run), round: run.round, player: playerSide(run) }
+      const streak = trailingStreak(run.history)
+      if (streak.outcome === 'loss' && streak.length >= MERCY_AFTER_LOSSES) return ghost
+      return directed(run, init, ghost, heatOf(profile))
+    }
   }
   return resolveBotOpponent(run, profile)
 }

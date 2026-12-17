@@ -16,6 +16,7 @@
  * `tools/poki-recorder/probe.mjs` (`pnpm poki:rec-probe`) runs Poki's real recorder on a build and checks the frames against the screen.
  */
 import { isAwaitingPlayer, isGamePaused } from '@/use/useGamePause'
+import { paintPage, setPaintListInterval } from '@/utils/recPainter'
 
 /** A loaded <img> for a CSS background url, or null while it is still loading (the next frame tries again). */
 const bakedCache = new Map<string, HTMLImageElement>()
@@ -26,14 +27,17 @@ const bakedNow = (src: string): HTMLImageElement | null => {
 }
 
 export const IS_POKI_BUILD = import.meta.env.VITE_APP_POKI === 'true'
+/** Poki's own html-to-image snapshots on top of the canvas: off since the game paints its DOM itself (`recPainter.ts`). */
+const USE_DOM_SNAPSHOTS = false
 
 interface PlaytestSdk {
   playtestSetCanvas?: (c: HTMLCanvasElement | HTMLCanvasElement[]) => void
   playtestCaptureHtmlOnce?: () => void
 }
 
-/** Composite cadence; the recorder samples its sources at 24 fps. */
-let FRAME_MS = 1000 / 30
+/** Composite cadence. The recorder samples at 24 fps, but every frame is a full page paint (`recPainter`: ~2 ms at 1x, ~8 ms
+ *  on a 4x slower CPU), and a playtest review needs legibility, not smoothness: 15 fps, 12 / 10 on a slow machine. */
+let FRAME_MS = 1000 / 15
 /** How often the background styles are re-read (the scene and its art change rarely). */
 const STYLE_MS = 500
 /**
@@ -83,8 +87,8 @@ const urlOf = (bgImage: string): string | null => {
 }
 
 const readBgs = (): void => {
-  // the page backdrop is on <html> (index.html), outside the <body> the SDK snapshots
-  const els: Element[] = [document.documentElement, document.body, ...Array.from(document.querySelectorAll('[data-rec-bg]'))]
+  // the page backdrop is on <html> (index.html); everything inside <body> is painted by `paintPage`
+  const els: Element[] = [document.documentElement]
   bgs = els.map((el) => {
     const s = getComputedStyle(el)
     const [tw, th] = s.backgroundSize.split(' ').map((v) => Number.parseFloat(v))
@@ -141,13 +145,18 @@ const paint = (): void => {
     g.fillStyle = p
     g.fillRect(r.left, r.top, r.width, r.height)
   }
-  const layers = document.querySelectorAll<HTMLCanvasElement>('canvas[data-rec-layer]')
-  for (const l of layers) {
-    if (!l.width || !l.height || !visible(l)) continue
-    const r = l.getBoundingClientRect()
-    if (r.width <= 0 || r.height <= 0 || r.right < 0 || r.bottom < 0 || r.left > w || r.top > h) continue
-    try { g.drawImage(l, r.left, r.top, r.width, r.height) } catch { /* a context that is being restored: skip this frame */ }
-  }
+  // the game itself (2026-12-17): the DOM, its images and text, and every canvas (the arena's units, the particles)
+  const t0 = performance.now()
+  paintPage(g, w, h)
+  adapt(performance.now() - t0)
+}
+
+/** Paint cost, smoothed: a machine that needs more than a few ms per frame gets fewer frames and rarer style reads. */
+let paintAvg = 0
+const adapt = (ms: number): void => {
+  paintAvg = paintAvg ? paintAvg * 0.9 + ms * 0.1 : ms
+  if (paintAvg > 12 && FRAME_MS < 1000 / 10) { FRAME_MS = 1000 / 10; setPaintListInterval(2000) }
+  else if (paintAvg > 6 && FRAME_MS < 1000 / 12) { FRAME_MS = 1000 / 12; setPaintListInterval(1000) }
 }
 
 const live = (): boolean => tracks.some((t) => t.readyState !== 'ended')
@@ -333,7 +342,9 @@ export const startPokiRecordingSource = (sdk: PlaytestSdk | null | undefined): v
     tracks.push(...s.getVideoTracks())
     paint()
     if (!raf) raf = requestAnimationFrame(loop)
-    startHtml()
+    // No DOM snapshots any more: `paintPage` films the DOM live, and a snapshot froze a weak machine for up to ~18 s
+    // (probe, 4x CPU) and then covered the live frame with a stale one. `startHtml` stays for a game that needs it.
+    if (USE_DOM_SNAPSHOTS) startHtml()
     return s
   }
   document.body.appendChild(c)

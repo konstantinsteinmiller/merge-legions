@@ -22,44 +22,27 @@
     :style="backdropStyle"
   )
 
-  //- Logo only renders during the loading sequence. Once `done` flips
-  //- true (progress = 100% OR the 4s fallback fires), the logo fades out
-  //- and unmounts — it deliberately does NOT shrink to the top-left
-  //- corner like the previous splash flow.
-  div.no-os-ui.splash-logo(
-    v-if="!logoGone"
-    ref="logoRef"
-    class="fixed z-[200] top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
-    :class="{ 'splash-logo--out': done }"
-  )
-    div(class="relative flex flex-col items-center")
-      div(:style="sizeStyle")
-        img(
-          :src="logoSrc"
-          :alt="t('gameName')"
-          class="w-full h-full object-contain"
-          draggable="false"
-        )
-
-      //- Loading Text
-      div.absolute.-bottom-8(class="mt-0 flex flex-col items-center gap-1")
-        span(class="percentage-text") {{ Math.round(progress) }}%
-
-      div.stuck-hint.mt-4(v-if="showStuckHint") {{ t('loading.tooLong') }}
+  //- The logo, the loading bar and its percentage are the STATIC splash in
+  //- index.html (public/js/loader-bar.js, owner 2026-12-16): it is on screen from
+  //- the first paint and runs on a clock, so nothing swaps or jumps when Vue
+  //- mounts. This component only decides WHEN loading is done (`finish`).
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+
+/** The static loader's hand-off (public/js/loader-bar.js). */
+type StaticLoader = { finish: (cb: () => void) => void; setHint: (s: string) => void }
+const staticLoader = (): StaticLoader | undefined => (window as unknown as { __mlLoader?: StaticLoader }).__mlLoader
 import { useI18n } from 'vue-i18n'
 import useAssets, { SPLASH_CAP_MS } from '@/use/useAssets'
 import { prependBaseUrl } from '@/utils/function'
 import { stopLoading, startGameplay } from '@/use/useCrazyGames'
 import { armFirstLoadInterstitial, notifySplashGone } from '@/use/useFirstLoadInterstitial'
 import { startIntroFlow } from '@/use/useIntro'
+import { markLoaderGone } from '@/use/useLoaderGone'
 
 const { t } = useI18n()
-
-const logoSrc = prependBaseUrl('images/logo/logo_256x256.webp')
 
 // Full-screen arena backdrop behind the loading logo. Bound inline (not a CSS
 // url) so it goes through `prependBaseUrl` and resolves on base-path builds
@@ -89,49 +72,28 @@ if (import.meta.env.VITE_APP_GAMEPIX === 'true') {
 
 const done = ref(false)
 const backdropHidden = ref(false)
-// `*Gone` = removed from the DOM. `done` / `backdropHidden` only START the
-// respective fade (a CSS class); a timer one fade-length later does the
-// unmount. See the template header for why this is not a `<Transition>`.
-const logoGone = ref(false)
+// `backdropGone` = removed from the DOM. `backdropHidden` only STARTS the fade
+// (a CSS class); a timer one fade-length later does the unmount. See the
+// template header for why this is not a `<Transition>`.
 const backdropGone = ref(false)
-// Keep in sync with the two `transition-duration`s in the <style> block.
-const LOGO_FADE_MS = 350
+// Keep in sync with the `transition-duration` in the <style> block.
 const BACKDROP_FADE_MS = 400
-const showStuckHint = ref(false)
-let stuckHintId: number | null = null
-let logoGoneId: number | null = null
 let backdropGoneId: number | null = null
 
 // Start the fade → unmount one fade-length later. `+ 80 ms` of slack so a
 // frame-starved page still gets the element out even if the CSS transition
 // never visibly ran (it pops instead of fading — always better than a splash
 // that outlives the game).
-watch(done, (isDone) => {
-  if (!isDone || logoGoneId !== null) return
-  logoGoneId = window.setTimeout(() => { logoGone.value = true }, LOGO_FADE_MS + 80)
-})
 watch(backdropHidden, (hidden) => {
   if (!hidden || backdropGoneId !== null) return
   backdropGoneId = window.setTimeout(() => { backdropGone.value = true }, BACKDROP_FADE_MS + 80)
 })
 
-const viewportSize = ref(Math.min(window.innerWidth, window.innerHeight))
-const logoRef = ref<HTMLElement | null>(null)
-
-const onResize = () => {
-  viewportSize.value = Math.min(window.innerWidth, window.innerHeight)
-}
-
 let settleFallbackId: number | null = null
 
 onMounted(() => {
-  window.addEventListener('resize', onResize)
-
-  const staticSplash = document.getElementById('static-splash')
-  if (staticSplash) {
-    staticSplash.classList.add('hidden')
-    setTimeout(() => staticSplash.remove(), 500)
-  }
+  // "Taking long?" — the static bar shows it after 8 s held at 95 %.
+  staticLoader()?.setHint(t('loading.tooLong'))
 
   // Hard fallback so the splash always clears, even if the asset loader
   // never reports 100% (offline / blocked images / dropped requests). It sits
@@ -141,35 +103,11 @@ onMounted(() => {
   settleFallbackId = window.setTimeout(() => {
     if (!done.value) done.value = true
   }, SPLASH_CAP_MS + 3000)
-  armStuckHint()
-})
-// "Taking long?" shows on a STALL (no progress for 8 s), never on elapsed time:
-// a slow phone that is still moving must not be told it is stuck.
-const STALL_MS = 8000
-const armStuckHint = (): void => {
-  if (stuckHintId !== null) clearTimeout(stuckHintId)
-  stuckHintId = window.setTimeout(() => {
-    if (!done.value) showStuckHint.value = true
-  }, STALL_MS)
-}
-watch(progress, () => {
-  if (done.value) return
-  showStuckHint.value = false
-  armStuckHint()
 })
 onUnmounted(() => {
-  window.removeEventListener('resize', onResize)
   if (settleFallbackId !== null) clearTimeout(settleFallbackId)
-  if (stuckHintId !== null) clearTimeout(stuckHintId)
-  if (logoGoneId !== null) clearTimeout(logoGoneId)
   if (backdropGoneId !== null) clearTimeout(backdropGoneId)
 })
-
-const centeredSize = computed(() => Math.floor(viewportSize.value * 0.4))
-const sizeStyle = computed(() => ({
-  width: `${centeredSize.value}px`,
-  height: `${centeredSize.value}px`
-}))
 
 // `immediate: true` fires the handler with the current value the moment
 // the watcher is set up. Without it, an asset loader that already reports
@@ -310,7 +248,11 @@ const signalGameReadyToPoki = () => {
 
 watch(done, (isDone) => {
   if (isDone) {
-    setTimeout(() => {
+    // The static bar fills its last 5 % and fades (timer-driven), then the game
+    // goes live. Without it (tests, dev routes) the old 150 ms beat.
+    const loader = staticLoader()
+    const goLive = (fn: () => void): void => { if (loader) loader.finish(fn); else window.setTimeout(fn, 150) }
+    goLive(() => {
       backdropHidden.value = true
       signalGameReadyToCG()
       signalGameReadyToPlaygama()
@@ -326,7 +268,8 @@ watch(done, (isDone) => {
       // First: it raises its hold synchronously, so the first-load ad below waits for it.
       void startIntroFlow()
       notifySplashGone()
-    }, 150)
+      markLoaderGone()
+    })
   }
 })
 </script>
@@ -341,15 +284,6 @@ watch(done, (isDone) => {
 
   &, & *
     -webkit-user-drag: none
-
-// The kit's amber display numerals with the ink ring (Rune Forge).
-.percentage-text
-  font-family: var(--rk-font-display)
-  font-size: 1.25rem
-  font-weight: 700
-  font-variant-numeric: tabular-nums
-  color: var(--rk-gold)
-  text-shadow: 1.5px 0 0 var(--rk-ink), -1.5px 0 0 var(--rk-ink), 0 1.5px 0 var(--rk-ink), 0 -1.5px 0 var(--rk-ink), 1px 1px 0 var(--rk-ink), -1px 1px 0 var(--rk-ink), 1px -1px 0 var(--rk-ink), -1px -1px 0 var(--rk-ink), 0 2.5px 0 var(--rk-gold-lip)
 
 // The two fades below are the former `splash-fade` / `logo-fade` <Transition>
 // leaves, re-expressed as state classes. Same durations, same easing, same
@@ -369,17 +303,4 @@ watch(done, (isDone) => {
   opacity: 0
   pointer-events: none
 
-.splash-logo
-  transition: opacity 0.35s ease-out, transform 0.35s ease-out
-
-.splash-logo--out
-  opacity: 0
-  transform: translate(-50%, -50%) scale(0.85)
-  pointer-events: none
-
-.stuck-hint
-  color: var(--rk-bronze-hi)
-  font-size: 0.9rem
-  text-align: center
-  max-width: 80vw
 </style>

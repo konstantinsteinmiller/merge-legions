@@ -107,7 +107,7 @@ export const sameUnit = (a: UnitRef, b: UnitRef): boolean => a.family === b.fami
  * fights), then two bench units (the later slot onto the earlier one).
  * Capstones never merge.
  */
-export const twinPair = (w: LessonWorld): { from: Owned; to: Owned } | null => {
+export const twinPair = (w: LessonWorld, zone?: UnitLoc['zone']): { from: Owned; to: Owned } | null => {
   const owned = ownedUnits(w).filter((o) => o.unit.rank < maxRank(o.unit.family))
   let best: { from: Owned; to: Owned; score: number } | null = null
   for (let i = 0; i < owned.length; i++) {
@@ -115,6 +115,8 @@ export const twinPair = (w: LessonWorld): { from: Owned; to: Owned } | null => {
       const a = owned[i]!
       const b = owned[j]!
       if (!sameUnit(a.unit, b.unit)) continue
+      // `zone`: only merges that LAND there (the bench / line lessons are learned apart).
+      if (zone && a.loc.zone !== zone) continue
       // owned[] lists the line first, so `a` is the one to keep (line / earlier slot).
       const score = (a.loc.zone === 'line' ? 100 : 0) + (b.loc.zone === 'bench' ? 10 : 0) + a.unit.rank
       if (!best || score > best.score) best = { from: b, to: a, score }

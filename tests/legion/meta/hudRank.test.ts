@@ -24,7 +24,9 @@ vi.mock('@/use/useLeaderboard', () => ({
   playerTotal: computed(() => 2345),
   leaderboardFailed: computed(() => false),
   leaderboardPending: computed(() => false),
-  rankFor: (score: number) => (score > 0 ? 1130 : 0)
+  rankFor: (score: number) => (score > 0 ? 1130 : 0),
+  leaderboardListEnabled: false,
+  openLeaderboard: vi.fn()
 }))
 vi.mock('@/platforms/leaderboard', () => ({ submitBestScore: vi.fn() }))
 vi.mock('@/use/useReward', async () => {

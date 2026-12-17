@@ -15,7 +15,7 @@ import { harness, slots, u, unitOffer, world } from './helpers'
  * card glints, the strongest unit's diamonds light up at the bell.
  */
 
-const basics: LessonId[] = ['buy', 'merge', 'deploy', 'fight']
+const basics: LessonId[] = ['buy', 'merge', 'mergeLine', 'deploy', 'fight']
 
 describe('traitHint — anticipation in the shop', () => {
   // Round 2 of the first run: the Phoenix stands in the line, the shop offers

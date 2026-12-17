@@ -326,7 +326,20 @@ export default {
     'rank': '#{n}',
     'of': '{n} tadan',
     'aria': 'Reyting: {n} tadan {rank}-oʻrin',
-    'ariaRank': 'Reyting: {rank}-oʻrin'
+    'ariaRank': 'Reyting: {rank}-oʻrin',
+    'title': 'Reyting',
+    'colRank': 'Oʻrin',
+    'colPlayer': 'Oʻyinchi',
+    'colTrophies': 'Kuboklar',
+    'colUnits': 'Qoʻshinlar',
+    'you': 'Siz',
+    'loading': 'Reyting yuklanmoqda…',
+    'failed': 'Reytingga ulanib boʻlmadi. Keyinroq urinib koʻring.',
+    'empty': 'Reytingda hali hech kim yoʻq. Birinchi boʻling!',
+    'yourRank': 'Siz {total} ichida {n}-oʻrindasiz',
+    'climbTop': 'Top 100 gacha kubok: +{n}',
+    'climbRank': '{rank}-oʻringacha kubok: +{n}',
+    'open': 'Reytingni ochish'
   },
   // New-tier discovery moment (TierRevealFx.vue): the label over the unit a
   // merge just created for the first time. {n} is the tier number.
@@ -347,7 +360,9 @@ export default {
       'win': 'Gʻalaba!',
       'bossWin': 'Boss yengildi!',
       'loss': 'Magʻlubiyat',
-      'draw': 'Durang'
+      'draw': 'Durang',
+      'closeWin': 'Arang yutding!',
+      'closeLoss': 'Juda yaqin edi!'
     },
     'aria': {
       'offer': '{name}, narxi {cost} oltin',
@@ -577,6 +592,7 @@ export default {
     },
     'armory': {
       'title': 'Qurolxona',
+      'pactWhere': '3-raunddan boshlab doʻkonda karta boʻlib chiqadi.',
       'lead': 'Oilalar va artefaktlarni erta ochish uchun urush sandigʻi oltinini sarflang — yoki ularni bepul qoʻlga kiriting.',
       'families': 'Oilalar',
       'freeTrophies': 'yoki {n} kubokda bepul',

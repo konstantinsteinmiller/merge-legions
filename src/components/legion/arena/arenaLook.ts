@@ -204,6 +204,8 @@ export const WARCRY_SECS = 8
 
 export type NumVariant =
   | 'dmg' | 'hurt' | 'crit' | 'heal' | 'absorb' | 'burn' | 'poison' | 'chain' | 'blast' | 'execute' | 'frost' | 'void' | 'sudden'
+  /** #18: the freshly merged unit's first hit — big, in its family colour, gold rim. */
+  | 'hero'
 
 export const hitVariant = (kind: HitKind, crit: boolean): NumVariant => {
   if (kind === 'execute') return 'execute'

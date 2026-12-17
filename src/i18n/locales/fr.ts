@@ -328,7 +328,20 @@ export default {
     'rank': '#{n}',
     'of': 'sur {n}',
     'aria': 'Classement : rang {rank} sur {n}',
-    'ariaRank': 'Classement : rang {rank}'
+    'ariaRank': 'Classement : rang {rank}',
+    'title': 'Classement',
+    'colRank': 'Rang',
+    'colPlayer': 'Joueur',
+    'colTrophies': 'Trophées',
+    'colUnits': 'Unités',
+    'you': 'Toi',
+    'loading': 'Chargement du classement…',
+    'failed': 'Classement injoignable. Réessaie plus tard.',
+    'empty': 'Personne au classement pour l\'instant. Sois le premier !',
+    'yourRank': 'Tu es n° {n} sur {total}',
+    'climbTop': 'Trophées pour le Top 100 : +{n}',
+    'climbRank': 'Trophées pour le n° {rank} : +{n}',
+    'open': 'Ouvrir le classement'
   },
   // New-tier discovery moment (TierRevealFx.vue): the label over the unit a
   // merge just created for the first time. {n} is the tier number.
@@ -350,7 +363,9 @@ export default {
       'win': 'Victoire !',
       'bossWin': 'Boss vaincu !',
       'loss': 'Défaite',
-      'draw': 'Égalité'
+      'draw': 'Égalité',
+      'closeWin': 'De justesse !',
+      'closeLoss': 'Si près !'
     },
     // Screen-reader labels for the wordless controls. {name} = unit / relic
     // name, {cost}/{n}/{max} = numbers.
@@ -603,6 +618,7 @@ export default {
     },
     'armory': {
       'title': 'Armurerie',
+      'pactWhere': 'Apparaît comme carte dans la boutique dès la manche 3.',
       'lead': "Dépense l'or du coffre de guerre pour débloquer plus tôt familles et reliques, ou gagne-les gratuitement.",
       'families': 'Familles',
       'freeTrophies': 'ou gratuit à {n} trophées',

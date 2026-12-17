@@ -80,8 +80,10 @@ export default {
         portrait: { width: 1080, height: 1620, dpr: 2, isMobile: true, hasTouch: true },
         tall: { width: 1080, height: 1920, dpr: 2, isMobile: true, hasTouch: true }
       },
-      scenarios: { success: 'cg' },
-      only: ['success']
+      // The fail clip (roadmap #vid-3): the 2:3 portrait only — the same
+      // boss round lost by a hair (scenarios/cg-fail.mjs).
+      scenarios: { success: 'cg', fail: 'cg-fail' },
+      onlyOrientations: { fail: ['portrait'] }
     },
     // The cinematic trailer (roadmap #X1, `pnpm cinematic-trailer`): 34 bars of
     // legions-theme at 104 BPM = 78.46 s, a montage of staged shots
@@ -125,7 +127,9 @@ export default {
     // In battle the bench is an empty panel beside (landscape) or under
     // (portrait) the arena: the controls fold away and the arena takes the
     // frame. The meteor relic is cast by the sim's own auto-cast.
-    css: '.scene-hud, .arena-meta, .bottom-row { display: none !important; } ' +
+    // `.controls-meta`: the meta buttons' place in portrait and compact layouts
+    // (beside the bench); `.meta-toast`: an achievement / pass toast.
+    css: '.scene-hud, .arena-meta, .controls-meta, .meta-toast, .bottom-row { display: none !important; } ' +
       '.legion-scene.phase-battle .controls, .legion-scene.phase-recap .controls { display: none !important; } ' +
       '.legion-scene.phase-battle .arena-wrap, .legion-scene.phase-recap .arena-wrap { height: auto !important; flex: 1 1 0 !important; }',
     suppressCanvasText: false,

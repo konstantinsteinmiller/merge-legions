@@ -10,3 +10,6 @@ const existing = new Set<string>(manifest)
 /** True if a file at this public-relative path (e.g. `audio/sfx/frost-nova.ogg`
  *  or `images/attacks/wind-projectile_128x128.webp`) shipped in this build. */
 export const publicAssetExists = (relPath: string): boolean => existing.has(relPath)
+
+/** Every shipped public-relative path that starts with `prefix` (e.g. `images/legion/ui/icons/`). */
+export const publicAssetsUnder = (prefix: string): string[] => [...existing].filter((p) => p.startsWith(prefix))

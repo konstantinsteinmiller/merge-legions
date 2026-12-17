@@ -328,7 +328,20 @@ export default {
     'rank': '#{n}',
     'of': 'de {n}',
     'aria': 'Clasificación: puesto {rank} de {n}',
-    'ariaRank': 'Clasificación: puesto {rank}'
+    'ariaRank': 'Clasificación: puesto {rank}',
+    'title': 'Clasificación',
+    'colRank': 'Puesto',
+    'colPlayer': 'Jugador',
+    'colTrophies': 'Trofeos',
+    'colUnits': 'Unidades',
+    'you': 'Tú',
+    'loading': 'Cargando la clasificación…',
+    'failed': 'No se pudo cargar la clasificación. Inténtalo más tarde.',
+    'empty': 'Aún no hay nadie. ¡Sé el primero!',
+    'yourRank': 'Eres el n.º {n} de {total}',
+    'climbTop': 'Trofeos para el Top 100: +{n}',
+    'climbRank': 'Trofeos para el n.º {rank}: +{n}',
+    'open': 'Abrir la clasificación'
   },
   // New-tier discovery moment (TierRevealFx.vue): the label over the unit a
   // merge just created for the first time. {n} is the tier number.
@@ -350,7 +363,9 @@ export default {
       'win': '¡Victoria!',
       'bossWin': '¡Jefe derrotado!',
       'loss': 'Derrota',
-      'draw': 'Empate'
+      'draw': 'Empate',
+      'closeWin': '¡Por los pelos!',
+      'closeLoss': '¡Casi!'
     },
     // Screen-reader labels for the wordless controls. {name} = unit / relic
     // name, {cost}/{n}/{max} = numbers.
@@ -603,6 +618,7 @@ export default {
     },
     'armory': {
       'title': 'Armería',
+      'pactWhere': 'Aparece como carta en la tienda desde la ronda 3.',
       'lead': 'Gasta oro del cofre de guerra para desbloquear antes familias y reliquias, o consíguelas gratis.',
       'families': 'Familias',
       'freeTrophies': 'o gratis con {n} trofeos',

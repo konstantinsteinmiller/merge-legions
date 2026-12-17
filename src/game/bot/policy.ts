@@ -285,8 +285,14 @@ export const nextMove = (s: RunState, opts: MoveOpts = {}): BotMove | null => {
   const p = opts.policy ?? POLICY
   const gates = opts.gates ?? ALL_GATES
   const avoid = opts.avoid ?? (() => false)
-  // The show-off prologue: no shop, only FIGHT.
-  if (s.showOff) return canFight(s) ? { kind: 'fight' } : null
+  // The show-off prologue (#16): merge its free card onto the line's twin; then only FIGHT
+  // (in the game the merge starts the fight by itself).
+  if (s.showOff) {
+    const i = s.shop.offers.findIndex((o) => o.kind === 'unit' && !o.sold && o.cost <= s.gold)
+    const twin = i < 0 ? -1 : s.line.findIndex((u) => !!u && u.family === s.shop.offers[i]!.unit!.family && u.rank === s.shop.offers[i]!.unit!.rank)
+    if (twin >= 0) return { kind: 'buy', offer: i, to: { zone: 'line', index: twin }, why: 'twin' }
+    return canFight(s) ? { kind: 'fight' } : null
+  }
   const merge = mergeMove(s)
   if (merge && !avoid(merge)) return merge
   const buy = buyMove(s, gates, p, opts.rand, avoid)

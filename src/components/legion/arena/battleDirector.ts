@@ -49,7 +49,13 @@ export interface DirectorOptions {
   factory?: CreateBattleFn | null
   /** Inputs the live battle was created with (a replay) — the look-ahead gets them too. */
   replay?: readonly BattleInput[]
+  /** Real seconds the result banner holds (default `END_HOLD_SECS`; the prologue is brisker, #16). */
+  endHoldSecs?: number
 }
+
+/** #18: the hero beat's bullet time — real seconds, and the sim rate in it. */
+export const HERO_BEAT_SECS = 0.9
+export const HERO_BEAT_RATE = 0.3
 
 /** How far (sim seconds) the look-ahead runs in front of the live battle. */
 export const LOOKAHEAD_SECS = 0.5
@@ -83,6 +89,7 @@ export class BattleDirector {
 
   private ahead: ArenaBattle | null = null
   private slowmoUsed = false
+  private heroBeatUsed = false
 
   constructor(
     readonly battle: ArenaBattle,
@@ -198,11 +205,24 @@ export class BattleDirector {
       this.bannerShown = true
       this.cb.onBanner?.(r)
     }
-    if (this.bannerShown && !this.finished && this.endT >= BANNER_DELAY_SECS + END_HOLD_SECS) {
+    if (this.bannerShown && !this.finished && this.endT >= BANNER_DELAY_SECS + (this.opts.endHoldSecs ?? END_HOLD_SECS)) {
       this.finished = true
       this.phase = 'done'
       this.cb.onFinish?.(r)
     }
+  }
+
+  /**
+   * #18 hero beat: a short, light bullet time (`secs` real at `rate`) for the freshly merged
+   * unit's first hit. Presentation only (the sim is the same, just slower), at most once per
+   * battle, only mid-fight and never over the killing blow's own slow-mo (which it does not use up).
+   */
+  heroBeat(secs = HERO_BEAT_SECS, rate = HERO_BEAT_RATE): boolean {
+    if (this.heroBeatUsed || this.phase !== 'fight' || this.slowmoLeft > 0) return false
+    this.heroBeatUsed = true
+    this.slowmoLeft = secs
+    this.slowmoRate = rate
+    return true
   }
 
   private startSlowmo(win: boolean): void {

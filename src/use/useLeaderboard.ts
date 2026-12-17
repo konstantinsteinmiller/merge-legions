@@ -56,6 +56,13 @@ const SECRET: string = import.meta.env.VITE_LEADERBOARD_SECRET ?? ''
 const LIVE: boolean = ENDPOINT.length > 0
 
 /**
+ * A browser driven by automation (Playwright, Puppeteer, Selenium, headless test runs and video recorders all set
+ * `navigator.webdriver`) READS the board but never posts to it: test sessions win fights, and their scores and
+ * generated names would land on the real players' board. (2026-12-17)
+ */
+const automated = (): boolean => typeof navigator !== 'undefined' && navigator.webdriver === true
+
+/**
  * Does this build have a board at all — live or baked?
  *
  * What the arena's rank badge reads. With neither, the feature is absent rather
@@ -368,7 +375,7 @@ export const ensureBoard = async (): Promise<void> => {
  * instead of being silently forgotten.
  */
 export const submitScore = async (score: number, flair: number): Promise<boolean> => {
-  if (!LIVE || botUsed()) return false
+  if (!LIVE || botUsed() || automated()) return false
   pending.value = true
   try {
     const { id, name } = await identity()
@@ -457,8 +464,8 @@ export const reportRun = async (
   // snapshot, which no run can change, so this is the one entry point that stays
   // switched off where `leaderboardEnabled` is true.
   if (!LIVE) return
-  // A save the trained bot played (/trained-bot) never posts a score.
-  if (botUsed()) return
+  // A save the trained bot played (/trained-bot) never posts a score; nor does an automated browser.
+  if (botUsed() || automated()) return
   try {
     // Both numbers come off the save blob, which a cloud restore can hand back
     // anything for, and the worker rejects a non-integer outright.
@@ -703,4 +710,40 @@ export const rankFor = (score: number): number => {
   // population. THIS is where a rank used to be unknowable — so estimate it.
   const guess = estimateRank(table.entries, table.total, score)
   return guess > 0 ? pinEstimate(score, guess) : 0
+}
+
+// ─── The board modal (2026-12-17) ────────────────────────────────────────────
+
+/**
+ * May the top-100 LIST be shown, and the rank badge open it? Only on a build with a live endpoint: the builds without
+ * one (Poki, Yandex) bake a MODELLED population, exact enough to place a player but whose rows would be invented people
+ * (Speed Miner's rule, owner 2026-09-24). There the badge stays a badge.
+ */
+export const leaderboardListEnabled: boolean = LIVE
+
+/** The board modal's open state: one modal, opened from any rank badge (`LeaderboardModal`, mounted by the scene). */
+export const leaderboardOpen = ref(false)
+export const openLeaderboard = (): void => {
+  if (!leaderboardListEnabled) return
+  leaderboardOpen.value = true
+  void ensureBoard()
+}
+
+/**
+ * The smallest score that would hold `targetRank` or better (null: nothing to climb, or no board to say).
+ * `rankFor` is monotonic in the score, so a binary search between the player's score and the top score finds it.
+ */
+export const scoreForRank = (targetRank: number, fromScore: number): number | null => {
+  const table = board.value
+  if (!table || targetRank < 1) return null
+  const top = Math.max(table.entries[0]?.score ?? 0, table.dist?.[0]?.[0] ?? 0)
+  if (top <= 0) return null
+  let lo = Math.max(1, fromScore + 1), hi = top + 1
+  if (rankFor(hi) > targetRank) return null
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2)
+    if (rankFor(mid) <= targetRank) hi = mid
+    else lo = mid + 1
+  }
+  return lo
 }

@@ -57,7 +57,13 @@ export interface ArcSpec {
   /** Roadmap #4, the wordless merge demo: a ghost HAND presses on the source,
    *  drags the echo along the arc and lets go on the target, where the two
    *  fuse in a flash and a ghost of `result` (the next tier) pops up. */
-  demo?: { result?: EchoSpec }
+  demo?: {
+    result?: EchoSpec
+    /** The source is a shop CARD: a ghost of the card itself is carried, turning into the unit. */
+    card?: boolean
+    /** The target's diamonds before the merge: two rows of `from` fuse, the new one stamps in. */
+    pips?: { from: number; color: string; deep: string }
+  }
 }
 
 export interface RippleSpec { anchor: string; color: string }

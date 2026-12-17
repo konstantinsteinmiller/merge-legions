@@ -233,7 +233,20 @@ export default {
     'rank': '#{n}',
     'of': 'من {n}',
     'aria': 'لوحة الصدارة: المركز {rank} من {n}',
-    'ariaRank': 'لوحة الصدارة: المركز {rank}'
+    'ariaRank': 'لوحة الصدارة: المركز {rank}',
+    'title': 'لوحة الصدارة',
+    'colRank': 'المركز',
+    'colPlayer': 'اللاعب',
+    'colTrophies': 'الكؤوس',
+    'colUnits': 'الوحدات',
+    'you': 'أنت',
+    'loading': 'جارٍ تحميل لوحة الصدارة…',
+    'failed': 'تعذّر الوصول إلى لوحة الصدارة. حاول لاحقًا.',
+    'empty': 'لا أحد في اللوحة بعد. كن الأول!',
+    'yourRank': 'أنت في المركز {n} من {total}',
+    'climbTop': 'كؤوس حتى أفضل 100: +{n}',
+    'climbRank': 'كؤوس حتى المركز {rank}: +{n}',
+    'open': 'افتح لوحة الصدارة'
   },
   // New-tier discovery moment (TierRevealFx.vue): the label over the unit a
   // merge just created for the first time. {n} is the tier number.
@@ -254,7 +267,9 @@ export default {
       'win': 'نصر!',
       'bossWin': 'سقط الزعيم!',
       'loss': 'هزيمة',
-      'draw': 'تعادل'
+      'draw': 'تعادل',
+      'closeWin': 'نجاة بأعجوبة!',
+      'closeLoss': 'كدت تفوز!'
     },
     'aria': {
       'offer': '{name}، بتكلفة {cost} من الذهب',
@@ -484,6 +499,7 @@ export default {
     },
     'armory': {
       'title': 'مستودع الأسلحة',
+      'pactWhere': 'يظهر كبطاقة في المتجر بدءًا من الجولة 3.',
       'lead': 'أنفق ذهب صندوق الحرب لفتح العائلات والآثار مبكرًا، أو اكسبها مجانًا.',
       'families': 'العائلات',
       'freeTrophies': 'أو مجانًا عند {n} كأس',

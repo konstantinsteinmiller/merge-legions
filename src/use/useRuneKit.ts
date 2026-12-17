@@ -10,6 +10,7 @@
  * slate + bronze gradients) draws instead.
  */
 import { shippedSrc } from '@/use/useArtOverrides'
+import { publicAssetsUnder } from '@/use/usePublicManifest'
 
 export const RUNE_KIT_PARTS = [
   'panel', 'hud-plate', 'socket', 'ring', 'card', 'nameplate',
@@ -45,7 +46,20 @@ export const RUNE_KIT_PARTS = [
   // and kit 17 (reports/smash-b/kit17.mjs): inset panel, tip plate + pointer, sell panel, unit HP frames,
   // gain / loss pills, level tag, rank capsule and the VS emblem
   'bar-liquid', 'inset-panel', 'tip-plate', 'tip-arrow', 'sell-panel', 'pill-gain', 'pill-loss',
-  'level-tag', 'rank-capsule', 'vs-emblem', 'rank-gem', 'rank-gem-ring', 'unitbar-frame-hero', 'unitbar-frame-foe'
+  'level-tag', 'rank-capsule', 'vs-emblem', 'rank-gem', 'rank-gem-ring', 'unitbar-frame-hero', 'unitbar-frame-foe',
+  // kit 18 (reports/smash-b/kit18-finger.mjs): the painted coach hand, a 3-frame tap sprite sheet
+  'tap-finger',
+  // kit 20 (reports/smash-b/kit20-markers.mjs, #Event-Analysis): the lesson markers — a pointer
+  // arrow and one corner bracket (turned for all four corners) in place of the drawn rings
+  'marker-arrow', 'marker-corner',
+  // kit 21 (reports/smash-b/kit21-rank.mjs): the rank-up row's plate and chevron (also the #17 evolution
+  // strip and the twin badge's tag), the round form socket, and the #18 hero streak (used as a mask)
+  'evo-plate', 'rankup-chevron', 'form-socket', 'hero-streak',
+  // kit 22 (reports/smash-b/kit22-board.mjs): a wide list row painted alone (1200 px) for the leaderboard's
+  // hundred rows — the kit `row` (556 px) read SOFT stretched across a phone at 3x
+  'board-row',
+  // kit 23 (reports/smash-b/kit23-wraith.mjs): the shop's unknown-rival stand-in, a 3-frame hooded smoke wraith sheet
+  'rival-wraith'
 ] as const
 export type RuneKitPart = typeof RUNE_KIT_PARTS[number]
 
@@ -60,7 +74,62 @@ export const FIRST_SCREEN_KIT: readonly RuneKitPart[] = [
   // kit 17: on every unit (rank gems + capsule), in the first fight (VS emblem,
   // unit HP frames) and the first recap (pills): small files, no pop-in
   'rank-gem', 'rank-gem-ring', 'rank-capsule', 'vs-emblem', 'unitbar-frame-hero', 'unitbar-frame-foe', 'pill-gain', 'pill-loss'
+  // (kit 18's `tap-finger`, the prologue's coach hand, is NOT here: it leads the
+  // late kit below, fetched for every player the moment the loading screen is gone.)
 ]
+
+/** Decoded late-kit images, held so the decode is not thrown away before first use. */
+const lateKitImages: HTMLImageElement[] = []
+const preloadHigh = (src: string): Promise<void> => {
+  const img = new Image()
+  ;(img as HTMLImageElement & { fetchPriority?: string }).fetchPriority = 'high'
+  img.src = src
+  lateKitImages.push(img)
+  return img.decode().catch(() => undefined)
+}
+
+/**
+ * The painted art drawn straight from `public/` (by path, outside the ArtKey
+ * slots that `releaseArtProbe` warms): the kit, its icons, family medals, shop
+ * card backs and bases, relics, rival portraits, arena grounds, battle FX and
+ * the meta / HUD icons. All of it waits for the element that wears it (a CSS
+ * background, an `<img>`, a canvas draw), so without this it popped in on first
+ * use: popups, the result screen, the first fight's effects (measured
+ * 2026-12-17 with the bot playing a production build).
+ */
+const LATE_ART_DIRS = [
+  'images/legion/ui/', 'images/legion/fx/', 'images/legion/rivals/', 'images/legion/meta/', 'images/icons/'
+] as const
+
+/**
+ * Everything painted that the first screen does not wear, fetched at high
+ * priority the moment the loading screen is gone, in the same moment as the late
+ * UI chunks (`useLateUi`): the coach hand first, then the rest of the kit, then
+ * every file under `LATE_ART_DIRS`. Idempotent.
+ */
+let lateKitStarted = false
+export const preloadLateKit = (): void => {
+  if (lateKitStarted || typeof Image === 'undefined') return
+  lateKitStarted = true
+  const first = new Set<string>()
+  for (const part of FIRST_SCREEN_KIT) { const src = runeKitSrc(part); if (src) first.add(src) }
+  const queue: string[] = []
+  const add = (src: string | null): void => { if (src && !first.has(src) && !queue.includes(src)) queue.push(src) }
+  add(runeKitSrc('tap-finger'))
+  add(runeKitSrc('marker-corner'))
+  add(runeKitSrc('marker-arrow'))
+  // the merge demo and the prologue's first discovery (#17 strip) come within seconds
+  add(runeKitSrc('rankup-chevron'))
+  add(runeKitSrc('evo-plate'))
+  add(runeKitSrc('form-socket'))
+  for (const part of RUNE_KIT_PARTS) add(runeKitSrc(part))
+  for (const dir of LATE_ART_DIRS) {
+    for (const path of publicAssetsUnder(dir)) {
+      if (/\.(webp|png|jpe?g)$/i.test(path)) { const src = shippedSrc(path); add(src && absolute(src)) }
+    }
+  }
+  for (const src of queue) void preloadHigh(src)
+}
 
 /** Fetch + decode the first-screen kit; settles when all are done or failed. */
 export const preloadFirstScreenKit = (): Promise<void> => {

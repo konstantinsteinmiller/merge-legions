@@ -328,7 +328,20 @@ export default {
     'rank': '#{n}',
     'of': 'из {n}',
     'aria': 'Рейтинг: место {rank} из {n}',
-    'ariaRank': 'Рейтинг: место {rank}'
+    'ariaRank': 'Рейтинг: место {rank}',
+    'title': 'Рейтинг',
+    'colRank': 'Место',
+    'colPlayer': 'Игрок',
+    'colTrophies': 'Трофеи',
+    'colUnits': 'Отряды',
+    'you': 'Вы',
+    'loading': 'Загрузка рейтинга…',
+    'failed': 'Не удалось загрузить рейтинг. Попробуйте позже.',
+    'empty': 'В рейтинге пока никого. Будьте первым!',
+    'yourRank': 'Вы на {n}-м месте из {total}',
+    'climbTop': 'Трофеев до Топ-100: +{n}',
+    'climbRank': 'Трофеев до {rank}-го места: +{n}',
+    'open': 'Открыть рейтинг'
   },
   // New-tier discovery moment (TierRevealFx.vue): the label over the unit a
   // merge just created for the first time. {n} is the tier number.
@@ -349,7 +362,9 @@ export default {
       'win': 'Победа!',
       'bossWin': 'Босс повержен!',
       'loss': 'Поражение',
-      'draw': 'Ничья'
+      'draw': 'Ничья',
+      'closeWin': 'На волоске!',
+      'closeLoss': 'Чуть-чуть!'
     },
     // Screen-reader labels for the wordless controls.
     'aria': {
@@ -582,6 +597,7 @@ export default {
     },
     'armory': {
       'title': 'Оружейная',
+      'pactWhere': 'Появляется картой в лавке с 3-го раунда.',
       'lead': 'Тратьте золото из военного сундука, чтобы открыть семейства и реликвии раньше, — или получите их бесплатно.',
       'families': 'Семейства',
       'freeTrophies': 'или бесплатно: трофеев {n}',

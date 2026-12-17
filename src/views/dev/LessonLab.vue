@@ -74,6 +74,7 @@ const fullBoard = (twins: boolean): Pick<LessonWorld, 'bench' | 'line'> => ({
 const SCENARIOS: Partial<Record<LessonId, Scenario>> = {
   buy: { world: firstShop },
   merge: { world: () => baseWorld({ gold: 4, bench: put(BENCH_SIZE, { 0: U('ember'), 1: U('ember') }), offers: [uo(1, 'ember', 1, { sold: true }), uo(2, 'ember', 1, { sold: true }), uo(3, 'ember')] }) },
+  mergeLine: { world: () => baseWorld({ gold: 4, line: put(LINE_SIZE, { 0: U('stone', 2) }), offers: [uo(1, 'stone', 2), uo(2, 'ember', 1, { sold: true }), uo(3, 'frost')] }) },
   deploy: { world: () => baseWorld({ gold: 1, bench: put(BENCH_SIZE, { 0: U('ember', 2) }), offers: [uo(1, 'ember', 1, { sold: true }), uo(2, 'ember', 1, { sold: true }), uo(3, 'ember', 1, { sold: true })] }) },
   fight: { world: () => baseWorld({ gold: 1, line: put(LINE_SIZE, { 0: U('ember', 2) }), bench: put(BENCH_SIZE, { 0: U('ember') }), offers: [uo(1, 'ember', 1, { sold: true }), uo(2, 'ember', 1, { sold: true }), uo(3, 'ember', 1, { sold: true })] }) },
   arrange: { world: () => baseWorld({ round: 2, gold: 0, line: put(LINE_SIZE, { 0: U('frost'), 1: U('ember', 2), 2: U('stone') }), offers: [uo(1, 'frost', 1, { sold: true }), uo(2, 'stone', 1, { sold: true }), uo(3, 'sky', 1, { sold: true })] }), features: ['league', 'codex'] },

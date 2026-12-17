@@ -137,7 +137,10 @@ const cards = computed<CardView[]>(() => {
       lines: isFam
         ? ([2, 4] as const).map((level) => ({ level, text: traitLine(i18n, it.id as FamilyId, level) })).filter((l) => !!l.text)
         : [],
-      desc: isFam ? '' : relicDesc(i18n, it.id as RelicId),
+      // Soul Pact is only ever a shop card: say where it turns up, or the unlock reads as nothing (owner, 2026-12-17)
+      desc: isFam ? '' : it.id === 'soulPact'
+        ? `${relicDesc(i18n, it.id as RelicId)} ${t('legionMeta.armory.pactWhere')}`
+        : relicDesc(i18n, it.id as RelicId),
       free: freeLine(it),
       progress: it.progress,
       affordable: chest >= it.price,

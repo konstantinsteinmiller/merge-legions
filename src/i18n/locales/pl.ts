@@ -328,7 +328,20 @@ export default {
     'rank': '#{n}',
     'of': 'z {n}',
     'aria': 'Ranking: miejsce {rank} z {n}',
-    'ariaRank': 'Ranking: miejsce {rank}'
+    'ariaRank': 'Ranking: miejsce {rank}',
+    'title': 'Ranking',
+    'colRank': 'Miejsce',
+    'colPlayer': 'Gracz',
+    'colTrophies': 'Trofea',
+    'colUnits': 'Jednostki',
+    'you': 'Ty',
+    'loading': 'Wczytywanie rankingu…',
+    'failed': 'Nie udało się połączyć z rankingiem. Spróbuj później.',
+    'empty': 'Nikogo jeszcze nie ma w rankingu. Bądź pierwszy!',
+    'yourRank': 'Jesteś #{n} z {total}',
+    'climbTop': 'Trofea do Top 100: +{n}',
+    'climbRank': 'Trofea do #{rank}: +{n}',
+    'open': 'Otwórz ranking'
   },
   // New-tier discovery moment (TierRevealFx.vue): the label over the unit a
   // merge just created for the first time. {n} is the tier number.
@@ -349,7 +362,9 @@ export default {
       'win': 'Zwycięstwo!',
       'bossWin': 'Boss pokonany!',
       'loss': 'Porażka',
-      'draw': 'Remis'
+      'draw': 'Remis',
+      'closeWin': 'O włos!',
+      'closeLoss': 'Tak blisko!'
     },
     // Screen-reader labels for the wordless controls.
     'aria': {
@@ -582,6 +597,7 @@ export default {
     },
     'armory': {
       'title': 'Zbrojownia',
+      'pactWhere': 'Pojawia się jako karta w sklepie od rundy 3.',
       'lead': 'Wydaj złoto ze skrzyni wojennej, by wcześniej odblokować rodziny i relikwie, albo zdobądź je za darmo.',
       'families': 'Rodziny',
       'freeTrophies': 'albo za darmo przy trofeach: {n}',

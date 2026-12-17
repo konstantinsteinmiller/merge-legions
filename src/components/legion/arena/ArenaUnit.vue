@@ -22,6 +22,7 @@
  * boxes with the same transform / opacity animations; the CSS shapes stay the
  * fallback. Only static filters — nothing animates a filter per frame here.
  */
+import { cssUrl } from '@/utils/function'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import IngredientUnit from '@/components/organisms/IngredientUnit.vue'
 import EnemyUnit from '@/components/organisms/EnemyUnit.vue'
@@ -97,6 +98,11 @@ const sigil = computed(() => {
   const name = props.summoned ? 'summon' : props.family ?? (props.look.kind === 'boss' ? 'boss' : 'monster')
   return shippedSrc(`images/legion/ui/ground/${name}.webp`)
 })
+// Built HERE, not in the template: a template wrote `url(&quot;…&quot;)` inside a JS
+// string, where entities are not decoded — the build shipped the literal `&quot;`
+// and the browser fetched `…/&quot;./images/legion/ui/ground/ember.webp&quot;`
+// (CrazyGames QA: "Missing resource detected", 2026-12-16).
+const sigilStyle = computed(() => (sigil.value ? { '--sigil': cssUrl(sigil.value) } : undefined))
 const pipCount = computed(() => (props.pips && props.family ? Math.max(0, Math.min(8, Math.floor(props.rank))) : 0))
 
 // ── Rank-up (owner 2026-12-16): a merge on the line raised this unit's rank. The old
@@ -132,7 +138,7 @@ const RANKUP_STARS = [[-72, 0.16, 0.22], [-32, 0.22, 0.18], [32, 0.19, 0.2], [72
 <template lang="pug">
   div.au(:class="rootClass" :style="rootStyle")
     div.au-shadow
-    div.au-sigil(v-if="ring && sigil" :style="{ '--sigil': `url(&quot;${sigil}&quot;)` }")
+    div.au-sigil(v-if="ring && sigil" :style="sigilStyle")
     div.au-ring(v-else-if="ring")
     template(v-if="battle")
       div.au-slow-ring

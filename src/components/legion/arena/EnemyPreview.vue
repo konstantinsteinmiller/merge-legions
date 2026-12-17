@@ -19,6 +19,7 @@ import { computed } from 'vue'
 import ArenaUnit from '@/components/legion/arena/ArenaUnit.vue'
 import { artSrc } from '@/use/useArtOverrides'
 import { lowFx } from '@/use/useQuality'
+import { runeKitSrc } from '@/use/useRuneKit'
 import useRivalPreview from '@/use/useRivalPreview'
 import { BOSS_POS, ENEMY_SLOT_POS } from '@/game/legion/layout'
 import { PORTAL_POS } from '@/components/legion/arena/arenaLook'
@@ -27,6 +28,8 @@ import { unitScale } from '@/game/legion/stats'
 import type { FamilyId, UnitLook } from '@/game/legion/types'
 
 const { preview } = useRivalPreview()
+/** The painted hooded smoke wraith (kit 23, a 3-frame sheet) for an unknown rival; the drawn blob without it. */
+const wraithPainted = !!runeKitSrc('rival-wraith')
 
 interface Shown { key: string; x: number; y: number; look: UnitLook | null; family: FamilyId | null; rank: number; scale: number; delay: number }
 
@@ -96,7 +99,8 @@ const style = (s: Shown): Record<string, string> => ({
         :facing="-1"
         :pips="false"
       )
-      div.ep-shadow(v-else)
+      //- An unknown rival: a hooded smoke wraith (painted, kit 23), each a beat apart so the three never move as one.
+      div.ep-shadow(v-else :class="{ 'is-painted': wraithPainted }" :style="{ '--ep-i': s.key.slice(-1) }")
 </template>
 
 <style scoped lang="sass">
@@ -214,6 +218,38 @@ const style = (s: Shown): Record<string, string> => ({
   background: radial-gradient(ellipse at 50% 32%, rgba(190, 120, 255, 0.55) 0 7%, transparent 8%), radial-gradient(ellipse at 50% 55%, #2a1d44 0%, #120c22 70%, transparent 72%)
   filter: drop-shadow(0 0 10px rgba(150, 90, 255, 0.45))
   animation: ep-sway 2.6s ease-in-out infinite alternate
+// The painted wraith: its smoke swirls through the three frames, the hood bobs, a violet glow breathes under it.
+.ep-shadow.is-painted
+  width: calc(var(--u) * 0.78)
+  height: calc(var(--u) * 1.3)
+  transform: translate(-50%, -86%)
+  border-radius: 0
+  background: var(--rk-rival-wraith) 0% 0 / 300% 100% no-repeat
+  filter: drop-shadow(0 0 8px rgba(160, 90, 255, 0.55)) drop-shadow(0 4px 3px rgba(0, 0, 0, 0.5))
+  animation: ep-sway 2.6s ease-in-out infinite alternate, ep-smoke 1.8s step-end infinite
+  animation-delay: calc(var(--ep-i, 0) * -0.6s), calc(var(--ep-i, 0) * -0.6s)
+  &::after
+    content: ''
+    position: absolute
+    left: 10%
+    right: 10%
+    bottom: -4%
+    height: 14%
+    border-radius: 50%
+    background: radial-gradient(ellipse, rgba(140, 80, 230, 0.45), transparent 70%)
+    animation: ep-glow 1.8s ease-in-out infinite alternate
+@keyframes ep-smoke
+  0%
+    background-position: 0% 0
+  25%
+    background-position: 50% 0
+  50%
+    background-position: 0% 0
+  75%
+    background-position: 100% 0
+@keyframes ep-glow
+  to
+    opacity: 0.45
 @keyframes ep-sway
   to
     transform: translate(-50%, -91%)

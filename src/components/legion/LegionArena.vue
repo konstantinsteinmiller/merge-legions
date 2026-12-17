@@ -28,6 +28,7 @@ import RivalBanner from '@/components/legion/RivalBanner.vue'
 import MergeHint from '@/components/legion/MergeHint.vue'
 import BattleView from '@/components/legion/arena/BattleView.vue'
 import { createBattleFn, useLegionRunFn } from '@/components/legion/arena/arenaSources'
+import { heroSlot } from '@/use/evolutionPath'
 import type { ArenaBattle, ArenaBattleInit, ArenaOpponent, PortalState } from '@/components/legion/arena/arenaTypes'
 import { bossForRound } from '@/components/legion/arena/arenaLook'
 import { leagueFor, arenaArtKey } from '@/game/legion/leagues'
@@ -96,6 +97,8 @@ const replay = shallowRef<BattleInput[]>([])
 const meteorLocked = ref(false)
 /** The show-off prologue's fight: its one-time meteor is coached (BattleView). */
 const showOffFight = computed(() => !!runApi?.run.value.showOff)
+/** #18: the line slot of this shop's freshly merged unit — its first hit is a hero beat. */
+const heroBeatSlot = computed(() => (runApi ? heroSlot(runApi.run.value) : null))
 const portal = ref<PortalState>('dormant')
 let finishedKey: string | null = null
 let returning: Promise<void> | null = null
@@ -199,6 +202,7 @@ defineExpose({ rootEl })
       :speed-fresh="featureFresh('speed')"
       :meteor-locked="meteorLocked"
       :meteor-coach="showOffFight"
+      :hero-slot="hold ? null : heroBeatSlot"
       @finished="onFinished"
       @portal="onPortal"
       @pick-speed="onPickSpeed"

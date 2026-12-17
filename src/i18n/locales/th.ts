@@ -233,7 +233,20 @@ export default {
     'rank': '#{n}',
     'of': 'จาก {n}',
     'aria': 'อันดับ {rank} จาก {n}',
-    'ariaRank': 'อันดับ {rank}'
+    'ariaRank': 'อันดับ {rank}',
+    'title': 'กระดานผู้นำ',
+    'colRank': 'อันดับ',
+    'colPlayer': 'ผู้เล่น',
+    'colTrophies': 'ถ้วยรางวัล',
+    'colUnits': 'ยูนิต',
+    'you': 'คุณ',
+    'loading': 'กำลังโหลดกระดานผู้นำ…',
+    'failed': 'เชื่อมต่อกระดานผู้นำไม่ได้ ลองใหม่ภายหลัง',
+    'empty': 'ยังไม่มีใครบนกระดาน มาเป็นคนแรกกัน!',
+    'yourRank': 'คุณอยู่อันดับ {n} จาก {total}',
+    'climbTop': 'ถ้วยถึง 100 อันดับแรก: +{n}',
+    'climbRank': 'ถ้วยถึงอันดับ {rank}: +{n}',
+    'open': 'เปิดกระดานผู้นำ'
   },
   // New-tier discovery moment (TierRevealFx.vue): the label over the unit a
   // merge just created for the first time. {n} is the tier number.
@@ -257,7 +270,9 @@ export default {
       'win': 'ชัยชนะ!',
       'bossWin': 'ล้มบอสแล้ว!',
       'loss': 'พ่ายแพ้',
-      'draw': 'เสมอ'
+      'draw': 'เสมอ',
+      'closeWin': 'เฉียดฉิว!',
+      'closeLoss': 'เกือบแล้ว!'
     },
     // Screen-reader labels for the wordless controls. {name} = unit / relic
     // name, {cost}/{n}/{max} = numbers.
@@ -510,6 +525,7 @@ export default {
     },
     'armory': {
       'title': 'คลังอาวุธ',
+      'pactWhere': 'ปรากฏเป็นการ์ดในร้านค้าตั้งแต่รอบที่ 3',
       'lead': 'ใช้ทองจากหีบสงครามเพื่อปลดล็อกตระกูลและเรลิกก่อนใคร หรือรับฟรีตามเงื่อนไข',
       'families': 'ตระกูล',
       'freeTrophies': 'หรือฟรีเมื่อได้ {n} ถ้วยรางวัล',

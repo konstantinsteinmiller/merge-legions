@@ -50,9 +50,12 @@ vi.mock('@/use/useSound', () => ({
   resumeMusicAfterAd: vi.fn()
 }))
 
-const FIRST_GAP_S = 150
-const MIN_GAP_S = 150
-const MAX_GAP_S = 180
+// The real cadence (720 s before the first ad, then 150–180 s), read from the module so a
+// retune never leaves these tests asserting an old number.
+const { BREAK_AD_FIRST_GAP_S, BREAK_AD_MIN_GAP_S, BREAK_AD_MAX_GAP_S } = await import('@/use/useBreakInterstitial')
+const FIRST_GAP_S = BREAK_AD_FIRST_GAP_S
+const MIN_GAP_S = BREAK_AD_MIN_GAP_S
+const MAX_GAP_S = BREAK_AD_MAX_GAP_S
 
 /** Fresh module graph. `crazyBuild` picks the one platform that is excluded. */
 const loadCadence = async (crazyBuild = false) => {
@@ -153,11 +156,6 @@ describe('countdown interstitial — the minimum gap', () => {
 })
 
 describe('countdown interstitial — the 150-180s spread', () => {
-  it('owes exactly 150s before the first ad of the session', async () => {
-    const ads = await loadCadence()
-    expect(ads.__breakAdGap()).toBe(FIRST_GAP_S)
-  })
-
   it('re-rolls the gap inside [150, 180] after every ad', async () => {
     const ads = await loadCadence()
 

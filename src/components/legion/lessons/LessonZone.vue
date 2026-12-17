@@ -4,12 +4,14 @@
  * a marching dashed rim and a large faint coin breathing in the middle — the
  * place a unit can be dropped for gold, shown without a word. The coin is the
  * game's own painted coin (it ships); the CSS disc stands in on a build
- * without it.
+ * without it. With the kit-20 markers shipped, four painted bronze corner
+ * brackets frame the zone instead of the drawn dashed rim (#Event-Analysis).
  */
 import { computed } from 'vue'
 import type { Box } from '@/use/lessons/geometry'
 import { shippedSrc } from '@/use/useArtOverrides'
 import { SHIPPED_ICON } from '@/game/legionArtKeys'
+import { runeKitSrc } from '@/use/useRuneKit'
 
 const props = defineProps<{ box: Box; reduced?: boolean }>()
 
@@ -23,12 +25,16 @@ const style = computed(() => ({
 }))
 const coin = computed(() => Math.max(34, Math.min(86, Math.min(props.box.w, props.box.h) * 0.62)))
 const coinArt = shippedSrc(SHIPPED_ICON.coin)
+const painted = !!runeKitSrc('marker-corner')
+const cs = computed(() => Math.round(Math.max(18, Math.min(38, Math.min(props.box.w, props.box.h) * 0.26))))
 </script>
 
 <template lang="pug">
   div.lsn-zone(:style="style" :class="{ 'lsn-zone--reduced': reduced }")
     div.lsn-zone-floor
-    svg.lsn-zone-rim(:viewBox="`0 0 ${box.w} ${box.h}`" preserveAspectRatio="none")
+    template(v-if="painted")
+      i.lsn-zone-corner(v-for="c in ['tl', 'tr', 'br', 'bl']" :key="c" :class="'is-' + c" :style="{ width: cs + 'px', height: cs + 'px' }")
+    svg.lsn-zone-rim(v-else :viewBox="`0 0 ${box.w} ${box.h}`" preserveAspectRatio="none")
       rect(x="2" y="2" :width="Math.max(0, box.w - 4)" :height="Math.max(0, box.h - 4)" :rx="r" :ry="r" fill="none" stroke="#ffd34d" stroke-width="2.5" stroke-dasharray="12 9" stroke-linecap="round")
     div.lsn-zone-coin(:style="{ width: coin + 'px', height: coin + 'px' }")
       img.lsn-zone-coin-art(v-if="coinArt" :src="coinArt" alt="" draggable="false")
@@ -82,8 +88,44 @@ const coinArt = shippedSrc(SHIPPED_ICON.coin)
   filter: drop-shadow(0 0 10px rgba(255, 196, 64, 0.6))
   -webkit-user-drag: none
 
+.lsn-zone-corner
+  position: absolute
+  background: var(--rk-marker-corner) center / 100% 100% no-repeat
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 5px rgba(255, 200, 60, 0.8))
+  animation: lsn-zone-lock 1.6s ease-in-out infinite
+  // the painted piece is a TOP-RIGHT corner; the others are it, turned
+  &.is-tr
+    top: 3px
+    right: 3px
+    --dx: 1
+    --dy: -1
+  &.is-br
+    bottom: 3px
+    right: 3px
+    rotate: 90deg
+    --dx: 1
+    --dy: 1
+  &.is-bl
+    bottom: 3px
+    left: 3px
+    rotate: 180deg
+    --dx: -1
+    --dy: 1
+  &.is-tl
+    top: 3px
+    left: 3px
+    rotate: 270deg
+    --dx: -1
+    --dy: -1
+// inward pulse (the zone clips its overflow, so the brackets breathe inside it)
+@keyframes lsn-zone-lock
+  0%, 100%
+    translate: 0 0
+  50%
+    translate: calc(var(--dx) * -4px) calc(var(--dy) * -4px)
+
 .lsn-zone--reduced
-  .lsn-zone-floor, .lsn-zone-rim rect, .lsn-zone-coin
+  .lsn-zone-floor, .lsn-zone-rim rect, .lsn-zone-coin, .lsn-zone-corner
     animation: none
 
 @keyframes lsn-zone-in

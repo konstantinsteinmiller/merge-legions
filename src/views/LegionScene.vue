@@ -51,6 +51,9 @@ import { img as primeCanvasImage } from '@/components/legion/arena/arenaCanvas'
 import { preloadFirstScreenKit, runeKitSrc } from '@/use/useRuneKit'
 import { garrisonReport } from '@/use/useGarrison'
 import { releaseDeferredLoading, trackSplashAsset, markSceneReady, decodeSrc, SPLASH_CAP_MS } from '@/use/useAssets'
+import { loaderGone, whenLoaderGone } from '@/use/useLoaderGone'
+import { lateComponent, loadRecapCard, loadRunEndModal, loadGarrisonReportModal, loadOptionsModal, loadLeaderboardModal } from '@/use/useLateUi'
+import { leaderboardListEnabled } from '@/use/useLeaderboard'
 import { INTRO_ENABLED, isIntroCandidate, installIntroTriggers } from '@/use/useIntro'
 import { introArtSrcs } from '@/use/introArt'
 import { RELIC_OFFER_FROM_ROUND, RELIC_SLOTS, unitOffersForRound } from '@/game/legion/constants'
@@ -64,21 +67,26 @@ import TraitChips from '@/components/legion/TraitChips.vue'
 import RelicStrip from '@/components/legion/RelicStrip.vue'
 import BenchGrid from '@/components/legion/BenchGrid.vue'
 import ShopBar from '@/components/legion/ShopBar.vue'
-import FightButton, { nudgeFight } from '@/components/legion/FightButton.vue'
+import FightButton, { nudgeFight, requestFight } from '@/components/legion/FightButton.vue'
+import { onLegionEvent } from '@/game/legion/events'
 import { isAnyModalOpen } from '@/use/useModalState'
 import RerollButton from '@/components/legion/RerollButton.vue'
-import RecapCard from '@/components/legion/RecapCard.vue'
+const RecapCard = lateComponent(loadRecapCard)
 import ResumeBanner from '@/components/legion/ResumeBanner.vue'
 import LegionFxLayer from '@/components/legion/LegionFxLayer.vue'
 import LessonLayer from '@/components/legion/LessonLayer.vue'
 import IntroOverlay from '@/components/legion/IntroOverlay.vue'
 import AdRerollButton from '@/components/legion/meta/AdRerollButton.vue'
 import MetaButtons from '@/components/legion/meta/MetaButtons.vue'
-import RunEndModal from '@/components/legion/meta/RunEndModal.vue'
-import GarrisonReportModal from '@/components/legion/meta/GarrisonReportModal.vue'
+const RunEndModal = lateComponent(loadRunEndModal)
+/** The global board, opened from any rank badge (HUD chip, run-end card) — live-board builds only. */
+const LeaderboardModal = lateComponent(loadLeaderboardModal)
+const lbList = leaderboardListEnabled
+const GarrisonReportModal = lateComponent(loadGarrisonReportModal)
 import ParticleCanvas from '@/components/organisms/ParticleCanvas.vue'
-import TierRevealFx from '@/components/organisms/TierRevealFx.vue'
-import OptionsModal from '@/components/organisms/OptionsModal.vue'
+// Merge celebrations: nothing to celebrate before the first merge — after the loading screen.
+const TierRevealFx = lateComponent(() => import('@/components/organisms/TierRevealFx.vue'))
+const OptionsModal = lateComponent(loadOptionsModal)
 
 const legion = useLegionRun()
 // Poki fit-test events: here, so it hears the boot events (they go out a microtask after setup).
@@ -101,8 +109,10 @@ const inBattle = computed(() => phase.value === 'battle')
  *  too, so a click into the frame or to unmute counted as "started the fight". A tap elsewhere
  *  now makes FIGHT jump instead — except on a control of its own or while a modal is up. */
 const battleFirst = computed(() => legion.battleFirst.value)
+/** #16: the prologue opens on its free card — the shop row shows it, FIGHT waits for the merge. */
+const prologueCard = computed(() => legion.prologueCard.value)
 const onSceneTap = (e: MouseEvent): void => {
-  if (!battleFirst.value || isAnyModalOpen.value) return
+  if (!battleFirst.value || prologueCard.value || isAnyModalOpen.value) return
   const t = e.target as Element | null
   const control = t?.closest?.('button, a, [role="button"], input, select, label')
   if (control) return // the FIGHT button fights itself; any other control does its own job
@@ -110,7 +120,19 @@ const onSceneTap = (e: MouseEvent): void => {
 }
 /** The battle layout (a tall arena, no shop row): every battle, and the battle-first round, whose
  *  folded shop would otherwise leave an empty strip — the show-off fight gets the room instead. */
-const bigArena = computed(() => inBattle.value || battleFirst.value)
+const bigArena = computed(() => inBattle.value || (battleFirst.value && !prologueCard.value))
+// #16: the prologue's merge starts its fight by itself, once the line's rank-up has had its beat
+// (the drag was the player's gesture; FIGHT_REQUEST runs the same press as the button).
+const PROLOGUE_FIGHT_AFTER_MERGE_MS = 900
+/** A discovery merge (a first-time player's, always) shows the "NEW UNIT!" reveal with the #17
+ *  evolution strip (on screen from 0.6 s): the fight waits until the "?" has been seen ~2 s. */
+const PROLOGUE_FIGHT_AFTER_DISCOVERY_MS = 2700
+const offPrologueMerge = onLegionEvent((e) => {
+  if (e.type !== 'merge' || !legion.run.value.showOff) return
+  const wait = e.discovered ? PROLOGUE_FIGHT_AFTER_DISCOVERY_MS : PROLOGUE_FIGHT_AFTER_MERGE_MS
+  window.setTimeout(() => { if (battleFirst.value && phase.value === 'shop') requestFight() }, wait)
+})
+onBeforeUnmount(offPrologueMerge)
 // #perf-1: a weak device pauses the ambient CSS animations while a battle runs
 const lowFx = lowFxRef
 const showRecap = computed(() => phase.value === 'recap' && !!legion.lastRound.value && !legion.run.value.showOff)
@@ -118,7 +140,8 @@ const showRecap = computed(() => phase.value === 'recap' && !!legion.lastRound.v
 // stood between a first-time player and the game (owner, 2026-12-16: "not so lengthy until the player
 // can finally play"): it closes itself once the victory banner has had its moment (the arena's
 // walk-back to the line needs the battle's finish sequence done, as after a tapped recap).
-const PROLOGUE_RECAP_MS = 1100
+// 2026-12-17: 1100 → 500 ms, part of the owner's "prologue fight max 10 s" (FIGHT → round 1 shop).
+const PROLOGUE_RECAP_MS = 500
 watch(() => phase.value === 'recap' && !!legion.run.value.showOff, (prologueDone) => {
   if (!prologueDone) return
   window.setTimeout(() => { if (phase.value === 'recap' && legion.run.value.showOff) legion.closeRecap() }, PROLOGUE_RECAP_MS)
@@ -431,11 +454,19 @@ const stageStyle = computed<Record<string, string>>(() => {
 const bottomInset = computed(() => androidNavBarPx.value > 0
   ? `max(env(safe-area-inset-bottom, 0px), ${androidNavBarPx.value}px)`
   : 'env(safe-area-inset-bottom, 0px)')
+/**
+ * Side insets only when the game owns the screen edges. Inside a portal's iframe the host lays its own bar along the
+ * notch side (CrazyGames' landscape sidebar), yet iOS still reports the full landscape inset to the frame — 59 px of
+ * camera cut-out on a Dynamic Island phone, reserved a second time, which squeezed the arena and shop right with an
+ * empty band on the left (owner, 2026-12-17). Top and bottom stay: the home bar and the status bar are ours to clear.
+ */
+const inFrame = ((): boolean => { try { return window.self !== window.top } catch { return true } })()
+const sideInset = (side: 'left' | 'right'): string => inFrame ? '8px' : `calc(8px + env(safe-area-inset-${side}, 0px))`
 const padStyle = computed(() => ({
   paddingTop: 'calc(4px + env(safe-area-inset-top, 0px))',
   paddingBottom: `calc(6px + ${bottomInset.value})`,
-  paddingLeft: 'calc(8px + env(safe-area-inset-left, 0px))',
-  paddingRight: 'calc(8px + env(safe-area-inset-right, 0px))'
+  paddingLeft: sideInset('left'),
+  paddingRight: sideInset('right')
 }))
 
 // ─── Rune Forge UI kit (roadmap #1, Phase B): painted parts as CSS variables ──
@@ -625,7 +656,10 @@ const dressScene = async (explicit: Promise<unknown>[]): Promise<void> => {
 
 onMounted(() => {
   releaseWhenSettled()
-  startBattleMusic()
+  // Not before the loading screen is gone: the track is 1.5 MB, and started
+  // here it shared the link with the first screen's art (measured: the largest
+  // single download of the first load). It cannot sound before the first tap anyway.
+  void whenLoaderGone.then(() => startBattleMusic())
   startPlayClock()
   // DEV only: `window.__video`, the gameplay-video pipeline's scripting seam.
   if (import.meta.env.DEV) void import('@/dev/videoSeam')
@@ -678,7 +712,7 @@ onBeforeUnmount(() => {
           div.bench-box
             div.bench-fit
               BenchGrid(:cols="dims.benchCols")
-          div.shop-box(:class="{ 'is-folded': inBattle || battleFirst }")
+          div.shop-box(:class="{ 'is-folded': inBattle || (battleFirst && !prologueCard) }")
             div.shop-inner
               ShopBar(:rows="dims.rows" :cols="dims.cols" :sized="dims.sized")
           div.bottom-row
@@ -695,12 +729,14 @@ onBeforeUnmount(() => {
 
     //- ── Mounted once ──
     ParticleCanvas
-    TierRevealFx
+    TierRevealFx(v-if="loaderGone")
     LegionFxLayer
     LessonLayer
-    RunEndModal
-    GarrisonReportModal
-    OptionsModal(:is-open="showOptions" @close="showOptions = false")
+    //- the late UI bundle (useLateUi): mounted once the loading screen is gone
+    RunEndModal(v-if="loaderGone")
+    GarrisonReportModal(v-if="loaderGone")
+    LeaderboardModal(v-if="loaderGone && lbList")
+    OptionsModal(v-if="loaderGone" :is-open="showOptions" @close="showOptions = false")
     //- #intro: the story before the first run's round 3, and Options → Watch intro (flag VITE_APP_INTRO_ENABLED)
     IntroOverlay
 </template>

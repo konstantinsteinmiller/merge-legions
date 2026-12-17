@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { cssUrl } from '@/utils/function'
+import { battleFxCssReady, loadBattleFxCss } from '@/use/useBattleFxCss'
 import { runeIconSrc } from '@/use/useRuneKit'
 /**
  * BattleView — plays ONE deterministic legion battle (plan §3.1 / §3.2c).
@@ -52,7 +54,7 @@ import { lowFx, lowRes, noteBattleFrame } from '@/use/useQuality'
 import VsBanner from '@/components/legion/arena/VsBanner.vue'
 import ResultBanner from '@/components/legion/arena/ResultBanner.vue'
 import FamilyGlyph from '@/components/legion/FamilyGlyph.vue'
-import { BattleDirector, type DirectorPhase } from '@/components/legion/arena/battleDirector'
+import { BattleDirector, HERO_BEAT_RATE, HERO_BEAT_SECS, type DirectorPhase } from '@/components/legion/arena/battleDirector'
 import { FxClock } from '@/components/legion/arena/fxClock'
 import { ArenaParticles } from '@/components/legion/arena/arenaParticles'
 import { createArenaSfx, impactKindFor } from '@/components/legion/arena/arenaSfx'
@@ -90,9 +92,11 @@ const props = withDefaults(defineProps<{
   hud?: boolean
   /** The show-off prologue's one-time meteor: the button bounces hard and a hand taps it. */
   meteorCoach?: boolean
+  /** #18: the player's line slot whose unit a merge just made — its first hit is a hero beat. */
+  heroSlot?: number | null
 }>(), {
   speed: 1, paused: false, opponent: null, factory: null, replay: () => [], hold: false, skipIntro: false,
-  showSpeed: false, speedFresh: false, meteorLocked: false, hud: true, meteorCoach: false
+  showSpeed: false, speedFresh: false, meteorLocked: false, hud: true, meteorCoach: false, heroSlot: null
 })
 
 const emit = defineEmits<{
@@ -204,6 +208,8 @@ const returning = ref(false)
 const warcrySide = ref<Record<Side, boolean>>({ player: false, enemy: false })
 let started = false
 
+/** The prologue's banner hold, real s (`END_HOLD_SECS` is 1.3): the win slow-mo stays whole. */
+const PROLOGUE_END_HOLD_SECS = 0.6
 const director = new BattleDirector(props.battle, {
   onFight: () => onFight(),
   onEvents: (evs) => handleEvents(evs),
@@ -211,7 +217,8 @@ const director = new BattleDirector(props.battle, {
   onOver: () => onOver(),
   onBanner: (r) => onBanner(r),
   onFinish: (r) => onFinish(r)
-}, { skipIntro: props.skipIntro, hold: props.hold, factory: props.factory, replay: props.replay })
+  // The show-off prologue (the meteor coach's fight) holds its banner for less: #16, "max 10 s"
+}, { skipIntro: props.skipIntro, hold: props.hold, factory: props.factory, replay: props.replay, ...(props.meteorCoach ? { endHoldSecs: PROLOGUE_END_HOLD_SECS } : {}) })
 
 // ─── Entities (Vue mounts them; the rAF moves them) ─────────────────────────
 const ents = shallowRef<BattleEntity[]>([...props.battle.entities])
@@ -388,7 +395,7 @@ const setAnimRate = (r: number): void => {
   for (const a of root.getAnimations({ subtree: true })) a.playbackRate = r
 }
 
-// ─── Dynamic FX elements (unscoped `.lgx-*` styles at the bottom) ────────────
+// ─── Dynamic FX elements (unscoped `.lgx-*` styles: src/assets/css/battle-fx.sass) ─
 let liveFx = 0
 const FX_CAP = 90
 /**
@@ -424,7 +431,7 @@ const paintedFx = (cls: string): { cls: string; art: string } | null => {
     if (!p) continue
     const src = shippedSrc(`images/legion/${p.art}.webp`)
     if (!src) return null
-    return { cls: `lgx-painted${p.tint ? ` lgx-tinted lgx-tinted--${p.tint}` : ''}`, art: `url("${src}")` }
+    return { cls: `lgx-painted${p.tint ? ` lgx-tinted lgx-tinted--${p.tint}` : ''}`, art: cssUrl(src) }
   }
   return null
 }
@@ -432,6 +439,9 @@ const paintedFx = (cls: string): { cls: string; art: string } | null => {
 const makeFx = (cls: string, x: number, y: number, style?: Record<string, string>, html?: string, layer?: HTMLElement | null): HTMLElement | null => {
   const host = layer ?? fxEl.value
   if (!host || liveFx >= FX_CAP) return null
+  // The FX sheet loads after the loading screen (useBattleFxCss): until it is
+  // in, skip the effect rather than drop an unstyled box into the arena.
+  if (!battleFxCssReady) { void loadBattleFxCss(); return null }
   const el = document.createElement('div')
   const paint = paintedFx(cls)
   el.className = paint ? `lgx ${cls} ${paint.cls}` : `lgx ${cls}`
@@ -457,8 +467,7 @@ const spawnFx = (cls: string, x: number, y: number, lifeMs: number, style?: Reco
 }
 const px = (n: number): string => `${n.toFixed(0)}px`
 
-/** `url(...)` for a CSS background. */
-const cssUrl = (src: string): string => `url(${src})`
+// `cssUrl` (utils/function): an absolute `url("…")`, safe in a custom property too.
 
 /**
  * Play a painted 3×3 effect sheet once at (x, y), `size` px square, stepping
@@ -515,25 +524,27 @@ const numRefs = Array.from({ length: NUM_POOL }, (_, i) => (el: unknown) => { nu
 /** Arena-y just below the army bars — numbers and pops stay clear of the HUD. */
 const topClear = (): number => (boxH ? (Math.max(40, Math.min(60, boxH * 0.105)) + 22) / boxH * 100 : 15)
 
-const popNumber = (x: number, rawY: number, amount: number, variant: NumVariant): void => {
-  if (!(amount >= 0.5)) return
+const popNumber = (x: number, rawY: number, amount: number, variant: NumVariant): HTMLElement | null => {
+  if (!(amount >= 0.5)) return null
   const y = Math.max(topClear(), rawY)
   const i = numFree.indexOf(true)
-  if (i < 0) return
+  if (i < 0) return null
   const el = numEls[i]
-  if (!el) return
+  if (!el) return null
   numFree[i] = false
   el.textContent = (variant === 'heal' ? '+' : '') + fmtAmount(amount) + (variant === 'crit' || variant === 'execute' ? '!' : '')
   el.className = `bv-num num-${variant}`
+  // #18: the hero number wears the striking unit's family colour (set by the caller)
+  el.style.removeProperty('--hc')
   el.style.left = `${x.toFixed(2)}%`
   el.style.top = `${y.toFixed(2)}%`
   // Spread stacked numbers: a brawl pops several on one head in a beat.
   const drift = (Math.random() - 0.5) * uPx * 0.7
   el.style.marginTop = `${((Math.random() - 0.5) * uPx * 0.25).toFixed(1)}px`
-  const big = variant === 'crit' || variant === 'execute' || variant === 'blast'
-  const dur = variant === 'heal' ? 1000 : big ? 950 : 780
+  const big = variant === 'crit' || variant === 'execute' || variant === 'blast' || variant === 'hero'
+  const dur = variant === 'heal' ? 1000 : variant === 'hero' ? 1300 : big ? 950 : 780
   const s0 = big ? 0.4 : 0.55
-  const s1 = big ? 1.35 : 1.1
+  const s1 = variant === 'hero' ? 1.6 : big ? 1.35 : 1.1
   const lift = variant === 'heal' ? uPx * 0.9 : uPx * 0.75
   anim(el, [
     { opacity: 0, transform: `translate(-50%, -50%) scale(${s0})` },
@@ -542,6 +553,7 @@ const popNumber = (x: number, rawY: number, amount: number, variant: NumVariant)
     { opacity: 0, transform: `translate(calc(-50% + ${drift.toFixed(1)}px), calc(-50% - ${lift.toFixed(1)}px)) scale(${big ? 1.05 : 0.9})` }
   ], { duration: dur, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' })
   clock.after(dur, () => { numFree[i] = true })
+  return el
 }
 
 // ─── Projectile pool ─────────────────────────────────────────────────────────
@@ -797,7 +809,7 @@ const addChain = (pts: { x: number; y: number }[]): void => {
       const dx = ((b.x - a.x) / 100) * boxW, dy = ((b.y - a.y) / 100) * boxH
       spawnFx('lgx-bolt', (a.x + b.x) / 2, (a.y + b.y) / 2, 320, {
         width: px(Math.hypot(dx, dy)), height: px(uPx * 0.34), '--ang': `${Math.atan2(dy, dx).toFixed(3)}rad`,
-        '--flip': Math.random() < 0.5 ? '-1' : '1', '--art': `url("${bolt}")`
+        '--flip': Math.random() < 0.5 ? '-1' : '1', '--art': cssUrl(bolt)
       })
     }
     for (const p of pts) particles.burst('spark', X(p.x), Y(p.y), '#9ff6ff', { count: 4, speed: 0.8 })
@@ -1184,7 +1196,10 @@ const onEvent = (ev: BattleEvent): void => {
       const numX = tv ? tv.dx : ev.x
       const numY = tv ? tv.dy - headDy(tv.e.scale) : ev.y - rise(1)
       if (ev.blocked >= 0.5) popNumber(numX + 3, numY + 3, ev.blocked, 'absorb')
-      popNumber(numX, numY, ev.amount, variant)
+      const heroHit = src != null && isHeroHit(src, ev.kind)
+      const numEl = popNumber(numX, numY, ev.amount, heroHit ? 'hero' : variant)
+      if (heroHit && numEl && src!.family) numEl.style.setProperty('--hc', familyColor(src!.family))
+      if (heroHit) heroBeat(src!, numX, numY)
       if (ev.kind !== 'burn' && ev.kind !== 'poison') flashHit(tv, ev.crit || ev.kind === 'execute')
       switch (ev.kind) {
         case 'attack':
@@ -1430,6 +1445,47 @@ const lastFoe = (): { x: number; y: number } => {
   return n ? { x: sx / n, y: sy / n } : { x: 50, y: 55 }
 }
 
+// ─── #18: the merged unit's hero moment ─────────────────────────────────────
+// Its first hit in this fight: a light bullet time (the director's `heroBeat`), its diamonds
+// flare and swell (canvas `heroPips`), its damage number big in its family colour with a gold
+// rim, and a light streak from the number down to the diamonds. Presentation only.
+const heroStreakArt = !!runeKitSrc('hero-streak')
+let heroDone = false
+let heroTimer = 0
+const isHeroHit = (src: SimLike, kind: string): boolean =>
+  !heroDone && props.heroSlot != null && !props.hold && kind === 'attack'
+  && src.side === 'player' && !src.summoned && src.slot === props.heroSlot
+const heroBeat = (src: SimLike, numX: number, numY: number): void => {
+  heroDone = true
+  const v = views.get(src.id)
+  if (!v) return
+  v.cu.heroPips(clock.now)
+  const fc = src.family ? familyColor(src.family) : '#ffe27a'
+  // the streak: number → diamond row (the row sits just under the unit's feet), drawn
+  // along that line: centred between them, as long as the gap, turned to point at the row
+  const pipY = v.dy + rise(v.e.scale) * 0.35
+  const ddx = (v.dx - numX) / 100 * boxW, ddy = (pipY - numY) / 100 * boxH
+  const ang = Math.atan2(ddy, ddx) * 180 / Math.PI - 90
+  spawnFx(heroStreakArt ? 'lgx-hero-streak is-painted' : 'lgx-hero-streak', (numX + v.dx) / 2, (numY + pipY) / 2, 700, {
+    height: px(Math.max(12, Math.hypot(ddx, ddy))), '--c': fc, '--a': `${ang.toFixed(1)}deg`
+  })
+  ringFx(v.dx, pipY, 8, '#ffe27a', 'lgx-flash-ring', 560)
+  sfx.once('win-pip', 0.05, 1.15)
+  if (reduced || !director.heroBeat()) return
+  setAnimRate(HERO_BEAT_RATE)
+  window.clearTimeout(heroTimer)
+  heroTimer = window.setTimeout(() => { if (!slowmo.value) setAnimRate(1) }, HERO_BEAT_SECS * 1000 + 40)
+}
+/** A loss in a hero-beat round: the strongest foe's diamonds glint once ("they had more"). */
+const glintStrongestFoe = (): void => {
+  let best: EntView | null = null
+  for (const v of views.values()) {
+    if (v.e.side !== 'enemy' || v.cu.pips <= 0) continue
+    if (!best || v.e.rank > best.e.rank) best = v
+  }
+  best?.cu.heroPips(clock.now)
+}
+
 const onSlowmo = (win: boolean): void => {
   slowmo.value = true
   slowmoWin.value = win
@@ -1466,6 +1522,7 @@ const onOver = (): void => {
 
 const onBanner = (r: BattleResult): void => {
   outcome.value = r.outcome
+  if (r.outcome === 'loss' && props.heroSlot != null && !props.hold) glintStrongestFoe()
   if (r.outcome === 'win') {
     sfx.once('victory', 0.05)
     particles.burst('confetti', X(50), Y(38), 'multi', { count: 46, speed: 1.3 })
@@ -1805,6 +1862,7 @@ onMounted(() => {
   raf = requestAnimationFrame(frame)
 })
 onUnmounted(() => {
+  window.clearTimeout(heroTimer)
   cancelAnimationFrame(raf)
   window.clearTimeout(slowmoTimer)
   resizeObs?.disconnect()
@@ -2288,6 +2346,14 @@ const boostClock = computed(() => {
   color: #fff
   text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000, 0 0 6px rgba(0, 0, 0, 0.6)
   font-variant-numeric: tabular-nums
+.num-hero
+  // the family colour inside a gold rim inside a dark edge, glowing gold
+  color: var(--hc, #ffe23a)
+  font-size: clamp(20px, calc(var(--u) * 0.6), 44px)
+  -webkit-text-stroke: 3px #ffd75a
+  paint-order: stroke fill
+  text-shadow: 2px 2px 0 #3a1a00, -2px 2px 0 #3a1a00, 2px -2px 0 #3a1a00, -2px -2px 0 #3a1a00, 0 0 14px rgba(255, 200, 60, 0.95)
+  z-index: 1171
 .num-crit
   color: #ffe23a
   font-size: clamp(13px, calc(var(--u) * 0.38), 28px)
@@ -2785,22 +2851,31 @@ const boostClock = computed(() => {
     filter: drop-shadow(0 0 14px rgba(255, 160, 40, 1))
 .bv-meteor.is-locked
   opacity: 0.7
-// The prologue's one-time meteor: a big, springy bounce that cannot be missed —
-// a hop with squash and stretch, the "tap me" of the scene (no extra box or frame).
+// The prologue's one-time meteor: the painted hand (TapFinger) taps it, and the
+// button is PRESSED by it — in the hand's own 1.2 s beat it swells a little while
+// the finger draws back, sinks and darkens as the pad lands (50 %), and pops back
+// up on release (owner 2026-12-16: "make it look like a button press"; the old
+// hop bounced the button away from the finger).
 .bv-meteor.is-coach
-  animation: bv-meteor-coach 0.75s cubic-bezier(0.3, 0, 0.4, 1) infinite
-  transform-origin: 50% 100%
+  animation: bv-meteor-coach 1.2s ease-in-out infinite
+  transform-origin: 50% 50%
 @keyframes bv-meteor-coach
-  0%, 100%
-    transform: translateY(0) scale(1.12, 0.9)
-  18%
-    transform: translateY(-4%) scale(0.94, 1.1)
-  42%
-    transform: translateY(-30%) scale(1.06, 1.06) rotate(-6deg)
-  60%
-    transform: translateY(-34%) scale(1.08, 1.04) rotate(5deg)
-  82%
-    transform: translateY(0) scale(1.16, 0.86)
+  0%, 40%, 100%
+    transform: scale(1.06)
+    filter: brightness(1)
+  50%
+    transform: translateY(5%) scale(0.86, 0.82)
+    filter: brightness(0.78)
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1)
+  58%
+    transform: translateY(3%) scale(0.9, 0.87)
+    filter: brightness(0.85)
+  70%
+    transform: scale(1.12)
+    filter: brightness(1.18)
+  84%
+    transform: scale(1.05)
+    filter: brightness(1)
 // The hand stands over the button, its fingertip on the button's centre.
 .bv-coach
   position: absolute
@@ -2813,10 +2888,10 @@ const boostClock = computed(() => {
 .bv-coach-hand
   position: absolute
   left: 50%
-  bottom: 50%
-  width: 120%
+  bottom: 46%
+  width: 82%
   height: auto
-  aspect-ratio: 120 / 190
+  aspect-ratio: 300 / 660
   transform: translateX(-50%)
 .bv-coach-enter-active
   transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.2, 1.3, 0.4, 1)
@@ -2862,586 +2937,5 @@ const boostClock = computed(() => {
   .bv-meteor.is-ready, .bv-meteor-embers i, .bv-sd .bv-vignette-sd, .bv-warcry-p .bv-vignette-warcry
     animation: none
   .bv-meteor.is-coach.is-ready
-    animation: bv-meteor-coach 1.5s ease-in-out infinite
-</style>
-
-<style lang="sass">
-// ─── Dynamic arena FX (created with document.createElement → unscoped) ─────
-.lgx
-  position: absolute
-  pointer-events: none
-  transform: translate(-50%, -50%)
-  z-index: 1
-// ── The painted effects (PAINTED_FX): the class's own size and animation
-// stay; its drawing (border, glow, gradient, clip) gives way to the painting.
-.lgx.lgx-painted
-  border: none
-  border-radius: 0
-  box-shadow: none
-  clip-path: none
-  filter: none
-  mix-blend-mode: normal
-  background: var(--art) center / 100% 100% no-repeat
-  &::before, &::after
-    display: none
-.lgx.lgx-tinted
-  -webkit-mask: var(--art) center / 100% 100% no-repeat
-  mask: var(--art) center / 100% 100% no-repeat
-.lgx.lgx-tinted--radial
-  background: radial-gradient(circle, #ffffff 0%, var(--c, #ffffff) 34%, var(--c, #ffffff) 100%)
-.lgx.lgx-tinted--linear
-  background: linear-gradient(90deg, #fff6c0 0%, var(--c, #ffffff) 32%, var(--c, #ffffff) 100%)
-// the breath cone is anchored at its mouth (transform-origin 0 50 %), not centred
-.lgx-breath.lgx-painted
-  mix-blend-mode: screen
-// chain lightning, painted: one bolt per hop, centred on the hop and turned along it
-.lgx-bolt
-  background: var(--art) center / 100% 100% no-repeat
-  transform: translate(-50%, -50%) rotate(var(--ang)) scaleY(var(--flip, 1))
-  animation: lgx-bolt 0.32s ease-out forwards
-@keyframes lgx-bolt
-  0%, 45%
-    opacity: 1
-  100%
-    opacity: 0
-.lgx-shatter
-  position: absolute
-  pointer-events: none
-  z-index: 1180
-
-// Projectile impact splitter — a 3×3 sheet stepped once.
-.lgx-impact
-  width: calc(var(--u) * 0.95 * var(--sz, 1))
-  height: calc(var(--u) * 0.95 * var(--sz, 1))
-  background-size: 300% 300%
-  background-repeat: no-repeat
-  animation: lgx-sheet 0.48s step-end forwards
-@keyframes lgx-sheet
-  0%
-    background-position: 0% 0%
-  11.111%
-    background-position: 50% 0%
-  22.222%
-    background-position: 100% 0%
-  33.333%
-    background-position: 0% 50%
-  44.444%
-    background-position: 50% 50%
-  55.555%
-    background-position: 100% 50%
-  66.666%
-    background-position: 0% 100%
-  77.777%
-    background-position: 50% 100%
-  88.888%
-    background-position: 100% 100%
-  100%
-    background-position: 100% 100%
-    opacity: 0
-// A painted 3×3 effect sheet, stepped once (`playSheet`).
-.lgx-sheetfx
-  background-size: 300% 300%
-  background-repeat: no-repeat
-  animation: lgx-sheet 0.6s step-end forwards
-// A ground-lying sheet (the Legion Call portal): its centre is ~66% down its
-// panel, so the box is lifted to put that line on the feet.
-.lgx-sheetfx.lgx-on-ground
-  transform: translate(-50%, -66%)
-// A painted sprite standing in for a CSS shape: the painting fills the box the
-// CSS drew into; every gradient, mask, border and clip of the CSS goes.
-.lgx.lgx-art
-  background-color: transparent
-  background-position: center
-  background-size: contain
-  background-repeat: no-repeat
-  border: 0
-  border-radius: 0
-  box-shadow: none
-  clip-path: none
-  mask-image: none
-  -webkit-mask-image: none
-// Ground decals fill the ellipse the game computed (a 2:1 painting on a
-// ~3:1 footprint).
-.lgx.lgx-decal
-  background-size: 100% 100%
-.lgx-goo
-  z-index: 0
-  animation: lgx-scorch 1.4s ease-in forwards
-
-// Painting-less impact: a soft coloured pop.
-.lgx-pop
-  width: calc(var(--u) * 0.7 * var(--sz, 1))
-  height: calc(var(--u) * 0.7 * var(--sz, 1))
-  border-radius: 50%
-  background: radial-gradient(circle, #fff 0%, var(--c) 35%, transparent 70%)
-  animation: lgx-pop 0.32s ease-out forwards
-@keyframes lgx-pop
-  from
-    transform: translate(-50%, -50%) scale(0.3)
-    opacity: 1
-  to
-    transform: translate(-50%, -50%) scale(1.3)
-    opacity: 0
-
-// Melee slash — a bright crescent swept across the target.
-.lgx-slash
-  width: calc(var(--u) * 0.9)
-  height: calc(var(--u) * 0.9)
-  border-radius: 50%
-  border-right: calc(var(--u) * 0.07) solid #fff
-  box-shadow: 6px 0 10px -4px var(--c)
-  transform: translate(-50%, -50%) scaleX(var(--dir, 1)) rotate(-30deg)
-  animation: lgx-slash 0.26s ease-out forwards
-@keyframes lgx-slash
-  0%
-    transform: translate(-50%, -50%) scaleX(var(--dir, 1)) rotate(-60deg) scale(0.6)
-    opacity: 0
-  30%
-    opacity: 1
-  100%
-    transform: translate(-50%, -50%) scaleX(var(--dir, 1)) rotate(40deg) scale(1.05)
-    opacity: 0
-
-// Chain lightning (SVG polylines in a 0..100 viewBox).
-.lgx-chain-glow
-  fill: none
-  stroke: #5cf0ff
-  stroke-width: 6
-  stroke-opacity: 0.45
-  stroke-linejoin: round
-  stroke-linecap: round
-  vector-effect: non-scaling-stroke
-  filter: blur(1.5px)
-  animation: lgx-fade 0.32s ease-out forwards
-.lgx-chain-core
-  fill: none
-  stroke: #ffffff
-  stroke-width: 2
-  stroke-linejoin: round
-  stroke-linecap: round
-  vector-effect: non-scaling-stroke
-  animation: lgx-fade 0.32s ease-out forwards
-@keyframes lgx-fade
-  0%, 40%
-    opacity: 1
-  100%
-    opacity: 0
-
-// Nova — a ground ring racing out + a dome flash.
-.lgx-nova
-  border-radius: 50%
-  border: 3px solid var(--c)
-  box-shadow: 0 0 14px 3px var(--c), inset 0 0 18px color-mix(in srgb, var(--c) 60%, transparent)
-  animation: lgx-ring 0.7s cubic-bezier(0.2, 0.8, 0.3, 1) forwards
-.lgx-nova-dome
-  border-radius: 50%
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.9) 0%, color-mix(in srgb, var(--c) 70%, transparent) 35%, transparent 70%)
-  animation: lgx-dome 0.52s ease-out forwards
-@keyframes lgx-ring
-  0%
-    transform: translate(-50%, -50%) scale(0.1)
-    opacity: 1
-  100%
-    transform: translate(-50%, -50%) scale(1)
-    opacity: 0
-@keyframes lgx-dome
-  0%
-    transform: translate(-50%, -50%) scale(0.2)
-    opacity: 1
-  100%
-    transform: translate(-50%, -50%) scale(1.1)
-    opacity: 0
-
-// Generic ground flash ring (slams, taunts, meteor, boss landing).
-.lgx-flash-ring
-  border-radius: 50%
-  border: 3px solid var(--c)
-  box-shadow: 0 0 16px 4px var(--c)
-  animation: lgx-ring 0.55s ease-out forwards
-.lgx-ko-flash
-  border-radius: 50%
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(255, 230, 140, 0.6) 30%, rgba(255, 200, 80, 0) 70%)
-  animation: lgx-ko 0.5s ease-out forwards
-@keyframes lgx-ko
-  0%
-    transform: translate(-50%, -50%) scale(0.3)
-    opacity: 1
-  100%
-    transform: translate(-50%, -50%) scale(1.5)
-    opacity: 0
-.lgx-traitring
-  border-radius: 50%
-  border: 2px solid var(--c)
-  box-shadow: 0 0 12px 3px var(--c), inset 0 0 10px var(--c)
-  animation: lgx-trait 0.8s ease-out forwards
-@keyframes lgx-trait
-  0%
-    transform: translate(-50%, -50%) scale(0.4)
-    opacity: 1
-  100%
-    transform: translate(-50%, -50%) scale(1.9)
-    opacity: 0
-
-// Black hole — dark core, accretion disc, swirl and a violet glow.
-.lgx-bh
-  animation: lgx-bh-in 0.3s cubic-bezier(0.2, 1.4, 0.4, 1) both
-  z-index: 2
-  &.lgx-out
-    animation: lgx-bh-out 0.3s ease-in forwards
-  i
-    position: absolute
-    inset: 0
-    border-radius: 50%
-  .bh-glow
-    inset: -35%
-    background: radial-gradient(circle, rgba(150, 80, 255, 0.55) 0%, rgba(90, 30, 200, 0.25) 40%, transparent 70%)
-  .bh-disc
-    background: conic-gradient(from 0deg, #d9b8ff, #7a3cff, #1a0636, #c08bff, #5a1fd0, #1a0636, #d9b8ff)
-    mask-image: radial-gradient(circle, transparent 34%, #000 38%, #000 58%, transparent 66%)
-    -webkit-mask-image: radial-gradient(circle, transparent 34%, #000 38%, #000 58%, transparent 66%)
-    transform: scaleY(0.42)
-    animation: lgx-spin 0.9s linear infinite
-  .bh-swirl
-    background: conic-gradient(from 90deg, transparent 0deg, rgba(210, 170, 255, 0.7) 40deg, transparent 110deg, transparent 180deg, rgba(160, 100, 255, 0.6) 220deg, transparent 290deg)
-    mask-image: radial-gradient(circle, transparent 20%, #000 30%, #000 50%, transparent 62%)
-    -webkit-mask-image: radial-gradient(circle, transparent 20%, #000 30%, #000 50%, transparent 62%)
-    animation: lgx-spin 0.6s linear infinite reverse
-  .bh-core
-    inset: 30%
-    background: radial-gradient(circle, #000 0%, #05010c 60%, rgba(40, 10, 80, 0.8) 80%, transparent 100%)
-    box-shadow: 0 0 12px 4px rgba(120, 60, 255, 0.8)
-// The painted hole: the tilt is a static squash on the wrapper; the spin is
-// the image's own `rotate` (composited) — so the vortex turns in its plane
-// and THEN reads as a tilted disk. Nothing animates a filter.
-.lgx-bh--art .bh-tilt
-  transform: scaleY(0.5)
-.lgx-bh--art .bh-spin
-  border-radius: 0
-  background-size: contain
-  background-position: center
-  background-repeat: no-repeat
-  animation: lgx-spin 1.8s linear infinite
-@keyframes lgx-bh-in
-  0%
-    transform: translate(-50%, -50%) scale(0) rotate(-90deg)
-    opacity: 0
-  100%
-    transform: translate(-50%, -50%) scale(1) rotate(0deg)
-    opacity: 1
-@keyframes lgx-bh-out
-  0%
-    transform: translate(-50%, -50%) scale(1)
-    opacity: 1
-  100%
-    transform: translate(-50%, -50%) scale(0) rotate(160deg)
-    opacity: 0
-// kit 16: the painted void ring keeps a dark core under it (its painted black centre is
-// cut to transparent), so the hole still reads as a hole in the ground
-.lgx.lgx-bh-ground.lgx-painted
-  background: var(--art) center / 100% 100% no-repeat, radial-gradient(ellipse at center, rgba(12, 0, 26, 0.85) 0%, rgba(12, 0, 26, 0.55) 26%, transparent 44%)
-.lgx-bh-ground
-  border-radius: 50%
-  background: radial-gradient(ellipse at center, rgba(20, 0, 40, 0.75) 0%, rgba(90, 40, 180, 0.3) 45%, transparent 70%)
-  animation: lgx-bhg 0.3s ease-out both
-  &.lgx-out
-    animation: lgx-bhg-out 0.3s ease-in forwards
-@keyframes lgx-bhg
-  from
-    opacity: 0
-  to
-    opacity: 1
-@keyframes lgx-bhg-out
-  from
-    opacity: 1
-  to
-    opacity: 0
-@keyframes lgx-spin
-  to
-    rotate: 360deg
-
-// Meteor — telegraph ring, the fall, a scorch mark.
-.lgx-meteor-target
-  border-radius: 50%
-  border: 2px dashed rgba(255, 140, 40, 0.95)
-  background: radial-gradient(ellipse at center, rgba(255, 120, 30, 0.35) 0%, transparent 70%)
-  animation: lgx-target 0.36s ease-in forwards
-@keyframes lgx-target
-  0%
-    transform: translate(-50%, -50%) scale(1.5)
-    opacity: 0
-  60%
-    opacity: 1
-  100%
-    transform: translate(-50%, -50%) scale(0.85)
-    opacity: 0.8
-.lgx-meteor
-  background-size: contain
-  background-position: center
-  background-repeat: no-repeat
-  filter: drop-shadow(0 0 10px rgba(255, 140, 30, 0.95))
-  animation: lgx-meteor 0.28s cubic-bezier(0.5, 0, 0.9, 0.6) forwards
-  z-index: 5
-.lgx-meteor-fallback
-  border-radius: 50%
-  background: radial-gradient(circle at 40% 35%, #fff07a, #ff8a1f 55%, #d43a00)
-@keyframes lgx-meteor
-  0%
-    transform: translate(calc(-50% + var(--from, 1) * 360%), -520%) scale(0.7) rotate(0deg)
-    opacity: 0.4
-  100%
-    transform: translate(-50%, -50%) scale(1.2) rotate(calc(var(--from, 1) * -40deg))
-    opacity: 1
-.lgx-scorch
-  border-radius: 50%
-  background: radial-gradient(ellipse at center, rgba(20, 8, 2, 0.8) 0%, rgba(60, 20, 5, 0.5) 40%, rgba(255, 110, 30, 0.2) 55%, transparent 72%)
-  animation: lgx-scorch 2.6s ease-in forwards
-@keyframes lgx-scorch
-  0%
-    opacity: 1
-  70%
-    opacity: 0.8
-  100%
-    opacity: 0
-
-// Dragon breath — a flickering cone from the mouth to the target.
-.lgx-breath
-  height: calc(var(--u) * 0.9)
-  transform-origin: 0 50%
-  transform: translate(0, -50%) rotate(var(--ang))
-  background: radial-gradient(ellipse 100% 60% at 0% 50%, #fff6c0 0%, var(--c) 30%, color-mix(in srgb, var(--c) 40%, transparent) 60%, transparent 75%)
-  clip-path: polygon(0% 44%, 100% 0%, 100% 100%, 0% 56%)
-  filter: blur(1px)
-  mix-blend-mode: screen
-  animation: lgx-breath 0.62s ease-out forwards
-@keyframes lgx-breath
-  0%
-    transform: translate(0, -50%) rotate(var(--ang)) scaleX(0.1)
-    opacity: 0.2
-  25%
-    transform: translate(0, -50%) rotate(var(--ang)) scaleX(1)
-    opacity: 1
-  60%
-    opacity: 0.9
-  100%
-    transform: translate(0, -50%) rotate(var(--ang)) scaleX(1.05) scaleY(1.3)
-    opacity: 0
-
-// Boss tells — driven per frame by the sim's `tell` (0 → 1) through --k.
-.lgx-tell
-  --k: 0
-  border-radius: 50%
-  border: 2px solid rgba(255, 60, 40, 0.95)
-  background: radial-gradient(ellipse at center, rgba(255, 50, 30, 0.45) 0%, rgba(255, 50, 30, 0.12) 55%, transparent 72%)
-  box-shadow: 0 0 12px rgba(255, 50, 30, 0.6)
-  transform: translate(-50%, -50%) scale(calc(0.3 + 0.7 * var(--k)))
-  opacity: calc(0.35 + 0.65 * var(--k))
-  z-index: 0
-  &::after
-    content: ''
-    position: absolute
-    inset: 0
-    border-radius: 50%
-    border: 2px solid rgba(255, 200, 160, 0.9)
-    animation: lgx-tell-pulse 0.3s ease-out infinite
-@keyframes lgx-tell-pulse
-  from
-    transform: scale(0.3)
-    opacity: 1
-  to
-    transform: scale(1)
-    opacity: 0
-.lgx-tell-orb
-  --k: 0
-  border-radius: 50%
-  background: radial-gradient(circle, #fffbe0 0%, var(--c) 35%, color-mix(in srgb, var(--c) 30%, transparent) 60%, transparent 72%)
-  transform: translate(-50%, -50%) scale(calc(0.2 + 1.1 * var(--k)))
-  opacity: calc(0.4 + 0.6 * var(--k))
-  mix-blend-mode: screen
-  animation: lgx-orb 0.12s linear infinite alternate
-  z-index: 4
-@keyframes lgx-orb
-  from
-    filter: blur(0.5px) brightness(1)
-  to
-    filter: blur(1px) brightness(1.35)
-.lgx-tell-goo
-  --k: 0
-  border-radius: 45% 45% 40% 40%
-  background: radial-gradient(ellipse at center, rgba(140, 240, 120, 0.55) 0%, rgba(80, 200, 90, 0.25) 45%, transparent 70%)
-  transform: translate(-50%, -50%) scale(calc(0.6 + 0.6 * var(--k)))
-  opacity: var(--k)
-  z-index: 0
-.lgx-mound
-  border-radius: 50% 50% 40% 40%
-  background: radial-gradient(ellipse at 50% 70%, #6a5038 0%, #4a3624 45%, rgba(60, 40, 25, 0.6) 65%, transparent 74%)
-  animation: lgx-mound 0.35s ease-in-out infinite alternate
-  z-index: 0
-@keyframes lgx-mound
-  from
-    transform: translate(-50%, -50%) scale(0.95, 0.9)
-  to
-    transform: translate(-50%, -50%) scale(1.05, 1.08)
-.lgx-crack
-  border-radius: 50%
-  background: repeating-conic-gradient(from 12deg, rgba(20, 12, 6, 0.85) 0deg 3deg, transparent 3deg 29deg), radial-gradient(ellipse at center, rgba(30, 18, 8, 0.7) 0%, transparent 70%)
-  mask-image: radial-gradient(ellipse at center, #000 20%, transparent 70%)
-  -webkit-mask-image: radial-gradient(ellipse at center, #000 20%, transparent 70%)
-  animation: lgx-crack 1.4s ease-in forwards
-  z-index: 0
-@keyframes lgx-crack
-  0%
-    transform: translate(-50%, -50%) scale(0.4)
-    opacity: 1
-  15%
-    transform: translate(-50%, -50%) scale(1)
-  70%
-    opacity: 0.9
-  100%
-    transform: translate(-50%, -50%) scale(1)
-    opacity: 0
-.lgx-quake
-  border-width: 5px
-.lgx-healring
-  border-width: 2px
-  background: radial-gradient(ellipse at center, rgba(120, 255, 170, 0.18) 0%, transparent 70%)
-.lgx-healwave
-  border-radius: 50%
-  border: 2px solid #6fe0a0
-  box-shadow: 0 0 14px 3px rgba(110, 230, 160, 0.8), inset 0 0 10px rgba(110, 230, 160, 0.6)
-  animation: lgx-trait 0.7s ease-out forwards
-
-// Heal "+" floating up with a wobble (MIW).
-.lgx-heal
-  width: calc(var(--u) * 0.36)
-  height: calc(var(--u) * 0.36)
-  filter: drop-shadow(0 0 5px rgba(90, 255, 140, 0.8))
-  animation: lgx-heal 1.1s ease-out forwards
-  svg, img
-    width: 100%
-    height: 100%
-  img
-    display: block
-    object-fit: contain
-@keyframes lgx-heal
-  0%
-    opacity: 0
-    transform: translate(-50%, -50%) scale(0.5)
-  15%
-    opacity: 1
-    transform: translate(-42%, -74%) scale(1.15)
-  45%
-    transform: translate(-64%, -128%) scale(1.05)
-  72%
-    transform: translate(-42%, -190%) scale(1)
-  100%
-    opacity: 0
-    transform: translate(-56%, -262%) scale(0.9)
-
-// Stun pop, mark cast, revive burst, execute, legion portal, warcry rings (MIW).
-.lgx-stunpop
-  width: calc(var(--u) * 0.5)
-  height: calc(var(--u) * 0.5)
-  background: radial-gradient(circle, #fff9c0 0%, #ffe23a 30%, transparent 65%)
-  clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%)
-  animation: lgx-pop 0.42s ease-out forwards
-.lgx-markcast
-  border-radius: 50%
-  border: 3px dashed #ff2d4a
-  box-shadow: 0 0 14px rgba(255, 45, 74, 0.8)
-  animation: lgx-mark 0.52s cubic-bezier(0.5, 0, 0.2, 1) forwards
-.lgx-markcast--art
-  border: none
-  box-shadow: none
-  background: center / 100% 100% no-repeat
-@keyframes lgx-mark
-  0%
-    transform: translate(-50%, -50%) scale(2.6) rotate(-120deg)
-    opacity: 0
-  25%
-    opacity: 1
-  80%
-    transform: translate(-50%, -50%) scale(0.95) rotate(0deg)
-    opacity: 1
-  100%
-    transform: translate(-50%, -50%) scale(1) rotate(0deg)
-    opacity: 0
-.lgx-revive
-  border-radius: 50%
-  border: 3px solid #ffe27a
-  background: radial-gradient(circle, rgba(255, 240, 180, 0.8) 0%, rgba(255, 210, 90, 0.3) 40%, transparent 70%)
-  box-shadow: 0 0 20px 6px rgba(255, 220, 110, 0.8)
-  animation: lgx-dome 0.7s ease-out forwards
-.lgx-execute
-  border-radius: 50%
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(255, 80, 100, 0.7) 22%, rgba(255, 45, 74, 0) 60%)
-  animation: lgx-execute 0.64s ease-out forwards
-  &::before, &::after
-    content: ''
-    position: absolute
-    left: -12%
-    right: -12%
-    top: 46%
-    height: 8%
-    border-radius: 50%
-    background: linear-gradient(90deg, rgba(255, 45, 74, 0), #ffffff 45%, #ff2d4a 58%, rgba(255, 45, 74, 0))
-    box-shadow: 0 0 10px rgba(255, 45, 74, 0.9)
-  &::before
-    rotate: -34deg
-    animation: lgx-execute-slash 0.42s cubic-bezier(0.2, 0.9, 0.3, 1) forwards
-  &::after
-    rotate: 34deg
-    animation: lgx-execute-slash 0.42s 0.09s cubic-bezier(0.2, 0.9, 0.3, 1) both
-@keyframes lgx-execute
-  0%
-    transform: translate(-50%, -50%) scale(0.3)
-    opacity: 1
-  100%
-    transform: translate(-50%, -50%) scale(1.25)
-    opacity: 0
-@keyframes lgx-execute-slash
-  0%
-    scale: 0 1
-    opacity: 1
-  60%
-    scale: 1 1
-    opacity: 1
-  100%
-    scale: 1.1 0.3
-    opacity: 0
-.lgx-legion
-  border-radius: 50%
-  background: radial-gradient(ellipse at center, #021a2a 0%, #0b5f86 45%, rgba(63, 216, 255, 0.95) 68%, rgba(184, 246, 255, 0) 74%)
-  box-shadow: 0 0 16px 4px rgba(92, 225, 255, 0.7)
-  animation: lgx-legion 1.1s ease-in-out forwards
-@keyframes lgx-legion
-  0%
-    transform: translate(-50%, -50%) scale(0)
-    opacity: 0
-  18%
-    transform: translate(-50%, -50%) scale(1.15)
-    opacity: 1
-  70%
-    transform: translate(-50%, -50%) scale(1)
-    opacity: 1
-  100%
-    transform: translate(-50%, -50%) scale(0.2, 0.1)
-    opacity: 0
-.lgx-warcry
-  width: calc(var(--u) * 1.4)
-  height: calc(var(--u) * 1.4)
-  border-radius: 50%
-  border: 4px solid #ff5a2a
-  box-shadow: 0 0 18px 4px rgba(255, 90, 42, 0.75), inset 0 0 14px rgba(255, 190, 70, 0.8)
-  animation: lgx-warcry 0.95s cubic-bezier(0.2, 0.7, 0.3, 1) forwards
-@keyframes lgx-warcry
-  0%
-    transform: translate(-50%, -50%) scale(0.2)
-    opacity: 1
-  100%
-    transform: translate(-50%, -50%) scale(4.4)
-    opacity: 0
-
-@media (prefers-reduced-motion: reduce)
-  .lgx-bh .bh-disc, .lgx-bh .bh-swirl, .lgx-bh--art .bh-spin
-    animation: none
+    animation: bv-meteor-coach 2.4s ease-in-out infinite
 </style>

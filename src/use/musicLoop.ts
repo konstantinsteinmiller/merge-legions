@@ -51,7 +51,8 @@ const decodeTrack = (url: string, ctx: AudioContext): Promise<AudioBuffer> => {
   if (cachedBuffer && cachedUrl === url) return cachedBuffer
   cachedUrl = url
   cachedBuffer = (async () => {
-    const res = await fetch(url)
+    // background tier (useAssets `audioFetch`): behind the post-load UI
+    const res = await fetch(url, { priority: 'low' } as RequestInit)
     if (!res.ok) throw new Error(`[music] ${url} → HTTP ${res.status}`)
     const data = await res.arrayBuffer()
     const Offline = (window as any).OfflineAudioContext || (window as any).webkitOfflineAudioContext

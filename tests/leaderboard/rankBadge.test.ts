@@ -13,7 +13,7 @@ import en from '@/i18n/locales/en'
  * count them yet).
  */
 
-const lb = vi.hoisted(() => ({ rank: { value: 0 }, total: { value: 0 }, failed: { value: false } }))
+const lb = vi.hoisted(() => ({ rank: { value: 0 }, total: { value: 0 }, failed: { value: false }, list: false, open: { calls: 0 } }))
 
 vi.mock('@/use/useLeaderboard', async () => {
   const { ref } = await import('vue')
@@ -24,7 +24,10 @@ vi.mock('@/use/useLeaderboard', async () => {
     leaderboardEnabled: true,
     leaderboardFailed: computed(() => lb.failed.value),
     playerTotal: computed(() => lb.total.value),
-    rankFor: () => lb.rank.value
+    rankFor: () => lb.rank.value,
+    // read per mount (`<script setup>`), so a test can switch the build between a baked and a live board
+    get leaderboardListEnabled() { return lb.list },
+    openLeaderboard: () => { lb.open.calls++ }
   }
 })
 
@@ -43,6 +46,8 @@ beforeEach(() => {
   lb.rank.value = 0
   lb.total.value = 0
   lb.failed.value = false
+  lb.list = false
+  lb.open.calls = 0
 })
 
 describe('the rank tag', () => {
@@ -169,5 +174,37 @@ describe('the HUD chip', () => {
     await nextTick()
     await vi.advanceTimersByTimeAsync(1)
     expect(w.find('.rank-badge--glint').exists()).toBe(false)
+  })
+})
+
+// 2026-12-17: on a build with a LIVE board the badge opens the top-100 modal; a baked board (Poki, Yandex) has no
+// list to show, so there it stays a label that taps fall through.
+describe('the badge as the way into the board', () => {
+  it('is a button that opens the board on a live-board build', async () => {
+    lb.list = true
+    lb.rank.value = 43
+    lb.total.value = 269
+    const w = render(6)
+    await nextTick()
+    const badge = w.find('.rank-badge')
+    expect(badge.attributes('role')).toBe('button')
+    expect(badge.attributes('tabindex')).toBe('0')
+    expect(badge.attributes('aria-label')).toBe('Leaderboard rank 43 of 269. Open the leaderboard')
+    await badge.trigger('click')
+    await badge.trigger('keydown', { key: 'Enter' })
+    expect(lb.open.calls).toBe(2)
+  })
+
+  it('stays a label on a baked-board build', async () => {
+    lb.rank.value = 43
+    lb.total.value = 269
+    const w = render(6)
+    await nextTick()
+    const badge = w.find('.rank-badge')
+    expect(badge.attributes('role')).toBe('img')
+    expect(badge.attributes('tabindex')).toBeUndefined()
+    expect(badge.attributes('data-opens')).toBeUndefined()
+    await badge.trigger('click')
+    expect(lb.open.calls).toBe(0)
   })
 })

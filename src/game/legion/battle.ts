@@ -366,6 +366,8 @@ class Sim implements Battle {
   scratch: Unit[] = []
   stampSeq = 0
   sdAmp = 1
+  /** `BattleSideSpec.tempo` of the player side (the show-off prologue's pace); 1 otherwise. */
+  tempo = 1
   healAmp = 1
   suddenDeath = false
   readyStep = at(RELIC_NUMBERS.meteor.readyAt)
@@ -384,6 +386,8 @@ class Sim implements Battle {
     this.replayMeteor = this.inputs.length > 0
 
     this.player = this.makeSide('player', init.player)
+    const tempo = init.player?.tempo
+    this.tempo = typeof tempo === 'number' && Number.isFinite(tempo) && tempo > 0 ? Math.min(4, tempo) : 1
     this.enemy = this.makeSide('enemy', init.enemy)
     this.player.foe = this.enemy
     this.enemy.foe = this.player
@@ -1160,7 +1164,7 @@ class Sim implements Battle {
   lastBlocked = 0
 
   applyRaw(src: Unit | null, tgt: Unit, amount: number): number {
-    let a = amount * this.sdAmp * tgt.takenMul
+    let a = amount * this.sdAmp * this.tempo * tgt.takenMul
     if (src && src.flank && tgt.frontCentre && src.side !== tgt.side) a *= ROWS.flankVsCentreMul
     if (tgt.status.marked) a *= RELIC_NUMBERS.executionersMark.dmgTaken
     let blocked = 0

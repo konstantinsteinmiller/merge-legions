@@ -328,7 +328,20 @@ export default {
     'rank': '#{n}',
     'of': 'de {n}',
     'aria': 'Classificação: posição {rank} de {n}',
-    'ariaRank': 'Classificação: posição {rank}'
+    'ariaRank': 'Classificação: posição {rank}',
+    'title': 'Classificação',
+    'colRank': 'Posição',
+    'colPlayer': 'Jogador',
+    'colTrophies': 'Troféus',
+    'colUnits': 'Unidades',
+    'you': 'Você',
+    'loading': 'Carregando a classificação…',
+    'failed': 'Não foi possível acessar a classificação. Tente mais tarde.',
+    'empty': 'Ninguém na classificação ainda. Seja o primeiro!',
+    'yourRank': 'Você é #{n} de {total}',
+    'climbTop': 'Troféus até o Top 100: +{n}',
+    'climbRank': 'Troféus até o #{rank}: +{n}',
+    'open': 'Abrir a classificação'
   },
   // New-tier discovery moment (TierRevealFx.vue): the label over the unit a
   // merge just created for the first time. {n} is the tier number.
@@ -350,7 +363,9 @@ export default {
       'win': 'Vitória!',
       'bossWin': 'Chefe derrotado!',
       'loss': 'Derrota',
-      'draw': 'Empate'
+      'draw': 'Empate',
+      'closeWin': 'Por um triz!',
+      'closeLoss': 'Quase!'
     },
     // Screen-reader labels for the wordless controls. {name} = unit / relic
     // name, {cost}/{n}/{max} = numbers.
@@ -603,6 +618,7 @@ export default {
     },
     'armory': {
       'title': 'Arsenal',
+      'pactWhere': 'Aparece como carta na loja a partir da rodada 3.',
       'lead': 'Gaste ouro do baú de guerra para desbloquear famílias e relíquias mais cedo, ou ganhe-as de graça.',
       'families': 'Famílias',
       'freeTrophies': 'ou grátis com {n} troféus',

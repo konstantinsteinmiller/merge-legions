@@ -328,7 +328,20 @@ export default {
     'rank': '#{n}',
     'of': 'su {n}',
     'aria': 'Classifica: posizione {rank} su {n}',
-    'ariaRank': 'Classifica: posizione {rank}'
+    'ariaRank': 'Classifica: posizione {rank}',
+    'title': 'Classifica',
+    'colRank': 'Pos.',
+    'colPlayer': 'Giocatore',
+    'colTrophies': 'Trofei',
+    'colUnits': 'Unità',
+    'you': 'Tu',
+    'loading': 'Caricamento classifica…',
+    'failed': 'Classifica non raggiungibile. Riprova più tardi.',
+    'empty': 'Ancora nessuno in classifica. Sii il primo!',
+    'yourRank': 'Sei {n}° su {total}',
+    'climbTop': 'Trofei per la Top 100: +{n}',
+    'climbRank': 'Trofei per il {rank}° posto: +{n}',
+    'open': 'Apri la classifica'
   },
   // New-tier discovery moment (TierRevealFx.vue): the label over the unit a
   // merge just created for the first time. {n} is the tier number.
@@ -350,7 +363,9 @@ export default {
       'win': 'Vittoria!',
       'bossWin': 'Boss sconfitto!',
       'loss': 'Sconfitta',
-      'draw': 'Pareggio'
+      'draw': 'Pareggio',
+      'closeWin': 'Per un pelo!',
+      'closeLoss': 'Così vicino!'
     },
     // Screen-reader labels for the wordless controls. {name} = unit / relic
     // name, {cost}/{n}/{max} = numbers.
@@ -603,6 +618,7 @@ export default {
     },
     'armory': {
       'title': 'Armeria',
+      'pactWhere': 'Compare come carta nel negozio dal round 3.',
       'lead': 'Spendi l’oro del forziere di guerra per sbloccare prima famiglie e reliquie, oppure ottienile gratis.',
       'families': 'Famiglie',
       'freeTrophies': 'o gratis a {n} trofei',

@@ -9,6 +9,7 @@
  * scales off the token's own box (container query units), so it reads the same
  * at 36 px in a HUD chip and at 120 px on a desktop bench.
  */
+import { cssUrl } from '@/utils/function'
 import { computed } from 'vue'
 import IngredientUnit from '@/components/organisms/IngredientUnit.vue'
 import { FAMILIES, maxRank, portraitTier } from '@/game/legion/families'
@@ -43,7 +44,7 @@ const baseArt = computed(() => shippedSrc(`images/legion/ui/bases/${props.family
 const style = computed(() => ({
   '--fc': fam.value.color,
   '--fd': fam.value.colorDeep,
-  ...(baseArt.value ? { '--base': `url("${baseArt.value}")` } : {})
+  ...(baseArt.value ? { '--base': cssUrl(baseArt.value) } : {})
 }))
 </script>
 

@@ -34,7 +34,65 @@ component (method section in the report).
 
 ## Open
 
-Nothing open. New UI goes here first (see the rule above).
+(nothing open)
+
+## Open — roadmap #19 (2026-12-17)
+
+- [ ] **Close-fight pill** (`RecapCard.vue`, `.hero-close`): "So close!" / "Close call!" under the recap title when a
+  fight was decided by a hair (lost with the enemy at ≤ 25 % HP, won with ≤ 20 %). Drawn now: a CSS gradient capsule
+  (ember red on a loss, dark amber on a win) with a pop-in. Paint: a small Rune Forge banner ribbon, two tints, sliced
+  so the localized text stretches it (longest: "Сәл ғана жетпеді!").
+
+## Done — kit 23 (2026-12-17, `reports/smash-b/kit23-wraith.mjs`, unknown rival)
+
+- [x] **Unknown-rival stand-ins** (`EnemyPreview.vue`, `.ep-shadow.is-painted`): the three drawn dark blobs with a
+  violet dot ("low-effort", owner) are a painted hooded smoke wraith: three idle frames of one figure, aligned on the
+  hood and packed by `scripts/art/wraith-sheet.mjs` into `rival-wraith` (3 × 240×400). The smoke steps through the
+  frames, each wraith a beat apart; the bob and the violet ground glow stay CSS (Keep procedural: motion, light).
+  Falls back to the drawn blob without the art. Verified SHARP at 844×390 ×3 and 390×844 ×3.
+
+## Done — kit 22 (2026-12-17, `reports/smash-b/kit22-board.mjs`, leaderboard modal)
+
+- [x] **Leaderboard rows** (`LeaderboardModal.vue`, `.lb-row`): the painted `board-row`, a 1200 px list row painted
+  alone. The kit `row` (556 px, cut from a 3×3 sheet) stretched 1.6× across a phone at 3× and the blur probe read
+  the board SOFT (0.164); on `board-row` it reads SHARP (0.27 phone, 0.33 desktop). Falls back to the kit `row`.
+- [x] **"Your rank" plate** (`.lb-you`): the painted inset panel (`rk-panel`). Head labels are `rk-label` text.
+- [x] **Rank badge as a button** (`RankBadge.vue`, live-board builds): same painted plate, plus hover lift / press /
+  focus ring in CSS (Keep procedural: motion).
+
+## Done — kit 21 (2026-12-17, `reports/smash-b/kit21-rank.mjs`)
+
+- [x] **Merge-demo rank-up row** (`LessonArc.vue`): the diamond rows sit on the painted `evo-plate` (a 3-slice
+  pill whose caps take the old side padding, so the measured row width is unchanged). The rising glyph is the
+  painted `rankup-chevron`, two gold chevrons cut as one element (`joinRects`). The first return had a slate base,
+  so it was repainted with "nothing behind them, no base".
+- [x] **Evolution strip** (#17, `EvolutionPath.vue`): the backing is `evo-plate`, and the new form sits in the
+  painted round `form-socket`. The connectors stay the kit `arrow`.
+- [x] **Shop twin badge** (#17, `OfferCard.vue`): the disc is `form-socket`, and the "1/2" tag is on `evo-plate`.
+- [x] **Hero streak** (#18, `.lgx-hero-streak.is-painted`): the painted `hero-streak` is used as a MASK (its glow
+  came back tinted by a violet-magenta ground, keyed with `cut.ground`). It is filled with the white-to-family-colour
+  light, so no pink fringe can show. The diamond flare stays a canvas glow (Keep procedural).
+  Each part keeps its CSS fallback for a build that does not ship it. Kit 21 is fetched in the late kit right after
+  the coach parts, because the prologue's discovery strip comes within seconds. Verified headless (production build,
+  and the lessons lab frozen at the demo's stamp); all shots SHARP.
+
+## Done — kit 20 (2026-12-17, `reports/smash-b/kit20-markers.mjs`, #Event-Analysis)
+
+- [x] **Lesson markers** (`LessonHalo.vue`, `LessonZone.vue`): the drawn ring, rim comet, ellipse landing pad
+  and the sell zone's dashed rim are replaced by four painted bronze corner brackets (`marker-corner`, one
+  top-right piece turned for the other three) that lock onto the target on the beckon's 1.6 s beat, and a
+  painted pointer arrow (`marker-arrow`) that bobs over a drop slot, the FIGHT bounce, or a lone tap target
+  (it flips under a target at the top edge). The soft family-coloured light stays (Keep procedural). The
+  corner return came back on a dull magenta; `cut.ground` keys it. The drawn ring is the fallback for a
+  build that does not ship the parts.
+
+## Done — kit 19 (2026-12-17, `reports/smash-b/kit19-loader.mjs`)
+
+- [x] **Loading bar** (static splash, `index.html` + `public/js/loader-bar.js`): painted. `rune-loader-bar` →
+  `loader-frame` (the frame at its own 1332 : 212 aspect; the fill is clipped to its measured channel) and
+  `loader-fill` (3-sliced so its caps stay round); `rune-loader-units` → `loader-ember` / `loader-sky` (the right
+  one mirrored in CSS). All four preloaded in `index.html` and counted in the build's load estimate; the
+  percentage is sized by the bar's height so it fits the channel at phone widths.
 
 ## Done — kit 17 (2026-12-16, `reports/smash-b/kit17.mjs`)
 

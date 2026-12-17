@@ -37,7 +37,7 @@ export const probeSfxOverrides = (): void => {
   sfxProbeStarted = true
   for (const name of Object.keys(SFX_FALLBACKS)) {
     if (!publicAssetExists(`audio/sfx/${name}.ogg`)) continue // slot unfilled → keep placeholder
-    void loadAudioBuffer(prependBaseUrl(`audio/sfx/${name}.ogg`)).then((b) => {
+    void loadAudioBuffer(prependBaseUrl(`audio/sfx/${name}.ogg`), 'low').then((b) => {
       if (b) availableSfxOverrides.add(name)
     })
   }

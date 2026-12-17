@@ -328,7 +328,20 @@ export default {
     'rank': '#{n}',
     'of': 'toplam {n}',
     'aria': 'Sıralama: {n} oyuncu içinde {rank}. sıra',
-    'ariaRank': 'Sıralama: {rank}. sıra'
+    'ariaRank': 'Sıralama: {rank}. sıra',
+    'title': 'Liderlik Tablosu',
+    'colRank': 'Sıra',
+    'colPlayer': 'Oyuncu',
+    'colTrophies': 'Kupa',
+    'colUnits': 'Birlik',
+    'you': 'Sen',
+    'loading': 'Liderlik tablosu yükleniyor…',
+    'failed': 'Liderlik tablosuna ulaşılamadı. Daha sonra tekrar dene.',
+    'empty': 'Tabloda henüz kimse yok. İlk sen ol!',
+    'yourRank': '{total} oyuncu içinde {n}. sıradasın',
+    'climbTop': 'İlk 100\'e kupa: +{n}',
+    'climbRank': '{rank}. sıraya kupa: +{n}',
+    'open': 'Liderlik tablosunu aç'
   },
   // New-tier discovery moment (TierRevealFx.vue): the label over the unit a
   // merge just created for the first time. {n} is the tier number.
@@ -349,7 +362,9 @@ export default {
       'win': 'Zafer!',
       'bossWin': 'Boss yenildi!',
       'loss': 'Yenilgi',
-      'draw': 'Berabere'
+      'draw': 'Berabere',
+      'closeWin': 'Kıl payı!',
+      'closeLoss': 'Çok yaklaştın!'
     },
     // Screen-reader labels for the wordless controls.
     'aria': {
@@ -582,6 +597,7 @@ export default {
     },
     'armory': {
       'title': 'Cephanelik',
+      'pactWhere': '3. turdan itibaren dükkânda kart olarak çıkar.',
       'lead': 'Aileleri ve kalıntıları erken açmak için savaş sandığı altınını harca ya da onları bedavaya kazan.',
       'families': 'Aileler',
       'freeTrophies': 'ya da {n} kupada bedava',

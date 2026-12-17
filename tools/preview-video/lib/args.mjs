@@ -258,7 +258,11 @@ export function parseArgs(argv, config) {
       // A format may play only some scenarios (`only: ['success']`): a story
       // written for one length has no counterpart at another.
       if (format.only && !format.only.includes(scenarioId)) continue
+      // …and a scenario may play only some of a format's sizes
+      // (`onlyOrientations: { fail: ['portrait'] }`).
+      const scenarioOrientations = format.onlyOrientations?.[scenarioId]
       for (const orientationId of orientationIds) {
+        if (scenarioOrientations && !scenarioOrientations.includes(orientationId)) continue
         const base = format.orientations[orientationId]
         const size = flags[orientationId] !== undefined
           ? parseSize(flags[orientationId], orientationId)

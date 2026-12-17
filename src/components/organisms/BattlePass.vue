@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { cssUrl } from '@/utils/function'
 import { runeIconSrc } from '@/use/useRuneKit'
 /**
  * "War Campaign" — the free-track battle pass, re-pointed at Merge Legions.
@@ -105,7 +106,7 @@ const onClaim = (stage: number, sourceEl: HTMLElement) => {
 }
 // The painted tick on a claimed tier (kit sheet 4); without it the tile just dims.
 const checkArt = runeIconSrc('check')
-const checkStyle = checkArt ? { '--bp-check': `url("${checkArt}")` } : undefined
+const checkStyle = checkArt ? { '--bp-check': cssUrl(checkArt) } : undefined
 </script>
 
 <template lang="pug">

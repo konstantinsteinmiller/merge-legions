@@ -328,7 +328,20 @@ export default {
     'rank': '{n}位',
     'of': '/ {n}人',
     'aria': 'ランキング：{n}人中{rank}位',
-    'ariaRank': 'ランキング：{rank}位'
+    'ariaRank': 'ランキング：{rank}位',
+    'title': 'ランキング',
+    'colRank': '順位',
+    'colPlayer': 'プレイヤー',
+    'colTrophies': 'トロフィー',
+    'colUnits': 'ユニット',
+    'you': 'あなた',
+    'loading': 'ランキングを読み込み中…',
+    'failed': 'ランキングに接続できません。後でもう一度お試しください。',
+    'empty': 'まだ誰もいません。一番乗りを目指そう！',
+    'yourRank': '{total}人中{n}位',
+    'climbTop': 'トップ100まであと：{n}トロフィー',
+    'climbRank': '{rank}位まであと：{n}トロフィー',
+    'open': 'ランキングを開く'
   },
   // New-tier discovery moment (TierRevealFx.vue): the label over the unit a
   // merge just created for the first time. {n} is the tier number.
@@ -352,7 +365,9 @@ export default {
       'win': '勝利！',
       'bossWin': 'ボス撃破！',
       'loss': '敗北',
-      'draw': '引き分け'
+      'draw': '引き分け',
+      'closeWin': 'ギリギリの勝利！',
+      'closeLoss': 'あと少し！'
     },
     // Screen-reader labels for the wordless controls. {name} = unit / relic
     // name, {cost}/{n}/{max} = numbers.
@@ -605,6 +620,7 @@ export default {
     },
     'armory': {
       'title': '武器庫',
+      'pactWhere': 'ラウンド3からショップにカードとして登場する。',
       'lead': '軍資金を使って属性やレリックを早めに解放しよう。無料で手に入れることもできます。',
       'families': '属性',
       'freeTrophies': 'またはトロフィー{n}個で無料',

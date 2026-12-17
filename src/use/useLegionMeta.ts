@@ -573,6 +573,8 @@ const installDevHooks = (): void => {
       }
     },
     closePreview: () => { metaPreview.runEnd = null },
+    /** Open the global board modal (live-board builds only). */
+    openBoard: () => { void import('@/use/useLeaderboard').then((m) => { m.leaderboardOpen.value = true }) },
     stats: () => legionStats.value,
     /** The live run composable (QA scripts drive whole runs through it). */
     legion: useLegionRun()

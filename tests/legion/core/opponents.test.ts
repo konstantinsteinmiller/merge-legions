@@ -84,18 +84,25 @@ describe('resolveBotOpponent', () => {
     expect(h.calls).toHaveLength(0)
   })
 
-  it('runs ≥ 2, rounds 1–4: a warm-up bot tuned to a gentle win', () => {
+  it('runs ≥ 2, rounds 1–4: a warm-up bot tuned to a gentle win (its top capped by the director)', () => {
     const o = resolveBotOpponent(runAt(2, 3), PROFILE)
     expect(o.source).toBe('bot')
-    expect(h.calls).toEqual([expect.objectContaining({ want: 'win', hpBand: BANDS.warmup.hpBand })])
+    // heat 0: the trim cap 0.55 + 0.1
+    expect(h.calls).toEqual([expect.objectContaining({ want: 'win', hpBand: [BANDS.warmup.hpBand[0], 0.65] })])
     expect(o.side.units.every((x) => !x || (x.kind === 'fighter' && x.corrupted))).toBe(true)
   })
 
-  it('round ≥ 6: an untuned bot — until 2 losses in a row call the mercy band', () => {
+  it('round ≥ 6: an untuned bot unless the director trims / softens it — until 2 losses in a row call the mercy band', () => {
     const run = runAt(2, 7, ['win', 'loss', 'win'])
     const plain = resolveBotOpponent(run, PROFILE)
-    expect(plain.side.power).toBe(skillPower(botSkill(run, PROFILE.trophies)))
-    expect(h.calls).toHaveLength(0)
+    if (plain.director) {
+      expect(['trim', 'soften']).toContain(plain.director)
+      expect(h.calls).toHaveLength(1)
+    } else {
+      expect(plain.side.power).toBe(skillPower(botSkill(run, PROFILE.trophies)))
+      expect(h.calls).toHaveLength(0)
+    }
+    h.calls.length = 0
     const mercy = resolveBotOpponent(runAt(2, 7, ['win', 'loss', 'loss']), PROFILE)
     expect(mercy.side.power).toBe(1.25)
     expect(h.calls).toEqual([expect.objectContaining({ want: 'win', hpBand: BANDS.mercy.hpBand })])
@@ -117,14 +124,24 @@ describe('resolveBotOpponent', () => {
 })
 
 describe('ghosts', () => {
-  it('from round 6 the provider\'s ghost is used, untuned, with the query it needs', async () => {
+  it('from round 6 the provider\'s ghost is used — its units untouched, its power only by the director — with the query it needs', async () => {
     const seen: unknown[] = []
     setGhostProvider(async (q) => { seen.push(q); return GHOST })
     const o = await resolveOpponent(runAt(2, 6, ['win']), PROFILE, 123)
     expect(o).toMatchObject({ source: 'ghost', name: 'Someone', ghostId: 'g1', trophies: 11 })
-    expect(o.side.power).toBe(1)
+    expect(o.side.units).toEqual(GHOST.side.units)
+    if (o.director) expect(['trim', 'soften']).toContain(o.director)
+    else expect(o.side.power).toBe(1)
+    expect(h.calls).toHaveLength(o.director ? 1 : 0)
     expect(seen).toEqual([{ round: 6, trophies: 6, wins: 0, lives: 5, runIndex: 2, now: 123 }])
-    expect(h.calls).toHaveLength(0)
+  })
+
+  it('a fate-eligible round (won the last gap − 1 rounds) never asks for a ghost: the shop could not preview it', async () => {
+    const provider = vi.fn(async () => GHOST)
+    setGhostProvider(provider)
+    const o = await resolveOpponent(runAt(2, 7, ['win', 'win', 'win', 'win']), PROFILE)
+    expect(o.source).toBe('bot')
+    expect(provider).not.toHaveBeenCalled()
   })
 
   it('never on boss rounds or before GHOST_FROM_ROUND', async () => {

@@ -42,6 +42,9 @@ const URL_ARG = arg('url', '')
 /** --cpu N: throttle the main thread N x (a weak playtester PC is 3-6 x slower than a dev machine) */
 const CPU = +arg('cpu', 1)
 const SNAP_MS = 2500
+/** Since 2026-12-17 the game paints its own DOM into the recording canvas (src/utils/recPainter.ts) and asks the SDK for no
+ *  html-to-image snapshots: a frame without the SDK's DOM layer is correct. `--expect-html-layer` restores the old check. */
+const EXPECT_HTML = flag('expect-html-layer')
 /** Worst 12 px cell a recorded frame may differ from the screen by (0..1). The DOM layer is up to ~2 s older than the canvas
  *  layer, so moving pieces differ a little; a layer covering the playfield, or a black hole, differs by far more. */
 const WORST_CELL = +arg('worst-cell', 0.3)
@@ -204,7 +207,7 @@ const run = async (name, srv) => {
     // On a starved machine SECS of wall-clock can end before the SDK has delivered a single DOM snapshot (one frame, no layer: a FAIL that
     // says nothing about the build). So the recording runs on, up to MAX_SECS, until its last TAIL frames carry the layer. The verdict is
     // unchanged: a build whose layer never arrives still fails, only later.
-    const settledLayer = () => MODE !== 'full' || CPU > 1 || (result.frames.length >= 2 && result.frames.slice(-2).every((f) => f.htmlLayer))
+    const settledLayer = () => !EXPECT_HTML || MODE !== 'full' || CPU > 1 || (result.frames.length >= 2 && result.frames.slice(-2).every((f) => f.htmlLayer))
     const elapsed = () => Date.now() - t0
     while (elapsed() < SECS * 1000 || (!settledLayer() && elapsed() < MAX_SECS * 1000)) {
       if (cdp && !profiling && Date.now() - t0 > 12000) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Profiler.start'); profiling = true }
@@ -295,7 +298,7 @@ const run = async (name, srv) => {
     // between ~8 s and ~28 s (a phone's 3x layer: sooner). Frames before it are warm-up, however late; what must hold is that the layer DOES arrive (the last frames
     // carry it) and, once it has, never disappears.
     const firstHtml = judged.findIndex(f => f.htmlLayer)
-    const noHtml = MODE === 'nohtml' || CPU > 1 ? [] : [...new Set([...(firstHtml < 0 ? judged.filter(f => f.t > 15) : judged.slice(firstHtml).filter(f => !f.htmlLayer)), ...tail.filter(f => !f.htmlLayer)])]
+    const noHtml = !EXPECT_HTML || MODE === 'nohtml' || CPU > 1 ? [] : [...new Set([...(firstHtml < 0 ? judged.filter(f => f.t > 15) : judged.slice(firstHtml).filter(f => !f.htmlLayer)), ...tail.filter(f => !f.htmlLayer)])]
     if (noHtml.length) result.notes.push(`${noHtml.length} frame(s) without the DOM layer once it was due (HUD/toolbar missing from the video)`)
     else if (firstHtml > 0) result.notes.push(`the DOM layer arrived with the ${firstHtml + 1}. frame (t=${judged[firstHtml].t} s): warm-up, not judged`)
     result.ok = probe.patched && judged.length > 0 && bad.length === 0 && noHtml.length === 0
