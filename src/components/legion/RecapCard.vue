@@ -74,6 +74,11 @@ const playArt = runeIconSrc('play')
 // overlay, which read as foreign next to the painted heart.
 const heartBrokenArt = runeIconSrc('heart-broken')
 const heartShieldArt = runeIconSrc('heart-shield')
+// ui-todo (kit 25, 2026-12-20): the close-fight pill is the painted amber
+// ribbon, tinted red on a loss; the CSS capsule stays while the file is absent.
+const closeRibbon = shippedSrc('images/legion/ui/ribbon-amber.webp')
+// Absolute: a relative url() in a custom property resolves against the built CSS file's folder.
+const closeRibbonStyle = closeRibbon ? { '--ribbon': `url("${new URL(closeRibbon, document.baseURI).href}")` } : undefined
 const art = computed(() => ({
   crown: artSrc('icon-crown'),
   heart: artSrc('icon-heart'),
@@ -256,7 +261,7 @@ const onContinue = (): void => {
               path(d="M18.5 22.5 L22.5 26.5 L25.5 23.5 L21.5 19.5 Z" fill="#9aa6c8")
               path(d="M13.5 22.5 L9.5 26.5 L6.5 23.5 L10.5 19.5 Z" fill="#9aa6c8")
           div.hero-title.game-text {{ t(titleKey) }}
-          div.hero-close.game-text(v-if="closeKey") {{ t(closeKey) }}
+          div.hero-close.game-text(v-if="closeKey" :class="{ 'is-ribbon': !!closeRibbon }" :style="closeRibbonStyle") {{ t(closeKey) }}
 
         //- ── 2. Who ──
         div.recap-opp(v-if="record && !brief")
@@ -611,6 +616,30 @@ img.hero-crown
 .recap--loss .hero-close
   color: #ffe0d6
   background: linear-gradient(180deg, rgba(150, 30, 40, 0.88), rgba(80, 12, 22, 0.88))
+// The painted ribbon: its swallowtails stretch around the localized text
+// (longest: "Сәл ғана жетпеді!"), the band in the middle stretches with it.
+.hero-close.is-ribbon
+  isolation: isolate
+  padding: 0.34em 1.45em 0.42em
+  border-radius: 0
+  background: none
+  box-shadow: none
+  color: #fff6dc
+  text-shadow: 0 1px 0 #3a1c04, 0 0 3px rgba(40, 18, 2, 0.8)
+  &::before
+    content: ''
+    position: absolute
+    inset: 0
+    z-index: -1
+    border-style: solid
+    border-color: transparent
+    border-width: 0 1.5em
+    border-image: var(--ribbon) 0 24% fill / 0 1.5em stretch
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45))
+.recap--loss .hero-close.is-ribbon
+  background: none
+  &::before
+    filter: hue-rotate(-38deg) saturate(1.35) brightness(0.9) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45))
 @keyframes close-in
   from
     opacity: 0

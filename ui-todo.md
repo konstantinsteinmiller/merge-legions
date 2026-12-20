@@ -34,22 +34,19 @@ component (method section in the report).
 
 ## Open
 
-- [ ] **Pad counter ring** (`PadCounter.vue`, `.pad-counter__disc`, 2026-12-20): the "3/5" chip beside the trait
-  chips. The pad inside is the painted pad front; the round socket around it is a CSS bronze ring
-  (`box-shadow`). Paint: a small round bronze socket with a dark slate hollow (the trait-chip socket would also fit;
-  wire that first if it reads the same).
-- [ ] **Unit stat icons** (`UnitStatGrid.vue`, `.usg-icon`, 2026-12-20): five inline SVG icons in the unit info tip
-  and the codex detail: heart (life), sword (attack), shield (defense), lightning (attack speed), arrow (range).
-  Paint: one 5-icon sheet, Rune Forge style, ~64 px each.
-- [-] Reroll pill in the shop header (`RerollButton.vue` `pill`, 2026-12-20): the painted secondary button
-  (`--rk-btn-secondary`) laid out as a row; the "Free" gold pulse is a light effect.
+(nothing open)
 
-## Open — roadmap #19 (2026-12-17)
+## Done — kit 25 (2026-12-20, `reports/smash-b/kit25-stats.mjs`, the last open rows)
 
-- [ ] **Close-fight pill** (`RecapCard.vue`, `.hero-close`): "So close!" / "Close call!" under the recap title when a
-  fight was decided by a hair (lost with the enemy at ≤ 25 % HP, won with ≤ 20 %). Drawn now: a CSS gradient capsule
-  (ember red on a loss, dark amber on a win) with a pop-in. Paint: a small Rune Forge banner ribbon, two tints, sliced
-  so the localized text stretches it (longest: "Сәл ғана жетпеді!").
+- [x] **Close-fight pill** (`RecapCard.vue`, `.hero-close.is-ribbon`, roadmap #19): the painted amber ribbon
+  `ui/ribbon-amber` (768 px), its swallowtails sliced so the localized text stretches the band; tinted red on a loss
+  (`hue-rotate` on the ribbon layer only), so both tints share one shape. The red `ribbon` spare is a different,
+  arched shape and stays unused. The CSS capsule stays as the fallback.
+- [x] **Unit stat icons** (`UnitStatGrid.vue`): life / attack / defense reuse the recap's painted `icons/heart`,
+  `sword`, `shield`; attack speed reuses `ui/icons/speed`; range is the new painted bow `ui/icons/stat-range`. The
+  inline SVGs stay as the fallback.
+- [x] **Pad counter ring** (`PadCounter.vue`): no new paint — the painted round `form-socket` (bronze, cyan gems)
+  carries the painted pad front; the CSS ring stays as the fallback.
 
 ## Done — kit 24 (2026-12-20, `reports/smash-b/kit24-boss-rift.mjs`, boss reveal)
 
@@ -132,6 +129,9 @@ renders.
 - [x] **Bench slot:** `bench-slot.webp` toned down (saturation ×0.75, brightness ×0.86) to sit with the modal and card frames. The original is in `art-sheets/painted/replaced/`.
 
 ## Keep procedural
+
+- [-] Reroll pill in the shop header (`RerollButton.vue` `pill`, 2026-12-20): the painted secondary button
+  (`--rk-btn-secondary`) laid out as a row; the "Free" gold pulse is a light effect.
 
 - [-] UI-12 Options divider: Keep. If an ornament sheet is painted anyway, add a rune divider to it.
 

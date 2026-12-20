@@ -7,7 +7,7 @@
  * grows stronger — in the scene's one info tip.
  *
  * Shop phase only (in battle the line is the army). Reuses the painted front pad
- * and the trait chip's medallion, so it needs no new kit part.
+ * inside the painted round form socket (ui-todo 2026-12-20), so it needs no new kit part.
  */
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -24,6 +24,8 @@ const full = computed(() => filled.value >= LINE_SIZE)
 const benchWaiting = computed(() => legion.bench.value.some(Boolean))
 const visible = computed(() => legion.phase.value === 'shop')
 const padArt = runeKitSrc('pad-front')
+const socketArt = runeKitSrc('form-socket')
+const discStyle = socketArt ? { backgroundImage: `url("${socketArt}")` } : undefined
 
 const onTap = (ev: MouseEvent): void => {
   showTip(ev.currentTarget as HTMLElement, t('legion.pads.title', { n: filled.value, max: LINE_SIZE }), t('legion.pads.body', { max: LINE_SIZE }), '#e6b45a')
@@ -39,7 +41,7 @@ const onTap = (ev: MouseEvent): void => {
     :aria-label="t('legion.pads.aria', { n: filled, max: LINE_SIZE })"
     @click="onTap"
   )
-    span.pad-counter__disc
+    span.pad-counter__disc(:class="{ 'is-painted': !!socketArt }" :style="discStyle")
       img.pad-counter__pad(v-if="padArt" :src="padArt" alt="" draggable="false")
       span.pad-counter__dot(v-else)
     span.pad-counter__count.game-text {{ filled }}/{{ LINE_SIZE }}
@@ -71,6 +73,17 @@ const onTap = (ev: MouseEvent): void => {
   // the trait chip's slate medallion in the kit's bronze ring
   background: radial-gradient(circle at 40% 30%, #3e5170, #141d2c 75%)
   box-shadow: 0 0 0 1.5px var(--rk-bronze, #b47a36), 0 0 0 2.5px var(--rk-ink, #0b0f18), 0 2px 0 rgba(3, 6, 12, 0.5)
+// The painted bronze socket (form-socket) carries the ring; the pad sits in its hollow.
+.pad-counter__disc.is-painted
+  background-size: 100% 100%
+  background-repeat: no-repeat
+  background-color: transparent
+  box-shadow: none
+  overflow: visible
+  filter: drop-shadow(0 2px 0 rgba(3, 6, 12, 0.5))
+  .pad-counter__pad
+    width: 66%
+    margin-top: 12%
 .pad-counter__pad
   width: 92%
   height: auto
@@ -91,6 +104,9 @@ const onTap = (ev: MouseEvent): void => {
 // An empty pad while units wait on the bench: the count glows, "room to fill".
 .pad-counter.is-open .pad-counter__disc
   box-shadow: 0 0 0 1.5px #ffd27a, 0 0 0 2.5px var(--rk-ink, #0b0f18), 0 0 8px 2px rgba(255, 200, 90, 0.7)
+.pad-counter.is-open .pad-counter__disc.is-painted
+  box-shadow: none
+  filter: drop-shadow(0 0 4px rgba(255, 200, 90, 0.95)) drop-shadow(0 0 2px rgba(255, 220, 140, 0.9))
 .pad-counter.is-open .pad-counter__count
   color: #fff3c4
 .pad-counter.is-full .pad-counter__count
