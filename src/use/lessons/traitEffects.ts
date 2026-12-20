@@ -21,7 +21,7 @@ import type { BattleEntity, BattleEvent, FamilyId, Side } from '@/game/legion/ty
 
 export interface TraitEffectHit {
   family: FamilyId
-  level: 2 | 4
+  level: 2 | 4 | 5
   /** Sim entity id of the unit it happened to. */
   entity: number
 }
@@ -35,7 +35,7 @@ export interface TraitEffectScanner {
 }
 
 export const createTraitEffectScanner = (): TraitEffectScanner => {
-  let active = new Map<FamilyId, 2 | 4>()
+  let active = new Map<FamilyId, 2 | 4 | 5>()
   const seen = new Set<FamilyId>()
 
   const reset = (): void => {

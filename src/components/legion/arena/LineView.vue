@@ -29,6 +29,8 @@ import { incomingKeys, landedKeys } from '@/use/useLegionFx'
 import { fighterLook, familyColor } from '@/components/legion/arena/arenaLook'
 import { isFrontSlot } from '@/game/legion/constants'
 import { runeKitSrc } from '@/use/useRuneKit'
+import useLegionRun from '@/use/useLegionRun'
+import { SHOP_HINTS_UNTIL_ROUND } from '@/use/lessons/definitions'
 
 const props = withDefaults(defineProps<{
   line: readonly (LegionUnit | null)[]
@@ -37,6 +39,16 @@ const props = withDefaults(defineProps<{
 }>(), { mergeTargets: null })
 
 const { t } = useI18n()
+const legion = useLegionRun()
+
+/**
+ * The line reads as the playfield (playtest 0.6.0: two players merged on the
+ * bench and never used the field). Through the first run's hint window an empty
+ * pad carries a small "Drag here" plate while nothing is carried; not on the
+ * prologue's battle-first screen, which stays exactly as it is.
+ */
+const showDragPlates = computed(() => legion.phase.value === 'shop' && legion.isFirstRun.value
+  && legion.round.value <= SHOP_HINTS_UNTIL_ROUND && !legion.battleFirst.value && !dragActive.value)
 
 const slots = computed(() => PLAYER_SLOT_POS.map((pos, i) => ({ pos, i, key: `line-${i}`, unit: props.line[i] ?? null })))
 
@@ -86,6 +98,8 @@ const slotClass = (key: string, u: LegionUnit | null): Record<string, boolean> =
     'hl-cand-merge': dragging && !hovered && !isSrc && canMergeWith(u),
     'hl-cand-place': dragging && !hovered && !isSrc && !u && !!dragUnit.value,
     'hl-cand-pact': pactDrag && !hovered && !!u,
+    // every other pad answers a carried unit too (a swap): the whole line lights up
+    'hl-cand-swap': dragging && !hovered && !isSrc && !!u && !!dragUnit.value && !canMergeWith(u),
     'is-twin': !dragging && !!u && !!props.mergeTargets?.has(key),
     // Still flying in from the shop / bench (scene-ui's flight token): hide it.
     'is-incoming': !!u && incomingKeys.value.has(key),
@@ -196,6 +210,8 @@ onUnmounted(() => {
         div.lv-circle(v-if="dragActive && !s.unit && circleFor(s.i)" aria-hidden="true")
           img(:src="circleFor(s.i) ?? ''" alt="" draggable="false")
         //- Empty: a summoning sigil on the ground (with a pad: its beam only).
+        //- The first shops: "Drag here" over an empty pad (kit chip plate, cream on ink).
+        span.lv-drop-plate.game-text(v-if="!s.unit && showDragPlates" aria-hidden="true") {{ t('legion.pads.dragHere') }}
         div.lv-sigil(v-if="!s.unit" :class="{ 'on-pad': !!padFor(s.i) }")
           svg(viewBox="0 0 100 30" preserveAspectRatio="none")
             ellipse.lv-sigil-outer(cx="50" cy="15" rx="47" ry="13")
@@ -582,6 +598,56 @@ onUnmounted(() => {
     display: none
 .hl-cand-place .lv-circle
   opacity: 0.7
+  // pulses while any unit is carried (opacity only: compositor work)
+  animation: lv-cand-circle 1.1s ease-in-out infinite
+@keyframes lv-cand-circle
+  0%, 100%
+    opacity: 0.5
+  50%
+    opacity: 1
+// An occupied pad lights up too (a swap target).
+.hl-cand-swap .lv-pad
+  filter: brightness(1.12) drop-shadow(0 0 5px rgba(255, 236, 190, 0.8))
+.hl-cand-swap .lv-glow
+  --gc: #fff4d6
+  opacity: 0.35
+  transform: translate(-50%, -50%) scale(0.8)
+  animation: lv-cand 1.1s ease-in-out infinite
+
+// A lesson points at this pad (`line-i~pad`, playtest 0.6.0): the disc itself lights up
+// (a static glow; the lesson's own breath is a compositor `scale`), and its plate steps
+// aside for the ghost that stands on it.
+.lv-pad[data-lesson-beckon]
+  filter: brightness(1.35) saturate(1.15) drop-shadow(0 0 7px rgba(255, 214, 110, 0.95)) drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45))
+.lv-anchor:has(.lv-pad[data-lesson-beckon]) .lv-drop-plate
+  display: none
+
+// "Drag here" over an empty pad in the first shops: the kit's chip plate (as the
+// row tags), cream text with a dark ink ring, hovering where the unit would stand.
+.lv-drop-plate
+  position: absolute
+  left: 0
+  top: calc(var(--u, 56px) * -0.62)
+  transform: translate(-50%, -50%)
+  display: inline-flex
+  align-items: center
+  height: 1.8em
+  padding: 0 0.85em
+  white-space: nowrap
+  font-size: clamp(8px, 2.4cqmin, 12px)
+  font-weight: 900
+  color: #ffeec2
+  text-shadow: 1px 0 0 #0b0f18, -1px 0 0 #0b0f18, 0 1px 0 #0b0f18, 0 -1px 0 #0b0f18
+  background: var(--rk-chip-clear, rgba(14, 20, 34, 0.86))
+  border: 0 solid transparent
+  border-image: var(--rk-chip) 0 25% fill / 0 1em stretch
+  pointer-events: none
+  animation: lv-plate-bob 1.8s ease-in-out infinite
+@keyframes lv-plate-bob
+  0%, 100%
+    translate: 0 0
+  50%
+    translate: 0 -3px
 .hl-place .lv-circle
   opacity: 1
   transform: translate(-50%, -50%) scaleY(0.34) scale(1.12)
@@ -605,6 +671,10 @@ onUnmounted(() => {
   animation: none
   filter: none
 :global(html.fx-calm .lv-circle img)
+  animation: none
+:global(html.fx-calm .lv-drop-plate)
+  animation: none
+:global(html.fx-calm .hl-cand-place .lv-circle)
   animation: none
 :global(html.fx-calm .is-twin .lv-unit .au-ring::after)
   animation: none

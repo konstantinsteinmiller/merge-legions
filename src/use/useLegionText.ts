@@ -34,7 +34,7 @@ export const useLegionText = () => {
   const relicName = (r: RelicId): string => first([`legionData.relics.${r}.name`, `legionData.relics.${r}`])
   const relicDesc = (r: RelicId): string =>
     first([`legionData.relics.${r}.desc`, `legionData.relics.${r}.effect`, `legionData.relics.${r}.description`])
-  const traitDesc = (f: FamilyId | string, level: 2 | 4): string =>
+  const traitDesc = (f: FamilyId | string, level: 2 | 4 | 5): string =>
     first([`legionData.traits.${f}.l${level}`, `legionData.traits.${f}.l${level}.desc`])
   const opponentName = (o: { name: string; nameIsKey?: boolean } | null | undefined): string => {
     if (!o) return ''

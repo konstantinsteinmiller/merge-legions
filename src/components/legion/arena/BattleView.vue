@@ -407,6 +407,8 @@ const setAnimRate = (r: number): void => {
 // ─── Dynamic FX elements (unscoped `.lgx-*` styles: src/assets/css/battle-fx.sass) ─
 let liveFx = 0
 const FX_CAP = 90
+/** Weak devices / reduced motion: a handful of DOM effects at a time (owner, 2026-12-20). */
+const FX_CAP_LITE = 6
 /**
  * The battle effects painted in the Rune Forge hand (art-todo PAINT QUEUE,
  * kit sheet 15, 2026-12-16): an effect whose class is listed here wears its
@@ -447,7 +449,7 @@ const paintedFx = (cls: string): { cls: string; art: string } | null => {
 
 const makeFx = (cls: string, x: number, y: number, style?: Record<string, string>, html?: string, layer?: HTMLElement | null): HTMLElement | null => {
   const host = layer ?? fxEl.value
-  if (!host || liveFx >= FX_CAP) return null
+  if (!host || liveFx >= (particles.thin ? FX_CAP_LITE : FX_CAP)) return null
   // The FX sheet loads after the loading screen (useBattleFxCss): until it is
   // in, skip the effect rather than drop an unstyled box into the arena.
   if (!battleFxCssReady) { void loadBattleFxCss(); return null }
@@ -1060,14 +1062,14 @@ const healPlus = (x: number, y: number): void => {
 }
 
 // ─── Trait chips (enemy side; the scene's TraitChips shows the player's) ─────
-interface Chip { id: number; side: Side; family: FamilyId; level: 2 | 4 }
+interface Chip { id: number; side: Side; family: FamilyId; level: 2 | 4 | 5 }
 /** The painted family medallions (the shop's trait chips wear them too). */
 const medalFor = (f: FamilyId): string | null => shippedSrc(`images/legion/ui/families/${f}.webp`)
 interface RelicPop { id: number; relic: RelicId; art: string | null; accent: string; x: number; y: number }
 const chips = ref<Chip[]>([])
 const relicPops = ref<RelicPop[]>([])
 let seq = 0
-const addChip = (side: Side, family: FamilyId, level: 2 | 4): void => {
+const addChip = (side: Side, family: FamilyId, level: 2 | 4 | 5): void => {
   if (chips.value.some((c) => c.side === side && c.family === family)) return
   const id = ++seq
   chips.value = [...chips.value, { id, side, family, level }]
@@ -1141,11 +1143,11 @@ const onEvent = (ev: BattleEvent): void => {
         v.cu.ringPulse(clock.now, d, color)
         clock.after(d, () => {
           if (!lowFx.value) spawnFx('lgx-traitring', v.dx, v.dy, 800, { width: px(uPx * 1.2), height: px(uPx * 0.38), '--c': color })
-          particles.burst('spark', X(v.dx), Y(v.dy) - uPx * 0.1, color, { count: ev.level === 4 ? 8 : 5, speed: 0.8, up: 1.6 })
+          particles.burst('spark', X(v.dx), Y(v.dy) - uPx * 0.1, color, { count: ev.level >= 4 ? 8 : 5, speed: 0.8, up: 1.6 })
         })
       }
       if (ev.side === 'enemy') addChip(ev.side, ev.family, ev.level)
-      sfx.throttled('trait', 'trait-ignite', 0.03, ev.level === 4 ? FOURTH_UP : 1, 150)
+      sfx.throttled('trait', 'trait-ignite', 0.03, ev.level >= 4 ? FOURTH_UP : 1, 150)
       break
     }
     case 'relic': {

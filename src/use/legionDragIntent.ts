@@ -24,6 +24,8 @@
 import type { DropIntent } from '@/use/useLegionDragState'
 import type { RelicId, RunPhase, ShopOffer, UnitLoc, UnitRef } from '@/game/legion/types'
 import { maxRank } from '@/game/legion/families'
+import { mergeResult } from '@/game/legion/shop'
+import { benchCapFor } from '@/game/legion/run'
 
 export type DropZone = 'bench' | 'line' | 'shop' | 'sell' | 'relics'
 
@@ -64,7 +66,17 @@ export interface IntentBoard {
   /** Relics already owned (a relic can't be bought twice). */
   relics: readonly RelicId[]
   relicSlots: number
+  /** The run's round: cross-family merges (from round 5) and the open bench slots. Absent → round 99 rules off: no
+   *  cross merges, every bench slot open (tests and callers that only ask about twins). */
+  round?: number
 }
+
+/** Bench slots locked this round take no drop (run.ts `slotOpen`). */
+const slotLocked = (board: IntentBoard, zone: string, index: number): boolean =>
+  zone === 'bench' && board.round !== undefined && index >= benchCapFor(board.round) && !board.bench[index]
+
+/** What merging these two would make (twins, or a fusion pair from round 5), null for none. */
+const mergeOf = (board: IntentBoard, a: UnitRef, b: UnitRef): UnitRef | null => mergeResult(a, b, board.round ?? 0)
 
 export type DragSourceInfo =
   | { key: string; kind: 'owned'; loc: UnitLoc; unit: UnitRef }
@@ -122,7 +134,7 @@ export const hasPactDonor = (board: IntentBoard, target: UnitLoc): boolean => {
 /** Where a plain buy lands by default: the first empty bench slot, else the
  *  first empty line slot (mirrors `useLegionRun.buy`'s default). */
 export const firstFreeLoc = (board: IntentBoard): UnitLoc | null => {
-  const b = board.bench.findIndex((u) => !u)
+  const b = board.bench.findIndex((u, i) => !u && !slotLocked(board, 'bench', i))
   if (b >= 0) return { zone: 'bench', index: b }
   const l = board.line.findIndex((u) => !u)
   if (l >= 0) return { zone: 'line', index: l }
@@ -148,9 +160,10 @@ export const resolveDropIntent = (
   if (src.kind === 'owned') {
     if (target.zone === 'sell') return board.sellEnabled ? 'sell' : 'invalid'
     if (target.zone !== 'bench' && target.zone !== 'line') return null
+    if (slotLocked(board, target.zone, target.index)) return 'invalid'
     const there = unitAt(board, { zone: target.zone, index: target.index })
     if (!there) return src.loc.zone === 'bench' && target.zone === 'line' ? 'place' : 'move'
-    if (canMerge(src.unit, there)) return 'merge'
+    if (mergeOf(board, src.unit, there)) return 'merge'
     // Identical capstones: `moveUnit` refuses them (no merge, no swap).
     if (isTwin(src.unit, there)) return 'invalid'
     return 'swap'
@@ -163,11 +176,11 @@ export const resolveDropIntent = (
 
   if (offer.kind === 'unit') {
     if (target.zone !== 'bench' && target.zone !== 'line') return null
-    if (!affordable) return 'invalid'
+    if (!affordable || slotLocked(board, target.zone, target.index)) return 'invalid'
     const there = unitAt(board, { zone: target.zone, index: target.index })
     if (!there) return 'buy'
-    // Straight into a twin: `buy(i, to)` merges it there in one gesture.
-    if (offer.unit && canMerge(offer.unit, there)) return 'merge'
+    // Straight into a twin (or a fusion partner): `buy(i, to)` merges it there in one gesture.
+    if (offer.unit && mergeOf(board, offer.unit, there)) return 'merge'
     return 'invalid'
   }
 

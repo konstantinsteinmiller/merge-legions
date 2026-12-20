@@ -23,7 +23,7 @@
  * PURE — no Vue, no DOM, no `import.meta.env`.
  */
 import type { FamilyId, UnitRef } from '@/game/legion/types'
-import { FAMILIES, FAMILY_ORDER, type FamilyRole } from '@/game/legion/families'
+import { ALL_FAMILY_ORDER, FAMILIES, minRank, type FamilyRole } from '@/game/legion/families'
 
 /** HP and ATK multiplier per rank (and per walker / boss level). */
 export const RANK_GROWTH = 2.1
@@ -102,7 +102,7 @@ export const ROLE_BASE: Readonly<Record<FamilyRole, RoleBase>> = {
 }
 
 const clampRank = (family: FamilyId, rank: number): number =>
-  Math.max(1, Math.min(FAMILIES[family].forms.length, Math.floor(rank) || 1))
+  Math.max(minRank(family), Math.min(FAMILIES[family].forms.length, Math.floor(rank) || 1))
 
 const round2 = (v: number): number => Math.round(v * 100) / 100
 
@@ -110,7 +110,8 @@ export function unitStats(u: UnitRef): CombatStats {
   const fam = FAMILIES[u.family]
   const base = ROLE_BASE[fam.role]
   const r = clampRank(u.family, u.rank)
-  const g = growth(r)
+  // a fusion is a touch stronger than either parent at its rank (families.ts `statMul`)
+  const g = growth(r) * (fam.statMul ?? 1)
   const ab = unitAbility(u)
   return {
     hp: Math.round(base.hp * g),
@@ -197,8 +198,33 @@ export const NO_ABILITY: Readonly<UnitAbility> = Object.freeze({
  * forms push it harder and — from the rank noted — unlock a second, flashier
  * one, so a merge is also a visible upgrade, not just bigger numbers.
  */
+/** The share of each parent's signature a fusion carries (both at once: a Phoenix burns AND crits). */
+export const FUSION_SIGNATURE = 0.8
+
 export function unitAbility(u: UnitRef): UnitAbility {
   const r = clampRank(u.family, u.rank)
+  const parents = FAMILIES[u.family].parents
+  if (parents) {
+    // A fusion: both parents' signatures at the same rank, each at FUSION_SIGNATURE strength (the stronger value of
+    // every field wins, so nothing doubles), the crit chance of its own role or better.
+    const pa = unitAbility({ family: parents[0], rank: r })
+    const pb = unitAbility({ family: parents[1], rank: r })
+    const out: UnitAbility = { ...NO_ABILITY }
+    const k = FUSION_SIGNATURE
+    for (const key of Object.keys(NO_ABILITY) as (keyof UnitAbility)[]) {
+      const va = pa[key], vb = pb[key]
+      if (typeof va === 'boolean') { (out as unknown as Record<string, unknown>)[key] = va || (vb as boolean); continue }
+      const hi = (va as number) > (vb as number) ? (va as number) : (vb as number)
+      ;(out as unknown as Record<string, number>)[key] = hi
+    }
+    // Scale the potencies, not the cadences / radii (an "every N s" scaled down would fire MORE often).
+    out.burnFrac *= k; out.splashFrac *= k; out.slowSecs *= k; out.novaFreeze *= k; out.novaDmgFrac *= k
+    out.shieldFrac *= k; out.knockback *= k; out.stunOnHit *= k; out.chainFrac *= k; out.healFrac *= k
+    out.poisonFrac *= k; out.regenFrac *= k; out.lifesteal *= k; out.holeDmgFrac *= k
+    out.critChance = Math.max(ROLE_BASE[FAMILIES[u.family].role].critChance, pa.critChance > pb.critChance ? pa.critChance : pb.critChance)
+    out.critMult = pa.critMult > pb.critMult ? pa.critMult : pb.critMult
+    return out
+  }
   const a: UnitAbility = { ...NO_ABILITY, critChance: ROLE_BASE[FAMILIES[u.family].role].critChance }
   switch (u.family) {
     case 'ember':
@@ -285,7 +311,11 @@ export const POWER_RANK1 = 50
 
 const RANK1_RAW: Readonly<Record<FamilyId, number>> = (() => {
   const out = {} as Record<FamilyId, number>
-  for (const f of FAMILY_ORDER) out[f] = rawPower({ family: f, rank: 1 })
+  for (const f of ALL_FAMILY_ORDER) {
+    const parents = FAMILIES[f].parents
+    // A fusion is measured against its parents' rank-1 forms, so its bonus shows in its power (bots buy toward it).
+    out[f] = parents ? (rawPower({ family: parents[0], rank: 1 }) + rawPower({ family: parents[1], rank: 1 })) / 2 : rawPower({ family: f, rank: 1 })
+  }
   return out
 })()
 
@@ -303,22 +333,28 @@ export function unitPower(u: UnitRef): number {
 
 // ─── Traits (line only) ──────────────────────────────────────────────────────
 
-/** Trait level for a count of one family in the line (GDD §4: 2 → level 2, 4 → level 4). */
-export const traitLevelFor = (count: number): 0 | 2 | 4 => (count >= 4 ? 4 : count >= 2 ? 2 : 0)
+/** A line trait's level: 2, 4, or 5 (the whole line of one family / fusion, owner 2026-12-20). */
+export type TraitLevel = 2 | 4 | 5
+
+/** Trait level for a count of one family in the line (GDD §4: 2 → level 2, 4 → level 4, 5 → level 5). */
+export const traitLevelFor = (count: number): 0 | TraitLevel => (count >= 5 ? 5 : count >= 4 ? 4 : count >= 2 ? 2 : 0)
+
+/** The next count that raises a trait (2 → 4 → 5), or null at the top. */
+export const nextTraitCount = (count: number): number | null => (count < 2 ? 2 : count < 4 ? 4 : count < 5 ? 5 : null)
 
 /**
  * One entry per family PRESENT in the line (count ≥ 1), in codex order, so the
  * HUD can draw "1/2" progress chips too. Bench units never count — callers
  * pass the line only.
  */
-export function lineTraits(units: readonly (UnitRef | null)[]): { family: FamilyId; count: number; level: 0 | 2 | 4 }[] {
+export function lineTraits(units: readonly (UnitRef | null)[]): { family: FamilyId; count: number; level: 0 | TraitLevel }[] {
   const counts: Partial<Record<FamilyId, number>> = {}
   for (const u of units) {
     if (!u || !Object.prototype.hasOwnProperty.call(FAMILIES, u.family)) continue
     counts[u.family] = (counts[u.family] ?? 0) + 1
   }
-  const out: { family: FamilyId; count: number; level: 0 | 2 | 4 }[] = []
-  for (const family of FAMILY_ORDER) {
+  const out: { family: FamilyId; count: number; level: 0 | TraitLevel }[] = []
+  for (const family of ALL_FAMILY_ORDER) {
     const count = counts[family] ?? 0
     if (count > 0) out.push({ family, count, level: traitLevelFor(count) })
   }

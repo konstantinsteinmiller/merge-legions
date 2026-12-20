@@ -27,7 +27,7 @@
  * TierRevealFx, the FX layer (ghost, flights, tips), LessonLayer, RunEndModal,
  * GarrisonReportModal, MetaButtons and the Options modal.
  */
-import { lowFx as lowFxRef } from '@/use/useQuality'
+import { lowFx as lowFxRef, startPlayFpsWatch } from '@/use/useQuality'
 import { startPlayClock } from '@/use/usePlayClock'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import useLegionRun from '@/use/useLegionRun'
@@ -61,7 +61,7 @@ import { introArtSrcs } from '@/use/introArt'
 import { RELIC_OFFER_FROM_ROUND, RELIC_SLOTS, unitOffersForRound } from '@/game/legion/constants'
 import { featureVisible } from '@/use/useFeatureReveal'
 import { windowWidth, windowHeight, androidNavBarPx, isRoomyHud } from '@/use/useUser'
-import { isAwaitingPlayer } from '@/use/useGamePause'
+import { isAwaitingPlayer, isGamePaused } from '@/use/useGamePause'
 
 import LegionHud from '@/components/legion/LegionHud.vue'
 import LegionArena from '@/components/legion/LegionArena.vue'
@@ -301,12 +301,18 @@ const dims = computed(() => {
       // (3 cards sit as 2 + 1 in the same 2 × 3 column).
       const pad = 6
       const inner = H - pad * 2
+      // The painted panel's rim (its border-image width, clamp(16px, 3.6vmin, 26px)):
+      // the bench keeps off it at the sides, and its cells give up 10 % so the top
+      // and bottom rows sit inside the rim too (owner 2026-12-20, small phones).
+      const rim = clamp(Math.min(windowWidth.value, windowHeight.value) * 0.036, 16, 26)
+      const padX = Math.round(rim * 0.7)
+      const seam = Math.max(2, benchGap * 0.4)
       const cardGap = clamp(H * 0.03, 10, 14)
       // The row stands alone under the arena here: tall enough for the stacked
       // ad-reroll button (≈ 49 px), which would otherwise spill off the screen.
       const rowH = Math.max(fightH, 50)
       const perCardW = shopHeight(1, 3) - shopHeight(0, 3)
-      let cell = Math.min(cellMax, (inner - benchGap * 3) / 4)
+      let cell = Math.min(cellMax, (inner - benchGap * 3) / 4) * 0.9
       let cardW = Math.min(cardMax, (inner - shopHeight(0, 3)) / perCardW)
       const benchColW = (): number => cell * 2 + benchGap
       // The meta buttons get their own column at the console's right edge
@@ -316,7 +322,7 @@ const dims = computed(() => {
       // (+1 px: the CSS gets these rounded to 0.1 px, and a row a hair too
       // narrow for its two cards would wrap them into one column.)
       const shopColW = (): number => cardW * 2 + cardGap + SHOP_PAD_X * 2 + 1
-      const consoleW = (): number => pad * 2 + benchColW() + benchGap + shopColW() + benchGap + metaW
+      const consoleW = (): number => padX * 2 + benchColW() + seam + shopColW() + seam + metaW
       let over = consoleW() - (W * 0.48 - gap)
       if (over > 0) {
         const first = Math.min(Math.abs(cell - cardW), over / 2)
@@ -336,7 +342,7 @@ const dims = computed(() => {
       return {
         sbs: true, compact: true, sized: true, gap, benchGap, shopH: shopHeight(cardW, 3), fightH: rowH, cellMax, cardMax, cw,
         arenaH: bigArena.value ? H - rowH * 0.72 - gap : arenaShop, arenaW: W - cw - gap, arenaShop,
-        rows: 3, cols: 2, cardW, cardGap, benchCols: 2, benchColW: benchColW(), shopColW: shopColW(), metaW
+        rows: 3, cols: 2, cardW, cardGap, benchCols: 2, benchColW: benchColW(), shopColW: shopColW(), metaW, padX, seam
       }
     }
     const benchBox = H - shopH - fightH - gap * 2
@@ -488,7 +494,7 @@ const stageStyle = computed<Record<string, string>>(() => {
     '--arena-w': `${d.arenaW.toFixed(1)}px`,
     '--meta-side': `${(('side' in d ? d.side : 0) as number).toFixed(1)}px`,
     ...(!d.sized ? {} : { '--shop-card-w': `${d.cardW.toFixed(1)}px`, '--shop-gap': `${d.cardGap.toFixed(1)}px` }),
-    ...(d.compact ? { '--bench-col-w': `${d.benchColW.toFixed(1)}px`, '--shop-col-w': `${d.shopColW.toFixed(1)}px`, '--meta-w': `${(('metaW' in d ? d.metaW : 44) as number).toFixed(1)}px` } : {})
+    ...(d.compact ? { '--bench-col-w': `${d.benchColW.toFixed(1)}px`, '--shop-col-w': `${d.shopColW.toFixed(1)}px`, '--meta-w': `${(('metaW' in d ? d.metaW : 44) as number).toFixed(1)}px`, '--console-pad-x': `${('padX' in d ? d.padX : 6) as number}px`, '--console-seam': `${(('seam' in d ? d.seam : 4) as number).toFixed(1)}px` } : {})
   }
 })
 
@@ -709,6 +715,8 @@ onMounted(() => {
   // single download of the first load). It cannot sound before the first tap anyway.
   void whenLoaderGone.then(() => startBattleMusic())
   startPlayClock()
+  // any gameplay under 20 fps (shop or battle) turns the light tier on for good (useQuality `notePlayFrame`)
+  void whenLoaderGone.then(() => { stopFpsWatch = startPlayFpsWatch(() => !isGamePaused.value) })
   // DEV only: `window.__video`, the gameplay-video pipeline's scripting seam.
   if (import.meta.env.DEV) void import('@/dev/videoSeam')
   measure()
@@ -717,7 +725,9 @@ onMounted(() => {
     ro.observe(stageEl.value)
   }
 })
+let stopFpsWatch: (() => void) | null = null
 onBeforeUnmount(() => {
+  stopFpsWatch?.()
   stopBattleMusic()
   ro?.disconnect()
   ro = null
@@ -1008,8 +1018,9 @@ onBeforeUnmount(() => {
   position: static
   flex-direction: row
   align-items: center
-  gap: var(--bench-gap)
-  padding: 6px
+  // a narrow seam between the bench and the cards, and off the panel's side rims
+  gap: var(--console-seam, var(--bench-gap))
+  padding: 6px var(--console-pad-x, 6px)
 .is-sbs-compact .bench-box
   flex: 0 0 var(--bench-col-w)
   height: 100%

@@ -19,7 +19,7 @@ import useLegionText from '@/use/useLegionText'
 import useSounds from '@/use/useSound'
 import { FOURTH_UP } from '@/use/legionSfxPitch'
 import { onLegionEvent } from '@/game/legion/events'
-import { FAMILIES, FAMILY_ORDER } from '@/game/legion/families'
+import { ALL_FAMILY_ORDER, FAMILIES, FAMILY_ORDER, FUSION_ORDER } from '@/game/legion/families'
 import { emitSparkle } from '@/use/usePrismParticles'
 import { showTip, elRect, centerOf, reducedMotion, PINNED_TIP_MS } from '@/use/useLegionFx'
 import { activeLessonId } from '@/use/useLessons'
@@ -31,11 +31,13 @@ import type { FamilyId } from '@/game/legion/types'
 // The painted family medallions (kit sheet 9): a bronze ring with the family's
 // symbol; where one ships it stands in for the drawn disc + glyph.
 const medals = Object.fromEntries(FAMILY_ORDER.map((f) => [f, shippedSrc(`images/legion/ui/families/${f}.webp`)])) as Record<string, string | null>
+// A fusion chip wears its line's first portrait inside the slate disc (no painted medal for the fusions).
+const fusionFace = Object.fromEntries(FUSION_ORDER.map((f) => [f, shippedSrc(`images/units/fighter-${FAMILIES[f].forms[1]}.webp`)])) as Record<string, string | null>
 const legion = useLegionRun()
 const { t, familyName, traitDesc } = useLegionText()
 const { playSound } = useSounds()
 
-interface ChipView { family: FamilyId; count: number; level: 0 | 2 | 4; slots: number; color: string; deep: string }
+interface ChipView { family: FamilyId; count: number; level: 0 | 2 | 4 | 5; slots: number; color: string; deep: string }
 
 const chips = computed<ChipView[]>(() => {
   const list = legion.lineTraits.value.filter((x) => x.count > 0)
@@ -43,12 +45,13 @@ const chips = computed<ChipView[]>(() => {
     .map((x) => ({
       family: x.family as FamilyId,
       count: x.count,
-      level: x.level as 0 | 2 | 4,
-      slots: x.count >= 2 ? 4 : 2,
+      level: x.level as 0 | 2 | 4 | 5,
+      // pips up to the next step: 2, then 4, then 5 (the whole line)
+      slots: x.count >= 4 ? 5 : x.count >= 2 ? 4 : 2,
       color: FAMILIES[x.family as FamilyId].color,
       deep: FAMILIES[x.family as FamilyId].colorDeep
     }))
-    .sort((a, b) => b.level - a.level || b.count - a.count || FAMILY_ORDER.indexOf(a.family) - FAMILY_ORDER.indexOf(b.family))
+    .sort((a, b) => b.level - a.level || b.count - a.count || ALL_FAMILY_ORDER.indexOf(a.family) - ALL_FAMILY_ORDER.indexOf(b.family))
 })
 
 /** family → ignition nonce (restarts the flare when it changes). */
@@ -71,7 +74,7 @@ const off = onLegionEvent((e) => {
     ignite.value = next
   }, 1500)
   // A D-major chord; the 4-trait plays it a fourth up (G major) — still in key.
-  playSound('trait-ignite', 0.035, e.level === 4 ? FOURTH_UP : 1)
+  playSound('trait-ignite', 0.035, e.level >= 4 ? FOURTH_UP : 1)
   // Sparks once the chip has rendered (it may be brand new this frame).
   requestAnimationFrame(() => {
     const el = chipEls.get(e.family)
@@ -79,15 +82,16 @@ const off = onLegionEvent((e) => {
     if (!r) return
     const c = centerOf(r)
     const fam = FAMILIES[e.family as FamilyId]
-    emitSparkle(c.x, c.y, fam?.color ?? '#fff7b0', reducedMotion() ? 4 : (e.level === 4 ? 18 : 10))
+    emitSparkle(c.x, c.y, fam?.color ?? '#fff7b0', reducedMotion() ? 4 : (e.level >= 4 ? 18 : 10))
     if (!reducedMotion()) emitSparkle(c.x, c.y, '#fff7b0', 6)
   })
 })
 onBeforeUnmount(off)
 
 const traitTipBody = (family: FamilyId): string => {
-  const lines = [traitDesc(family, 2), traitDesc(family, 4)].filter(Boolean)
-  return lines.map((l, i) => `${i === 0 ? '②' : '④'} ${l}`).join('\n')
+  const marks = ['②', '④', '⑤']
+  return ([2, 4, 5] as const).map((lv, i) => [marks[i], traitDesc(family, lv)] as const)
+    .filter(([, l]) => !!l).map(([m, l]) => `${m} ${l}`).join('\n')
 }
 
 const onTap = (c: ChipView, ev: Event): void => {
@@ -129,13 +133,14 @@ const medalStyle = (src: string | null | undefined): Record<string, string> | un
         :style="{ '--fc': c.color, '--fd': c.deep }"
         @click="onTap(c, $event)"
       )
-        span.trait-chip__disc(:class="{ 'has-medal': !!medals[c.family] }" :style="medalStyle(medals[c.family])")
+        span.trait-chip__disc(:class="{ 'has-medal': !!medals[c.family], 'is-fusion': !!fusionFace[c.family] }" :style="medalStyle(medals[c.family])")
           span.trait-chip__ring(v-if="c.level === 4 && !medals[c.family]")
           span.trait-chip__flare(v-if="ignite[c.family]" :key="ignite[c.family]")
           TraitEffectGlyph.trait-chip__glyph.trait-chip__effect(v-if="ignite[c.family]" :key="'fx' + ignite[c.family]" :family="c.family")
           img.trait-chip__medal(v-else-if="medals[c.family]" :src="medals[c.family]" alt="" draggable="false")
+          img.trait-chip__face(v-else-if="fusionFace[c.family]" :src="fusionFace[c.family]" alt="" draggable="false")
           span.trait-chip__gleam(v-if="medals[c.family] && c.level >= 2 && !ignite[c.family]" aria-hidden="true")
-          FamilyGlyph.trait-chip__glyph(v-else :family="c.family")
+          FamilyGlyph.trait-chip__glyph(v-else-if="!fusionFace[c.family]" :family="c.family")
         span.trait-chip__pips
           span.trait-pip(v-for="i in c.slots" :key="i" :class="{ 'is-on': i <= c.count, 'is-next': i === c.count + 1 }")
 </template>
@@ -188,6 +193,16 @@ const medalStyle = (src: string | null | undefined): Record<string, string> | un
 .trait-chip__disc.has-medal
   box-shadow: 0 2px 0 rgba(3, 6, 12, 0.5)
   background: none
+// a fusion: its portrait in the slate disc, the bronze ring kept, both families' colours in the rim
+.trait-chip__face
+  position: absolute
+  inset: 6%
+  width: 88%
+  height: 88%
+  object-fit: contain
+  -webkit-user-drag: none
+.trait-chip__disc.is-fusion
+  box-shadow: 0 0 0 1.5px var(--fc), 0 0 0 3px var(--rk-bronze), 0 0 0 4px var(--rk-ink), 0 2px 0 rgba(3, 6, 12, 0.5)
 .trait-chip__glyph
   width: 62%
   height: 62%

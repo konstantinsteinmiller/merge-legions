@@ -31,7 +31,7 @@
  * an ember twin); round 3's relic card is Meteor or Shield Crest — 0.1.0's
  * balance. Rerolls inside those shops roll normally.
  */
-import { FAMILIES, STARTER_FAMILIES, maxRank, type FamilyId } from '@/game/legion/families'
+import { FAMILIES, STARTER_FAMILIES, FUSION_ORDER, fusionOf, maxRank, minRank, type FamilyId } from '@/game/legion/families'
 import { createRng, hashSeed, type Rng } from '@/game/legion/rng'
 import {
   RELIC_COST,
@@ -83,6 +83,8 @@ export interface ShopRollArgs {
   ownedRelics: readonly RelicId[]
   /** Every unit the player owns (bench + line) — twin assist + Soul Pact gate. */
   owned: readonly UnitRef[]
+  /** The units on the line (arena pads): the round-5 shop offers a cross-merge partner for one of them. */
+  line?: readonly UnitRef[]
   /** The offers of the shop being replaced; only frozen, unsold ones survive. */
   carry: readonly ShopOffer[]
 }
@@ -96,6 +98,41 @@ export const isTwin = (a: UnitRef, b: UnitRef): boolean => a.family === b.family
 
 /** Two units that would merge: twins below the family's capstone rank. */
 export const canMergePair = (a: UnitRef, b: UnitRef): boolean => isTwin(a, b) && a.rank < maxRank(a.family)
+
+/** Cross-family merges open on this round of every run (owner, 2026-12-20: the round-5 shop introduces them). */
+export const CROSS_MERGE_FROM_ROUND = 5
+
+/**
+ * Two units of ONE fusion pair's families at the same rank → that pair's fusion one rank up (families.ts
+ * `FUSION_ORDER`): two rank-1s make a rank-2 fusion, the line ends at rank 6. From `CROSS_MERGE_FROM_ROUND`.
+ */
+export const crossMergeResult = (a: UnitRef, b: UnitRef, round: number): UnitRef | null => {
+  if (round < CROSS_MERGE_FROM_ROUND || a.rank !== b.rank) return null
+  const fusion = fusionOf(a.family, b.family)
+  if (!fusion) return null
+  const rank = Math.max(minRank(fusion), a.rank + 1)
+  return rank <= maxRank(fusion) ? { family: fusion, rank } : null
+}
+
+/**
+ * THE merge rule (run.ts `buy` / `moveUnit`, the drag intents, the bots): twins below the capstone climb one rank in
+ * their own line; a fusion pair at the same rank becomes the fusion (from round 5). Null: no merge (a swap, or a refusal).
+ */
+export const mergeResult = (a: UnitRef, b: UnitRef, round: number): UnitRef | null => {
+  if (isTwin(a, b)) return canMergePair(a, b) ? { family: a.family, rank: a.rank + 1 } : null
+  return crossMergeResult(a, b, round)
+}
+
+/** Families that cross-merge with `family` (its fusion partners). */
+export const crossPartners = (family: FamilyId): FamilyId[] => {
+  const out: FamilyId[] = []
+  for (const id of FUSION_ORDER) {
+    const [p, q] = FAMILIES[id].parents!
+    if (p === family) out.push(q)
+    else if (q === family) out.push(p)
+  }
+  return out
+}
 
 /** Offer ids are unique across a whole run (round, reroll, position) so a
  *  frozen card keeps its identity — and its Vue key — across shops. */
@@ -220,6 +257,18 @@ export const rollShop = (a: ShopRollArgs): ShopOffer[] => {
     }
   }
 
+  // ── Cross-merge card (round 5's opening roll) ─────────────────────────
+  // The shop that introduces cross-family merges always holds a card that fuses with a unit on the arena pads:
+  // same rank, the other family of a fusion pair, from the unlocked pool. The cheapest such pairing wins; bench
+  // units stand in when no line unit has a partner in the pool.
+  if (a.round === CROSS_MERGE_FROM_ROUND && a.rerollIndex === 0 && freshSlots.length) {
+    const card = crossMergeCard(a.line ?? [], a.owned, families, a.round)
+    if (card && !units.some((o) => o.unit && [...(a.line ?? []), ...a.owned].some((u) => crossMergeResult(u, o.unit!, a.round)))) {
+      const slot = freshSlots[0]!
+      units[slot] = unitOffer(offerId(a.round, a.rerollIndex, slot), card)
+    }
+  }
+
   // ── Relic card ─────────────────────────────────────────────────────────
   const out = units
   const relicSlotId = offerId(a.round, a.rerollIndex, unitCount)
@@ -240,6 +289,20 @@ export const rollShop = (a: ShopRollArgs): ShopOffer[] => {
     if (relic) out.push(relicOffer(relicSlotId, relic))
   }
   return out
+}
+
+/** A card that cross-merges with one of `line` (else `owned`): the lowest-rank pairing, partners in pool order. */
+export const crossMergeCard = (line: readonly UnitRef[], owned: readonly UnitRef[], pool: readonly FamilyId[], round: number): UnitRef | null => {
+  for (const group of [line, owned]) {
+    const sorted = [...group].sort((x, y) => x.rank - y.rank)
+    for (const u of sorted) {
+      for (const f of pool) {
+        const card = { family: f, rank: u.rank }
+        if (crossMergeResult(u, card, round)) return card
+      }
+    }
+  }
+  return null
 }
 
 /** Index of the relic card in an offer row, or -1. */

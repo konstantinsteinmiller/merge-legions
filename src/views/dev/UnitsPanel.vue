@@ -55,14 +55,14 @@ const state = reactive({
   enemy: (['off', 'mirror', 'corrupt', 'ghost'].includes(q('enemy') ?? '') ? q('enemy') : 'off') as Enemy,
   sil: q('sil') === '1',
   cmp: q('cmp') === '1',
-  fam: (FAMILY_ORDER.includes(q('fam') as FamilyId) ? q('fam') : 'all') as FamilyId | 'all'
+  fam: ((FAMILY_ORDER as readonly FamilyId[]).includes(q('fam') as FamilyId) ? q('fam') : 'all') as FamilyId | 'all'
 })
 
 /** The design shown in the large view. */
 const open = ref<{ family: FamilyId; stage: number } | null>(null)
 {
   const o = q('open')?.split('-')
-  if (o && FAMILY_ORDER.includes(o[0] as FamilyId) && Number(o[1]) >= 1 && Number(o[1]) <= 5) {
+  if (o && (FAMILY_ORDER as readonly FamilyId[]).includes(o[0] as FamilyId) && Number(o[1]) >= 1 && Number(o[1]) <= 5) {
     open.value = { family: o[0] as FamilyId, stage: Number(o[1]) }
   }
 }
@@ -87,7 +87,7 @@ const oldNames = (en as unknown as { battle: { codex: { names: Record<string, st
 const oldName = (tier: number): string => oldNames[`t${tier}`] ?? `t${tier}`
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
-const ELEMENT_LABEL: Record<FamilyId, string> = {
+const ELEMENT_LABEL: Partial<Record<FamilyId, string>> = {
   ember: 'fire', frost: 'ice', stone: 'stone', sky: 'wind', void: 'shadow', curio: 'cosmic', tide: 'water', wild: 'nature'
 }
 
@@ -148,7 +148,7 @@ const openAt = (family: FamilyId, stage: number): void => {
 const close = (): void => { open.value = null }
 const onKey = (e: KeyboardEvent): void => {
   if (!open.value) return
-  const fi = FAMILY_ORDER.indexOf(open.value.family)
+  const fi = (FAMILY_ORDER as readonly FamilyId[]).indexOf(open.value.family)
   if (e.key === 'Escape') close()
   else if (e.key === 'ArrowRight') openAt(open.value.family, Math.min(5, open.value.stage + 1))
   else if (e.key === 'ArrowLeft') openAt(open.value.family, Math.max(1, open.value.stage - 1))

@@ -11,7 +11,7 @@
  *
  * PURE (no Vue, no DOM) — the reveal rules and the lesson world read it too.
  */
-import { FAMILIES, FAMILY_UNLOCK_ORDER, type FamilyId, type FamilyRole } from '@/game/legion/families'
+import { FAMILIES, FAMILY_UNLOCK_ORDER, type BaseFamilyId, type FamilyId, type FamilyRole } from '@/game/legion/families'
 import {
   FAMILY_UNLOCK_RULES, RELIC_UNLOCK_ORDER, RELIC_UNLOCK_RULES, type UnlockRule
 } from '@/game/legion/profile'
@@ -19,7 +19,7 @@ import type { LegionProfile, RelicId } from '@/game/legion/types'
 
 /** Early-unlock prices (war-chest gold). Starter families / relics are free
  *  (0 = never sold — they are always unlocked). */
-export const FAMILY_UNLOCK_PRICE: Readonly<Record<FamilyId, number>> = {
+export const FAMILY_UNLOCK_PRICE: Readonly<Record<BaseFamilyId, number>> = {
   ember: 0, frost: 0, stone: 0, sky: 0,
   void: 150, curio: 300, tide: 600, wild: 900
 }

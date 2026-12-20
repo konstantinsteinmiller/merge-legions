@@ -11,7 +11,7 @@
  *
  * PURE: no Vue, no DOM.
  */
-import { FAMILY_ORDER, type FamilyId } from '@/game/legion/families'
+import { FAMILIES, FAMILY_ORDER, type BaseFamilyId, type FamilyId } from '@/game/legion/families'
 import type { Lineage, Stages } from './types'
 import { EMBER } from './families/ember'
 import { FROST } from './families/frost'
@@ -25,7 +25,7 @@ import { WILD } from './families/wild'
 export type { Design, Lineage, Stages } from './types'
 
 /** Every family's line with its invariants (concept, core, eyes, signature, palette). */
-export const LINEAGES: Readonly<Record<FamilyId, Lineage>> = {
+export const LINEAGES: Readonly<Record<BaseFamilyId, Lineage>> = {
   ember: EMBER,
   frost: FROST,
   stone: STONE,
@@ -37,9 +37,9 @@ export const LINEAGES: Readonly<Record<FamilyId, Lineage>> = {
 }
 
 /** The five designs of each family, stage 1 (hatchling) → 5 (legend). */
-export const EVOLUTION: Readonly<Record<FamilyId, Stages>> = Object.fromEntries(
+export const EVOLUTION: Readonly<Record<BaseFamilyId, Stages>> = Object.fromEntries(
   FAMILY_ORDER.map((id) => [id, LINEAGES[id].stages])
-) as Record<FamilyId, Stages>
+) as Record<BaseFamilyId, Stages>
 
 /** Number of stages every line has (the future max rank). */
 export const EVOLUTION_STAGES = 5
@@ -47,5 +47,7 @@ export const EVOLUTION_STAGES = 5
 /** The drawing of `family` at `stage` (1-based, clamped) for instance `uid`. */
 export const drawEvolution = (family: FamilyId, stage: number, uid: string): string => {
   const s = Math.max(1, Math.min(EVOLUTION_STAGES, Math.floor(stage)))
-  return EVOLUTION[family][s - 1]!.draw(uid)
+  // a fusion line has no code drawing: its first parent's stands in (the painted portrait is what ships)
+  const base = (FAMILIES[family].parents?.[0] ?? family) as BaseFamilyId
+  return EVOLUTION[base][s - 1]!.draw(uid)
 }

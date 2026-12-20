@@ -54,6 +54,10 @@ export interface ArcSpec {
   soft?: boolean
   /** Phase offset, ms (the two legs of a swap start together; others can stagger). */
   delayMs?: number
+  /** A ghost of the unit stands on the target the whole hint (faint until the
+   *  echo lands, then solid until the loop fades) — playtest 0.6.0: the arc
+   *  "pointed at nothing" on desktop and landscape. */
+  hold?: boolean
   /** Roadmap #4, the wordless merge demo: a ghost HAND presses on the source,
    *  drags the echo along the arc and lets go on the target, where the two
    *  fuse in a flash and a ghost of `result` (the next tier) pops up. */
@@ -63,6 +67,8 @@ export interface ArcSpec {
     card?: boolean
     /** The target's diamonds before the merge: two rows of `from` fuse, the new one stamps in. */
     pips?: { from: number; color: string; deep: string }
+    /** A BUY onto a free pad (no fusion): the hand sets the unit down and it stays standing there. */
+    place?: boolean
   }
 }
 
@@ -78,7 +84,7 @@ export type MomentSpec =
   | { kind: 'crown'; from: string; to: string; color: string }
   | { kind: 'boss'; boss: BossId }
   /** A trait switched on: its effect glyph rises big out of the chip, holds, and settles back in. */
-  | { kind: 'traitGlyph'; family: FamilyId; level: 2 | 4; chip: string }
+  | { kind: 'traitGlyph'; family: FamilyId; level: 2 | 4 | 5; chip: string }
   /** A trait fired in battle: its glyph over the unit it hit, a thread back to the chip. */
   | { kind: 'traitFx'; family: FamilyId; target: string; chip: string }
   /** A merge added a diamond: two rows of the old rank slide together and fuse, the new diamond stamps in. */

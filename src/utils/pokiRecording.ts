@@ -119,15 +119,34 @@ const visible = (el: Element): boolean => {
   return c.checkVisibility ? c.checkVisibility({ opacityProperty: true, visibilityProperty: true }) : el.getClientRects().length > 0
 }
 
+/**
+ * The stream's frame size: the window when the recorder last asked for the stream. The 0.6.0 videos ended 1.5-10 s
+ * before their sessions, each time at a phone rotation: resizing a canvas mid-stream changes the track's frame size,
+ * and the recorder's encoder (configured once) stops there. So the canvas keeps its size for the life of a stream and
+ * a rotated page is drawn scaled to fit, centred on black; a new `captureStream` call adopts the new window.
+ */
+let frameW = 0
+let frameH = 0
+const adoptFrame = (): void => {
+  frameW = Math.max(1, window.innerWidth)
+  frameH = Math.max(1, window.innerHeight)
+}
+
 const paint = (): void => {
   const c = canvas, g = ctx
   if (!c || !g) return
   const w = window.innerWidth, h = window.innerHeight
-  if (c.width !== w || c.height !== h) { c.width = w; c.height = h }
+  if (!frameW) adoptFrame()
+  if (c.width !== frameW || c.height !== frameH) { c.width = frameW; c.height = frameH }
   if (performance.now() - bgsAt > STYLE_MS) readBgs()
   g.setTransform(1, 0, 0, 1, 0, 0)
   g.fillStyle = '#000'
-  g.fillRect(0, 0, w, h)
+  g.fillRect(0, 0, frameW, frameH)
+  if (w !== frameW || h !== frameH) {
+    const k = Math.min(frameW / Math.max(1, w), frameH / Math.max(1, h))
+    g.setTransform(k, 0, 0, k, (frameW - w * k) / 2, (frameH - h * k) / 2)
+    g.fillRect(0, 0, w, h)
+  }
   for (const b of bgs) {
     const page = b.el === document.body || b.el === document.documentElement
     if (!page && (!b.el.isConnected || !visible(b.el))) continue
@@ -151,12 +170,38 @@ const paint = (): void => {
   adapt(performance.now() - t0)
 }
 
-/** Paint cost, smoothed: a machine that needs more than a few ms per frame gets fewer frames and rarer style reads. */
+/**
+ * The recorder's share of the main thread (2026-12-20). The 0.6.0 playtests ran phones at 2-10 fps, and the probe showed
+ * why: a 4x-throttled phone plays at ~30 fps alone and at ~8 fps while recorded, because every composite is a full page
+ * paint plus style reads. So the composite rate now follows the measured cost: a frame may cost at most `BUDGET` of the
+ * time to the next one (6 % of the main thread), and once the GAME itself runs under 20 fps for 2 s the recorder drops to
+ * 4 fps (under 12 fps: 2 fps) for the rest of the session. A playtest video at 2-4 fps still shows every decision; a game
+ * at 3 fps loses the player.
+ */
+const BUDGET = 0.06
 let paintAvg = 0
+/** The game's own frame interval (ms), smoothed over the rAF loop. */
+let gameFrameAvg = 1000 / 60
+let lastTick = 0
+let slowSince = 0
+let slowGame = 0 // 0 fine, 1 under 20 fps, 2 under 12 fps (sticky)
+const noteGameFrame = (t: number): void => {
+  const dt = lastTick ? t - lastTick : 0
+  lastTick = t
+  if (dt <= 0 || dt > 1000) return // a hidden tab or an ad, not a frame rate
+  gameFrameAvg = gameFrameAvg * 0.9 + dt * 0.1
+  const level = gameFrameAvg > 1000 / 12 ? 2 : gameFrameAvg > 1000 / 20 ? 1 : 0
+  if (level <= slowGame) { slowSince = 0; return }
+  if (!slowSince) slowSince = t
+  else if (t - slowSince > 2000) { slowGame = level; slowSince = 0 }
+}
 const adapt = (ms: number): void => {
   paintAvg = paintAvg ? paintAvg * 0.9 + ms * 0.1 : ms
-  if (paintAvg > 12 && FRAME_MS < 1000 / 10) { FRAME_MS = 1000 / 10; setPaintListInterval(2000) }
-  else if (paintAvg > 6 && FRAME_MS < 1000 / 12) { FRAME_MS = 1000 / 12; setPaintListInterval(1000) }
+  let gap = Math.max(1000 / 15, paintAvg / BUDGET)
+  if (slowGame === 1) gap = Math.max(gap, 250)
+  if (slowGame === 2) gap = Math.max(gap, 500)
+  FRAME_MS = Math.min(1000, gap)
+  setPaintListInterval(Math.min(4000, Math.max(500, FRAME_MS * 6)))
 }
 
 const live = (): boolean => tracks.some((t) => t.readyState !== 'ended')
@@ -317,6 +362,7 @@ const stopHtml = (): void => {
 const loop = (t: number): void => {
   if (!live()) { raf = 0; tracks = []; stopHtml(); return }
   raf = requestAnimationFrame(loop)
+  noteGameFrame(t)
   if (t - lastPaint < FRAME_MS) return
   lastPaint = t
   try { paint() } catch { /* never let the recording source break the game */ }
@@ -338,6 +384,9 @@ export const startPokiRecordingSource = (sdk: PlaytestSdk | null | undefined): v
   const native = HTMLCanvasElement.prototype.captureStream
   // the recorder calls this when it starts streaming us (and again after a relayout): that is the only time we paint
   c.captureStream = function (fps?: number): MediaStream {
+    // a fresh stream: its frames take the window as it is now (a rotation before this call is no letterbox)
+    adoptFrame()
+    if (c.width !== frameW || c.height !== frameH) { c.width = frameW; c.height = frameH }
     const s = native.call(this, fps)
     tracks.push(...s.getVideoTracks())
     paint()

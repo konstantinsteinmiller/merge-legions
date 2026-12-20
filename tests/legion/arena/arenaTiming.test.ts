@@ -75,6 +75,7 @@ describe('ArenaParticles', () => {
     const p = new ArenaParticles(64)
     p.thin = true
     p.burst('confetti', 0, 0, 'multi', { count: 20 })
-    expect(p.alive).toBe(10)
+    // the light tier (weak devices, reduced motion): a burst keeps at most 3 sparks (owner 2026-12-20: 4-8 at most)
+    expect(p.alive).toBe(3)
   })
 })

@@ -38,7 +38,7 @@ import useEpicConfig from '@/use/useEpicConfig'
 import useBattlePass, { LEGION_XP_SOURCES } from '@/use/useBattlePass'
 import { onLegionEvent, type LegionEvent } from '@/game/legion/events'
 import { leagueFor } from '@/game/legion/leagues'
-import { FAMILIES, FAMILY_UNLOCK_ORDER, type FamilyId } from '@/game/legion/families'
+import { FAMILIES, FAMILY_UNLOCK_ORDER, type BaseFamilyId, type FamilyId } from '@/game/legion/families'
 import { RELIC_UNLOCK_ORDER, type RunEndSummary } from '@/game/legion/profile'
 import { WINS_TO_CROWN } from '@/game/legion/constants'
 import { FAMILY_UNLOCK_PRICE, RELIC_UNLOCK_PRICE } from '@/game/legion/armory'
@@ -515,7 +515,7 @@ export default function useLegionMeta() {
   /** Buy an early unlock with war-chest gold (core records it on the profile). */
   const buyEarlyUnlock = (kind: 'family' | 'relic', id: FamilyId | RelicId): boolean => {
     if (busyUnlock.value) return false
-    const price = kind === 'family' ? FAMILY_UNLOCK_PRICE[id as FamilyId] : RELIC_UNLOCK_PRICE[id as RelicId]
+    const price = kind === 'family' ? FAMILY_UNLOCK_PRICE[id as BaseFamilyId] : RELIC_UNLOCK_PRICE[id as RelicId]
     if (!(price > 0) || coins.value < price) return false
     busyUnlock.value = true
     try {

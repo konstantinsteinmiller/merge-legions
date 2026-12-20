@@ -44,7 +44,8 @@ const onTap = (ev: MouseEvent): void => {
     span.pad-counter__disc(:class="{ 'is-painted': !!socketArt }" :style="discStyle")
       img.pad-counter__pad(v-if="padArt" :src="padArt" alt="" draggable="false")
       span.pad-counter__dot(v-else)
-    span.pad-counter__count.game-text {{ filled }}/{{ LINE_SIZE }}
+    //- says what the number means (playtest 0.6.0: "3/5" alone read as nothing)
+    span.pad-counter__count.game-text {{ t('legion.pads.short', { n: filled, max: LINE_SIZE }) }}
 </template>
 
 <style scoped lang="sass">
@@ -60,7 +61,7 @@ const onTap = (ev: MouseEvent): void => {
   background: none
   cursor: pointer
   -webkit-tap-highlight-color: transparent
-  width: var(--chip, 28px)
+  min-width: var(--chip, 28px)
   border-radius: 999px
 .pad-counter__disc
   position: relative
@@ -99,7 +100,8 @@ const onTap = (ev: MouseEvent): void => {
   font-weight: 900
   line-height: 1
   color: #ffe2a0
-  text-shadow: 0 1px 0 #000, 0 0 4px rgba(0, 0, 0, 0.8)
+  // a ring of dark ink so the label reads over any arena backdrop
+  text-shadow: 1px 0 0 #0b0f18, -1px 0 0 #0b0f18, 0 1px 0 #0b0f18, 0 -1px 0 #0b0f18, 0 0 4px rgba(0, 0, 0, 0.9)
   white-space: nowrap
 // An empty pad while units wait on the bench: the count glows, "room to fill".
 .pad-counter.is-open .pad-counter__disc

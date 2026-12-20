@@ -34,7 +34,7 @@ const same = (a: UnitRef, b: UnitRef): boolean => a.family === b.family && a.ran
  * unit; else the first card on offer.
  */
 const pick = computed<{ family: FamilyId; rank: number } | null>(() => {
-  const arc = activeLesson.value?.plan.arcs?.find((a) => a.demo && a.echo?.kind === 'unit')
+  const arc = activeLesson.value?.plan.arcs?.find((a) => a.demo && !a.demo.place && a.echo?.kind === 'unit')
   const demoed = arc?.echo?.kind === 'unit' ? familyOfTier(arc.echo.tier) : null
   const owned = [...legion.line.value, ...legion.bench.value].filter((u): u is NonNullable<typeof u> => !!u)
   const offers = legion.offers.value.flatMap((o) => (o.unit && !o.sold ? [o.unit] : []))
@@ -69,7 +69,13 @@ const learned = computed(() => mergedRun.value === legion.run.value.runId)
 // Never from round 3 on (owner 2026-12-16): by then a player merges all the time,
 // whatever the lesson store says.
 const SHOW_UNTIL_ROUND = 2
-const show = computed(() => legion.phase.value === 'shop' && legion.round.value <= SHOW_UNTIL_ROUND && (!legion.battleFirst.value || legion.prologueCard.value) && !dragActive.value && (!learned.value || solved.value) && !!pick.value)
+// One instruction at a time (playtest 0.6.0): while a buy or deploy arc is up the
+// banner steps aside, and comes back when that hint rests. A merge demo keeps it
+// (the banner captions exactly that move).
+// (Not in the prologue's battle-first shop: that screen stays exactly as it is — owner.)
+const inPrologue = computed(() => legion.battleFirst.value && !!legion.prologueCard.value)
+const otherArcUp = computed(() => !inPrologue.value && !!activeLesson.value?.plan.arcs?.some((a) => !a.once && !(a.demo && !a.demo.place)))
+const show = computed(() => legion.phase.value === 'shop' && legion.round.value <= SHOW_UNTIL_ROUND && (!legion.battleFirst.value || legion.prologueCard.value) && !dragActive.value && !otherArcUp.value && (!learned.value || solved.value) && !!pick.value)
 </script>
 
 <template lang="pug">

@@ -39,7 +39,7 @@ export const featureName = (i: T, id: FeatureId): string =>
 export const formName = (i: T, tier: number): string =>
   first(i, [`battle.codex.names.t${tier}`], `#${tier}`)
 
-export const traitLine = (i: T, family: FamilyId, level: 2 | 4): string =>
+export const traitLine = (i: T, family: FamilyId, level: 2 | 4 | 5): string =>
   first(i, [`legionData.traits.${family}.l${level}`], '')
 
 /** Family of a tier, for colours. */

@@ -19,8 +19,9 @@
  * `cols` only re-flows the same 8 slots (the compact landscape console stands
  * the bench as 2 wide × 4 tall); slot keys and order never change.
  */
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import useLegionRun from '@/use/useLegionRun'
+import { benchCapFor } from '@/game/legion/run'
 import UnitToken from '@/components/legion/UnitToken.vue'
 import { artSrc } from '@/use/useArtOverrides'
 import { BENCH_COLS, BENCH_SIZE } from '@/game/legion/constants'
@@ -53,6 +54,23 @@ const slotFrameStyle = computed<Record<string, string>>(() => {
 
 const inShop = computed(() => legion.phase.value === 'shop')
 
+// The bench grows with the run (owner 2026-12-20): 4 slots for rounds 1-3, 6 on
+// round 4, all 8 from round 5. A locked slot is dim, padlocked and no drop target;
+// the slots that open pop in once.
+const cap = computed(() => benchCapFor(legion.round.value))
+const padlockArt = computed(() => artSrc('icon-padlock'))
+const freshKeys = ref<Set<string>>(new Set())
+let freshTimer: ReturnType<typeof setTimeout> | null = null
+watch(cap, (n, o) => {
+  if (o === undefined || n <= o) return
+  const keys = new Set<string>()
+  for (let i = o; i < n; i++) keys.add(`bench-${i}`)
+  freshKeys.value = keys
+  if (freshTimer) clearTimeout(freshTimer)
+  freshTimer = setTimeout(() => { freshKeys.value = new Set() }, 1600)
+})
+onBeforeUnmount(() => { if (freshTimer) clearTimeout(freshTimer) })
+
 interface SlotView {
   key: string
   unit: { uid: number; family: import('@/game/legion/types').FamilyId; rank: number } | null
@@ -65,6 +83,8 @@ interface SlotView {
   carried: boolean
   selected: boolean
   revealed: boolean
+  locked: boolean
+  fresh: boolean
 }
 
 const slots = computed<SlotView[]>(() => {
@@ -73,6 +93,8 @@ const slots = computed<SlotView[]>(() => {
   const twins = legion.mergeTargets.value
   const carrying = dragActive.value
   const reveal = activeReveal.value
+  const open = cap.value
+  const fresh = freshKeys.value
   const out: SlotView[] = []
   for (let i = 0; i < BENCH_SIZE; i++) {
     const key = `bench-${i}`
@@ -89,7 +111,9 @@ const slots = computed<SlotView[]>(() => {
       hovered: hoverDrop.value === key,
       carried: ghost.value?.key === key,
       selected: selectedKey.value === key,
-      revealed: !!reveal && reveal.target.kind === 'el' && reveal.target.key === key
+      revealed: !!reveal && reveal.target.kind === 'el' && reveal.target.key === key,
+      locked: !u && i >= open,
+      fresh: fresh.has(key)
     })
   }
   return out
@@ -114,15 +138,16 @@ const isSource = (key: string): boolean => dragFrom.value === key
     div.bench-slot(
       v-for="(s, i) in slots"
       :key="s.key"
-      :data-drop="s.key"
+      :data-drop="s.locked ? undefined : s.key"
       :data-drag-src="s.unit ? s.key : undefined"
       :data-lesson="s.key"
       :class="[\
         s.intent ? 'is-target is-target--' + s.intent : '',\
-        { 'is-hover': s.hovered && !!s.intent, 'is-hover-deny': s.hovered && hoverDenied, 'is-source': isSource(s.key), 'is-occupied': !!s.unit }\
+        { 'is-hover': s.hovered && !!s.intent, 'is-hover-deny': s.hovered && hoverDenied, 'is-source': isSource(s.key), 'is-occupied': !!s.unit, 'is-locked': s.locked, 'is-fresh': s.fresh }\
       ]"
     )
       div.slot-frame(:style="slotFrameStyle")
+      img.slot-lock(v-if="s.locked && padlockArt" :src="padlockArt" alt="" draggable="false")
       div.slot-light
       //- Twin glow — behind the unit, phase-locked to the shared epoch.
       div.twin-glow(
@@ -175,6 +200,34 @@ const isSource = (key: string): boolean => dragFrom.value === key
   transition: filter 0.15s ease
 .is-occupied .slot-frame
   filter: brightness(1.08)
+
+// ── Locked slots (the bench grows on rounds 4 and 5) ──
+.is-locked .slot-frame
+  filter: grayscale(0.85) brightness(0.45)
+  opacity: 0.55
+.slot-lock
+  position: absolute
+  left: 50%
+  top: 50%
+  width: 34%
+  height: auto
+  transform: translate(-50%, -50%)
+  opacity: 0.75
+  pointer-events: none
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.8))
+  -webkit-user-drag: none
+.is-fresh .slot-frame
+  animation: slot-open 1.2s cubic-bezier(0.34, 1.56, 0.64, 1)
+@keyframes slot-open
+  0%
+    transform: scale(0.6)
+    filter: brightness(2.2)
+  45%
+    transform: scale(1.1)
+    filter: brightness(1.5)
+  100%
+    transform: scale(1)
+    filter: brightness(1)
 
 // ── Target lighting (while carrying / selecting) ──
 .slot-light

@@ -23,7 +23,7 @@ import {
   sameLoc,
   unitAt
 } from '@/game/legion/run'
-import { canMergePair } from '@/game/legion/shop'
+import { canMergePair, crossMergeResult } from '@/game/legion/shop'
 import { FAMILIES } from '@/game/legion/families'
 import { lineTraits, unitPower } from '@/game/legion/stats'
 import { LINE_SIZE, RELIC_SLOTS, REROLL_COST } from '@/game/legion/constants'
@@ -112,6 +112,16 @@ const mergeMove = (s: RunState): BotMove | null => {
       const [from, to] = b.loc.zone === 'line' && a.loc.zone !== 'line' ? [a.loc, b.loc]
         : a.loc.zone === 'line' && b.loc.zone !== 'line' ? [b.loc, a.loc]
           : [b.loc, a.loc]
+      return { kind: 'move', from, to, why: 'merge' }
+    }
+  }
+  // Round 5+: a cross-family pair fuses one rank up (twins first, as on a drop).
+  for (let i = 0; i < all.length; i++) {
+    for (let j = i + 1; j < all.length; j++) {
+      const a = all[i]!
+      const b = all[j]!
+      if (!crossMergeResult(a.unit, b.unit, s.round)) continue
+      const [from, to] = a.loc.zone === 'line' && b.loc.zone !== 'line' ? [b.loc, a.loc] : [a.loc, b.loc]
       return { kind: 'move', from, to, why: 'merge' }
     }
   }

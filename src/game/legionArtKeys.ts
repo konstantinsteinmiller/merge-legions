@@ -29,7 +29,14 @@ export const FAMILY_ART: Readonly<Record<FamilyId, ArtKey>> = {
   void: 'family-void',
   curio: 'family-curio',
   tide: 'family-tide',
-  wild: 'family-wild'
+  wild: 'family-wild',
+  // fusions: their first form stands for the line
+  phoenix: 'fighter-181',
+  frostfire: 'fighter-186',
+  tempest: 'fighter-191',
+  glacier: 'fighter-196',
+  grove: 'fighter-201',
+  starfold: 'fighter-206'
 }
 
 /**

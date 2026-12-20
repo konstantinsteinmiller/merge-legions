@@ -90,7 +90,7 @@ export class ArenaParticles {
   private pool: Particle[] = []
   private cursor = 0
   private live = 0
-  /** Halve every emission (reduced motion / low-end). */
+  /** Reduced motion / weak devices (useQuality `fxLite`): a few sparks per burst, ≤ 16 alive. */
   thin = false
 
   constructor(private readonly max = 240) {
@@ -112,6 +112,7 @@ export class ArenaParticles {
   }
 
   private take(): Particle | null {
+    if (this.thin && this.live >= 16) return null
     for (let i = 0; i < this.max; i++) {
       const idx = (this.cursor + i) % this.max
       const p = this.pool[idx]!
@@ -128,7 +129,7 @@ export class ArenaParticles {
   /** Burst `kind` particles at arena pixel (x, y). */
   burst(kind: ParticleKind, x: number, y: number, color: string, o: BurstOpts = {}): void {
     let count = o.count ?? 10
-    if (this.thin) count = Math.ceil(count / 2)
+    if (this.thin) count = Math.min(3, Math.ceil(count / 3))
     const speed = o.speed ?? 1
     for (let i = 0; i < count; i++) {
       const p = this.take()
@@ -228,7 +229,7 @@ export class ArenaParticles {
 
   /** Particles spiralling INTO (cx, cy) — the black hole's pull. */
   swirl(cx: number, cy: number, radius: number, color: string, count = 18, life = 1100): void {
-    const n = this.thin ? Math.ceil(count / 2) : count
+    const n = this.thin ? Math.min(4, Math.ceil(count / 3)) : count
     for (let i = 0; i < n; i++) {
       const p = this.take()
       if (!p) return

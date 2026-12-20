@@ -55,6 +55,10 @@ const uid = `lsa${Date.now().toString(36)}${(seq++).toString(36)}${Math.floor(Ma
 
 const soft = computed(() => !!props.spec.soft)
 const demo = computed(() => !!props.spec.demo && !props.spec.once)
+// A buy onto a free pad (playtest 0.6.0): the hand sets the unit down, no fusion.
+const place = computed(() => demo.value && !!props.spec.demo?.place)
+// A ghost stands on the target the whole hint (place demos always).
+const hold = computed(() => (place.value || !!props.spec.hold) && props.spec.echo?.kind === 'unit' && !props.spec.once)
 // The merge demo (owner 2026-12-17) runs its own, longer beat sheet, ms:
 //      0–520  the hand flies in over the source and PRESSES (a ripple);
 //    520–2000 it carries the ghost (a card turns into its unit over the last third);
@@ -97,6 +101,7 @@ const color2 = computed(() => props.spec.color2 ?? '#fff4d6')
 const endPt = computed(() => arc.value.drawn.p3)
 const echoSize = computed(() => Math.max(34, Math.min(demo.value ? 128 : 118, Math.min(props.from.w, props.from.h) * (demo.value ? 1 : 0.92))))
 const landSize = computed(() => Math.max(40, Math.min(150, Math.min(props.to.w, props.to.h) * 1.05)))
+const standSize = computed(() => Math.max(34, Math.min(130, Math.min(props.to.w, props.to.h) * 0.95)))
 
 const echoArt = computed(() => (props.spec.echo?.kind === 'art' ? artSrc(props.spec.echo.key) : null))
 const result = computed(() => props.spec.demo?.result ?? null)
@@ -126,6 +131,7 @@ const newPip = ref<HTMLElement | null>(null)
 const pipRing = ref<HTMLElement | null>(null)
 const pipRays = ref<HTMLElement | null>(null)
 const chevron = ref<HTMLElement | null>(null)
+const stand = ref<HTMLElement | null>(null)
 
 // ── The ghost CARD: a live copy of the shop card, stripped of its anchors ──
 const cardGhostOn = ref(false)
@@ -232,12 +238,19 @@ const frame = (now: number): void => {
     const e = unit01((t - k.echoStart) / (k.echoEnd - k.echoStart))
     const s = easeInOutCubic(e)
     const p = pointAt(a.full, a.table, s)
-    const vis = e <= 0 || e >= 1 ? 0 : Math.min(1, e / 0.14, (1 - e) / 0.16)
+    const held = hold.value && e >= 1
+    const vis = held ? fade : e <= 0 || e >= 1 ? 0 : Math.min(1, e / 0.14, hold.value ? 1 : (1 - e) / 0.16)
     const lift = Math.sin(Math.PI * e)
     const sc = 0.86 + 0.2 * lift
     const half = echoSize.value / 2
     echo.value.style.transform = `translate3d(${p.x - half}px, ${p.y - half - 6 * lift}px, 0) scale(${sc})`
     echo.value.style.opacity = String(vis)
+  }
+
+  // The ghost standing on the target, faint until the carried one lands there.
+  if (stand.value) {
+    const arrived = demo.value ? t >= DEMO.arrive : t >= k.echoEnd
+    stand.value.style.opacity = String(arrived ? 0 : 0.42 * fade)
   }
 
   // Landing ring (the demo lands its own).
@@ -263,8 +276,10 @@ const demoFrame = (t: number, fade: number): void => {
   const sCarry = easeInOutCubic(carry)
   const p = t < D.carry ? pointAt(a.full, a.table, 0) : pointAt(a.full, a.table, sCarry)
   const lift = Math.sin(Math.PI * carry)
-  const sink = win(t, D.arrive, D.fuse - D.arrive)
-  const quiver = t >= D.arrive && t < D.fuse ? Math.sin(t * 0.11) * 2.6 * (0.4 + sink) : 0
+  const placing = place.value
+  // a placed unit does not sink into anything: it settles and stays
+  const sink = placing ? 0 : win(t, D.arrive, D.fuse - D.arrive)
+  const quiver = !placing && t >= D.arrive && t < D.fuse ? Math.sin(t * 0.11) * 2.6 * (0.4 + sink) : 0
   // A shop card is carried as a ghost of the CARD, turning into its unit over the last third.
   const morph = cardGhostOn.value ? easeInOutSine(unit01((carry - 0.6) / 0.34)) : 1
 
@@ -281,8 +296,11 @@ const demoFrame = (t: number, fade: number): void => {
   // The unit ghost: carried (a unit) or born out of the card, then sinks into its twin.
   if (echo.value) {
     const half = echoSize.value / 2
-    const vis = t < D.press ? 0 : t < D.fuse ? (cardGhostOn.value ? morph : win(t, D.press, 200)) * (1 - 0.55 * sink) : 0
-    const sc = (0.92 + 0.16 * lift) * (1 - 0.35 * sink)
+    const carried = cardGhostOn.value ? morph : win(t, D.press, 200)
+    const vis = t < D.press ? 0 : placing ? (t < D.arrive ? carried : 1) : t < D.fuse ? carried * (1 - 0.55 * sink) : 0
+    // set down with a little bounce, then stands at the size of a unit on that pad
+    const settle = placing && t >= D.arrive ? 1 + 0.12 * pulse(win(t, D.arrive, 360)) : 1
+    const sc = placing && t >= D.arrive ? (standSize.value / echoSize.value) * settle : (0.92 + 0.16 * lift) * (1 - 0.35 * sink)
     echo.value.style.transform = `translate3d(${p.x - half + quiver}px, ${p.y - half - 8 * lift + 6 * sink}px, 0) scale(${sc})`
     echo.value.style.opacity = String(vis * fade)
   }
@@ -302,6 +320,15 @@ const demoFrame = (t: number, fade: number): void => {
     const r = win(t, D.press - 60, 520)
     pressRing.value.style.transform = `translate(-50%, -50%) scale(${0.5 + 0.9 * easeOutCubic(r)})`
     pressRing.value.style.opacity = String(pulse(r) * fade)
+  }
+  if (placing) {
+    if (land.value) {
+      const l = win(t, D.arrive, 520)
+      land.value.style.transform = `translate(-50%, -50%) scale(${0.55 + 0.75 * easeOutCubic(l)})`
+      land.value.style.opacity = String(pulse(l) * 0.95 * fade)
+    }
+    for (const el of [fuse.value, burst.value]) if (el) el.style.opacity = '0'
+    return
   }
   // FUSION: the flash and the starburst…
   if (fuse.value) {
@@ -385,6 +412,8 @@ const applyStatic = (): void => {
   if (fuse.value) fuse.value.style.opacity = '0'
   if (resultEl.value) resultEl.value.style.opacity = '0'
   for (const el of [cardEl.value, oldL.value, oldR.value, newRow.value, pipRing.value, pipRays.value, chevron.value]) if (el) el.style.opacity = '0'
+  // reduced motion: the ghost simply stands on the target
+  if (stand.value) stand.value.style.opacity = '0.6'
   if (trail.value) trail.value.style.opacity = '0'
   if (trail2.value) trail2.value.style.opacity = '0'
 }
@@ -429,6 +458,14 @@ onUnmounted(() => { stop?.(); stop = null })
     path(ref="trail" :d="arc.d" pathLength="1" fill="none" :stroke="spec.color" :stroke-width="soft ? 5 : 7" stroke-linecap="round" stroke-dasharray="0 3" style="opacity: 0")
     path(ref="trail2" :d="arc.d" pathLength="1" fill="none" stroke="#fffbe8" :stroke-width="soft ? 2.2 : 3" stroke-linecap="round" stroke-dasharray="0 3" style="opacity: 0")
 
+  //- The ghost that stands on the target the whole hint (playtest 0.6.0).
+  div.lsn-arc-stand(
+    v-if="hold && spec.echo && spec.echo.kind === 'unit'" ref="stand"
+    :style="{ left: dst.x + 'px', top: dst.y + 'px', width: standSize + 'px', height: standSize + 'px', '--c': spec.color }"
+  )
+    div.lsn-arc-echo-glow
+    div.lsn-arc-stand-body
+      IngredientUnit(:tier="spec.echo.tier" bare still)
   //- The spark at the head of the drawing stroke.
   div.lsn-arc-spark(ref="spark" :style="{ '--c': spec.color, '--c2': color2 }")
   //- The echo: a faint translucent copy of what moves.
@@ -521,6 +558,18 @@ onUnmounted(() => { stop?.(); stop = null })
   will-change: transform, opacity
   background: radial-gradient(circle, #fff 0 22%, var(--c2) 38%, color-mix(in srgb, var(--c) 70%, transparent) 55%, transparent 72%)
   box-shadow: 0 0 14px 5px color-mix(in srgb, var(--c) 60%, transparent), 0 0 30px 10px color-mix(in srgb, var(--c) 25%, transparent)
+
+.lsn-arc-stand
+  position: absolute
+  transform: translate(-50%, -50%)
+  opacity: 0
+  pointer-events: none
+  .lsn-arc-echo-glow
+    opacity: 0.7
+.lsn-arc-stand-body
+  position: absolute
+  inset: 0
+  filter: brightness(1.25) saturate(1.1) drop-shadow(0 0 5px #fff4d6)
 
 .lsn-arc-echo
   position: absolute

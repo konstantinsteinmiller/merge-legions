@@ -34,7 +34,7 @@ import {
   isBossRound, maxOfferRank, sellValue
 } from '@/game/legion/constants'
 import { createRng, hashSeed, type Rng } from '@/game/legion/rng'
-import { canMergePair, rollShop } from '@/game/legion/shop'
+import { canMergePair, crossMergeResult, rollShop } from '@/game/legion/shop'
 import { lineTraits, unitPower } from '@/game/legion/stats'
 import { ALL_BOSSES, bossLevelForRound, bossNameKey } from '@/game/legion/enemies'
 import { tunePower } from '@/game/legion/tuning'
@@ -169,23 +169,32 @@ const SHARP_RELIC_FROM_ROUND = 5
 const shopHasValue = (offers: readonly ShopOffer[], owned: readonly UnitRef[], round: number): boolean => {
   const top = maxOfferRank(round)
   return offers.some((o) => o.kind === 'unit' && !!o.unit &&
-    ((top > 1 && o.unit.rank >= top) || owned.some((u) => canMergePair(u, o.unit!))))
+    ((top > 1 && o.unit.rank >= top) || owned.some((u) => canMergePair(u, o.unit!) || !!crossMergeResult(u, o.unit!, round))))
 }
 
-/** Merge every mergeable pair (first found first, cascading) until none is left. */
-const mergeAll = (units: UnitRef[]): UnitRef[] => {
+/**
+ * Merge every mergeable pair (first found first, cascading) until none is left. Twins first; from round 5 a fusion
+ * pair left over merges too (owner, 2026-12-20: bots and ghosts cross-merge like the player).
+ */
+const mergeAll = (units: UnitRef[], round = 0): UnitRef[] => {
   let out = units.slice()
   for (;;) {
     let pair: [number, number] | null = null
+    let made: UnitRef | null = null
     for (let i = 0; i < out.length && !pair; i++) {
       for (let j = i + 1; j < out.length; j++) {
-        if (canMergePair(out[i]!, out[j]!)) { pair = [i, j]; break }
+        if (canMergePair(out[i]!, out[j]!)) { pair = [i, j]; made = { family: out[i]!.family, rank: out[i]!.rank + 1 }; break }
       }
     }
-    if (!pair) return out
-    const a = out[pair[0]]!
+    for (let i = 0; i < out.length && !pair; i++) {
+      for (let j = i + 1; j < out.length; j++) {
+        const f = crossMergeResult(out[i]!, out[j]!, round)
+        if (f) { pair = [i, j]; made = f; break }
+      }
+    }
+    if (!pair || !made) return out
     out = out.filter((_, k) => k !== pair![0] && k !== pair![1])
-    out.push({ family: a.family, rank: a.rank + 1 })
+    out.push(made)
   }
 }
 
@@ -199,9 +208,16 @@ const leanFamily = (units: readonly UnitRef[]): FamilyId | null => {
 }
 
 /** How much buying `unit` would raise the army (its power, or the merge gain). */
-const offerValue = (unit: UnitRef, owned: readonly UnitRef[]): number => {
+const offerValue = (unit: UnitRef, owned: readonly UnitRef[], round = 0): number => {
   const twin = owned.find((o) => canMergePair(o, unit))
-  if (!twin) return unitPower(unit)
+  if (!twin) {
+    // a fusion partner: the two bodies become the fusion one rank up
+    for (const o of owned) {
+      const f = crossMergeResult(o, unit, round)
+      if (f) return unitPower(f) - unitPower(o) + unitPower(unit) * 0.35
+    }
+    return unitPower(unit)
+  }
   // Buying a twin turns two bodies into the next form (and may cascade).
   const merged = unitPower({ family: unit.family, rank: unit.rank + 1 })
   return merged - unitPower(twin) + unitPower(unit) * 0.35
@@ -314,7 +330,7 @@ export const botArmy = (a: BotArgs): BotArmy => {
         // cheap twin that completes a merge beats a pricey stranger; a sharp
         // bot also weighs what the leftover gold can still buy.
         for (const { o, i } of cards) {
-          let score = offerValue(o.unit!, units) / Math.max(1, o.cost)
+          let score = offerValue(o.unit!, units, r) / Math.max(1, o.cost)
           if (lean && o.unit!.family === lean) score *= 1 + 0.2 * skill
           score *= 1 + (rng.next() - 0.5) * 0.3 * (1 - skill)
           if (score > bestScore) { bestScore = score; best = i }
@@ -322,7 +338,7 @@ export const botArmy = (a: BotArgs): BotArmy => {
       }
       if (best < 0) break
       const unit = offers[best]!.unit!
-      const mergesNow = units.some((o) => canMergePair(o, unit))
+      const mergesNow = units.some((o) => canMergePair(o, unit) || !!crossMergeResult(o, unit, r))
       if (units.length >= BOARD_SIZE && !mergesNow) {
         // Board full: sell the weakest if the card is clearly better.
         const weakest = units.reduce((w, u) => (unitPower(u) < unitPower(w) ? u : w), units[0]!)
@@ -332,7 +348,7 @@ export const botArmy = (a: BotArgs): BotArmy => {
       }
       bought.add(best)
       gold -= offers[best]!.cost
-      units = mergeAll([...units, { ...unit }])
+      units = mergeAll([...units, { ...unit }], r)
     }
     bank = gold
   }

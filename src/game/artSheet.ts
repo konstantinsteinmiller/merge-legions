@@ -25,7 +25,7 @@
 import { ART_PATHS, type ArtKey } from '@/game/artCatalogue'
 import { INGREDIENTS, ELEMENTAL_FIRST_TIER, ELEMENTAL_LAST_TIER } from '@/game/ingredients'
 import en from '@/i18n/locales/en'
-import { FAMILIES, FAMILY_LINE_ORDER } from '@/game/legion/families'
+import { FAMILIES, FAMILY_LINE_ORDER, FUSION_ORDER, minRank } from '@/game/legion/families'
 
 export type ArtGroup = 'unit' | 'enemy' | 'boss' | 'projectile' | 'vfx' | 'spell' | 'world' | 'backdrop'
   | 'icons' | 'status' | 'decal' | 'fx-sprite'
@@ -306,6 +306,28 @@ const UNITS: ArtDrawable[] = FAMILY_LINE_ORDER.flatMap((family) => FAMILIES[fami
   title: `Fighter ${family} rank ${i + 1} — ${codexName(tier)}`,
   blurb: `rank ${i + 1} of 10 of the ${family} family's Rune Forge evolution line (reports/family-lines/concepts.md): the same creature as the rank before it, grown bigger and better equipped`,
   colour: `the ${family} family colours, ${FAMILIES[family].color} and ${FAMILIES[family].colorDeep}`,
+  view: 'three-quarter front view, like the reference.',
+  panel: { w: 256, h: 256 },
+  cols: 1,
+  rows: 1,
+  refScale: 2,
+  bg: 'magenta' as const,
+  note: BADGE_NOTE,
+  fresh: false,
+  refFrom: 'shipped' as const,
+  output: SQUARE_OUT
+})))
+
+// The six fusion lines (cross-family merges, owner 2026-12-20): five forms each, ranks 2-6, painted
+// from art-sheets/concepts/fusion-*; their first form slot repeats the rank-2 portrait, so it is skipped here.
+const FUSION_UNITS: ArtDrawable[] = FUSION_ORDER.flatMap((family) => FAMILIES[family].forms.slice(minRank(family) - 1).map((tier, i) => ({
+  id: `unit-fighter-${tier}`,
+  keys: [`fighter-${tier}` as ArtKey],
+  group: 'unit' as const,
+  doc: 'PROMPTS-UNITS.md' as const,
+  title: `Fighter ${family} (fusion) rank ${i + minRank(family)} — ${codexName(tier)}`,
+  blurb: `rank ${i + minRank(family)} of the ${family} fusion line, born from a ${FAMILIES[family].parents!.join(' + ')} merge: the same creature as the rank before it, grown bigger and better equipped`,
+  colour: `the ${family} fusion colours, ${FAMILIES[family].color} and ${FAMILIES[family].colorDeep}`,
   view: 'three-quarter front view, like the reference.',
   panel: { w: 256, h: 256 },
   cols: 1,
@@ -1323,7 +1345,7 @@ const LEGION_FX_SPRITES: ArtDrawable[] = [
 ]
 
 export const ART_DRAWABLES: readonly ArtDrawable[] = [
-  ...UNITS, ...ENEMIES, ...PROJECTILES, ...VFX, ...SPELLS, ...WORLD, ...LEGION_BACKDROPS, ...SETS, ...LEGION_VFX, ...LEGION_FX_SPRITES
+  ...UNITS, ...FUSION_UNITS, ...ENEMIES, ...PROJECTILES, ...VFX, ...SPELLS, ...WORLD, ...LEGION_BACKDROPS, ...SETS, ...LEGION_VFX, ...LEGION_FX_SPRITES
 ]
 
 // ─── Geometry ───────────────────────────────────────────────────────────────

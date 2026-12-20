@@ -183,7 +183,7 @@ export default {
     },
     'codex': {
       'title': 'Birim Kodeksi',
-      'names': { 't1': 'Magma Kıvılcımı', 't2': 'Buz Kasırgası', 't3': 'Kaya Kabadayısı', 't4': 'Buzul Muhafızı', 't5': 'Gelgit Damlası', 't6': 'Taş Devi', 't7': 'Bulutsu Gözü', 't8': 'Boşluk Hayaleti', 't9': 'Altın Pençe', 't10': 'Anka Hükümdarı', 't11': 'Obsidyen Savaş Lordu', 't12': "Pembe Ötücü", 't13': "Mavi Peri", 't14': "Yıldız Baykuşu", 't15': "Mürekkep Damlası", 't16': "Haleli Civciv", 't17': "Kristal Golem", 't18': "Güve Perisi", 't19': "Kozmik Kristal", 't20': "Kadim Baykuş", 't21': "Çelik Nöbetçi", 't22': "Cıva Hilebazı", 't23': "Mıknatıs Zorbası", 't24': "Kehribar Muhafızı", 't25': "Kum Cini", 't26': "Yakıcı Şişe", 't27': "Diken Yürek", 't28': "Mercan Hükümdarı", 't29': "Işıkmantar Bilgesi", 't30': "Fırtına Öfkesi", 't31': "Yeşim Kâhini", 't32': "Rün Monoliti", 't33': "Krono Motoru", 't34': "Origami Ruhu", 't35': "Baloncuk Perisi", 't36': "Glitch Küpü", 't37': "Yankı Çanı", 't38': "Ruh Feneri", 't39': "Ayna Hayaleti", 't40': "Yakut Yürek", 't41': "Buz Ateşi Perisi", 't42': "Kusursuz Elmas", 't43': "Plazma Dinamosu", 't44': "Kuyruklu Yıldız Habercisi", 't45': "Kutup Işığı Serafı", 't46': "Güneş İmparatoru", 't47': "Dilek Yıldızı", 't48': "Pulsar Işığı", 't49': "Karanlık Madde", 't50': "Yüce Tekillik", 't101': 'Magma Kıvılcımı', 't102': "Kül Yavrusu", 't103': "Magma Kavgacısı", 't104': "Lav Kalkancısı", 't105': "Alev İbiği Muhafızı", 't106': "Odun Yığını Şövalyesi", 't107': "Cehennem Ezicisi", 't108': "Magma Kralı", 't109': "Volkan Titanı", 't110': "Güneş Devi", 't111': 'Buz Kasırgası', 't112': "Sulu Kar Girdabı", 't113': "Kıymık Rüzgârı", 't114': "Buz Asası Fırtınası", 't115': "Kırağı Bekçisi", 't116': "Tipi Büyücüsü", 't117': "Buzul Pelerini", 't118': "Saçak Buzu Kralı", 't119': "Ayaz Fırtınası", 't120': "Buzul Titanı", 't121': 'Kaya Kabadayısı', 't122': "Çakıl Muhafızı", 't123': "Kaya Yumruk", 't124': "Kalkan Kayalık", 't125': "Sütun Kıran", 't126': "Tunç Siper", 't127': "Yosun Çekiç", 't128': "Kayalık Kralı", 't129': "Dağ Bekçisi", 't130': "Yaşayan Dağ", 't131': 'Gelgit Damlası', 't132': "Kabuk Sıçraması", 't133': "Mercan Atıcısı", 't134': "Kabarcık Muhafızı", 't135': "İnci Mistiği", 't136': "Çağlayan Bilgesi", 't137': "Resif Kralı", 't138': "İnci Fırtınası", 't139': "Gelgit Lordu", 't140': "Okyanus Titanı", 't141': 'Altın Pençe', 't142': "Tüylü Yavru Kuş", 't143': "Tüy Okçusu", 't144': "Miğferli Civciv", 't145': "Kıvılcım Kanat", 't146': "Fırtına Okçusu", 't147': "Gök Gürültüsü Kralı", 't148': "Bulut Şahini", 't149': "Fırtına Hükümdarı", 't150': "Gök Gürültüsü Kuşu Titanı", 't151': "Mavi Peri", 't152': "Sarmaşık Filizi", 't153': "Diken Mızrak", 't154': "Kristal Kanat", 't155': "İkiz Diken", 't156': "Boynuzlu Koru", 't157': "Ay Kralı", 't158': "Yaprak Bekçisi", 't159': "Mehtap Koruyucusu", 't160': "Dolunay Titanı", 't161': "Origami Ruhu", 't162': "Kâğıt Kıvrım", 't163': "Yelpazeli Hileci", 't164': "Glif Tüccarı", 't165': "Pelerinli Büyücü", 't166': "Turna Çağıran", 't167': "Kıvrım Kralı", 't168': "Kâğıt Bilge", 't169': "Bin Turna", 't170': "Origami Titanı", 't171': 'Bulutsu Gözü', 't172': "Yıldız Kabuk", 't173': "Küre Topçusu", 't174': "Boşluk Topu", 't175': "İkiz Fırlatıcı", 't176': "Galaksi Çekirdeği", 't177': "Kara Yıldız Kralı", 't178': "Boşluk Lordu", 't179': "Olay Ufku", 't180': "Kara Delik Titanı" },
+      'names': { 't1': 'Magma Kıvılcımı', 't2': 'Buz Kasırgası', 't3': 'Kaya Kabadayısı', 't4': 'Buzul Muhafızı', 't5': 'Gelgit Damlası', 't6': 'Taş Devi', 't7': 'Bulutsu Gözü', 't8': 'Boşluk Hayaleti', 't9': 'Altın Pençe', 't10': 'Anka Hükümdarı', 't11': 'Obsidyen Savaş Lordu', 't12': "Pembe Ötücü", 't13': "Mavi Peri", 't14': "Yıldız Baykuşu", 't15': "Mürekkep Damlası", 't16': "Haleli Civciv", 't17': "Kristal Golem", 't18': "Güve Perisi", 't19': "Kozmik Kristal", 't20': "Kadim Baykuş", 't21': "Çelik Nöbetçi", 't22': "Cıva Hilebazı", 't23': "Mıknatıs Zorbası", 't24': "Kehribar Muhafızı", 't25': "Kum Cini", 't26': "Yakıcı Şişe", 't27': "Diken Yürek", 't28': "Mercan Hükümdarı", 't29': "Işıkmantar Bilgesi", 't30': "Fırtına Öfkesi", 't31': "Yeşim Kâhini", 't32': "Rün Monoliti", 't33': "Krono Motoru", 't34': "Origami Ruhu", 't35': "Baloncuk Perisi", 't36': "Glitch Küpü", 't37': "Yankı Çanı", 't38': "Ruh Feneri", 't39': "Ayna Hayaleti", 't40': "Yakut Yürek", 't41': "Buz Ateşi Perisi", 't42': "Kusursuz Elmas", 't43': "Plazma Dinamosu", 't44': "Kuyruklu Yıldız Habercisi", 't45': "Kutup Işığı Serafı", 't46': "Güneş İmparatoru", 't47': "Dilek Yıldızı", 't48': "Pulsar Işığı", 't49': "Karanlık Madde", 't50': "Yüce Tekillik", 't101': 'Magma Kıvılcımı', 't102': "Kül Yavrusu", 't103': "Magma Kavgacısı", 't104': "Lav Kalkancısı", 't105': "Alev İbiği Muhafızı", 't106': "Odun Yığını Şövalyesi", 't107': "Cehennem Ezicisi", 't108': "Magma Kralı", 't109': "Volkan Titanı", 't110': "Güneş Devi", 't111': 'Buz Kasırgası', 't112': "Sulu Kar Girdabı", 't113': "Kıymık Rüzgârı", 't114': "Buz Asası Fırtınası", 't115': "Kırağı Bekçisi", 't116': "Tipi Büyücüsü", 't117': "Buzul Pelerini", 't118': "Saçak Buzu Kralı", 't119': "Ayaz Fırtınası", 't120': "Buzul Titanı", 't121': 'Kaya Kabadayısı', 't122': "Çakıl Muhafızı", 't123': "Kaya Yumruk", 't124': "Kalkan Kayalık", 't125': "Sütun Kıran", 't126': "Tunç Siper", 't127': "Yosun Çekiç", 't128': "Kayalık Kralı", 't129': "Dağ Bekçisi", 't130': "Yaşayan Dağ", 't131': 'Gelgit Damlası', 't132': "Kabuk Sıçraması", 't133': "Mercan Atıcısı", 't134': "Kabarcık Muhafızı", 't135': "İnci Mistiği", 't136': "Çağlayan Bilgesi", 't137': "Resif Kralı", 't138': "İnci Fırtınası", 't139': "Gelgit Lordu", 't140': "Okyanus Titanı", 't141': 'Altın Pençe', 't142': "Tüylü Yavru Kuş", 't143': "Tüy Okçusu", 't144': "Miğferli Civciv", 't145': "Kıvılcım Kanat", 't146': "Fırtına Okçusu", 't147': "Gök Gürültüsü Kralı", 't148': "Bulut Şahini", 't149': "Fırtına Hükümdarı", 't150': "Gök Gürültüsü Kuşu Titanı", 't151': "Mavi Peri", 't152': "Sarmaşık Filizi", 't153': "Diken Mızrak", 't154': "Kristal Kanat", 't155': "İkiz Diken", 't156': "Boynuzlu Koru", 't157': "Ay Kralı", 't158': "Yaprak Bekçisi", 't159': "Mehtap Koruyucusu", 't160': "Dolunay Titanı", 't161': "Origami Ruhu", 't162': "Kâğıt Kıvrım", 't163': "Yelpazeli Hileci", 't164': "Glif Tüccarı", 't165': "Pelerinli Büyücü", 't166': "Turna Çağıran", 't167': "Kıvrım Kralı", 't168': "Kâğıt Bilge", 't169': "Bin Turna", 't170': "Origami Titanı", 't171': 'Bulutsu Gözü', 't172': "Yıldız Kabuk", 't173': "Küre Topçusu", 't174': "Boşluk Topu", 't175': "İkiz Fırlatıcı", 't176': "Galaksi Çekirdeği", 't177': "Kara Yıldız Kralı", 't178': "Boşluk Lordu", 't179': "Olay Ufku", 't180': "Kara Delik Titanı", 't181': "Köz Civcivi", 't182': "Alev Yavrusu", 't183': "Parıltı Okçusu", 't184': "Taçlı Anka", 't185': "Anka Güneşi", 't186': "Ayazateş Cini", 't187': "Buhar Muhafızı", 't188': "Çözülme Mızrakçısı", 't189': "Ayazateş Lordu", 't190': "Ekinoks Titanı", 't191': "Yağmur Civcivi", 't192': "Bora Kanadı", 't193': "Üç Dişli Çağıran", 't194': "Fırtına Tacı", 't195': "Fırtına Titanı", 't196': "Buzkütle Damlası", 't197': "Buz Kabuğu", 't198': "Kırağı Mızrağı", 't199': "Buzul Tacı", 't200': "Buzul Devi", 't201': "Yosuncuk", 't202': "Kabuk Muhafızı", 't203': "Çiçekli Golem", 't204': "Koru Kralı", 't205': "Dünya Ağacı Bekçisi", 't206': "Yıldız Kâğıdı", 't207': "Kart Katlayıcı", 't208': "Yıldız Büyücüsü", 't209': "Galaksi Tacı", 't210': "Yıldızkat Hükümdarı" },
       'locked': 'Keşfetmek için iki Seviye {n} birleştir!',
       'effects': { 'none': "Seri darbeler — hızlı ve amansız.", 'burn': "Vuruşlar işlemeye devam eden hasar bırakır.", 'knockback': "Ağır darbeler düşmanları geri savurur.", 'heal': "Her vuruş en zayıf müttefikini iyileştirir.", 'splash': "Her vuruş yakındaki tüm düşmanlara sıçrar.", 'poison': "Vuruşlar zamanla biriken hasar verir.", 'chain': "Saldırılar üç düşmana daha sıçrar.", 'frost': "Vuruşta yavaşlatır; bir dalga yakındaki grupları sersemletir.", 'midas': "Yüksek kritik şansı ve her vuruşta bonus altın.", 'eruption': "Çarpınca patlar ve yakındaki tüm düşmanları yakar." },
       'abilities': {
@@ -368,7 +368,7 @@ export default {
     },
     // Screen-reader labels for the wordless controls.
     // Pad counter chip beside the traits (shop). {n} = filled pads, {max} = pads in the line.
-    'pads': { 'title': 'Savaş hattı {n}/{max}', 'body': 'Arenada yalnızca {max} alan savaşır; yedekler bekler. Yer kalmadı mı? İki aynı birimi daha güçlü tek bir birimde birleştir.', 'aria': 'Savaş hattı: {max} alandan {n} dolu' },
+    'pads': { 'title': 'Savaş hattı {n}/{max}', 'body': 'Arenada yalnızca {max} alan savaşır; yedekler bekler. Yer kalmadı mı? İki aynı birimi daha güçlü tek bir birimde birleştir.', 'aria': 'Savaş hattı: {max} alandan {n} dolu', 'short': "Sahada {n}/{max}", 'dragHere': "Buraya sürükle" },
     // A unit's stat grid (tap a unit / codex).
     'stats': { 'hp': 'Can', 'atk': 'Saldırı', 'def': 'Savunma', 'spd': 'Hız', 'range': 'Menzil', 'melee': 'Yakın', 'ranged': 'Uzak' },
     'aria': {
@@ -420,7 +420,13 @@ export default {
       'void': 'Boşluk',
       'curio': 'Nadire',
       'tide': 'Gelgit',
-      'wild': 'Yaban'
+      'wild': 'Yaban',
+      'phoenix': "Anka",
+      'frostfire': "Ayazateş",
+      'tempest': "Fırtına",
+      'glacier': "Buzul",
+      'grove': "Koru Bekçisi",
+      'starfold': "Yıldızkat"
     },
     'roles': {
       'bruiser': 'Dövüşçü',
@@ -433,14 +439,20 @@ export default {
       'artillery': 'Topçu'
     },
     'traits': {
-      'ember': { 'l2': 'Tüm vuruşların yakar', 'l4': 'Yanan düşmanlar düşünce patlar' },
-      'frost': { 'l2': 'Düşmanlar savaşa yavaşlamış başlar', 'l4': '3 sn sonra bir buz dalgası düşman hattını vurur' },
-      'stone': { 'l2': 'Ön birimin büyük bir kalkanla başlar', 'l4': 'Her birim kalkanla başlar; yakın dövüş vuruşları geri iter' },
-      'sky': { 'l2': 'Tüm hattına +%10 kritik şansı', 'l4': 'Kritik vuruşlar üç kat sert vurur' },
-      'void': { 'l2': 'Açılıştaki kara delik düşmanı bir araya çeker', 'l4': '5 sn arayla yeni bir kara delik' },
-      'curio': { 'l2': 'Her 2. vuruş zincirleme şimşek yayar', 'l4': 'Zincirler daha uzağa sıçrar, bir düşmana daha çarpar ve sersemletir' },
-      'tide': { 'l2': 'Arka sıra vuruşları en zayıf birimini iyileştirir', 'l4': 'Her vuruş zehirler' },
-      'wild': { 'l2': 'Tüm hattın yavaşça can yeniler', 'l4': 'Düşen ilk Yaban birimi yeniden filizlenir' }
+      'ember': { 'l2': 'Tüm vuruşların yakar', 'l4': 'Yanan düşmanlar düşünce patlar', 'l5': "Daha sıcak yanık, daha geniş patlamalar" },
+      'frost': { 'l2': 'Düşmanlar savaşa yavaşlamış başlar', 'l4': '3 sn sonra bir buz dalgası düşman hattını vurur', 'l5': "Buz novası her 6 sn’de döner" },
+      'stone': { 'l2': 'Ön birimin büyük bir kalkanla başlar', 'l4': 'Her birim kalkanla başlar; yakın dövüş vuruşları geri iter', 'l5': "Her birim %10 daha fazla hasarı savuşturur" },
+      'sky': { 'l2': 'Tüm hattına +%10 kritik şansı', 'l4': 'Kritik vuruşlar üç kat sert vurur', 'l5': "Daha da fazla kritik ve %10 daha hızlı saldırılar" },
+      'void': { 'l2': 'Açılıştaki kara delik düşmanı bir araya çeker', 'l4': '5 sn arayla yeni bir kara delik', 'l5': "Her 3,5 sn’de bir kara delik" },
+      'curio': { 'l2': 'Her 2. vuruş zincirleme şimşek yayar', 'l4': 'Zincirler daha uzağa sıçrar, bir düşmana daha çarpar ve sersemletir', 'l5': "Zincirler bir düşmana daha sıçrar ve daha uzun sersemletir" },
+      'tide': { 'l2': 'Arka sıra vuruşları en zayıf birimini iyileştirir', 'l4': 'Her vuruş zehirler', 'l5': "Daha güçlü iyileşme, daha derin zehir" },
+      'wild': { 'l2': 'Tüm hattın yavaşça can yeniler', 'l4': 'Düşen ilk Yaban birimi yeniden filizlenir', 'l5': "Daha hızlı yenilenme; ilk iki Vahşi yeniden filizlenir" },
+      'phoenix': { 'l2': "Vuruşların yakar; +%8 kritik şansı", 'l4': "Daha sert kritikler; düşen ilk Anka yeniden doğar", 'l5': "İlk iki Anka yeniden doğar; +%8 hasar" },
+      'frostfire': { 'l2': "Düşmanlar yavaşlamış başlar ve %12 fazla hasar alır", 'l4': "Yavaşlayanlar %22 fazla alır; yananlar patlar", 'l5': "Her 7 sn’de buz novası; yavaşlayanlar %28 fazla alır" },
+      'tempest': { 'l2': "Her 3. vuruş zincir şimşek; +%5 kritik", 'l4': "Her 2. vuruş zincirlenir ve sersemletir; arka sıra iyileştirir", 'l5': "Zincirler daha uzağa gider; hattın %8 daha hızlı saldırır" },
+      'glacier': { 'l2': "Her birim buz kalkanıyla başlar; arka sıra iyileştirir", 'l4': "Daha kalın kalkanlar; düşmanlar yavaş başlar; 3. sn’de buz novası", 'l5': "Buz novası her 7 sn’de döner; %8 daha az hasar" },
+      'grove': { 'l2': "Öndeki birimin büyük bir kalkan alır; hattın yenilenir", 'l4': "Her birim kalkanla başlar; yakın vuruşlar geri iter", 'l5': "Düşen ilk Koru Bekçisi yeniden filizlenir; %10 daha az hasar" },
+      'starfold': { 'l2': "Açılışta kara delik; her 3. vuruş zincirlenir", 'l4': "Her 4,5 sn’de kara delik; her 2. vuruş zincirlenir", 'l5': "Her 3,5 sn’de kara delik; +%10 hasar" }
     },
     'relics': {
       'meteor': { 'name': 'Meteor', 'desc': 'Düşmana 5 meteor yağdırır. Tam doğru anda düşürmek için dokun; 6 sn sonra kendiliğinden düşerler.' },
@@ -537,11 +549,12 @@ export default {
       'unlockTrophies': '{n} kupada katılır',
       'rank': 'Form {n}',
       'mergeHint': 'Keşfetmek için iki {name} birleştir',
+      'fusionHint': "Aynı rütbede bir {a} ile bir {b} birleştir (5. tur+)",
       'buyHint': 'Dükkânda bulunur',
       'tapHint': 'Adını görmek için bir forma dokun',
       'unknown': 'Keşfedilmemiş form',
       // A family's strengths and weaknesses (codex detail).
-      'role': { 'ember': 'Kavgacı: ağır darbeler ve yanık, sıradan deri.', 'frost': 'Çapa: sağlam, orta hasar, yavaşlatır ve dondurur.', 'stone': 'Duvar: en çok can ve en sert deri, az hasar.', 'sky': 'Cam top: en sert vuran, ama çok kırılgan.', 'void': 'Kuşatma: yavaş, dev alan darbeleri, kâğıt kadar ince.', 'curio': 'Kıvılcım: kırılgan, şimşekleri düşmandan düşmana sıçrar.', 'tide': 'Şifacı: hattını iyileştiren zayıf vuruşlar.', 'wild': 'Hayatta kalan: hızlı pençeler, kalın deri, yenilenir.' }
+      'role': { 'ember': 'Kavgacı: ağır darbeler ve yanık, sıradan deri.', 'frost': 'Çapa: sağlam, orta hasar, yavaşlatır ve dondurur.', 'stone': 'Duvar: en çok can ve en sert deri, az hasar.', 'sky': 'Cam top: en sert vuran, ama çok kırılgan.', 'void': 'Kuşatma: yavaş, dev alan darbeleri, kâğıt kadar ince.', 'curio': 'Kıvılcım: kırılgan, şimşekleri düşmandan düşmana sıçrar.', 'tide': 'Şifacı: hattını iyileştiren zayıf vuruşlar.', 'wild': 'Hayatta kalan: hızlı pençeler, kalın deri, yenilenir.', 'phoenix': "Kor ve Gök füzyonu: uzaktan yakıcı kritikler.", 'frostfire': "Kor ve Ayaz füzyonu: vuruşları yakan ve yavaşlatan bir dövüşçü.", 'tempest': "Gelgit ve Gök füzyonu: hattı iyileştiren şimşekler.", 'glacier': "Ayaz ve Gelgit füzyonu: hattı hayatta tutan buz zırhı.", 'grove': "Taş ve Yaban füzyonu: yeniden büyüyen bir duvar.", 'starfold': "Nadire ve Boşluk füzyonu: zincir şimşekler ve ezici patlamalar." }
     },
     // Fallback display names (the battle namespace `legionData` wins when present).
     'families': {

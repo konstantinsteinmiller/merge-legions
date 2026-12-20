@@ -49,12 +49,12 @@ import type {
   BossId, FamilyId, HitKind, RelicId, Side, UnitLook, WalkerId
 } from '@/game/legion/types'
 import type { ElementKind } from '@/game/ingredients'
-import { FAMILIES, FAMILY_ORDER, portraitTier } from '@/game/legion/families'
+import { FAMILIES, FAMILY_ORDER, isFusion, portraitTier, type BaseFamilyId, type FusionId } from '@/game/legion/families'
 import { BATTLE_HZ, BATTLE_MAX_SECS, ROWS, SUDDEN_DEATH_AT, isFrontSlot } from '@/game/legion/constants'
 import { BOSS_POS, ENEMY_SLOT_POS, PLAYER_SLOT_POS, type ArenaPoint } from '@/game/legion/layout'
 import { createRng, hashSeed, type Rng } from '@/game/legion/rng'
 import { lineTraits, unitAbility, unitScale, unitStats, type UnitAbility } from '@/game/legion/stats'
-import { TRAIT_DEFS } from '@/game/legion/traits'
+import { FUSION_TRAITS, TRAIT5, TRAIT_DEFS, type TraitMods } from '@/game/legion/traits'
 import { RELIC_NUMBERS } from '@/game/legion/relics'
 import {
   BOSS_DEFS, WALKER_DEFS, bossAbility, bossStats, walkerAbility, walkerStats,
@@ -272,6 +272,8 @@ interface Unit extends SimEntity {
   pulseCd: number
   dealt: number
   sproutStep: number
+  /** HP share a sprout comes back with (the trait that armed it). */
+  sproutFrac: number
   stamp: number
   /** Knockback immunity left (s): shoves can't chain-juggle a unit. */
   knockCd: number
@@ -288,8 +290,8 @@ interface SideState {
   units: Unit[]
   foe: SideState
   relics: Set<RelicId>
-  traitList: { family: FamilyId; level: 2 | 4 }[]
-  traitLv: Record<FamilyId, 0 | 2 | 4>
+  traitList: { family: FamilyId; level: 2 | 4 | 5 }[]
+  traitLv: Record<FamilyId, 0 | 2 | 4 | 5>
   critBonus: number
   critMult: number
   burnFrac: number
@@ -304,7 +306,19 @@ interface SideState {
   poisonFrac: number
   poisonStacks: number
   regenFrac: number
-  sproutArmed: boolean
+  /** Sprouts left per line (Wild 4 / 5, Phoenix, Grovewarden): the first N of that line to fall rise again. */
+  sprouts: Partial<Record<FamilyId, { left: number; frac: number }>>
+  /** The trait freeze nova comes back every this many steps (0 = once). */
+  frostNovaEvery: number
+  /** Slowed / frozen enemies take this much more from this side (Frostfire). */
+  slowVuln: number
+  explodeRadiusMul: number
+  /** The enemy line starts slowed this long (Frost 2, Frostfire, Glacier: the longest wins). */
+  startSlow: number
+  /** Every ally's shield at the bell, share of its max HP (Glacier, Grovewarden). */
+  shieldAll: number
+  /** The front ally's shield at the bell, share of the line's HP. */
+  frontShieldFrac: number
   frostNovaStep: number
   holeStep: number
   holeEverySteps: number
@@ -356,8 +370,8 @@ interface Hole {
   dmgPerPulse: number
 }
 
-const emptyTraitLv = (): Record<FamilyId, 0 | 2 | 4> =>
-  ({ ember: 0, frost: 0, stone: 0, tide: 0, sky: 0, wild: 0, curio: 0, void: 0 })
+const emptyTraitLv = (): Record<FamilyId, 0 | 2 | 4 | 5> =>
+  ({ ember: 0, frost: 0, stone: 0, tide: 0, sky: 0, wild: 0, curio: 0, void: 0, phoenix: 0, frostfire: 0, tempest: 0, glacier: 0, grove: 0, starfold: 0 })
 
 // ─── The sim ─────────────────────────────────────────────────────────────────
 
@@ -443,7 +457,8 @@ class Sim implements Battle {
       traitList: [], traitLv: emptyTraitLv(),
       critBonus: 0, critMult: 2, burnFrac: 0, explode: false, knockAll: 0,
       chainEvery: 0, chainJumps: 0, chainFrac: 0, chainRadius: 0, chainStun: 0,
-      backHealFrac: 0, poisonFrac: 0, poisonStacks: 0, regenFrac: 0, sproutArmed: false,
+      backHealFrac: 0, poisonFrac: 0, poisonStacks: 0, regenFrac: 0, sprouts: {},
+      frostNovaEvery: 0, slowVuln: 0, explodeRadiusMul: 1, startSlow: 0, shieldAll: 0, frontShieldFrac: 0,
       frostNovaStep: -1, holeStep: -1, holeEverySteps: 0,
       warcryArmed: false, warcryLatestStep: -1, warcryEndStep: -1, legionStep: -1, healArmed: false,
       meteorOwned: false, meteorFired: false, meteorAutoStep: -1,
@@ -569,6 +584,7 @@ class Sim implements Battle {
       pulseCd: 0,
       dealt: 0,
       sproutStep: -1,
+      sproutFrac: 0,
       stamp: 0,
       knockCd: 0,
       ccCd: 0,
@@ -614,7 +630,7 @@ class Sim implements Battle {
     for (const u of ss.units) if (u.kind === 'fighter' && u.family) refs.push({ family: u.family, rank: u.rank })
     for (const tr of lineTraits(refs)) {
       ss.traitLv[tr.family] = tr.level
-      if (tr.level > 0) ss.traitList.push({ family: tr.family, level: tr.level as 2 | 4 })
+      if (tr.level > 0) ss.traitList.push({ family: tr.family, level: tr.level as 2 | 4 | 5 })
     }
     const lv = ss.traitLv
     if (lv.ember >= 2) ss.burnFrac = TRAIT_DEFS.ember.l2.burnFrac
@@ -639,7 +655,65 @@ class Sim implements Battle {
       ss.poisonStacks = TRAIT_DEFS.tide.l4.poisonStacks
     }
     if (lv.wild >= 2) ss.regenFrac = TRAIT_DEFS.wild.l2.regenFrac
-    if (lv.wild >= 4) ss.sproutArmed = true
+    if (lv.wild >= 4) ss.sprouts.wild = { left: 1, frac: TRAIT_DEFS.wild.l4.reviveFrac }
+    if (lv.frost >= 2) ss.startSlow = TRAIT_DEFS.frost.l2.slowSecs
+    if (lv.stone >= 2) ss.frontShieldFrac = TRAIT_DEFS.stone.l2.frontShieldLineFrac
+    if (lv.stone >= 4) ss.shieldAll = TRAIT_DEFS.stone.l4.shieldFrac
+    // Level 5 of a family (the whole line) and every fusion trait: side-wide modifiers (traits.ts).
+    for (const tr of ss.traitList) {
+      if (isFusion(tr.family)) this.applyTraitMods(ss, tr.family, FUSION_TRAITS[tr.family as FusionId][`l${tr.level}`])
+      else if (tr.level === 5) this.applyTraitMods(ss, tr.family, TRAIT5[tr.family as BaseFamilyId])
+    }
+  }
+
+  /** Fold one trait's modifiers into the side: rates add, multipliers multiply, timers take the earliest / fastest. */
+  applyTraitMods(ss: SideState, family: FamilyId, m: TraitMods): void {
+    if (m.burnFrac) ss.burnFrac = ss.burnFrac > m.burnFrac ? ss.burnFrac + m.burnFrac * 0.5 : m.burnFrac + ss.burnFrac * 0.5
+    if (m.critBonus) ss.critBonus = Math.max(ss.critBonus, m.critBonus) + Math.min(ss.critBonus, m.critBonus) * 0.5
+    if (m.critMult && m.critMult > ss.critMult) ss.critMult = m.critMult
+    if (m.explode) ss.explode = true
+    if (m.explodeRadiusMul && m.explodeRadiusMul > ss.explodeRadiusMul) ss.explodeRadiusMul = m.explodeRadiusMul
+    if (m.startSlowSecs && m.startSlowSecs > ss.startSlow) ss.startSlow = m.startSlowSecs
+    if (m.slowVuln) ss.slowVuln += m.slowVuln
+    if (m.shieldAll && m.shieldAll > ss.shieldAll) ss.shieldAll = m.shieldAll
+    if (m.frontShieldLineFrac && m.frontShieldLineFrac > ss.frontShieldFrac) ss.frontShieldFrac = m.frontShieldLineFrac
+    if (m.regenFrac && m.regenFrac > ss.regenFrac) ss.regenFrac = m.regenFrac
+    if (m.backHealFrac && m.backHealFrac > ss.backHealFrac) ss.backHealFrac = m.backHealFrac
+    if (m.poisonFrac && m.poisonFrac > ss.poisonFrac) { ss.poisonFrac = m.poisonFrac; ss.poisonStacks = Math.max(ss.poisonStacks, m.poisonStacks ?? 3) }
+    if (m.knockAll && m.knockAll > ss.knockAll) ss.knockAll = m.knockAll
+    if (m.chain) {
+      const c = m.chain
+      if (!ss.chainEvery || c.every < ss.chainEvery) ss.chainEvery = c.every
+      if (c.jumps > ss.chainJumps) ss.chainJumps = c.jumps
+      if (c.frac > ss.chainFrac) ss.chainFrac = c.frac
+      if (c.radius > ss.chainRadius) ss.chainRadius = c.radius
+      if (c.stunSecs > ss.chainStun) ss.chainStun = c.stunSecs
+    }
+    if (m.nova) {
+      const s = at(m.nova.at)
+      if (ss.frostNovaStep < 0 || s < ss.frostNovaStep) ss.frostNovaStep = s
+      const e = m.nova.every > 0 ? at(m.nova.every) : 0
+      if (e > 0 && (!ss.frostNovaEvery || e < ss.frostNovaEvery)) ss.frostNovaEvery = e
+    }
+    if (m.hole) {
+      const s = at(m.hole.at)
+      if (ss.holeStep < 0 || s < ss.holeStep) ss.holeStep = s
+      const e = m.hole.every > 0 ? at(m.hole.every) : 0
+      if (e > 0 && (!ss.holeEverySteps || e < ss.holeEverySteps)) ss.holeEverySteps = e
+    }
+    if (m.sprouts) {
+      const had = ss.sprouts[family]
+      ss.sprouts[family] = { left: Math.max(had?.left ?? 0, m.sprouts), frac: Math.max(had?.frac ?? 0, m.sproutFrac ?? TRAIT_DEFS.wild.l4.reviveFrac) }
+    }
+    // Body-wide numbers go straight onto the line's fighters.
+    if (m.atkMul || m.haste || m.defBonus) {
+      for (const u of ss.units) {
+        if (u.kind !== 'fighter') continue
+        if (m.atkMul) u.atk *= m.atkMul
+        if (m.haste) u.interval /= m.haste
+        if (m.defBonus) u.armor = Math.max(0.1, u.armor - m.defBonus)
+      }
+    }
   }
 
   setupRelics(ss: SideState): void {
@@ -701,12 +775,13 @@ class Sim implements Battle {
       // Stone signature + trait shields (the 2-trait's front shield is a share of the whole line's HP).
       for (const u of ss.units) {
         let amount = u.ab.shieldFrac * u.maxHp
-        if (lv.stone >= 4) amount += TRAIT_DEFS.stone.l4.shieldFrac * u.maxHp
-        if (lv.stone >= 2 && u === front) amount += TRAIT_DEFS.stone.l2.frontShieldLineFrac * ss.startHp
+        if (ss.shieldAll > 0) amount += ss.shieldAll * u.maxHp
+        if (ss.frontShieldFrac > 0 && u === front) amount += ss.frontShieldFrac * ss.startHp
         if (amount > 0) this.addShield(u, amount)
       }
-      // Frost 2: the enemy line starts slowed.
-      if (lv.frost >= 2) for (const f of ss.foe.units) this.slow(f, TRAIT_DEFS.frost.l2.slowSecs)
+      void lv
+      // Frost 2 (and Frostfire / Glacier): the enemy line starts slowed.
+      if (ss.startSlow > 0) for (const f of ss.foe.units) this.slow(f, ss.startSlow)
       // Relics that act at the bell.
       if (ss.relics.has('shieldCrest') && front) {
         front.status.taunt = true
@@ -809,7 +884,7 @@ class Sim implements Battle {
     for (const ss of this.sides) {
       if (ss.meteorOwned && !ss.meteorFired && k >= ss.meteorAutoStep) this.castSideMeteor(ss)
       if (ss.frostNovaStep >= 0 && k >= ss.frostNovaStep) {
-        ss.frostNovaStep = -1
+        ss.frostNovaStep = ss.frostNovaEvery > 0 ? k + ss.frostNovaEvery : -1
         this.traitFrostNova(ss)
       }
       if (ss.holeStep >= 0 && k >= ss.holeStep) {
@@ -849,7 +924,7 @@ class Sim implements Battle {
       if (u.sproutStep >= 0 && k >= u.sproutStep) {
         u.sproutStep = -1
         u.alive = true
-        u.hp = u.maxHp * TRAIT_DEFS.wild.l4.reviveFrac
+        u.hp = u.maxHp * (u.sproutFrac || TRAIT_DEFS.wild.l4.reviveFrac)
         u.cd = u.interval * 0.5
         u.lock = SPAWN_LOCK
         this.emit({ type: 'revive', target: u.id })
@@ -1300,6 +1375,7 @@ class Sim implements Battle {
   applyRaw(src: Unit | null, tgt: Unit, amount: number): number {
     let a = amount * this.sdAmp * tgt.takenMul * tgt.armor
     if (src && src.flank && tgt.frontCentre && src.side !== tgt.side) a *= ROWS.flankVsCentreMul
+    if (src && src.ss.slowVuln > 0 && src.side !== tgt.side && (tgt.status.slow > 0 || tgt.status.frozen > 0)) a *= 1 + src.ss.slowVuln
     if (tgt.status.marked) a *= RELIC_NUMBERS.executionersMark.dmgTaken
     let blocked = 0
     if (tgt.shield > 0) {
@@ -2017,11 +2093,13 @@ class Sim implements Battle {
       // Ember 4-trait: a burning enemy bursts onto its own neighbours.
       if (burning && ss.foe.explode) {
         const E = TRAIT_DEFS.ember.l4
-        this.nova(ss.foe, u.burnSrc, u.x, this.bodyY(u), E.explodeRadius, 'fire', u.maxHp * E.explodeFrac, 'explode', 0, 0, 0)
+        this.nova(ss.foe, u.burnSrc, u.x, this.bodyY(u), E.explodeRadius * ss.foe.explodeRadiusMul, 'fire', u.maxHp * E.explodeFrac, 'explode', 0, 0, 0)
       }
-      // Wild 4-trait: the first Wild to fall sprouts back.
-      if (ss.sproutArmed && u.family === 'wild' && !u.summoned) {
-        ss.sproutArmed = false
+      // Wild 4 / 5, Phoenix, Grovewarden: the first of that line to fall sprout back.
+      const sp = u.family ? ss.sprouts[u.family] : undefined
+      if (sp && sp.left > 0 && !u.summoned) {
+        sp.left--
+        u.sproutFrac = sp.frac
         u.sproutStep = this.stepIndex + at(TRAIT_DEFS.wild.l4.delay)
       }
     }

@@ -13,19 +13,26 @@
  *   - text (font, colour, stroke, a dark outline where the CSS has a text-shadow).
  * The list is rebuilt from computed styles at most every `LIST_MS` (or soon after the DOM changes): the whole visible page is
  * ~340 elements, ~2 ms per walk at 1x. Per frame it reads rects, and opacity only where it moves (a fade, a pulse). Paint order follows
- * the z-index chain, then DOM order (close to CSS stacking for this UI). Transforms are approximated by the bounding box.
+ * the z-index chain, then DOM order (close to CSS stacking for this UI). Positions come from the bounding box; the orientation
+ * (rotate / scale / transform, own and inherited: a corner bracket turned 90°, a diamond gem turned 45°, an enemy mirrored to
+ * face the line) is kept as a rotation + flip around the box's centre — without it the four corner brackets all pointed one
+ * way, rank gems came out as orange squares and every enemy faced away from the fight (0.6.0 playtests).
  * It is an approximation of the screen, legible and live, not a pixel copy: the probe judges it against real screenshots.
  */
 
 type Rect = { left: number; top: number; width: number; height: number }
 
-interface BgLayer { src: string | null; fill: string | null; size: string; pos: string; repeat: boolean }
+interface BgLayer { src: string | null; fill: string | null; size: string; pos: string; repeat: boolean; blend: string }
 /** A pseudo-element's box, relative to its element's border box (CSS px, read when the list is built). */
 interface PseudoBox { dx: number; dy: number; w: number; h: number; lw: number; lh: number }
 /** A radial-gradient mask that starts transparent: the hole it cuts (a ring's centre), as a share of the box. */
 interface MaskHole { pct: number; closest: boolean; circle: boolean }
+/** A box's orientation: rotation + flip (unit length), and the box's own scale along its axes (|sx|, |sy|). */
+interface Orient { a: number; b: number; c: number; d: number; sx: number; sy: number }
 interface OpBase {
   el: Element; alpha: number; z: number[]; clips: Element[]; radius: number; order: number; pseudo?: PseudoBox; hole?: MaskHole
+  /** Turned or mirrored (own or inherited): drawn in the box's own frame around its centre. */
+  orient?: Orient
   /** Ancestors whose opacity moves (a CSS animation or an opacity transition): read every frame, not frozen into `alpha`. */
   fades: Element[]
   /** The element's own opacity as built, when it does not move (else read every frame): a static element only
@@ -33,7 +40,7 @@ interface OpBase {
   ownOp?: number
 }
 type Op =
-  | (OpBase & { k: 'bg'; color: string | null; layers: BgLayer[] })
+  | (OpBase & { k: 'bg'; color: string | null; layers: BgLayer[]; masks?: string[] })
   | (OpBase & { k: 'bi'; src: string; slice: [number, number, number, number]; slicePct: [boolean, boolean, boolean, boolean]; widths: [number, number, number, number]; fill: boolean })
   | (OpBase & { k: 'img'; fit: string })
   | (OpBase & { k: 'svg'; key: string; markup: string })
@@ -81,6 +88,54 @@ const holeOf = (mask: string): MaskHole | undefined => {
 }
 const solid = (c: string): boolean => !!c && c !== 'transparent' && alphaOf(c) > 0.02
 
+type M2 = [number, number, number, number]
+const ID: M2 = [1, 0, 0, 1]
+const mul = (p: M2, q: M2): M2 => [p[0] * q[0] + p[2] * q[1], p[1] * q[0] + p[3] * q[1], p[0] * q[2] + p[2] * q[3], p[1] * q[2] + p[3] * q[3]]
+const angle = (v: string): number => {
+  const m = /(-?[\d.]+)(deg|turn|rad|grad)\s*$/.exec(v)
+  if (!m) return 0
+  const n = Number.parseFloat(m[1]!)
+  return m[2] === 'turn' ? n * 2 * Math.PI : m[2] === 'rad' ? n : m[2] === 'grad' ? (n * Math.PI) / 200 : (n * Math.PI) / 180
+}
+/** The linear part of an element's own `rotate`, `scale` and `transform` (applied in that order, as CSS does). */
+const ownLinear = (s: CSSStyleDeclaration): M2 => {
+  let m: M2 = ID
+  if (s.rotate && s.rotate !== 'none') {
+    // `90deg`, or an axis then the angle: only a turn about z (the screen) is a 2D turn
+    const parts = s.rotate.trim().split(/\s+/)
+    const zAxis = parts.length === 1 || parts[0] === 'z' || (parts.length === 4 && parts[0] === '0' && parts[1] === '0')
+    const t = zAxis ? angle(s.rotate) : 0
+    if (t) m = mul(m, [Math.cos(t), Math.sin(t), -Math.sin(t), Math.cos(t)])
+  }
+  if (s.scale && s.scale !== 'none') {
+    const [x = '1', y = x] = s.scale.trim().split(/\s+/)
+    const sx = Number.parseFloat(x), sy = Number.parseFloat(y)
+    if (Number.isFinite(sx) && Number.isFinite(sy) && (sx !== 1 || sy !== 1)) m = mul(m, [sx, 0, 0, sy])
+  }
+  if (s.transform && s.transform !== 'none') {
+    const v = /matrix(3d)?\(([^)]+)\)/.exec(s.transform)
+    if (v) {
+      const n = v[2]!.split(',').map(Number.parseFloat)
+      // 2D: a b c d e f; 3D: column-major 4x4, the 2D part is m11 m12 m21 m22
+      const q: M2 = v[1] ? [n[0]!, n[1]!, n[4]!, n[5]!] : [n[0]!, n[1]!, n[2]!, n[3]!]
+      if (q.every(Number.isFinite)) m = mul(m, q)
+    }
+  }
+  return m
+}
+/** Rotation + flip only when it moves anything; a pure scale (a bob, a pulse) is left to the bounding box as before. */
+const orientOf = (m: M2): Orient | undefined => {
+  const sx = Math.hypot(m[0], m[1])
+  const det = m[0] * m[3] - m[1] * m[2]
+  if (sx < 1e-4 || Math.abs(det) < 1e-6) return undefined
+  const sy = det / sx
+  const a = m[0] / sx, b = m[1] / sx
+  const flip = sy < 0 ? -1 : 1
+  const c = -b * flip, d = a * flip
+  if (Math.abs(b) < 0.01 && a > 0 && flip === 1) return undefined
+  return { a, b, c, d, sx, sy: Math.abs(sy) }
+}
+
 const px = (v: string, box: number): number => (v.endsWith('%') ? (Number.parseFloat(v) / 100) * box : Number.parseFloat(v) || 0)
 const four = <T>(a: T[]): [T, T, T, T] => [a[0]!, a[1] ?? a[0]!, a[2] ?? a[0]!, a[3] ?? a[1] ?? a[0]!]
 
@@ -109,12 +164,17 @@ const build = (): void => {
     const radius = r.endsWith('%') ? -Number.parseFloat(r) : Number.parseFloat(r) || 0
     const imgs = s.backgroundImage !== 'none' ? splitTop(s.backgroundImage) : []
     const sizes = splitTop(s.backgroundSize), poss = splitTop(s.backgroundPosition), reps = splitTop(s.backgroundRepeat)
+    const blends = splitTop(s.backgroundBlendMode || 'normal')
     const layers: BgLayer[] = imgs.map((l, i) => ({
       src: urlOf(l), fill: urlOf(l) ? null : gradientFill(l),
-      size: sizes[i % sizes.length] ?? 'auto', pos: poss[i % poss.length] ?? '0% 0%', repeat: (reps[i % reps.length] ?? 'repeat').startsWith('repeat')
+      size: sizes[i % sizes.length] ?? 'auto', pos: poss[i % poss.length] ?? '0% 0%', repeat: (reps[i % reps.length] ?? 'repeat').startsWith('repeat'),
+      blend: blends[i % blends.length] ?? 'normal'
     })).filter((l) => l.src || l.fill)
     const color = solid(s.backgroundColor) ? s.backgroundColor : null
-    if (color || layers.length) ops.push({ ...base, k: 'bg', radius, color, layers, order: order++ })
+    // an image mask (the painted rank gem: its setting and stone) cuts the box to the art's shape; without it a tint
+    // layer (a flat colour blended in by `background-blend-mode`) filled the whole box: orange squares under every unit
+    const masks = !hole && mk.startsWith('url(') ? splitTop(mk).map(urlOf).filter((u): u is string => !!u) : []
+    if (color || layers.length) ops.push({ ...base, k: 'bg', radius, color, layers, masks: masks.length ? masks : undefined, order: order++ })
     const bis = s.borderImageSource !== 'none' ? urlOf(s.borderImageSource) : null
     if (bis) {
       const toks = s.borderImageSlice.split(/\s+/)
@@ -168,10 +228,12 @@ const build = (): void => {
     // a transition that has not started yet (an opacity class just landed): only when the element is see-through
     return s.animationName === 'none' && Number.parseFloat(s.opacity) < 1
   }
-  const walk = (el: Element, alpha: number, z: number[], clips: Element[], fades: Element[]): void => {
+  const walk = (el: Element, alpha: number, z: number[], clips: Element[], fades: Element[], lin0: M2): void => {
     if (skipEl(el)) return
     const s = getComputedStyle(el)
     if (s.display === 'none') return
+    const lin = mul(lin0, ownLinear(s))
+    const orient = orientOf(lin)
     const own = Number.parseFloat(s.opacity)
     // An element whose opacity MOVES (a pulse, a fade-in: the coach hand, the drag arc, the lesson markers) must not be
     // judged by the one instant the list was built at — caught at 0 it would vanish until the next rebuild, and a
@@ -183,7 +245,7 @@ const build = (): void => {
     const zi = positioned && s.zIndex !== 'auto' ? Number.parseInt(s.zIndex, 10) || 0 : null
     const zz = zi === null ? z : [...z, zi]
     const shown = s.visibility !== 'hidden'
-    const base: OpBase = { el, alpha: alpha, z: zz, clips, radius: 0, order: 0, fades, ownOp: moving ? undefined : (Number.isFinite(own) ? own : 1) }
+    const base: OpBase = { el, alpha: alpha, z: zz, clips, radius: 0, order: 0, fades, ownOp: moving ? undefined : (Number.isFinite(own) ? own : 1), orient }
     if (shown) {
       const tag = el.tagName
       if (tag === 'CANVAS') { ops.push({ ...base, k: 'cv', order: order++ }); return }
@@ -215,10 +277,10 @@ const build = (): void => {
     }
     const kidClips = s.overflow !== 'visible' && s.overflow !== '' ? [...clips, el] : clips
     const kidFades = moving ? [...fades, el] : fades
-    for (const c of el.children) walk(c, a, zz, kidClips, kidFades)
+    for (const c of el.children) walk(c, a, zz, kidClips, kidFades, lin)
     if (shown && el.tagName !== 'CANVAS' && el.tagName !== 'IMG') pseudoOps(el, s, base, '::after')
   }
-  walk(document.body, 1, [], [], [])
+  walk(document.body, 1, [], [], [], ID)
   // stacking: the z-index chain, then DOM order
   ops.sort((p, q) => {
     const n = Math.max(p.z.length, q.z.length)
@@ -251,6 +313,31 @@ const opRect = (op: Op): Rect & { right: number; bottom: number } => {
   const sx = p.lw > 0 ? r.width / p.lw : 1, sy = p.lh > 0 ? r.height / p.lh : 1
   const left = r.left + p.dx * sx, top = r.top + p.dy * sy, width = p.w * sx, height = p.h * sy
   return { left, top, width, height, right: left + width, bottom: top + height }
+}
+
+/**
+ * A turned / mirrored op: the canvas moved into the element's own frame (origin at its centre, axes along its sides), and
+ * the rect to draw in that frame. The element's size is its layout size with its own axis scales, fitted so that the turned
+ * box covers today's bounding box (a scale animation still breathes). Null for an op that keeps the screen frame.
+ */
+const enterFrame = (g: CanvasRenderingContext2D, op: Op): Rect | null => {
+  const o = op.orient
+  if (!o || op.k === 'text') return null
+  const el = op.el as HTMLElement
+  const bb = el.getBoundingClientRect()
+  const lw = el.offsetWidth || el.clientWidth || bb.width, lh = el.offsetHeight || el.clientHeight || bb.height
+  if (lw < 0.5 || lh < 0.5) return null
+  const ac = Math.abs(o.a), as = Math.abs(o.b)
+  const wa = lw * o.sx, ha = lh * o.sy
+  const spanW = wa * ac + ha * as
+  const k = spanW > 0.5 ? bb.width / spanW : 1
+  const W = wa * k, H = ha * k
+  g.translate(bb.left + bb.width / 2, bb.top + bb.height / 2)
+  g.transform(o.a, o.b, o.c, o.d, 0, 0)
+  if (!op.pseudo) return { left: -W / 2, top: -H / 2, width: W, height: H }
+  const p = op.pseudo
+  const fx = p.lw > 0 ? W / p.lw : 1, fy = p.lh > 0 ? H / p.lh : 1
+  return { left: -W / 2 + p.dx * fx, top: -H / 2 + p.dy * fy, width: p.w * fx, height: p.h * fy }
 }
 
 const roundRect = (g: CanvasRenderingContext2D, r: Rect, radius: number): void => {
@@ -289,6 +376,44 @@ const drawLayer = (g: CanvasRenderingContext2D, r: Rect, l: BgLayer, radius: num
     }
   } else g.drawImage(img, r.left + ox, r.top + oy, w, h)
   g.restore()
+}
+
+/** A box whose layers blend into each other or that an image mask cuts: composed off screen once per look and size
+ *  (a rank gem looks the same every frame: composing each one every frame doubled the paint cost), then drawn as one image. */
+const composed = new Map<string, HTMLCanvasElement>()
+const BLENDS = new Set(['multiply', 'screen', 'overlay', 'darken', 'lighten', 'color-dodge', 'color-burn', 'hard-light', 'soft-light', 'difference', 'exclusion', 'hue', 'saturation', 'color', 'luminosity'])
+const composedBg = (g: CanvasRenderingContext2D, r: Rect, op: Extract<Op, { k: 'bg' }>): boolean => {
+  if (!op.masks && op.layers.every((l) => l.blend === 'normal')) return false
+  if (op.masks && op.masks.some((m) => !loaded(m))) return true // the mask art is not in yet: draw nothing rather than a square
+  const w = Math.max(1, Math.ceil(r.width)), h = Math.max(1, Math.ceil(r.height))
+  if (w > 512 || h > 512) return false
+  const key = `${w}x${h}|${op.color}|${op.radius}|${op.masks?.join(',')}|${op.layers.map((l) => `${l.src ?? l.fill}~${l.blend}~${l.size}~${l.pos}`).join('|')}`
+  let c = composed.get(key)
+  if (!c) {
+    if (op.layers.some((l) => l.src && !loaded(l.src))) return true
+    c = document.createElement('canvas'); c.width = w; c.height = h
+    const s = c.getContext('2d')
+    if (!s) return false
+    const box: Rect = { left: 0, top: 0, width: w, height: h }
+    if (op.color) { s.fillStyle = op.color; roundRect(s, box, op.radius); s.fill() }
+    for (let i = op.layers.length - 1; i >= 0; i--) {
+      const l = op.layers[i]!
+      s.globalCompositeOperation = (BLENDS.has(l.blend) ? l.blend : 'source-over') as GlobalCompositeOperation
+      drawLayer(s, box, l, op.radius)
+    }
+    if (op.masks) {
+      // a list of mask images adds up (CSS `mask-composite: add`): their union keeps the pixels
+      const u = document.createElement('canvas'); u.width = w; u.height = h
+      const ug = u.getContext('2d')!
+      for (const m of op.masks) ug.drawImage(loaded(m)!, 0, 0, w, h)
+      s.globalCompositeOperation = 'destination-in'
+      s.drawImage(u, 0, 0)
+    }
+    if (composed.size > 96) composed.clear()
+    composed.set(key, c)
+  }
+  g.drawImage(c, r.left, r.top, r.width, r.height)
+  return true
 }
 
 const nineSlice = (g: CanvasRenderingContext2D, r: Rect, op: Extract<Op, { k: 'bi' }>): void => {
@@ -361,8 +486,9 @@ export const paintPage = (g: CanvasRenderingContext2D, w: number, h: number): vo
   for (const op of list) {
     const el = op.el
     if (!el.isConnected) continue
-    const r = opRect(op)
-    if (r.width < 0.5 || r.height < 0.5 || r.right < 0 || r.bottom < 0 || r.left > w || r.top > h) continue
+    const sr = opRect(op)
+    if (sr.width < 0.5 || sr.height < 0.5 || sr.right < 0 || sr.bottom < 0 || sr.left > w || sr.top > h) continue
+    let r: Rect = sr
     const own = op.ownOp ?? Number.parseFloat(getComputedStyle(el).opacity)
     let a = op.alpha * (Number.isFinite(own) ? own : 1)
     for (const f of op.fades) {
@@ -379,6 +505,8 @@ export const paintPage = (g: CanvasRenderingContext2D, w: number, h: number): vo
       const cr = rectOf(c)
       g.beginPath(); g.rect(cr.left, cr.top, cr.width, cr.height); g.clip()
     }
+    const local = enterFrame(g, op)
+    if (local) r = local
     if (op.hole) {
       const hw = r.width / 2, hh = r.height / 2
       const k = op.hole.pct * (op.hole.closest ? 1 : Math.SQRT2)
@@ -390,6 +518,7 @@ export const paintPage = (g: CanvasRenderingContext2D, w: number, h: number): vo
     try {
       switch (op.k) {
         case 'bg':
+          if (composedBg(g, r, op)) break
           if (op.color) { g.fillStyle = op.color; roundRect(g, r, op.radius); g.fill() }
           for (let i = op.layers.length - 1; i >= 0; i--) drawLayer(g, r, op.layers[i]!, op.radius)
           break

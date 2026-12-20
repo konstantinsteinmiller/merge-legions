@@ -45,7 +45,8 @@ export const arenaSfxNames = (): string[] => [
 ]
 
 const FAMILY_IMPACT: Record<FamilyId, ImpactKind> = {
-  ember: 'fire', frost: 'ice', stone: 'stone', sky: 'wind', tide: 'water', curio: 'cosmic', void: 'shadow', wild: 'nature'
+  ember: 'fire', frost: 'ice', stone: 'stone', sky: 'wind', tide: 'water', curio: 'cosmic', void: 'shadow', wild: 'nature',
+  phoenix: 'fire', frostfire: 'ice', tempest: 'wind', glacier: 'ice', grove: 'nature', starfold: 'cosmic'
 }
 const ELEMENT_IMPACT: Record<string, ImpactKind> = {
   fire: 'fire', ice: 'ice', stone: 'stone', wind: 'wind', water: 'water', cosmic: 'cosmic', shadow: 'shadow', gold: 'stone'

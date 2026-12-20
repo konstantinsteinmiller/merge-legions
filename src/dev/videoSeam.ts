@@ -236,7 +236,8 @@ const battle = (): Record<string, unknown> | null => {
 
 const ready = (): boolean =>
   !!document.querySelector('.legion-arena')
-  && document.querySelectorAll('[data-drop^="bench-"]').length === 8
+  // all eight slots drawn (locked ones carry no drop key: the bench grows 4 → 6 → 8)
+  && document.querySelectorAll('[data-lesson^="bench-"]').length === 8
   && typeof legion.__devSetRun === 'function'
 
 ;(window as unknown as { __video: unknown }).__video = { ready, stage, drag, tap, fight, closeRecap, state, battle }

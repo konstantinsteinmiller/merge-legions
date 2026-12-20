@@ -145,6 +145,51 @@ export const noteBattleFrame = (dt: number): void => {
   }
 }
 
+// ─── The play watchdog: any gameplay frame under 20 fps (2026-12-20) ────────
+//
+// The battle watchdog above only hears battle frames. The 0.6.0 playtests had
+// phones at 2–10 fps in the SHOP (a PowerVR GE8320, a Mali-G68 at 3.2x), so
+// every gameplay frame now counts: a window of 90 frames whose median is slower
+// than 20 fps switches Auto to the light tier for good on this device, the same
+// verdict the battle watchdog writes. Fed by `startPlayFpsWatch` (LegionScene),
+// which only samples while the game is visible and not paused.
+const PLAY_WINDOW = 90
+const PLAY_SLOW_MS = 50 // 20 fps
+const playSamples: number[] = []
+
+/** Feed one gameplay frame (ms). Exported for tests. */
+export const notePlayFrame = (ms: number): void => {
+  if (urlForced || graphicsMode.value !== 'auto' || watchdogWeak.value) return
+  if (ms <= 0 || ms > 400) return // a stall (hidden tab, ad, GC), not a frame rate
+  playSamples.push(ms)
+  if (playSamples.length < PLAY_WINDOW) return
+  const sorted = [...playSamples].sort((a, b) => a - b)
+  playSamples.length = 0
+  if (sorted[sorted.length >> 1]! <= PLAY_SLOW_MS) return
+  watchdogWeak.value = true
+  write(VERDICT_KEY, '1')
+}
+
+let playRaf = 0
+let playLast = 0
+/**
+ * Sample every frame while `active()` holds (visible, unpaused play). Idempotent;
+ * returns a stop function. Stops by itself once the light tier is on.
+ */
+export const startPlayFpsWatch = (active: () => boolean): (() => void) => {
+  if (typeof requestAnimationFrame === 'undefined' || playRaf) return () => {}
+  const tick = (t: number): void => {
+    if (watchdogWeak.value || graphicsMode.value !== 'auto' || urlForced) { playRaf = 0; return }
+    playRaf = requestAnimationFrame(tick)
+    // (a hidden tab pauses the game, so `active()` covers it: useGamePause owns visibility)
+    const ok = active()
+    if (ok && playLast) notePlayFrame(t - playLast)
+    playLast = ok ? t : 0
+  }
+  playRaf = requestAnimationFrame(tick)
+  return () => { if (playRaf) cancelAnimationFrame(playRaf); playRaf = 0; playLast = 0 }
+}
+
 /** True: battles run with reduced effects. */
 export const lowFx = computed<boolean>(() => {
   if (urlForced) return urlForced === 'reduced'
@@ -221,6 +266,15 @@ if (typeof document !== 'undefined') {
 // (the 6–12 fps class), i.e. `lowFx`. Anything that holds ~30 fps keeps them.
 // `html.fx-calm` carries it to CSS.
 
+/**
+ * True: celebrations shrink to a handful of particles (≤ 8 alive), battle
+ * impacts to a few sparks and DOM effects, and celebration rays / sparkle rings
+ * are not drawn (owner, 2026-12-20, after phones at 2–6 fps in the 0.6.0
+ * playtests). Same verdict as `lowFx`: a weak GPU at boot, battles under 25 fps,
+ * or any gameplay under 20 fps.
+ */
+export const fxLite = computed<boolean>(() => lowFx.value)
+
 /** True: the decorative loops (pulses, pillars, shines) stand still. */
 export const fxCalm = computed<boolean>(() => lowFx.value)
 
@@ -234,6 +288,7 @@ export const lowRes = computed<boolean>(() => urlParam === 'lowres' || (!urlForc
 /** Test-only: forget the watchdog's samples and verdicts. */
 export const resetQualityWatchdog = (): void => {
   samples.length = 0
+  playSamples.length = 0
   watchdogWeak.value = false
   lowResWeak.value = false
   fxSamples.length = 0

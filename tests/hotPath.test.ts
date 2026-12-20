@@ -9,6 +9,11 @@ import type { FamilyId } from '@/game/legion/types'
 describe('the first art wave', () => {
   it('carries the first two ranks of every family line (a fresh shop), not the higher ones', () => {
     for (const id of Object.keys(FAMILIES) as FamilyId[]) {
+      // the fusion lines (cross-family merges) only exist from round 5: none of them loads first
+      if (FAMILIES[id].parents) {
+        for (const tier of FAMILIES[id].forms) expect(isFirstWaveKey(`fighter-${tier}`), `${id} ${tier}`).toBe(false)
+        continue
+      }
       expect(isFirstWaveKey(`fighter-${portraitTier(id, 1)}`), `${id} rank 1`).toBe(true)
       expect(isFirstWaveKey(`fighter-${portraitTier(id, 2)}`), `${id} rank 2`).toBe(true)
       expect(isFirstWaveKey(`fighter-${portraitTier(id, 3)}`), `${id} rank 3`).toBe(false)

@@ -62,7 +62,7 @@ export default {
     },
     'codex': {
       'title': 'Unit Codex',
-      'names': { 't1': 'Magma Mote', 't2': 'Frost Whirl', 't3': 'Boulder Brute', 't4': 'Glacier Guard', 't5': 'Tide Drop', 't6': 'Crag Colossus', 't7': 'Nebula Eye', 't8': 'Void Wraith', 't9': 'Golden Talon', 't10': 'Phoenix Sovereign', 't11': 'Obsidian Warlord', 't12': "Pink Songbird", 't13': "Blue Fae", 't14': "Star Owl", 't15': "Ink Drop", 't16': "Halo Chick", 't17': "Crystal Golem", 't18': "Moth Sprite", 't19': "Cosmic Crystal", 't20': "Elder Owl", 't21': "Steel Sentinel", 't22': "Mercury Trickster", 't23': "Lodestone Tyrant", 't24': "Amber Warden", 't25': "Dune Djinn", 't26': "Caustic Flask", 't27': "Bramble Heart", 't28': "Coral Monarch", 't29': "Glowcap Sage", 't30': "Stormcloud Fury", 't31': "Jade Oracle", 't32': "Rune Monolith", 't33': "Chrono Engine", 't34': "Origami Spirit", 't35': "Bubble Sprite", 't36': "Glitch Cube", 't37': "Echo Bell", 't38': "Spirit Lantern", 't39': "Mirror Specter", 't40': "Ruby Heart", 't41': "Frostfire Wisp", 't42': "Diamond Paragon", 't43': "Plasma Dynamo", 't44': "Comet Herald", 't45': "Aurora Seraph", 't46': "Solar Emperor", 't47': "Wishing Star", 't48': "Pulsar Beacon", 't49': "Dark Matter", 't50': "Singularity Prime", 't101': 'Magma Mote', 't102': "Cinder Pup", 't103': "Magma Brawler", 't104': "Lava Shieldbearer", 't105': "Flamecrest Guard", 't106': "Pyre Knight", 't107': "Inferno Smasher", 't108': "Magma King", 't109': "Volcano Titan", 't110': "Sun Colossus", 't111': 'Frost Whirl', 't112': "Sleet Spinner", 't113': "Shard Gale", 't114': "Ice Staff Squall", 't115': "Rime Warden", 't116': "Blizzard Mage", 't117': "Glacier Mantle", 't118': "Icicle King", 't119': "Frost Tempest", 't120': "Glacier Titan", 't121': 'Boulder Brute', 't122': "Pebble Guard", 't123': "Rock Fist", 't124': "Shield Crag", 't125': "Pillar Breaker", 't126': "Bronze Bulwark", 't127': "Moss Hammer", 't128': "Crag King", 't129': "Mountain Warden", 't130': "Living Mountain", 't131': 'Tide Drop', 't132': "Shell Splash", 't133': "Coral Caster", 't134': "Bubble Guard", 't135': "Pearl Mystic", 't136': "Cascade Sage", 't137': "Reef King", 't138': "Pearl Tempest", 't139': "Tidal Lord", 't140': "Ocean Titan", 't141': 'Golden Talon', 't142': "Fluff Fledgling", 't143': "Feather Archer", 't144': "Helm Chick", 't145': "Spark Wing", 't146': "Storm Bowman", 't147': "Thunder King", 't148': "Cloud Hawk", 't149': "Storm Sovereign", 't150': "Thunderbird Titan", 't151': "Blue Fae", 't152': "Vine Sprout", 't153': "Thorn Spear", 't154': "Crystal Wing", 't155': "Twin Thorn", 't156': "Antler Grove", 't157': "Moon King", 't158': "Leaf Warden", 't159': "Moonlit Guardian", 't160': "Full Moon Titan", 't161': "Origami Spirit", 't162': "Paper Fold", 't163': "Fan Trickster", 't164': "Glyph Dealer", 't165': "Cape Conjurer", 't166': "Crane Caller", 't167': "Fold King", 't168': "Paper Sage", 't169': "Thousand Cranes", 't170': "Origami Titan", 't171': 'Nebula Eye', 't172': "Star Shell", 't173': "Orb Gunner", 't174': "Void Cannon", 't175': "Twin Launcher", 't176': "Galaxy Core", 't177': "Dark Star King", 't178': "Void Lord", 't179': "Event Horizon", 't180': "Black Hole Titan" },
+      'names': { 't1': 'Magma Mote', 't2': 'Frost Whirl', 't3': 'Boulder Brute', 't4': 'Glacier Guard', 't5': 'Tide Drop', 't6': 'Crag Colossus', 't7': 'Nebula Eye', 't8': 'Void Wraith', 't9': 'Golden Talon', 't10': 'Phoenix Sovereign', 't11': 'Obsidian Warlord', 't12': "Pink Songbird", 't13': "Blue Fae", 't14': "Star Owl", 't15': "Ink Drop", 't16': "Halo Chick", 't17': "Crystal Golem", 't18': "Moth Sprite", 't19': "Cosmic Crystal", 't20': "Elder Owl", 't21': "Steel Sentinel", 't22': "Mercury Trickster", 't23': "Lodestone Tyrant", 't24': "Amber Warden", 't25': "Dune Djinn", 't26': "Caustic Flask", 't27': "Bramble Heart", 't28': "Coral Monarch", 't29': "Glowcap Sage", 't30': "Stormcloud Fury", 't31': "Jade Oracle", 't32': "Rune Monolith", 't33': "Chrono Engine", 't34': "Origami Spirit", 't35': "Bubble Sprite", 't36': "Glitch Cube", 't37': "Echo Bell", 't38': "Spirit Lantern", 't39': "Mirror Specter", 't40': "Ruby Heart", 't41': "Frostfire Wisp", 't42': "Diamond Paragon", 't43': "Plasma Dynamo", 't44': "Comet Herald", 't45': "Aurora Seraph", 't46': "Solar Emperor", 't47': "Wishing Star", 't48': "Pulsar Beacon", 't49': "Dark Matter", 't50': "Singularity Prime", 't101': 'Magma Mote', 't102': "Cinder Pup", 't103': "Magma Brawler", 't104': "Lava Shieldbearer", 't105': "Flamecrest Guard", 't106': "Pyre Knight", 't107': "Inferno Smasher", 't108': "Magma King", 't109': "Volcano Titan", 't110': "Sun Colossus", 't111': 'Frost Whirl', 't112': "Sleet Spinner", 't113': "Shard Gale", 't114': "Ice Staff Squall", 't115': "Rime Warden", 't116': "Blizzard Mage", 't117': "Glacier Mantle", 't118': "Icicle King", 't119': "Frost Tempest", 't120': "Glacier Titan", 't121': 'Boulder Brute', 't122': "Pebble Guard", 't123': "Rock Fist", 't124': "Shield Crag", 't125': "Pillar Breaker", 't126': "Bronze Bulwark", 't127': "Moss Hammer", 't128': "Crag King", 't129': "Mountain Warden", 't130': "Living Mountain", 't131': 'Tide Drop', 't132': "Shell Splash", 't133': "Coral Caster", 't134': "Bubble Guard", 't135': "Pearl Mystic", 't136': "Cascade Sage", 't137': "Reef King", 't138': "Pearl Tempest", 't139': "Tidal Lord", 't140': "Ocean Titan", 't141': 'Golden Talon', 't142': "Fluff Fledgling", 't143': "Feather Archer", 't144': "Helm Chick", 't145': "Spark Wing", 't146': "Storm Bowman", 't147': "Thunder King", 't148': "Cloud Hawk", 't149': "Storm Sovereign", 't150': "Thunderbird Titan", 't151': "Blue Fae", 't152': "Vine Sprout", 't153': "Thorn Spear", 't154': "Crystal Wing", 't155': "Twin Thorn", 't156': "Antler Grove", 't157': "Moon King", 't158': "Leaf Warden", 't159': "Moonlit Guardian", 't160': "Full Moon Titan", 't161': "Origami Spirit", 't162': "Paper Fold", 't163': "Fan Trickster", 't164': "Glyph Dealer", 't165': "Cape Conjurer", 't166': "Crane Caller", 't167': "Fold King", 't168': "Paper Sage", 't169': "Thousand Cranes", 't170': "Origami Titan", 't171': 'Nebula Eye', 't172': "Star Shell", 't173': "Orb Gunner", 't174': "Void Cannon", 't175': "Twin Launcher", 't176': "Galaxy Core", 't177': "Dark Star King", 't178': "Void Lord", 't179': "Event Horizon", 't180': "Black Hole Titan", 't181': "Ember Chick", 't182': "Blaze Fledgling", 't183': "Flare Archer", 't184': "Crowned Phoenix", 't185': "Phoenix Sun", 't186': "Frostfire Imp", 't187': "Steam Guard", 't188': "Thaw Lancer", 't189': "Frostfire Lord", 't190': "Equinox Titan", 't191': "Rain Chick", 't192': "Squall Wing", 't193': "Trident Caller", 't194': "Storm Crown", 't195': "Tempest Titan", 't196': "Floe Drop", 't197': "Ice Shell", 't198': "Rime Spear", 't199': "Glacier Crown", 't200': "Glacier Colossus", 't201': "Mossling", 't202': "Bark Guard", 't203': "Bloom Golem", 't204': "Grove King", 't205': "Worldtree Warden", 't206': "Star Paper", 't207': "Card Folder", 't208': "Star Mage", 't209': "Galaxy Crown", 't210': "Starfold Sovereign" },
       'locked': 'Merge two Tier {n} to discover!',
       'effects': { 'none': "Rapid strikes — fast and relentless.", 'burn': "Hits leave damage that keeps ticking.", 'knockback': "Heavy blows knock enemies backward.", 'heal': "Every hit heals your weakest ally.", 'splash': "Each hit bursts onto every nearby enemy.", 'poison': "Hits stack damage over time.", 'chain': "Attacks leap to three more enemies.", 'frost': "Slows on hit; a pulse stuns nearby crowds.", 'midas': "High crit chance and bonus gold on every hit.", 'eruption': "Explodes on impact, burning every nearby enemy." },
       'abilities': {
@@ -394,7 +394,7 @@ export default {
     // Screen-reader labels for the wordless controls. {name} = unit / relic
     // name, {cost}/{n}/{max} = numbers.
     // Pad counter chip beside the traits (shop). {n} = filled pads, {max} = pads in the line.
-    'pads': { 'title': 'Battle line {n}/{max}', 'body': 'Only the {max} pads in the arena fight; bench units wait. Out of room? Merge two identical units into one stronger unit.', 'aria': 'Battle line: {n} of {max} pads filled' },
+    'pads': { 'title': 'Battle line {n}/{max}', 'body': 'Only the {max} pads in the arena fight; bench units wait. Out of room? Merge two identical units into one stronger unit.', 'aria': 'Battle line: {n} of {max} pads filled', 'short': "{n}/{max} on the field", 'dragHere': "Drag here" },
     // A unit's stat grid (tap a unit / codex).
     'stats': { 'hp': 'Life', 'atk': 'Attack', 'def': 'Defense', 'spd': 'Speed', 'range': 'Range', 'melee': 'Melee', 'ranged': 'Ranged' },
     'aria': {
@@ -456,7 +456,13 @@ export default {
       'void': 'Void',
       'curio': 'Curio',
       'tide': 'Tide',
-      'wild': 'Wild'
+      'wild': 'Wild',
+      'phoenix': "Phoenix",
+      'frostfire': "Frostfire",
+      'tempest': "Tempest",
+      'glacier': "Glacier",
+      'grove': "Grovewarden",
+      'starfold': "Starfold"
     },
     // Combat role of a family (codex / unit info).
     'roles': {
@@ -471,14 +477,20 @@ export default {
     },
     // What a line trait does with 2 / 4 units of the family in the line. One short line each.
     'traits': {
-      'ember': { 'l2': 'All your hits burn', 'l4': 'Burning enemies explode when they fall' },
-      'frost': { 'l2': 'Enemies start the fight slowed', 'l4': 'A freeze nova hits the enemy line at 3 s' },
-      'stone': { 'l2': 'Your front unit starts with a big shield', 'l4': 'Every unit starts shielded; melee hits knock back' },
-      'sky': { 'l2': '+10% crit chance for your whole line', 'l4': 'Crits hit three times as hard' },
-      'void': { 'l2': 'An opening black hole drags the enemy together', 'l4': 'A new black hole every 5 s' },
-      'curio': { 'l2': 'Every 2nd hit chains lightning', 'l4': 'Chains jump further, hit one more foe and stun' },
-      'tide': { 'l2': 'Back-row hits heal your weakest unit', 'l4': 'Every hit poisons' },
-      'wild': { 'l2': 'Your whole line slowly regrows health', 'l4': 'The first Wild to fall sprouts back' }
+      'ember': { 'l2': 'All your hits burn', 'l4': 'Burning enemies explode when they fall', 'l5': "Hotter burns, and explosions reach further" },
+      'frost': { 'l2': 'Enemies start the fight slowed', 'l4': 'A freeze nova hits the enemy line at 3 s', 'l5': "The freeze nova returns every 6 s" },
+      'stone': { 'l2': 'Your front unit starts with a big shield', 'l4': 'Every unit starts shielded; melee hits knock back', 'l5': "Every unit shrugs off 10% more damage" },
+      'sky': { 'l2': '+10% crit chance for your whole line', 'l4': 'Crits hit three times as hard', 'l5': "Even more crits, and 10% faster attacks" },
+      'void': { 'l2': 'An opening black hole drags the enemy together', 'l4': 'A new black hole every 5 s', 'l5': "A black hole every 3.5 s" },
+      'curio': { 'l2': 'Every 2nd hit chains lightning', 'l4': 'Chains jump further, hit one more foe and stun', 'l5': "Chains jump to one more foe and stun longer" },
+      'tide': { 'l2': 'Back-row hits heal your weakest unit', 'l4': 'Every hit poisons', 'l5': "Stronger heals, and poison stacks deeper" },
+      'wild': { 'l2': 'Your whole line slowly regrows health', 'l4': 'The first Wild to fall sprouts back', 'l5': "Faster regrowth; the first two Wilds sprout back" },
+      'phoenix': { 'l2': "Your hits burn; +8% crit chance", 'l4': "Harder crits; the first Phoenix to fall rises again", 'l5': "The first two Phoenixes rise again; +8% damage" },
+      'frostfire': { 'l2': "Enemies start slowed and take 12% more while slowed", 'l4': "Slowed enemies take 22% more; burning foes explode", 'l5': "A freeze nova every 7 s; slowed foes take 28% more" },
+      'tempest': { 'l2': "Every 3rd hit chains lightning; +5% crit chance", 'l4': "Every 2nd hit chains and stuns; back-row hits heal", 'l5': "Chains jump further; your line attacks 8% faster" },
+      'glacier': { 'l2': "Every unit starts with an ice shield; back-row hits heal", 'l4': "Thicker shields; enemies start slowed; a freeze nova at 3 s", 'l5': "The freeze nova returns every 7 s; 8% less damage taken" },
+      'grove': { 'l2': "Your front unit gets a big shield; your line regrows", 'l4': "Every unit starts shielded; melee hits knock back", 'l5': "The first Grovewarden to fall sprouts back; 10% less damage taken" },
+      'starfold': { 'l2': "An opening black hole; every 3rd hit chains", 'l4': "A black hole every 4.5 s; every 2nd hit chains", 'l5': "A black hole every 3.5 s; +10% damage" }
     },
     // Relic names + one-line effects (shop card, relic strip, recap).
     'relics': {
@@ -580,11 +592,12 @@ export default {
       'unlockTrophies': 'Joins at {n} trophies',
       'rank': 'Form {n}',
       'mergeHint': 'Merge two {name} to discover',
+      'fusionHint': "Merge {a} with {b} of the same rank (round 5+)",
       'buyHint': 'Found in the shop',
       'tapHint': 'Tap a form to see its name',
       'unknown': 'Undiscovered form',
       // A family's strengths and weaknesses (codex detail).
-      'role': { 'ember': 'Brawler: heavy blows and burns, ordinary hide.', 'frost': 'Anchor: sturdy, modest damage, slows and freezes.', 'stone': 'Wall: the most life and toughest hide, low damage.', 'sky': 'Glass cannon: the hardest hitter, but very fragile.', 'void': 'Siege: slow, huge splashing blows, paper-thin.', 'curio': 'Spark: fragile, its bolts chain between foes.', 'tide': 'Medic: weak hits that heal your line.', 'wild': 'Survivor: quick claws, thick skin, regrows.' }
+      'role': { 'ember': 'Brawler: heavy blows and burns, ordinary hide.', 'frost': 'Anchor: sturdy, modest damage, slows and freezes.', 'stone': 'Wall: the most life and toughest hide, low damage.', 'sky': 'Glass cannon: the hardest hitter, but very fragile.', 'void': 'Siege: slow, huge splashing blows, paper-thin.', 'curio': 'Spark: fragile, its bolts chain between foes.', 'tide': 'Medic: weak hits that heal your line.', 'wild': 'Survivor: quick claws, thick skin, regrows.', 'phoenix': "Fusion of Ember and Sky: burning crits from afar.", 'frostfire': "Fusion of Ember and Frost: a brawler whose blows burn and slow.", 'tempest': "Fusion of Tide and Sky: lightning that heals the line.", 'glacier': "Fusion of Frost and Tide: icy armour that keeps the line alive.", 'grove': "Fusion of Stone and Wild: a wall that grows back.", 'starfold': "Fusion of Curio and Void: chaining bolts and crushing blasts." }
     },
     // Fallback display names (the battle namespace `legionData` wins when present).
     'families': {

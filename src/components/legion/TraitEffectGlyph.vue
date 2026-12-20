@@ -33,7 +33,14 @@ const ART: Record<FamilyId, ArtKey | null> = {
   void: 'vfx-black-hole',
   curio: null,
   tide: 'family-tide',
-  wild: 'family-wild'
+  wild: 'family-wild',
+  // fusions: their first form
+  phoenix: 'fighter-181',
+  frostfire: 'fighter-186',
+  tempest: 'fighter-191',
+  glacier: 'fighter-196',
+  grove: 'fighter-201',
+  starfold: 'fighter-206'
 }
 
 /** The Rune Forge family medallion (the trait chip's own face): it wins over the older effect

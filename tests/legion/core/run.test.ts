@@ -573,14 +573,16 @@ describe('derived helpers', () => {
     expect([...mergeTargetKeys(s)].sort()).toEqual(['bench-0', 'line-0'])
   })
 
-  it('lineTraitCounts counts only the line and levels at 2 / 4', () => {
+  it('lineTraitCounts counts only the line and levels at 2 / 4 / 5', () => {
     expect(lineTraitCounts([
       { family: 'frost', rank: 1 }, { family: 'frost', rank: 2 }, { family: 'ember', rank: 1 }, null, { family: 'frost', rank: 1 }
     ])).toEqual([
       { family: 'ember', count: 1, level: 0 },
       { family: 'frost', count: 3, level: 2 }
     ])
-    expect(lineTraitCounts(Array.from({ length: 5 }, () => ({ family: 'stone' as const, rank: 1 })))).toEqual([{ family: 'stone', count: 5, level: 4 }])
+    expect(lineTraitCounts(Array.from({ length: 4 }, () => ({ family: 'stone' as const, rank: 1 })))).toEqual([{ family: 'stone', count: 4, level: 4 }])
+    // five of one family: the level-5 trait (owner 2026-12-20)
+    expect(lineTraitCounts(Array.from({ length: 5 }, () => ({ family: 'stone' as const, rank: 1 })))).toEqual([{ family: 'stone', count: 5, level: 5 }])
   })
 
   it('parseLocKey round-trips drop keys', () => {

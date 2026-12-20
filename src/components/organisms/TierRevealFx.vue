@@ -38,6 +38,7 @@ import { FAMILIES, familyOfTier } from '@/game/legion/families'
 import type { FamilyId } from '@/game/legion/types'
 import { hasNextForm, takeEvolutionPathShow } from '@/use/evolutionPath'
 import EvolutionPath from '@/components/legion/EvolutionPath.vue'
+import { fxLite } from '@/use/useQuality'
 
 const { t, te } = useI18n()
 
@@ -233,7 +234,7 @@ const start = (r: TierReveal): void => {
   // shows a frame at the viewport's top-left corner; `frame` keeps itself going.
   frame()
   if (elapsed < REVEAL_BLOOM_MS) bloomTimer = window.setTimeout(bloom, REVEAL_BLOOM_MS - elapsed)
-  if (!reducedMotion) twinkleTimer = window.setInterval(() => twinkle(r.startedAt), 420)
+  if (!reducedMotion && !fxLite.value) twinkleTimer = window.setInterval(() => twinkle(r.startedAt), 420)
 }
 
 // A new discovery (new id) restarts the show; a retarget (same id) only moves

@@ -33,7 +33,12 @@ const FALLBACKS: Array<[RegExp, (m: RegExpMatchArray) => string[]]> = [
 ]
 
 /** `name~pips` → the rank-pip row (`[data-rank-pips]`) inside anchor `name`. */
-const PART_SELECTORS: Record<string, string> = { pips: '[data-rank-pips]' }
+const PART_SELECTORS: Record<string, string> = {
+  pips: '[data-rank-pips]',
+  // `line-i~pad`: the painted pad disc under a line slot (else its sigil) — a drop
+  // hint frames the pad itself, not the air where the unit would stand (playtest 0.6.0)
+  pad: '.lv-pad, .lv-sigil'
+}
 
 const visibleRect = (el: Element): DOMRect | null => {
   const r = el.getBoundingClientRect()

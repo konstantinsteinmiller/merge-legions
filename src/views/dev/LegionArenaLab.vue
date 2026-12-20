@@ -191,7 +191,7 @@ const opponent = computed<ArenaOpponent>(() => {
     trophies: cfg.trophies,
     boss,
     banner: boss ? { kind: 'boss', boss }
-      : firstFighter ? { kind: 'fighter', tier: 1 + FAMILY_ORDER.indexOf(firstFighter.family) }
+      : firstFighter ? { kind: 'fighter', tier: 1 + (FAMILY_ORDER as readonly string[]).indexOf(firstFighter.family) }
         : firstWalker ? { kind: 'walker', walker: firstWalker.walker } : null
   }
 })

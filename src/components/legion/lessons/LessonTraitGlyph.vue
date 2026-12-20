@@ -17,7 +17,7 @@ import TraitEffectGlyph from '@/components/legion/TraitEffectGlyph.vue'
 
 const props = defineProps<{
   family: FamilyId
-  level: 2 | 4
+  level: 2 | 4 | 5
   chip: Box
   view: { w: number; h: number }
   reduced?: boolean

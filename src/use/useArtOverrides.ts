@@ -147,7 +147,8 @@ const probeKey = (key: ArtKey): void => {
  */
 export const isFirstWaveKey = (key: string): boolean => {
   const m = /^fighter-(\d+)$/.exec(key)
-  if (m) return (Number(m[1]) - 1) % 10 < 2 // 101,102 · 111,112 · … (ten forms per line)
+  // 101,102 · 111,112 · … (ten forms per line); the fusion lines (181+) join from round 5: never first wave
+  if (m) return Number(m[1]) <= 180 && (Number(m[1]) - 1) % 10 < 2
   return !/^(boss-|proj-|impact-|vfx-|spell-|status-|decal-)/.test(key)
     && !['revive-wings', 'meteor-button', 'fx-slash', 'flying-chest'].includes(key)
 }

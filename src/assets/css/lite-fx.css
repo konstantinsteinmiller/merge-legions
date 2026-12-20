@@ -1,0 +1,10 @@
+/* The light tier (useQuality `fxLite` = `html.legion-lowfx`, owner 2026-12-20): phones at 2-6 fps in the
+   0.6.0 playtests. Celebrations keep their one main beat (the crown, the new unit, the pop) and lose the
+   decoration around it: no turning rays, no implode / shock rings, at most four sparkle stars or particles. */
+html.legion-lowfx .rb-rays,
+html.legion-lowfx .trf-rays,
+html.legion-lowfx .trf-implode,
+html.legion-lowfx .trf-shock,
+html.legion-lowfx .lsn-burst-ring,
+html.legion-lowfx .lsn-burst-ray:nth-child(n+7),
+html.legion-lowfx .lsn-p:nth-child(n+5){display:none!important}

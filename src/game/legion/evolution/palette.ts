@@ -4,10 +4,10 @@
  * files build their cel `Tone`s from these so a line cannot drift in hue.
  * PURE.
  */
-import type { FamilyId } from '@/game/legion/families'
+import type { BaseFamilyId, FamilyId } from '@/game/legion/families'
 import type { FamilyPalette } from './types'
 
-export const PALETTE: Readonly<Record<FamilyId, FamilyPalette>> = {
+export const PALETTE: Readonly<Record<BaseFamilyId, FamilyPalette>> = {
   ember: { base: '#ff6a1f', light: '#ffb23a', shade: '#e0400f', deep: '#8a2a05', glow: '#fff1a8', accent: '#7a3b2e' },
   frost: { base: '#8fd3ff', light: '#d6f2ff', shade: '#4f9ae0', deep: '#1f5a8a', glow: '#f2fdff', accent: '#3a62d8' },
   stone: { base: '#c8a97e', light: '#e6d2ae', shade: '#977a55', deep: '#5c4a38', glow: '#ffb13b', accent: '#7d8792' },

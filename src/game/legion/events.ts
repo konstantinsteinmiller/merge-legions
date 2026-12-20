@@ -26,7 +26,7 @@ export type LegionEvent =
   | { type: 'freeze'; offerIndex: number; frozen: boolean }
   | { type: 'relicBuy'; relic: RelicId }
   | { type: 'soulPact'; copied: UnitRef; replaced: UnitRef }
-  | { type: 'traitActive'; family: string; level: 2 | 4 }
+  | { type: 'traitActive'; family: string; level: 2 | 4 | 5 }
   | { type: 'fight'; round: number; opponent: OpponentSource }
   | { type: 'battleSpeed'; speed: 1 | 2 }
   | { type: 'meteorCast' }
@@ -45,7 +45,7 @@ export type LegionEvent =
    *  id of the unit it happened to (`[data-entity-id]`). Emitted by the lesson
    *  layer's battle tap (`use/lessons/traitEffects.ts`), at most once per family
    *  per battle. */
-  | { type: 'traitEffect'; family: FamilyId; level: 2 | 4; entity: number }
+  | { type: 'traitEffect'; family: FamilyId; level: 2 | 4 | 5; entity: number }
   /** The story intro started: `story` = the run's own (lore + threat, before round 3), `replay` = Options. */
   | { type: 'introStart'; mode: 'story' | 'replay' }
   /** …and ended: watched to the end, or skipped. */

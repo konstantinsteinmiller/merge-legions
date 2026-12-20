@@ -46,7 +46,7 @@ import {
   sellValue
 } from '@/game/legion/constants'
 import { createRng, hashSeed } from '@/game/legion/rng'
-import { canMergePair, isTwin, rollShop } from '@/game/legion/shop'
+import { canMergePair, isTwin, mergeResult, rollShop } from '@/game/legion/shop'
 import { isRelicId } from '@/game/legion/profile'
 import type {
   BattleInput,
@@ -150,9 +150,20 @@ export const ownedWithLoc = (s: RunState): { unit: LegionUnit; loc: UnitLoc }[] 
 
 export const ownedUnits = (s: RunState): LegionUnit[] => ownedWithLoc(s).map((x) => x.unit)
 
+/**
+ * Open bench slots by round (owner, 2026-12-20): 4 in rounds 1–3, 6 in round 4, all 8 from round 5. The rest of the
+ * bench is drawn locked. A unit already sitting in a locked slot (a save from before) stays usable.
+ */
+export const benchCapFor = (round: number): number => (round <= 3 ? 4 : round === 4 ? 6 : BENCH_SIZE)
+
+/** Can a unit be put on this bench slot now? (Line slots are always open.) */
+export const slotOpen = (s: Pick<RunState, 'round' | 'bench'>, loc: UnitLoc): boolean =>
+  loc.zone !== 'bench' || loc.index < benchCapFor(s.round) || !!s.bench[loc.index]
+
 /** Default landing spot of a bought unit: first empty bench slot, else line. */
 export const firstFreeLoc = (s: RunState): UnitLoc | null => {
-  const b = s.bench.findIndex((u) => !u)
+  const cap = benchCapFor(s.round)
+  const b = s.bench.findIndex((u, i) => !u && i < cap)
   if (b >= 0) return { zone: 'bench', index: b }
   const l = s.line.findIndex((u) => !u)
   if (l >= 0) return { zone: 'line', index: l }
@@ -168,7 +179,7 @@ export const mergeTargetKeys = (s: RunState): Set<string> => {
   const out = new Set<string>()
   for (let i = 0; i < all.length; i++) {
     for (let j = i + 1; j < all.length; j++) {
-      if (canMergePair(all[i]!.unit, all[j]!.unit)) {
+      if (mergeResult(all[i]!.unit, all[j]!.unit, s.round)) {
         out.add(locKey(all[i]!.loc))
         out.add(locKey(all[j]!.loc))
       }
@@ -314,6 +325,7 @@ export const openShop = (s: RunState, ctx: ShopContext): RunState => {
       featureRelic: ctx.featureRelic,
       ownedRelics: d.relics,
       owned: ownedUnits(d),
+      line: d.line.filter((u): u is LegionUnit => !!u),
       carry: s.shop.offers
     }),
     rerolls: 0,
@@ -352,13 +364,14 @@ export const buy = (s: RunState, offerIndex: number, to?: UnitLoc): BuyResult =>
     const twin = s.line.findIndex((u) => !!u && isTwin(u, offer.unit!) && canMergePair(u, offer.unit!))
     if (twin >= 0) to = { zone: 'line', index: twin }
   }
+  let mergedRef: UnitRef | null = null
   if (to !== undefined) {
-    if (!isValidLoc(to)) return blocked(s, 'badLoc')
+    if (!isValidLoc(to) || !slotOpen(s, to)) return blocked(s, 'badLoc')
     target = to
     occupant = unitAt(s, to)
     if (occupant) {
-      if (!isTwin(occupant, offer.unit)) return blocked(s, 'mismatch')
-      if (!canMergePair(occupant, offer.unit)) return blocked(s, 'maxRank')
+      mergedRef = mergeResult(occupant, offer.unit, s.round)
+      if (!mergedRef) return blocked(s, isTwin(occupant, offer.unit) ? 'maxRank' : 'mismatch')
     }
   } else {
     target = firstFreeLoc(s)
@@ -370,8 +383,8 @@ export const buy = (s: RunState, offerIndex: number, to?: UnitLoc): BuyResult =>
   markSold(d, offerIndex)
   const unit = mint(d, offer.unit)
   let merged: MergeInfo | null = null
-  if (occupant) {
-    const result = mint(d, { family: occupant.family, rank: occupant.rank + 1 })
+  if (occupant && mergedRef) {
+    const result = mint(d, mergedRef)
     put(d, target, result)
     merged = { result, at: target }
     d.mergedThisShop = [...(d.mergedThisShop ?? []), result.uid]
@@ -447,7 +460,7 @@ export const soulPact = (s: RunState, offerIndex: number, target: UnitLoc): Soul
  */
 export const moveUnit = (s: RunState, from: UnitLoc, to: UnitLoc): MoveResult => {
   if (s.phase !== 'shop') return blocked(s, 'phase')
-  if (!isValidLoc(from) || !isValidLoc(to) || sameLoc(from, to)) return blocked(s, 'badLoc')
+  if (!isValidLoc(from) || !isValidLoc(to) || sameLoc(from, to) || !slotOpen(s, to)) return blocked(s, 'badLoc')
   const unit = unitAt(s, from)
   if (!unit) return blocked(s, 'badLoc')
   const other = unitAt(s, to)
@@ -457,9 +470,11 @@ export const moveUnit = (s: RunState, from: UnitLoc, to: UnitLoc): MoveResult =>
     put(d, to, unit)
     return { ok: true, state: d, kind: 'moved', from, to, unit, displaced: null, merged: null }
   }
-  if (isTwin(unit, other)) {
-    if (!canMergePair(unit, other)) return blocked(s, 'maxRank')
-    const result = mint(d, { family: other.family, rank: other.rank + 1 })
+  // A twin (or, from round 5, a fusion pair at the same rank) merges into `to`; anything else swaps.
+  const mergedRef = mergeResult(unit, other, s.round)
+  if (mergedRef || isTwin(unit, other)) {
+    if (!mergedRef) return blocked(s, 'maxRank')
+    const result = mint(d, mergedRef)
     put(d, from, null)
     put(d, to, result)
     d.mergedThisShop = [...(d.mergedThisShop ?? []), result.uid]
@@ -522,6 +537,7 @@ export const reroll = (s: RunState, ctx: ShopContext, opts: { ad?: boolean } = {
       featureRelic: ctx.featureRelic,
       ownedRelics: d.relics,
       owned: ownedUnits(d),
+      line: d.line.filter((u): u is LegionUnit => !!u),
       carry: s.shop.offers
     }),
     rerolls: rerollIndex,

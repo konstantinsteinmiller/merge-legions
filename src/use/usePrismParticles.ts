@@ -11,7 +11,7 @@
  *     blow the frame budget.
  *   • Coordinates are CSS pixels; the canvas component handles the DPR transform.
  */
-import { fxRich } from '@/use/useQuality'
+import { fxLite, fxRich } from '@/use/useQuality'
 
 export type ParticleType = 'confetti' | 'spark' | 'bubble' | 'splash' | 'ring'
 
@@ -46,7 +46,14 @@ export const setParticleWake = (fn: (() => void) | null): void => { onWake = fn 
 
 const CONFETTI_COLORS = ['#ff4d6d', '#ffd23c', '#36d399', '#3c9aff', '#b07bff', '#ff9a3c']
 
+/** Light tier (useQuality `fxLite`): never more than this many particles alive, and a few per burst. */
+const LITE_ALIVE = 8
+const LITE_BURST = 4
+const liteCount = (n: number): number => (fxLite.value ? Math.min(n, LITE_BURST) : n)
+const aliveCount = (): number => { let n = 0; for (let i = 0; i < MAX; i++) if (pool[i]!.active) n++; return n }
+
 const acquire = (): Particle | null => {
+  if (fxLite.value && aliveCount() >= LITE_ALIVE) return null
   // One scan from the rolling cursor for a free slot. If none in a full sweep,
   // the pool is saturated → drop the request (cheap back-pressure).
   for (let i = 0; i < MAX; i++) {
@@ -65,6 +72,7 @@ const rand = (a: number, b: number): number => a + Math.random() * (b - a)
 
 /** Explosive confetti shreds — the merge / brew-success celebration. */
 export const emitConfetti = (x: number, y: number, count = 14, speed = 1): void => {
+  count = liteCount(count)
   for (let i = 0; i < count; i++) {
     const p = acquire()
     if (!p) return
@@ -85,6 +93,7 @@ export const emitConfetti = (x: number, y: number, count = 14, speed = 1): void 
 
 /** Glowing sparkle stars — spawn shimmer, idle twinkle, legendary streams. */
 export const emitSparkle = (x: number, y: number, color = '#fff7b0', count = 8): void => {
+  count = liteCount(count)
   for (let i = 0; i < count; i++) {
     const p = acquire()
     if (!p) return
@@ -103,7 +112,8 @@ export const emitSparkle = (x: number, y: number, color = '#fff7b0', count = 8):
 
 /** Liquid splash droplets thrown up when a unit hits the cauldron surface. */
 export const emitSplash = (x: number, y: number, color: string): void => {
-  for (let i = 0; i < 12; i++) {
+  const drops = liteCount(12)
+  for (let i = 0; i < drops; i++) {
     const p = acquire()
     if (!p) return
     const a = -Math.PI / 2 + rand(-1.1, 1.1)
@@ -117,8 +127,8 @@ export const emitSplash = (x: number, y: number, color: string): void => {
     p.color = color
     p.rot = 0; p.spin = 0; p.wobble = 0; p.wobbleAmp = 0
   }
-  // An expanding ripple ring.
-  const r = acquire()
+  // An expanding ripple ring (not on the light tier).
+  const r = fxLite.value ? null : acquire()
   if (r) {
     r.active = true; r.type = 'ring'
     r.x = x; r.y = y; r.vx = 0; r.vy = 0

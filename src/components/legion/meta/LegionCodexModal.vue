@@ -10,14 +10,17 @@ import { useI18n } from 'vue-i18n'
 import FModal from '@/components/molecules/FModal.vue'
 import IngredientUnit from '@/components/organisms/IngredientUnit.vue'
 import useLegionRun from '@/use/useLegionRun'
-import { FAMILIES, FAMILY_ORDER, ALL_FORM_TIERS, familyOfTier, type FamilyId } from '@/game/legion/families'
+import { ALL_FAMILY_ORDER, FAMILIES, ALL_FORM_TIERS, familyOfTier, minRank, type FamilyId } from '@/game/legion/families'
 import { FAMILY_UNLOCK_RULES } from '@/game/legion/profile'
 import { familyName, formName, traitLine } from '@/components/legion/meta/metaText'
 import useSounds from '@/use/useSound'
 import UnitStatGrid from '@/components/legion/UnitStatGrid.vue'
 import { unitStatLines } from '@/use/unitStatLines'
 /** The painted family medallions (trait chips, battle chips, codex heads). */
-const medalFor = (f: FamilyId): string | null => shippedSrc(`images/legion/ui/families/${f}.webp`)
+// a fusion line has no painted medal: its first form's portrait stands in
+const medalFor = (f: FamilyId): string | null => FAMILIES[f].parents
+  ? shippedSrc(`images/units/fighter-${FAMILIES[f].forms[1]}.webp`)
+  : shippedSrc(`images/legion/ui/families/${f}.webp`)
 import { artSrc, shippedSrc } from '@/use/useArtOverrides'
 
 const props = defineProps<{ modelValue: boolean }>()
@@ -47,10 +50,14 @@ const unlockHint = (id: FamilyId): string => {
   return ''
 }
 
-const rows = computed(() => FAMILY_ORDER.map((id) => {
+const rows = computed(() => ALL_FAMILY_ORDER.map((id) => {
   const fam = FAMILIES[id]
-  const forms = fam.forms.map((tier, i) => ({ tier, rank: i + 1, found: discovered.value.has(tier) }))
-  const unlocked = legion.profile.value.unlockedFamilies.includes(id)
+  const lo = minRank(id)
+  const forms = fam.forms.slice(lo - 1).map((tier, i) => ({ tier, rank: i + lo, found: discovered.value.has(tier) }))
+  const owned = legion.profile.value.unlockedFamilies
+  // A fusion line opens with both of its families; its hint says how it is made.
+  const unlocked = fam.parents ? fam.parents.every((p) => owned.includes(p)) : owned.includes(id)
+  const fusionHint = fam.parents ? t('legionMeta.codex.fusionHint', { a: familyName(i18n, fam.parents[0]), b: familyName(i18n, fam.parents[1]) }) : ''
   return {
     id,
     name: familyName(i18n, id),
@@ -59,9 +66,11 @@ const rows = computed(() => FAMILY_ORDER.map((id) => {
     forms,
     count: forms.filter((f) => f.found).length,
     unlocked,
-    hint: unlocked ? '' : unlockHint(id),
+    hint: fam.parents ? fusionHint : unlocked ? '' : unlockHint(id),
+    fusion: !!fam.parents,
     l2: traitLine(i18n, id, 2),
-    l4: traitLine(i18n, id, 4)
+    l4: traitLine(i18n, id, 4),
+    l5: traitLine(i18n, id, 5)
   }
 }))
 
@@ -74,7 +83,9 @@ const detail = computed(() => {
   const fr = familyOfTier(tier)
   if (!fr) return null
   const isFound = discovered.value.has(tier)
-  const prev = fr.rank > 1 ? FAMILIES[fr.family].forms[fr.rank - 2]! : null
+  const lo = minRank(fr.family)
+  const prev = fr.rank > lo ? FAMILIES[fr.family].forms[fr.rank - 2]! : null
+  const parents = FAMILIES[fr.family].parents
   return {
     tier,
     found: isFound,
@@ -89,7 +100,9 @@ const detail = computed(() => {
       ? t('legionMeta.codex.rank', { n: fr.rank })
       : prev !== null
         ? t('legionMeta.codex.mergeHint', { name: discovered.value.has(prev) ? formName(i18n, prev) : '???' })
-        : t('legionMeta.codex.buyHint')
+        : parents
+          ? t('legionMeta.codex.fusionHint', { a: familyName(i18n, parents[0]), b: familyName(i18n, parents[1]) })
+          : t('legionMeta.codex.buyHint')
   }
 })
 
@@ -131,7 +144,8 @@ const pick = (tier: number): void => {
           span.codex__chip(v-else aria-hidden="true")
           span.codex__family-name.game-text {{ row.name }}
           span.codex__family-count.game-text {{ row.count }}/{{ row.forms.length }}
-          span.codex__lock.game-text(v-if="!row.unlocked")
+          span.codex__fusion.game-text(v-if="row.fusion") {{ row.hint }}
+          span.codex__lock.game-text(v-else-if="!row.unlocked")
             img.codex__lock-art(v-if="lockArt" :src="lockArt" alt="" draggable="false")
             svg(v-else viewBox="0 0 24 24" aria-hidden="true")
               path(d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h1Zm2 0h6V7a3 3 0 0 0-6 0v3Z" fill="currentColor")
@@ -143,6 +157,9 @@ const pick = (tier: number): void => {
           span(v-if="row.l4")
             b 4
             | {{ row.l4 }}
+          span(v-if="row.l5")
+            b 5
+            | {{ row.l5 }}
         div.codex__forms
           button.codex__form(
             v-for="f in row.forms"
@@ -305,6 +322,16 @@ const pick = (tier: number): void => {
     height: 0.9rem
   .codex__lock-art
     object-fit: contain
+
+// a fusion line says how it is made (light cream on the dark row, like the lock line)
+.codex__fusion
+  margin-left: auto
+  max-width: 55%
+  font-size: 0.62rem
+  line-height: 1.15
+  text-align: right
+  color: #f6e7c4
+  opacity: 0.9
 
 .codex__traits
   display: flex

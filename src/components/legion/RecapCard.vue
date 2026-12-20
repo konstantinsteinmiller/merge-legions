@@ -115,7 +115,7 @@ const mvp = computed(() => {
 const shownDmg = ref(0)
 
 // ── Why: the side that decided it ──
-interface WhyItem { kind: 'trait' | 'shield' | 'heal' | 'relic'; key: string; family?: FamilyId; level?: 2 | 4; value?: number; relic?: RelicId }
+interface WhyItem { kind: 'trait' | 'shield' | 'heal' | 'relic'; key: string; family?: FamilyId; level?: 2 | 4 | 5; value?: number; relic?: RelicId }
 const whySide = computed<Side>(() => (outcome.value === 'win' ? 'player' : 'enemy'))
 const why = computed<WhyItem[]>(() => {
   const r = result.value

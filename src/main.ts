@@ -3,6 +3,7 @@ import router from '@/router'
 import '@/assets/css/tailwind.css'
 import '@/assets/css/index.sass'
 import '@/assets/css/lean-fx.css'
+import '@/assets/css/lite-fx.css'
 import { createI18n } from 'vue-i18n'
 import {
   loadLocaleMessages,

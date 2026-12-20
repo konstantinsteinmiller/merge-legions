@@ -15,7 +15,8 @@
 import type { LessonId, RunPhase, FeatureId, RelicId, BossId, FamilyId, UnitRef } from '@/game/legion/types'
 import type { LegionEvent } from '@/game/legion/events'
 import type { ArtKey } from '@/game/artCatalogue'
-import { FAMILIES, FAMILY_ORDER } from '@/game/legion/families'
+import { FAMILIES, FAMILY_ORDER, isFusion } from '@/game/legion/families'
+import { CROSS_MERGE_FROM_ROUND, crossMergeResult } from '@/game/legion/shop'
 import { freeRerollRound, isBossRound, REROLL_COST, RELIC_SLOTS, MIN_UNIT_COST } from '@/game/legion/constants'
 import type { LessonPlan, BeckonSpec, ArcSpec } from '@/use/lessons/plan'
 import {
@@ -35,7 +36,7 @@ export interface PendingTrigger {
   variant?: string
   lives?: number
   /** Trait lessons: the level that switched on / fired. */
-  level?: 2 | 4
+  level?: 2 | 4 | 5
   /** Trait payoff: the sim entity the effect happened to. */
   entity?: number
   /** Rank lesson: where the merged unit stands (`bench-3`, `line-0`) and its new rank. */
@@ -229,16 +230,76 @@ const shopBuyVisual = (c: LessonCtx): LessonPlan | null => {
   const unit = c.w.offers[i]!.unit!
   const card = `shop-card-${i}`
   const color = familyColor(unit.family)
+  // Playtest 0.6.0: on desktop / landscape the brackets framed the air above the
+  // pad and the ghost only flashed at the end of each arc. Now the pad disc itself
+  // is framed and lit, and a ghost hand carries the CARD onto it and sets the unit
+  // down, which keeps standing there until the loop fades (owner 2026-12-20).
+  const target = line >= 0 ? padTarget(c, to) : to
   return {
-    beckon: [{ anchor: card, color }, { anchor: to, color: GOLD, mode: line >= 0 ? 'slot' : 'still' }],
-    arcs: [{ from: card, to, color, color2: '#fff4d6', echo: { kind: 'unit', tier: tierOf(unit) } }],
+    beckon: [{ anchor: card, color }, { anchor: target, color: GOLD, mode: line >= 0 ? 'slot' : 'still' }],
+    arcs: [{ from: card, to, color, color2: '#fff4d6', echo: { kind: 'unit', tier: tierOf(unit) }, demo: { card: true, place: true } }],
     requires: [card, to]
   }
 }
+/** A line slot's pad disc when it is on screen (else the slot itself). */
+const padTarget = (c: LessonCtx, slot: string): string => (c.has(`${slot}~pad`) ? `${slot}~pad` : slot)
 const sameOffer = (w: LessonWorld, a: number, b: number): boolean => {
   const x = w.offers[a]?.unit
   const y = w.offers[b]?.unit
   return !!x && !!y && x.family === y.family && x.rank === y.rank
+}
+
+/**
+ * The CROSS-FAMILY merge (owner 2026-12-20), wordless: from round 5 two partner
+ * families of the same rank fuse into their fusion line one rank up. The round-5
+ * shop guarantees a card that does it with something the player owns; the ghost
+ * hand carries that CARD onto its partner, the arc runs from one family's colour
+ * into the other's, the two fuse and the fusion form pops out with its new diamond.
+ * Without a card, an owned pair shows the same move. Twins are left to the merge
+ * lessons (a twin merge always wins on a drop).
+ */
+const crossMergeVisual = (c: LessonCtx): LessonPlan | null => {
+  const round = c.w.round
+  if (round < CROSS_MERGE_FROM_ROUND) return null
+  const owned = ownedUnits(c.w)
+  const show = (from: string, to: string, src: UnitRef, dst: Owned, card: boolean): LessonPlan | null => {
+    const result = crossMergeResult(src, dst.unit, round)
+    if (!result) return null
+    const fam = FAMILIES[result.family]
+    const a = familyColor(src.family)
+    const b = familyColor(dst.unit.family)
+    return {
+      beckon: [
+        { anchor: from, color: a, mode: 'twin' },
+        { anchor: to, color: b, mode: 'twin' }
+      ],
+      arcs: [{
+        from, to, color: a, color2: b,
+        echo: { kind: 'unit', tier: tierOf(src) },
+        demo: {
+          result: { kind: 'unit', tier: tierOf(result) },
+          pips: { from: Math.floor(dst.unit.rank), color: fam.color, deep: fam.colorDeep },
+          ...(card ? { card: true } : {})
+        }
+      }],
+      requires: [from, to]
+    }
+  }
+  for (const i of affordableUnitOffers(c.w)) {
+    const unit = c.w.offers[i]!.unit!
+    const card = `shop-card-${i}`
+    if (!c.has(card)) continue
+    const partner = owned.find((o) => !isFusion(o.unit.family) && crossMergeResult(unit, o.unit, round) && c.has(locAnchor(o.loc)))
+    if (partner) return show(card, locAnchor(partner.loc), unit, partner, true)
+  }
+  for (const x of owned) {
+    const y = owned.find((o) => o !== x && crossMergeResult(x.unit, o.unit, round))
+    if (!y) continue
+    const from = locAnchor(x.loc)
+    const to = locAnchor(y.loc)
+    if (c.has(from) && c.has(to)) return show(from, to, x.unit, y, false)
+  }
+  return null
 }
 
 /** Seen the first battle of run 1 yet? (Round 1 of the first run belongs to buy → merge → deploy → FIGHT.) */
@@ -576,18 +637,31 @@ export const LESSON_DEFS: readonly LessonDef[] = [
       const from = locAnchor(src.loc)
       const to = `line-${slot}`
       const color = familyColor(src.unit.family)
+      // The pad itself is framed, and a ghost of the unit stands on it the whole
+      // hint (playtest 0.6.0: the arc read as an arrow into the background).
       return {
         beckon: [
           { anchor: from, color, mode: 'breathe' },
-          { anchor: to, color: GOLD, mode: 'slot' }
+          { anchor: padTarget(c, to), color: GOLD, mode: 'slot' }
         ],
-        arcs: [{ from, to, color, color2: '#fff4d6', echo: { kind: 'unit', tier: tierOf(src.unit) } }],
+        arcs: [{ from, to, color, color2: '#fff4d6', echo: { kind: 'unit', tier: tierOf(src.unit) }, hold: true }],
         requires: [from, to]
       }
     }
   },
 
   // ── Earned mechanics ─────────────────────────────────────────────────────
+  // Round 5+: the cross-family merge, shown until the player has made one (not a
+  // core lesson: veterans meet it too — it is new to everyone).
+  {
+    id: 'crossMerge',
+    phases: ['shop'],
+    idleMs: 700,
+    maxExposures: 6,
+    showCapMs: 11600, // two loops of the 5.8 s demo
+    doneOn: (e) => e.type === 'merge' && isFusion(e.result.family),
+    plan: crossMergeVisual
+  },
   // A new control (roadmap #13): explained the first shops it is there, ahead of the hints.
   {
     id: 'freeze',

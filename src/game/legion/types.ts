@@ -186,7 +186,7 @@ export interface BattleProjectile {
 
 export type BattleEvent =
   | { type: 'start' }
-  | { type: 'trait'; side: Side; family: FamilyId; level: 2 | 4 }
+  | { type: 'trait'; side: Side; family: FamilyId; level: 2 | 4 | 5 }
   | { type: 'relic'; side: Side; relic: RelicId; x?: number; y?: number }
   | { type: 'melee'; from: number; to: number }
   | { type: 'shot'; from: number; to: number; projId: number; element: ElementKind }
@@ -233,7 +233,7 @@ export interface BattleResult {
   /** The entity that dealt the most damage on each side (null if none). */
   mvp: Record<Side, { entityId: number; look: UnitLook; damage: number } | null>
   /** Traits that were active per side, for the recap card. */
-  traits: Record<Side, { family: FamilyId; level: 2 | 4 }[]>
+  traits: Record<Side, { family: FamilyId; level: 2 | 4 | 5 }[]>
   suddenDeath: boolean
 }
 
@@ -352,6 +352,7 @@ export type LessonId =
   | `traitFx-${FamilyId}`  // that trait's effect fires in battle: its glyph over the unit + a thread back to the chip
   | 'rank'        // a merge adds a diamond: the rank pips fuse and stamp in
   | 'rankOffer'   // the first rank ≥ 2 card: its diamonds glint (in step with an owned twin)
+  | 'crossMerge'  // round 5+: two partner families of one rank → the ghost hand fuses them into their fusion line
   | 'rankBattle'  // the first fight with mixed ranks: the strongest unit's diamonds glow at the start
   | 'armory'      // the first war-chest gold: the Armory button beckons
   | 'speed'       // second battle → 2× toggle pops in

@@ -18,7 +18,7 @@ import { firstShop, harness, relicOffer, slots, u, unitOffer, world } from './he
 const allLessons: LessonId[] = [
   'buy', 'merge', 'mergeLine', 'deploy', 'fight', 'arrange', 'speed', 'meteor', 'relic',
   'soulPact', 'reroll', 'sell', 'freeze', 'hearts', 'crownPath', 'boss', 'benchFull',
-  'traitHint', 'traitHint4', 'rank', 'rankOffer', 'rankBattle', 'armory',
+  'traitHint', 'traitHint4', 'rank', 'rankOffer', 'rankBattle', 'armory', 'crossMerge',
   ...FAMILY_ORDER.map((f): LessonId => `traitOn-${f}`),
   ...FAMILY_ORDER.map((f): LessonId => `traitFx-${f}`)
 ]
@@ -264,7 +264,9 @@ describe('deploy', () => {
     const a = h.engine.active.value
     expect(a?.id).toBe('deploy')
     expect(a?.plan.arcs?.[0]).toMatchObject({ from: 'bench-2', to: 'line-1' })
-    expect(a?.plan.beckon?.find((b) => b.anchor === 'line-1')?.mode).toBe('slot')
+    // the pad disc itself is framed (playtest 0.6.0), and a ghost holds on it
+    expect(a?.plan.beckon?.find((b) => b.anchor === 'line-1~pad')?.mode).toBe('slot')
+    expect(a?.plan.arcs?.[0]?.hold).toBe(true)
     h.emit({ type: 'place', unit: u('ember', 2), to: { zone: 'line', index: 1 } })
     expect(h.engine.isLearned('deploy')).toBe(true)
   })
@@ -474,7 +476,8 @@ describe('earned-feature lessons', () => {
     const bench = slots(BENCH_SIZE, Object.fromEntries(Array.from({ length: BENCH_SIZE }, (_, i) => [i, u((['ember', 'frost', 'stone', 'sky'] as const)[i % 4], 2 + (i >> 2))])))
     bench[5] = u('sky', 1)
     const line = slots(LINE_SIZE, { 0: u('ember', 4), 1: u('frost', 4), 2: u('stone', 4), 3: u('sky', 4), 4: u('void', 3) })
-    const h = harness({ learned: basics, features: ['sell'], world: world({ round: 8, gold: 5, bench, line }) })
+    // (the ember / frost pair would also cross-merge: that lesson is learned here)
+    const h = harness({ learned: [...basics, 'crossMerge'], features: ['sell'], world: world({ round: 8, gold: 5, bench, line }) })
     h.advance(1000)
     const a = h.engine.active.value
     expect(a?.id).toBe('sell')

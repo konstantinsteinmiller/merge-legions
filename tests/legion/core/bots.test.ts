@@ -18,14 +18,15 @@ import {
   skillPower,
   tuneSide
 } from '@/game/legion/bots'
-import { STARTER_FAMILIES, FAMILY_ORDER } from '@/game/legion/families'
+import { STARTER_FAMILIES, FAMILY_ORDER, FAMILIES } from '@/game/legion/families'
+import { CROSS_MERGE_FROM_ROUND } from '@/game/legion/shop'
 import { LINE_SIZE, RELIC_SLOTS } from '@/game/legion/constants'
 import { lineTraits, unitPower } from '@/game/legion/stats'
 import { ALL_BOSSES, bossLevelForRound } from '@/game/legion/enemies'
 import { ALL_RELICS } from '@/game/legion/relics'
 import { ALL_RELIC_IDS, STARTER_RELICS } from '@/game/legion/profile'
 import { simulateBattle } from '@/game/legion/battle'
-import type { BattleSideSpec, BattleUnitSpec, UnitRef } from '@/game/legion/types'
+import type { BattleSideSpec, BattleUnitSpec, FamilyId, UnitRef } from '@/game/legion/types'
 
 const fighters = (side: BattleSideSpec): UnitRef[] =>
   side.units.filter((u): u is Extract<BattleUnitSpec, { kind: 'fighter' }> => u?.kind === 'fighter').map((u) => ({ family: u.family, rank: u.rank }))
@@ -59,7 +60,9 @@ describe('the virtual player (botArmy / botSide)', () => {
         const army = botArmy({ seed, round, skill: (seed % 5) / 4, families: STARTER_FAMILIES, relicPool: [...STARTER_RELICS, 'soulPact'] })
         expect(army.line).toHaveLength(LINE_SIZE)
         expect(army.line.filter(Boolean).length).toBeGreaterThan(0)
-        for (const u of [...army.line, ...army.bench]) if (u) expect(STARTER_FAMILIES).toContain(u.family)
+        // its own families, or (round 5+) a fusion of two of them
+        const fusionOk = (f: FamilyId): boolean => !!FAMILIES[f].parents && FAMILIES[f].parents!.every((q) => STARTER_FAMILIES.includes(q)) && round >= CROSS_MERGE_FROM_ROUND
+        for (const u of [...army.line, ...army.bench]) if (u && !fusionOk(u.family)) expect(STARTER_FAMILIES).toContain(u.family)
         expect(army.relics.length).toBeLessThanOrEqual(RELIC_SLOTS)
         expect(army.relics).not.toContain('soulPact')
         expect(new Set(army.relics).size).toBe(army.relics.length)

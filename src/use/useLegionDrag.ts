@@ -210,7 +210,8 @@ export default function useLegionDrag(rootRef: Ref<HTMLElement | null>, opts: Le
     offers: legion.offers.value,
     sellEnabled: featureVisible('sell'),
     relics: legion.relics.value,
-    relicSlots: RELIC_SLOTS
+    relicSlots: RELIC_SLOTS,
+    round: legion.round.value
   })
 
   // Valid targets follow the drag / selection AND the board (a selection
