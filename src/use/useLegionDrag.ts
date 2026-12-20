@@ -33,10 +33,12 @@ import {
   noteInteraction, resetDragState, type DropIntent
 } from '@/use/useLegionDragState'
 import {
-  resolveDropIntent, resolveTap, sourceFromKey, validTargets, keyLoc,
-  type DragSourceInfo, type IntentBoard
+  resolveDropIntent, resolveTap, sourceFromKey, validTargets, keyLoc, refusalReason, intentWeight,
+  type DragSourceInfo, type IntentBoard, type RefusalReason
 } from '@/use/legionDragIntent'
-import { denyShake, srcElFor, hideTip, reducedMotion } from '@/use/useLegionFx'
+import { denyShake, srcElFor, slotElFor, hideTip, showTip, reducedMotion } from '@/use/useLegionFx'
+import useLegionText from '@/use/useLegionText'
+import { FAMILIES } from '@/game/legion/families'
 import { RELIC_SLOTS } from '@/game/legion/constants'
 import type { RelicId, UnitRef } from '@/game/legion/types'
 
@@ -112,6 +114,8 @@ export const setGhostEl = (outer: HTMLElement | null, inner: HTMLElement | null)
 export interface LegionDragOptions {
   /** Held still on a source: show what it is (the scene builds the tip). */
   onLongPress?: (key: string, el: HTMLElement) => void
+  /** A tap picked up an owned unit (tap-to-move): the scene shows its stats. */
+  onSelect?: (key: string, el: HTMLElement) => void
 }
 
 interface Gesture {
@@ -145,9 +149,34 @@ interface DropRect {
  *     (a line-to-line merge kept resolving onto the source slot).
  * Pure, so the rule is pinned by a test.
  */
-export const pickDropTarget = (rects: readonly DropRect[], x: number, y: number, srcKey: string | null = null): string | null => {
+export interface PickOptions {
+  /** Pull of each candidate (`intentWeight`; lower wins a close call). */
+  weight?: (key: string) => number
+  /** Released on the arena ground beside the pads: the nearest pad that would
+   *  take the unit as a merge or a free spot (weight < 1) within `radius` box
+   *  sizes catches it (playtest 2026-12-19: a card let go a finger's width off
+   *  a pad simply flew back, read as "drag does nothing"). */
+  magnet?: { area: { l: number; t: number; r: number; b: number }; radius: number; prefix: string }
+}
+
+export const pickDropTarget = (
+  rects: readonly DropRect[], x: number, y: number, srcKey: string | null = null, opts: PickOptions = {}
+): string | null => {
+  const dist = (d: DropRect): number => ((x - d.ax) / d.w) ** 2 + ((y - d.ay) / d.h) ** 2
+  const weight = (d: DropRect): number => opts.weight?.(d.key) ?? 1
   const under = rects.filter((d) => x >= d.l && x <= d.r && y >= d.t && y <= d.b)
-  if (!under.length) return null
+  if (!under.length) {
+    const m = opts.magnet
+    if (!m || x < m.area.l || x > m.area.r || y < m.area.t || y > m.area.b) return null
+    let best: DropRect | null = null
+    let bestD = Infinity
+    for (const d of rects) {
+      if (!d.key.startsWith(m.prefix) || d.key === srcKey || weight(d) >= 1) continue
+      const dd = dist(d)
+      if (dd <= m.radius * m.radius && dd < bestD) { bestD = dd; best = d }
+    }
+    return best ? best.key : null
+  }
   const others = under.filter((d) => d.key !== srcKey)
   const pool = others.length ? others : under
   const inside = (a: DropRect, b: DropRect): boolean => a !== b && a.l >= b.l && a.r <= b.r && a.t >= b.t && a.b <= b.b
@@ -155,11 +184,14 @@ export const pickDropTarget = (rects: readonly DropRect[], x: number, y: number,
   let best: DropRect | null = null
   let bestD = Infinity
   for (const d of innermost) {
-    const dist = ((x - d.ax) / d.w) ** 2 + ((y - d.ay) / d.h) ** 2
-    if (dist < bestD) { bestD = dist; best = d }
+    const dd = dist(d) * weight(d)
+    if (dd < bestD) { bestD = dd; best = d }
   }
   return best ? best.key : null
 }
+
+/** How far off a pad (in pad boxes) a unit let go on the arena ground still lands on it. */
+const MAGNET_RADIUS = 1.35
 
 const TAP_SLOP_TOUCH = 10
 const TAP_SLOP_MOUSE = 5
@@ -168,6 +200,7 @@ const LONG_PRESS_MS = 480
 export default function useLegionDrag(rootRef: Ref<HTMLElement | null>, opts: LegionDragOptions = {}) {
   const legion = useLegionRun()
   const { playSound } = useSounds()
+  const { t, unitName } = useLegionText()
 
   const board = (): IntentBoard => ({
     phase: legion.phase.value,
@@ -196,6 +229,8 @@ export default function useLegionDrag(rootRef: Ref<HTMLElement | null>, opts: Le
   let tapOnBuyButton = false
   let longTimer = 0
   let rects: DropRect[] = []
+  /** The line's ground (LineView `data-drop-area="line"`): the pad magnet's reach. */
+  let lineArea: { l: number; t: number; r: number; b: number } | null = null
   let rectsAt = 0
   let lastNote = 0
 
@@ -237,8 +272,11 @@ export default function useLegionDrag(rootRef: Ref<HTMLElement | null>, opts: Le
   const collectRects = (): void => {
     const root = rootRef.value
     rects = []
+    lineArea = null
     rectsAt = performance.now()
     if (!root) return
+    const area = root.querySelector<HTMLElement>('[data-drop-area="line"]')?.getBoundingClientRect()
+    if (area && area.width > 0) lineArea = { l: area.left, t: area.top, r: area.right, b: area.bottom }
     for (const el of Array.from(root.querySelectorAll<HTMLElement>('[data-drop]'))) {
       const key = el.dataset.drop
       if (!key) continue
@@ -256,7 +294,40 @@ export default function useLegionDrag(rootRef: Ref<HTMLElement | null>, opts: Le
     }
   }
 
-  const hitAt = (x: number, y: number): string | null => pickDropTarget(rects, x, y, g?.srcKey ?? null)
+  const hitAt = (x: number, y: number): string | null => {
+    const src = g?.src ?? null
+    if (!src) return pickDropTarget(rects, x, y, g?.srcKey ?? null)
+    const b = board()
+    const carriesUnit = src.kind === 'owned' || src.offer.kind === 'unit'
+    return pickDropTarget(rects, x, y, src.key, {
+      weight: (key) => intentWeight(resolveDropIntent(src, key, b)),
+      ...(carriesUnit && lineArea ? { magnet: { area: lineArea, radius: MAGNET_RADIUS, prefix: 'line-' } } : {})
+    })
+  }
+
+  const inLineArea = (x: number, y: number): boolean =>
+    !!lineArea && x >= lineArea.l && x <= lineArea.r && y >= lineArea.t && y <= lineArea.b
+
+  // ── Saying why (playtest 2026-12-19) ──
+  /** A refused drop answers in words, on the spot the player aimed at. */
+  const explain = (reason: RefusalReason, at: Element | null): void => {
+    showTip(at, '', t(`legion.drop.${reason}`))
+  }
+  const explainRefusal = (src: DragSourceInfo, key: string | null): void => {
+    const reason = refusalReason(src, key, board())
+    if (reason) explain(reason, (key ? slotElFor(key) : null) ?? srcElFor(src.key))
+  }
+
+  /** A unit from the bench took a line pad by swapping: the fighter that stood
+   *  there now sits on the bench, out of the fight — say so (playtest
+   *  2026-12-19: three silent swaps cost a tester their best unit's place). */
+  const noteBenched = (benchKey: string, unit: UnitRef | null | undefined): void => {
+    if (!unit) return
+    // After the swap flight lands on the bench.
+    window.setTimeout(() => {
+      showTip(slotElFor(benchKey), '', t('legion.drop.benched', { name: unitName(unit) }), FAMILIES[unit.family]?.color)
+    }, reducedMotion() ? 0 : 320)
+  }
 
   /** What is under the carried unit: the ghost's centre first (that is what the
    *  player aims), the fingertip second. */
@@ -301,6 +372,7 @@ export default function useLegionDrag(rootRef: Ref<HTMLElement | null>, opts: Le
       return run(action, () => {
         const res = legion.moveUnit(src.loc, toLoc)
         if (res === 'moved' || res === 'swapped') followReveal(fromKey, toKey, res === 'swapped')
+        if (res === 'swapped' && src.loc.zone === 'bench' && toLoc.zone === 'line') noteBenched(fromKey, action.other)
         return res !== 'invalid'
       })
     }
@@ -414,11 +486,20 @@ export default function useLegionDrag(rootRef: Ref<HTMLElement | null>, opts: Le
     resetDragState()
     if (!key || intent === null) {
       returnGhost(src.key)
+      // Let go on the arena ground, out of every pad's reach: point at the pads
+      // (a skill: at the skill bar).
+      // (A line unit let go there is a "never mind": it simply goes home.)
+      const fromLine = src.kind === 'owned' && src.loc.zone === 'line'
+      if (!cancelled && !key && !fromLine && inLineArea(x, y)) {
+        const skill = src.kind === 'offer' && src.offer.kind !== 'unit' && src.offer.relic !== 'soulPact'
+        showTip(srcElFor(src.key), '', t(skill ? 'legion.drop.skillSlot' : 'legion.drop.onPad'))
+      }
       return
     }
     if (intent === 'invalid') {
       returnGhost(src.key)
       deny(src.key)
+      explainRefusal(src, key)
       return
     }
     const ok = execute(src.key, key, intent, 'drag')
@@ -437,6 +518,8 @@ export default function useLegionDrag(rootRef: Ref<HTMLElement | null>, opts: Le
     publishSource(src)
     playSound('ui-tap', 0.022)
     haptic('tick')
+    const el = srcElFor(key)
+    if (el) opts.onSelect?.(key, el)
   }
 
   const tap = (tappedKey: string | null): void => {
@@ -451,10 +534,13 @@ export default function useLegionDrag(rootRef: Ref<HTMLElement | null>, opts: Le
       case 'deselect':
         clearSelection()
         return
-      case 'deny':
+      case 'deny': {
         deny(out.key)
+        const lifted = sourceFromKey(selectedKey.value, b)
+        if (lifted && tappedKey) explainRefusal(lifted, tappedKey)
         if (!out.keep) clearSelection()
         return
+      }
       case 'drop': {
         clearSelection()
         resetDragState()
@@ -466,14 +552,23 @@ export default function useLegionDrag(rootRef: Ref<HTMLElement | null>, opts: Le
         const key = `shop-${out.index}`
         const offered = b.offers[out.index]?.unit
         const ok = run({ origin: 'tap', from: key, to: null, intent: 'buyDefault', unit: offered ? { ...offered } : null }, () => legion.buy(out.index, undefined, tapOnBuyButton ? 'button' : 'tap'))
-        if (!ok) deny(key)
+        if (!ok) {
+          deny(key)
+          const o = b.offers[out.index]
+          if (o && b.gold < o.cost) explain('gold', srcElFor(key))
+        }
         return
       }
       case 'buyRelic': {
         clearSelection()
         const key = `shop-${out.index}`
         const ok = run({ origin: 'tap', from: key, to: 'relics', intent: 'buyRelic' }, () => legion.buyRelic(out.index))
-        if (!ok) deny(key)
+        if (!ok) {
+          deny(key)
+          const src = sourceFromKey(key, b)
+          const reason = src ? refusalReason(src, 'relics', b) : null
+          if (reason) explain(reason, srcElFor(key))
+        }
         return
       }
     }

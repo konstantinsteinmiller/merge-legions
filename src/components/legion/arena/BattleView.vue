@@ -330,6 +330,13 @@ const cacheRect = (): void => {
   boxW = el.clientWidth
   boxH = el.clientHeight
   uPx = Math.max(36, Math.min(120, Math.min(boxW * 0.175, boxH * 0.21)))
+  // The back-row edge slot stands at x 9 % (sim data — the positions space every
+  // splash / chain radius and must not move). On a narrow arena half a unit is
+  // wider than 9 %, so it started half under the painted frame (playtest
+  // 2026-12-19). The VIEW squeezes x a little instead: x 9 lands where the shop's
+  // pad is clamped to (LineView: 3.5cqw + 0.45u), both armies mirrored alike.
+  xInset = Math.max(0, (boxW * 0.035 + uPx * 0.45 - boxW * 0.09) / 0.82)
+  el.style.setProperty('--bx-inset', xInset.toFixed(1) + 'px')
   const c = canvasEl.value
   if (c && boxW && boxH) {
     // Native up to 3× (never under the display's ratio); 1× only as the weak tier's
@@ -345,13 +352,15 @@ const cacheRect = (): void => {
   if (uc && boxW && boxH) layer.attach(uc, boxW, boxH, lowRes.value)
   dirty = true
 }
-const X = (x: number): number => (x / 100) * boxW
+/** Px the view squeezes x by at each side (see `cacheRect`); 0 on a roomy arena. */
+let xInset = 0
+const X = (x: number): number => xInset + (x / 100) * (boxW - 2 * xInset)
 const Y = (y: number): number => (y / 100) * boxH
 /** Arena-units from the feet to the sim's body point. */
 const rise = (scale = 1): number => BODY_RISE * scale
 /** Arena-units from the feet to just above the painted head. */
 const headDy = (scale = 1): number => Math.max(rise(scale) * 1.9, boxH ? (0.98 * uPx * scale / boxH) * 100 : 14)
-const pxToX = (px: number): number => (boxW ? (px / boxW) * 100 : 0)
+const pxToX = (px: number): number => (boxW > 2 * xInset ? (px / (boxW - 2 * xInset)) * 100 : 0)
 const shakeScale = (): number => Math.max(0.6, Math.min(1.8, uPx / 56))
 
 // ─── Status classes ──────────────────────────────────────────────────────────
@@ -2282,8 +2291,9 @@ const boostClock = computed(() => {
 
 .bv-chains
   position: absolute
-  inset: 0
-  width: 100%
+  // the same x squeeze as the sim → screen mapping (`X` in the script)
+  inset: 0 var(--bx-inset, 0px)
+  width: calc(100% - 2 * var(--bx-inset, 0px))
   height: 100%
   pointer-events: none
   // Above the FX layer: a bolt is thin and must never vanish under a black hole.

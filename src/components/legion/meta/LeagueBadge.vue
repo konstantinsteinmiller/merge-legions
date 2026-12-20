@@ -13,6 +13,7 @@ import { featureVisible, featureFresh, markFeatureSeen } from '@/use/useFeatureR
 import { leagueFor, LEAGUES } from '@/game/legion/leagues'
 import useSounds from '@/use/useSound'
 import { placeTipElement } from '@/use/tipPlacement'
+import { hideTip, onTipOpen, tapTipMs } from '@/use/useLegionFx'
 
 const { t } = useI18n()
 const { playSound } = useSounds()
@@ -40,7 +41,9 @@ const onViewport = (): void => { open.value = false }
 watch(open, (v) => {
   if (closeTimer) { clearTimeout(closeTimer); closeTimer = null }
   if (v) {
-    closeTimer = setTimeout(() => { open.value = false }, 4500)
+    // One tip at a time: the league popover replaces any open info tip.
+    hideTip({ force: true })
+    closeTimer = setTimeout(() => { open.value = false }, tapTipMs() + 1300)
     document.addEventListener('pointerdown', onDocPointer, true)
     window.addEventListener('resize', onViewport)
   } else {
@@ -89,7 +92,9 @@ watch(() => standing.value.index, (next, prev) => {
   setTimeout(() => { promoted.value = false }, 1600)
 })
 
+const offTip = onTipOpen(() => { open.value = false })
 onUnmounted(() => {
+  offTip()
   if (closeTimer) clearTimeout(closeTimer)
   if (glintTimer) clearTimeout(glintTimer)
   document.removeEventListener('pointerdown', onDocPointer, true)

@@ -279,22 +279,62 @@ export interface TipState {
   title: string
   body: string
   color?: string
+  /** Opened by the game itself (a new skill, a first synergy): it stays its
+   *  whole time — a touch elsewhere or a drag does not close it. */
+  pinned?: boolean
+  /** A unit's combat numbers, drawn as an icon grid under the body. */
+  stats?: TipStat[]
 }
+
+/** One line of a unit's stat grid: which stat (icon + i18n label) and its shown value. */
+export interface TipStat { key: 'hp' | 'atk' | 'def' | 'spd' | 'range'; value: string }
 export const tip = ref<TipState | null>(null)
 let tipSeq = 0
 let tipTimer = 0
 
-export const showTip = (el: Element | null | undefined, title: string, body: string, color?: string): void => {
+/** How long a tip the game opens by itself stays up (owner 2026-12-19). */
+export const PINNED_TIP_MS = 7000
+
+export interface TipOptions {
+  /** Auto-close after this long (default `tapTipMs()`). */
+  ms?: number
+  pinned?: boolean
+  stats?: TipStat[]
+}
+
+/** A tip the player opened by tapping: 3.2 s with a mouse; twice that on a touch
+ *  screen (owner 2026-12-19: on a phone the synergy / skill tip closed before it
+ *  could be read). */
+export const TAP_TIP_MS = 3200
+export const TOUCH_TIP_MS = TAP_TIP_MS * 2
+export const tapTipMs = (): number => {
+  const coarse = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches
+  return coarse ? TOUCH_TIP_MS : TAP_TIP_MS
+}
+
+/** Only one tip is ever open: other popovers (the league badge) close when a tip
+ *  opens, and close the tip when they open. */
+type TipListener = () => void
+const tipOpenListeners = new Set<TipListener>()
+export const onTipOpen = (fn: TipListener): (() => void) => {
+  tipOpenListeners.add(fn)
+  return () => { tipOpenListeners.delete(fn) }
+}
+
+export const showTip = (el: Element | null | undefined, title: string, body: string, color?: string, opts: TipOptions = {}): void => {
   const r = rectOf(el)
   if (!r || (!title && !body)) return
   // Things near the top of the screen (the trait chips, the relic strip) open
   // their tip below; everything else above, out from under the finger.
   const prefer = r.top < 140 ? 'below' : 'above'
-  tip.value = { id: ++tipSeq, anchor: r, prefer, title, body, color }
+  tip.value = { id: ++tipSeq, anchor: r, prefer, title, body, color, ...(opts.pinned ? { pinned: true } : {}), ...(opts.stats?.length ? { stats: opts.stats } : {}) }
   window.clearTimeout(tipTimer)
-  tipTimer = window.setTimeout(hideTip, 3200)
+  tipTimer = window.setTimeout(() => hideTip({ force: true }), opts.ms ?? tapTipMs())
+  for (const fn of tipOpenListeners) fn()
 }
-export const hideTip = (): void => {
+/** Close the tip. A pinned one only closes on its timer or with `force`. */
+export const hideTip = (opts: { force?: boolean } = {}): void => {
+  if (tip.value?.pinned && !opts.force) return
   window.clearTimeout(tipTimer)
   tip.value = null
 }

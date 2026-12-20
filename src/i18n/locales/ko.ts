@@ -358,7 +358,7 @@ export default {
     'hud': { 'lives': '생명', 'wins': '승리 {n}/{max}' },
     'rival': { 'unknown': '라이벌 군단', 'round': '라운드 {n}', 'aria': '다음 상대: {name}, 라운드 {n}' },
     'hint': { 'merge': '같은 둘이 더 강한 하나로!', 'mergeRankUp': '유닛을 합체해 랭크 업!' },
-    'rows': { 'front': '전열 +20% HP', 'back': '후열 +20% 피해' }, 'nudge': { 'benchTitle': '벤치 유닛은 싸우지 않아요', 'benchBody': '전열로 끌어다 놓으세요!', 'emptyTitle': '전열이 비어 있어요', 'emptyBody': '유닛을 전열로 끌어다 놓으세요!' },
+    'rows': { 'front': '전열 +20% HP', 'back': '후열 +20% 피해' }, 'nudge': { 'benchTitle': '벤치 유닛은 싸우지 않아요', 'benchBody': '전열로 끌어다 놓으세요!', 'emptyTitle': '전열이 비어 있어요', 'emptyBody': '유닛을 전열로 끌어다 놓으세요!' }, 'drop': { 'gold': '골드가 부족해요', 'mismatch': '같은 유닛끼리만 합쳐져요. 빈 받침대나 같은 유닛 위에 놓으세요.', 'maxRank': '최대 랭크: 더 이상 합칠 수 없어요', 'skillSlot': '유물은 유물 칸에 넣으세요', 'skillOwned': '이미 가진 유물이에요', 'skillsFull': '유물 칸이 모두 찼어요', 'pactTarget': '영혼의 계약에는 희생할 더 약한 유닛이 필요해요', 'sold': '이미 구매함', 'onPad': '전열의 받침대 위에 놓으세요', 'benched': '{name}이(가) 벤치로 이동해 이번 전투에 나가지 않아요' },
     // The one word on the thumb-zone button.
     'fight': '전투',
     'recap': {
@@ -371,12 +371,17 @@ export default {
     },
     // Screen-reader labels for the wordless controls. {name} = unit / relic
     // name, {cost}/{n}/{max} = numbers.
+    // Pad counter chip beside the traits (shop). {n} = filled pads, {max} = pads in the line.
+    'pads': { 'title': '전투 대열 {n}/{max}', 'body': '아레나의 {max}칸만 싸우고 벤치는 대기해요. 자리가 없나요? 같은 유닛 둘을 합쳐 더 강한 하나로 만드세요.', 'aria': '전투 대열: {max}칸 중 {n}칸 사용' },
+    // A unit's stat grid (tap a unit / codex).
+    'stats': { 'hp': '체력', 'atk': '공격', 'def': '방어', 'spd': '속도', 'range': '사거리', 'melee': '근접', 'ranged': '원거리' },
     'aria': {
       'offer': '{name}, 가격 {cost}골드',
       'sold': '{name}, 판매됨',
       'freeze': '다음 라운드까지 이 상품 빙결',
       'unfreeze': '이 상품 빙결 해제',
       'reroll': '{cost}골드로 상품 새로고침',
+      'rerollFree': '새 상품 무료',
       'fighting': '전투 진행 중',
       'hearts': '하트 {max}개 중 {n}개',
       'wins': '{max}승 중 {n}승',
@@ -555,7 +560,9 @@ export default {
       'mergeHint': '{name} 두 개를 합체해 발견',
       'buyHint': '상점에서 발견',
       'tapHint': '형태를 탭하면 이름이 보입니다',
-      'unknown': '미발견 형태'
+      'unknown': '미발견 형태',
+      // A family's strengths and weaknesses (codex detail).
+      'role': { 'ember': '싸움꾼: 묵직한 공격과 화상, 평범한 가죽.', 'frost': '버팀목: 튼튼하고 피해는 보통, 둔화와 빙결.', 'stone': '장벽: 가장 많은 체력과 가장 단단한 가죽, 낮은 피해.', 'sky': '유리 대포: 가장 강하게 치지만 매우 연약해요.', 'void': '공성: 느리지만 거대한 광역 공격, 종이처럼 얇아요.', 'curio': '불꽃: 연약하고, 번개가 적 사이를 튀어요.', 'tide': '치유사: 약한 공격으로 대열을 치유해요.', 'wild': '생존자: 빠른 발톱, 두꺼운 가죽, 재생해요.' }
     },
     // Fallback display names (the battle namespace `legionData` wins when present).
     'families': {

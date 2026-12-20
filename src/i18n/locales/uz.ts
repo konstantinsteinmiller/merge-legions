@@ -354,7 +354,7 @@ export default {
     'hud': { 'lives': 'Jonlar', 'wins': 'G‘alaba {n}/{max}' },
     'rival': { 'unknown': 'Raqib legioni', 'round': '{n}-raund', 'aria': 'Keyingi raqib: {name}, {n}-raund' },
     'hint': { 'merge': 'Ikki bir xil bitta kuchliroqqa aylanadi!', 'mergeRankUp': 'Darajani oshirish uchun birliklarni birlashtiring!' },
-    'rows': { 'front': 'Old +20% HP', 'back': 'Orqa +20% ZARAR' }, 'nudge': { 'benchTitle': 'Zaxiradagi birliklar jang qilmaydi', 'benchBody': 'Uni safga torting!', 'emptyTitle': 'Safingiz bo\'sh', 'emptyBody': 'Bir birlikni safga torting!' },
+    'rows': { 'front': 'Old +20% HP', 'back': 'Orqa +20% ZARAR' }, 'nudge': { 'benchTitle': 'Zaxiradagi birliklar jang qilmaydi', 'benchBody': 'Uni safga torting!', 'emptyTitle': 'Safingiz bo\'sh', 'emptyBody': 'Bir birlikni safga torting!' }, 'drop': { 'gold': 'Oltin yetarli emas', 'mismatch': 'Faqat bir xil birliklar birlashadi. Uni bo\'sh supaga yoki egizagiga tashlang.', 'maxRank': 'Eng yuqori daraja: endi birlashmaydi', 'skillSlot': 'Yodgorliklar yodgorlik uyalariga qo\'yiladi', 'skillOwned': 'Bu yodgorlik sizda allaqachon bor', 'skillsFull': 'Barcha yodgorlik uyalari to\'la', 'pactTarget': 'Jonlar Ahdi qurbon qilish uchun kuchsizroq birlik talab qiladi', 'sold': 'Allaqachon sotib olingan', 'onPad': 'Uni safingizdagi supaga tashlang', 'benched': '{name} zaxiraga o\'tdi va bu jangda qatnashmaydi' },
     'fight': 'Jang',
     'recap': {
       'win': 'Gʻalaba!',
@@ -364,12 +364,17 @@ export default {
       'closeWin': 'Arang yutding!',
       'closeLoss': 'Juda yaqin edi!'
     },
+    // Pad counter chip beside the traits (shop). {n} = filled pads, {max} = pads in the line.
+    'pads': { 'title': 'Jang qatori {n}/{max}', 'body': 'Arenadagi faqat {max} ta katak jang qiladi, skameyka kutadi. Joy yo\'qmi? Ikki bir xil jangchini bitta kuchliroqqa birlashtiring.', 'aria': 'Jang qatori: {max} katakdan {n} tasi band' },
+    // A unit's stat grid (tap a unit / codex).
+    'stats': { 'hp': 'Hayot', 'atk': 'Hujum', 'def': 'Himoya', 'spd': 'Tezlik', 'range': 'Masofa', 'melee': 'Yaqin', 'ranged': 'Uzoq' },
     'aria': {
       'offer': '{name}, narxi {cost} oltin',
       'sold': '{name}, sotildi',
       'freeze': 'Bu taklifni keyingi raund uchun muzlatish',
       'unfreeze': 'Bu taklifni muzdan chiqarish',
       'reroll': '{cost} oltinga yangi takliflar',
+      'rerollFree': 'Yangi takliflar bepul',
       'fighting': 'Jang davom etmoqda',
       'hearts': 'Yurak: {n} / {max}',
       'wins': 'Gʻalaba: {n} / {max}',
@@ -530,7 +535,9 @@ export default {
       'mergeHint': 'Kashf qilish uchun ikkita {name} birlashtiring',
       'buyHint': 'Doʻkonda topiladi',
       'tapHint': 'Nomini koʻrish uchun shaklni bosing',
-      'unknown': 'Kashf qilinmagan shakl'
+      'unknown': 'Kashf qilinmagan shakl',
+      // A family's strengths and weaknesses (codex detail).
+      'role': { 'ember': 'Jangari: og\'ir zarbalar va kuyish, oddiy teri.', 'frost': 'Tayanch: mustahkam, o\'rtacha zarar, sekinlatadi va muzlatadi.', 'stone': 'Devor: eng ko\'p hayot va eng qattiq teri, zarari kam.', 'sky': 'Shisha to\'p: eng kuchli uradi, lekin juda mo\'rt.', 'void': 'Qamal: sekin, ulkan hududiy zarbalar, qog\'ozdek yupqa.', 'curio': 'Uchqun: mo\'rt, chaqmoqlari dushmandan dushmanga sakraydi.', 'tide': 'Tabib: qatoringizni davolaydigan kuchsiz zarbalar.', 'wild': 'Omon qolgan: tez tirnoqlar, qalin teri, tiklanadi.' }
     },
     'families': {
       'ember': 'Choʻgʻ',

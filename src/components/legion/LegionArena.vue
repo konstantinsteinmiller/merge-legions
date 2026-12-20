@@ -260,9 +260,9 @@ defineExpose({ rootEl })
     top: auto
     bottom: calc(clamp(14px, 3.6vmin, 24px) + 4px)
     max-width: 86cqw
-  // the merge banner (headline + chain, MergeHint) is up to ~95px tall
+  // the merge banner (MergeHint) is one row here, up to ~44px tall
   .legion-arena:has(.arena-hint:not(:empty)) .arena-rival
-    bottom: calc(clamp(14px, 3.6vmin, 24px) + 104px)
+    bottom: calc(clamp(14px, 3.6vmin, 24px) + 52px)
 // A short narrow arena (360×640 phones) has no ground left above the banner: the
 // raised plate would sit on the line — on the very unit the banner says to merge.
 // The rival steps aside until the first merge is learned and the banner goes.

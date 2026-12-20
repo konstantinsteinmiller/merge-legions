@@ -34,7 +34,15 @@ component (method section in the report).
 
 ## Open
 
-(nothing open)
+- [ ] **Pad counter ring** (`PadCounter.vue`, `.pad-counter__disc`, 2026-12-20): the "3/5" chip beside the trait
+  chips. The pad inside is the painted pad front; the round socket around it is a CSS bronze ring
+  (`box-shadow`). Paint: a small round bronze socket with a dark slate hollow (the trait-chip socket would also fit;
+  wire that first if it reads the same).
+- [ ] **Unit stat icons** (`UnitStatGrid.vue`, `.usg-icon`, 2026-12-20): five inline SVG icons in the unit info tip
+  and the codex detail: heart (life), sword (attack), shield (defense), lightning (attack speed), arrow (range).
+  Paint: one 5-icon sheet, Rune Forge style, ~64 px each.
+- [-] Reroll pill in the shop header (`RerollButton.vue` `pill`, 2026-12-20): the painted secondary button
+  (`--rk-btn-secondary`) laid out as a row; the "Free" gold pulse is a light effect.
 
 ## Open — roadmap #19 (2026-12-17)
 
@@ -42,6 +50,14 @@ component (method section in the report).
   fight was decided by a hair (lost with the enemy at ≤ 25 % HP, won with ≤ 20 %). Drawn now: a CSS gradient capsule
   (ember red on a loss, dark amber on a win) with a pop-in. Paint: a small Rune Forge banner ribbon, two tints, sliced
   so the localized text stretches it (longest: "Сәл ғана жетпеді!").
+
+## Done — kit 24 (2026-12-20, `reports/smash-b/kit24-boss-rift.mjs`, boss reveal)
+
+- [x] **Boss reveal rift** (`LessonMoment.vue`, `boss`): the CSS "shadowy bubble" (radial gradient + conic swirl)
+  replaced by four painted parts in `images/legion/fx/`: `boss-rift` (the torn oval), `boss-rift-arcs` (lightning
+  oval), `boss-rift-smoke`, `boss-rift-sparks`. Painted on a green ground (the rift is violet), cut with
+  cut-magenta's `ground`, then the green unmixed out of the glow (`reports/smash-b/despill-boss-rift.py art-sheets/painted/kit/boss-rift.jpg`; re-run it if the sheet is
+  repainted). The CSS gradient stays as the fallback while a file is absent.
 
 ## Done — kit 23 (2026-12-17, `reports/smash-b/kit23-wraith.mjs`, unknown rival)
 

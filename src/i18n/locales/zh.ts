@@ -358,7 +358,7 @@ export default {
     'hud': { 'lives': '生命', 'wins': '胜利 {n}/{max}' },
     'rival': { 'unknown': '对手军团', 'round': '第 {n} 回合', 'aria': '下一个对手：{name}，第 {n} 回合' },
     'hint': { 'merge': '两个相同的合成一个更强的！', 'mergeRankUp': '合成单位来升阶！' },
-    'rows': { 'front': '前排 +20% 生命', 'back': '后排 +20% 伤害' }, 'nudge': { 'benchTitle': '替补单位不会参战', 'benchBody': '把它拖到阵线上！', 'emptyTitle': '你的阵线是空的', 'emptyBody': '把一个单位拖到阵线上！' },
+    'rows': { 'front': '前排 +20% 生命', 'back': '后排 +20% 伤害' }, 'nudge': { 'benchTitle': '替补单位不会参战', 'benchBody': '把它拖到阵线上！', 'emptyTitle': '你的阵线是空的', 'emptyBody': '把一个单位拖到阵线上！' }, 'drop': { 'gold': '金币不足', 'mismatch': '只有相同的单位才能合成。把它放到空的底座上或它的双胞胎上。', 'maxRank': '最高等级：无法继续合成', 'skillSlot': '遗物要放进遗物栏', 'skillOwned': '你已经拥有这个遗物', 'skillsFull': '遗物栏已满', 'pactTarget': '灵魂契约需要一个更弱的单位作为祭品', 'sold': '已购买', 'onPad': '把它放到阵线的底座上', 'benched': '{name}被换到替补席，这场战斗不出战' },
     // The one word on the thumb-zone button.
     'fight': '战斗',
     'recap': {
@@ -371,12 +371,17 @@ export default {
     },
     // Screen-reader labels for the wordless controls. {name} = unit / relic
     // name, {cost}/{n}/{max} = numbers.
+    // Pad counter chip beside the traits (shop). {n} = filled pads, {max} = pads in the line.
+    'pads': { 'title': '战线 {n}/{max}', 'body': '只有竞技场里的{max}个格子会参战，替补席等待。没位置了？把两个相同的单位合成为一个更强的。', 'aria': '战线：{max}格中已占{n}格' },
+    // A unit's stat grid (tap a unit / codex).
+    'stats': { 'hp': '生命', 'atk': '攻击', 'def': '防御', 'spd': '速度', 'range': '射程', 'melee': '近战', 'ranged': '远程' },
     'aria': {
       'offer': '{name}，售价{cost}金币',
       'sold': '{name}，已售出',
       'freeze': '冻结此商品，保留到下一回合',
       'unfreeze': '解除此商品的冻结',
       'reroll': '花费{cost}金币刷新商品',
+      'rerollFree': '免费刷新商品',
       'fighting': '战斗进行中',
       'hearts': '{max}颗红心，剩余{n}颗',
       'wins': '已胜{n}场，共{max}场',
@@ -555,7 +560,9 @@ export default {
       'mergeHint': '合成两个{name}即可发现',
       'buyHint': '可在商店获得',
       'tapHint': '点击形态查看名称',
-      'unknown': '未发现的形态'
+      'unknown': '未发现的形态',
+      // A family's strengths and weaknesses (codex detail).
+      'role': { 'ember': '斗士：重击并灼烧，皮肉普通。', 'frost': '中坚：结实，伤害一般，减速并冰冻。', 'stone': '城墙：生命最多、皮最硬，伤害低。', 'sky': '玻璃大炮：攻击最强，但非常脆弱。', 'void': '攻城：缓慢，巨大范围打击，薄如纸。', 'curio': '火花：脆弱，闪电在敌人间弹跳。', 'tide': '医者：攻击弱，但能治疗你的战线。', 'wild': '幸存者：利爪迅捷，皮糙肉厚，会再生。' }
     },
     // Fallback display names (the battle namespace `legionData` wins when present).
     'families': {

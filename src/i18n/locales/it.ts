@@ -356,7 +356,7 @@ export default {
     'hud': { 'lives': 'Vite', 'wins': 'Vittorie {n}/{max}' },
     'rival': { 'unknown': 'Legione rivale', 'round': 'Round {n}', 'aria': 'Prossimo avversario: {name}, round {n}' },
     'hint': { 'merge': 'Due uguali ne fanno uno più forte!', 'mergeRankUp': 'Fondi le unità per salire di rango!' },
-    'rows': { 'front': 'Avanti +20% PS', 'back': 'Dietro +20% DAN' }, 'nudge': { 'benchTitle': 'Le unità in panchina non combattono', 'benchBody': 'Trascinala nella linea!', 'emptyTitle': 'La tua linea è vuota', 'emptyBody': 'Trascina un\'unità nella linea!' },
+    'rows': { 'front': 'Avanti +20% PS', 'back': 'Dietro +20% DAN' }, 'nudge': { 'benchTitle': 'Le unità in panchina non combattono', 'benchBody': 'Trascinala nella linea!', 'emptyTitle': 'La tua linea è vuota', 'emptyBody': 'Trascina un\'unità nella linea!' }, 'drop': { 'gold': 'Oro insufficiente', 'mismatch': 'Si fondono solo unità identiche. Lasciala su una piattaforma libera o sulla sua gemella.', 'maxRank': 'Rango massimo: non possono fondersi oltre', 'skillSlot': 'Le reliquie vanno negli slot reliquia', 'skillOwned': 'Hai già questa reliquia', 'skillsFull': 'Tutti gli slot reliquia sono pieni', 'pactTarget': 'Il Patto delle Anime richiede un\'unità più debole da sacrificare', 'sold': 'Già acquistato', 'onPad': 'Lasciala su una piattaforma della tua linea', 'benched': '{name} è finito in panchina e salta questo scontro' },
     // The one word on the thumb-zone button.
     'fight': 'Combatti',
     'recap': {
@@ -369,12 +369,17 @@ export default {
     },
     // Screen-reader labels for the wordless controls. {name} = unit / relic
     // name, {cost}/{n}/{max} = numbers.
+    // Pad counter chip beside the traits (shop). {n} = filled pads, {max} = pads in the line.
+    'pads': { 'title': 'Linea di battaglia {n}/{max}', 'body': 'Combattono solo le {max} piazzole dell\'arena; la panchina aspetta. Niente spazio? Fondi due unità uguali in una più forte.', 'aria': 'Linea di battaglia: {n} di {max} piazzole occupate' },
+    // A unit's stat grid (tap a unit / codex).
+    'stats': { 'hp': 'Vita', 'atk': 'Attacco', 'def': 'Difesa', 'spd': 'Velocità', 'range': 'Portata', 'melee': 'Mischia', 'ranged': 'Distanza' },
     'aria': {
       'offer': '{name}, costa {cost} oro',
       'sold': '{name}, venduto',
       'freeze': 'Congela questa offerta per il prossimo round',
       'unfreeze': 'Scongela questa offerta',
       'reroll': 'Nuove offerte per {cost} oro',
+      'rerollFree': 'Nuove offerte gratis',
       'fighting': 'Battaglia in corso',
       'hearts': '{n} cuori su {max}',
       'wins': '{n} vittorie su {max}',
@@ -553,7 +558,9 @@ export default {
       'mergeHint': 'Fondi due {name} per scoprire',
       'buyHint': 'Disponibile nel negozio',
       'tapHint': 'Tocca una forma per vederne il nome',
-      'unknown': 'Forma sconosciuta'
+      'unknown': 'Forma sconosciuta',
+      // A family's strengths and weaknesses (codex detail).
+      'role': { 'ember': 'Picchiatore: colpi pesanti e ustioni, pelle normale.', 'frost': 'Ancora: robusto, danni modesti, rallenta e congela.', 'stone': 'Muro: più vita e pelle più dura, pochi danni.', 'sky': 'Cannone di vetro: colpisce più forte di tutti, ma fragilissimo.', 'void': 'Assedio: lento, enormi colpi ad area, sottile come carta.', 'curio': 'Scintilla: fragile, i suoi fulmini rimbalzano tra i nemici.', 'tide': 'Medico: colpi deboli che curano la tua linea.', 'wild': 'Superstite: artigli rapidi, pelle spessa, si rigenera.' }
     },
     // Fallback display names (the battle namespace `legionData` wins when present).
     'families': {

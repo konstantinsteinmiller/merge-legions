@@ -45,6 +45,7 @@ import LessonTraitGlyph from '@/components/legion/lessons/LessonTraitGlyph.vue'
 import LessonTraitFx from '@/components/legion/lessons/LessonTraitFx.vue'
 import LessonRankUp from '@/components/legion/lessons/LessonRankUp.vue'
 import LessonFreeze from '@/components/legion/lessons/LessonFreeze.vue'
+import LessonReroll from '@/components/legion/lessons/LessonReroll.vue'
 import RevealBurst from '@/components/legion/lessons/RevealBurst.vue'
 import useLegionText from '@/use/useLegionText'
 import type { FamilyId } from '@/game/legion/types'
@@ -98,6 +99,7 @@ const anchorsOf = (p: LessonPlan): string[] => {
   if (m?.kind === 'boss') out.add('@portal')
   if (m?.kind === 'traitGlyph') out.add(m.chip)
   if (m?.kind === 'freeze') { out.add(m.button); out.add(m.card); m.others.forEach((o) => out.add(o)) }
+  if (m?.kind === 'reroll') { out.add(m.button); m.cards.forEach((o) => out.add(o)) }
   // traitFx / rankUp follow their own anchors (they move / need the pip row).
   return [...out]
 }
@@ -200,6 +202,15 @@ const freezeMoment = computed(() => {
   const card = boxes.value[m.card]
   if (!button || !card) return null
   return { button, card, others: m.others.map((o) => boxes.value[o]).filter((b): b is Box => !!b) }
+})
+/** The reroll demo, once its button and cards are measured. */
+const rerollMoment = computed(() => {
+  const m = moment.value
+  if (!m || m.kind !== 'reroll') return null
+  const button = boxes.value[m.button]
+  if (!button) return null
+  const cards = m.cards.map((o) => boxes.value[o]).filter((b): b is Box => !!b)
+  return cards.length ? { button, cards } : null
 })
 const box = (name: string): Box | undefined => boxes.value[name]
 
@@ -343,6 +354,10 @@ defineExpose({ measure, baseAnchor })
           LessonFreeze(
             v-else-if="freezeMoment"
             :button="freezeMoment.button" :card="freezeMoment.card" :others="freezeMoment.others" :epoch="epoch" :reduced="reduced"
+          )
+          LessonReroll(
+            v-else-if="rerollMoment"
+            :button="rerollMoment.button" :cards="rerollMoment.cards" :epoch="epoch" :reduced="reduced"
           )
       RevealBurst(v-for="b in bursts" :key="'b' + b.id" :box="b.box")
     //- The lesson's sentence, for screen readers only — the screen shows it.

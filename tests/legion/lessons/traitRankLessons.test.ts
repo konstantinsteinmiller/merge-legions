@@ -188,13 +188,25 @@ describe('rank — a merge adds a diamond', () => {
     expect(h.activeId()).not.toBe('rank')
   })
 
-  it('retires after about two showings', () => {
-    const h = harness({ learned: basics, world: world({ gold: 4, bench: slots(BENCH_SIZE, { 2: u('ember', 2) }) }) })
+  it('retires after about two showings (after round 3)', () => {
+    const h = harness({ learned: basics, world: world({ round: 4, gold: 4, bench: slots(BENCH_SIZE, { 2: u('ember', 2) }) }) })
     for (let i = 0; i < 2; i++) {
       h.emit({ type: 'merge', result: u('ember', 2), at: { zone: 'bench', index: 2 }, discovered: false })
       h.advance(2750)
     }
     expect(h.engine.isLearned('rank')).toBe(true)
+  })
+
+  it('shows the rank-up on every merge through round 3 of the first run (owner 2026-12-19)', () => {
+    const h = harness({ learned: basics, world: world({ round: 2, gold: 4, bench: slots(BENCH_SIZE, { 2: u('ember', 2) }) }) })
+    for (let i = 0; i < 4; i++) {
+      h.touch()
+      h.emit({ type: 'merge', result: u('ember', 2), at: { zone: 'bench', index: 2 }, discovered: false })
+      h.advance(250)
+      expect(h.activeId()).toBe('rank')
+      h.advance(4000)
+    }
+    expect(h.engine.isLearned('rank')).toBe(false)
   })
 })
 

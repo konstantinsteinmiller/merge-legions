@@ -12,6 +12,7 @@ vi.mock('@/game/legion/tuning', () => ({
 
 import {
   GHOST_TIMEOUT_MS,
+  botPower,
   botSkill,
   fetchGhost,
   opponentPlan,
@@ -92,20 +93,24 @@ describe('resolveBotOpponent', () => {
     expect(o.side.units.every((x) => !x || (x.kind === 'fighter' && x.corrupted))).toBe(true)
   })
 
-  it('round ≥ 6: an untuned bot unless the director trims / softens it — until 2 losses in a row call the mercy band', () => {
+  it('round ≥ 6: a bot a notch above its build unless the director trims / softens it — any loss calls the mercy band', () => {
     const run = runAt(2, 7, ['win', 'loss', 'win'])
     const plain = resolveBotOpponent(run, PROFILE)
     if (plain.director) {
       expect(['trim', 'soften']).toContain(plain.director)
       expect(h.calls).toHaveLength(1)
     } else {
-      expect(plain.side.power).toBe(skillPower(botSkill(run, PROFILE.trophies)))
+      expect(plain.side.power).toBeCloseTo(skillPower(botSkill(run, PROFILE.trophies)) * botPower(0), 6)
       expect(h.calls).toHaveLength(0)
     }
     h.calls.length = 0
-    const mercy = resolveBotOpponent(runAt(2, 7, ['win', 'loss', 'loss']), PROFILE)
+    // One loss is enough (2026-12-20). The tuner may run again on a thinner side
+    // when even its floor beats the line (`mercySide`) — always for a narrow win.
+    const mercy = resolveBotOpponent(runAt(2, 7, ['win', 'win', 'loss']), PROFILE)
+    expect(mercy.director).toBe('mercy')
     expect(mercy.side.power).toBe(1.25)
-    expect(h.calls).toEqual([expect.objectContaining({ want: 'win', hpBand: BANDS.mercy.hpBand })])
+    expect(h.calls.length).toBeGreaterThan(0)
+    for (const c of h.calls) expect(c).toMatchObject({ want: 'win', hpBand: BANDS.mercy.hpBand })
   })
 
   it('3 wins in a row make the next bot sharper', () => {

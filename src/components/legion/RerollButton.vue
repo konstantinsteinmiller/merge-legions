@@ -3,6 +3,12 @@
  * Paid reroll ⟳ (1 gold). Hidden until `reroll` is revealed (GDD §9), then it
  * reveal-pops and glows until first used. Unaffordable → desaturated (the
  * rewarded free reroll, `AdRerollButton`, sits beside it for exactly that case).
+ *
+ * Every 5th round's shop has one FREE reroll (`freeRerollReady`): the price turns
+ * into "Free" and the button glows gold until it is used.
+ *
+ * `pill`: the horizontal shape for the phone shop's header strip (owner
+ * 2026-12-19: left of FIGHT nobody saw it — now it sits right over the cards).
  */
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -13,7 +19,10 @@ import { haptic } from '@/use/useHaptics'
 import { denyShake } from '@/use/useLegionFx'
 import { featureVisible, featureFresh, markFeatureSeen } from '@/use/useFeatureReveal'
 import { REROLL_COST } from '@/game/legion/constants'
+import { freeRerollReady } from '@/game/legion/run'
 import { runeKitSrc } from '@/use/useRuneKit'
+
+withDefaults(defineProps<{ pill?: boolean }>(), { pill: false })
 
 const { t } = useI18n()
 const legion = useLegionRun()
@@ -23,7 +32,8 @@ const el = ref<HTMLElement | null>(null)
 const spin = ref(0)
 /** The painted bronze refresh rune (Rune Forge); the SVG is the fallback. */
 const rerollArt = runeKitSrc('reroll')
-const canPay = computed(() => legion.gold.value >= REROLL_COST)
+const free = computed(() => freeRerollReady(legion.run.value))
+const canPay = computed(() => free.value || legion.gold.value >= REROLL_COST)
 const visible = computed(() => featureVisible('reroll') && legion.phase.value === 'shop')
 
 const onReroll = (): void => {
@@ -46,8 +56,8 @@ const onReroll = (): void => {
     ref="el"
     type="button"
     data-lesson="reroll-btn"
-    :aria-label="t('legion.aria.reroll', { cost: REROLL_COST })"
-    :class="{ 'is-poor': !canPay, 'reveal-pop reveal-fresh': featureFresh('reroll') }"
+    :aria-label="free ? t('legion.aria.rerollFree') : t('legion.aria.reroll', { cost: REROLL_COST })"
+    :class="{ 'is-poor': !canPay, 'is-free': free, 'is-pill': pill, 'reveal-pop reveal-fresh': featureFresh('reroll') }"
     @click="onReroll"
   )
     span.reroll-btn__base
@@ -56,7 +66,8 @@ const onReroll = (): void => {
       svg.reroll-btn__icon(v-else :key="spin" viewBox="0 0 24 24" aria-hidden="true")
         path(d="M19 8 A8 8 0 1 0 20 13" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round")
         path(d="M20.5 3.5 L20 9 L14.6 8.2 Z" fill="#fff" stroke="#fff" stroke-width="1.5" stroke-linejoin="round")
-      span.reroll-btn__cost
+      span.reroll-btn__cost.reroll-btn__free.game-text(v-if="free") {{ t('legionMeta.adReroll.cta') }}
+      span.reroll-btn__cost(v-else)
         IconCoin.reroll-btn__coin
         span.game-text {{ REROLL_COST }}
 </template>
@@ -129,7 +140,35 @@ img.reroll-btn__icon
   width: min(46cqw, 44cqh, 30px)
 .is-poor
   filter: saturate(0.3) brightness(0.8)
-@media (prefers-reduced-motion: reduce)
+// The free reroll: a gold word and a slow gold pulse round the button.
+.reroll-btn__free
+  color: #ffe27a
+  text-transform: uppercase
+  letter-spacing: 0.04em
+  text-shadow: 0 1px 0 #3a2000
+.is-free::after
+  content: ''
+  position: absolute
+  inset: -3px
+  border-radius: 16px
+  pointer-events: none
+  box-shadow: 0 0 0 2px rgba(255, 226, 122, 0.9), 0 0 14px 3px rgba(255, 200, 80, 0.7)
+  animation: reroll-free 1.4s ease-in-out infinite
+@keyframes reroll-free
+  50%
+    opacity: 0.45
+// The phone shop's header strip: icon and price side by side.
+.reroll-btn.is-pill
+  max-width: none
+  .reroll-btn__face
+    flex-direction: row
+    gap: 6px
+    padding: 0 12px
   .reroll-btn__icon
+    width: min(70cqh, 26px)
+  .reroll-btn__cost
+    font-size: clamp(11px, 46cqh, 15px)
+@media (prefers-reduced-motion: reduce)
+  .reroll-btn__icon, .is-free::after
     animation: none
 </style>

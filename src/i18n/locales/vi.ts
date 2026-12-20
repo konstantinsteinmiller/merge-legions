@@ -360,7 +360,7 @@ export default {
     'hud': { 'lives': 'Mạng', 'wins': 'Thắng {n}/{max}' },
     'rival': { 'unknown': 'Quân đoàn đối thủ', 'round': 'Vòng {n}', 'aria': 'Đối thủ tiếp theo: {name}, vòng {n}' },
     'hint': { 'merge': 'Hai con giống nhau hợp thành một con mạnh hơn!', 'mergeRankUp': 'Hợp nhất đơn vị để thăng hạng!' },
-    'rows': { 'front': 'Trước +20% HP', 'back': 'Sau +20% ST' }, 'nudge': { 'benchTitle': 'Quân dự bị không chiến đấu', 'benchBody': 'Kéo nó vào hàng trận!', 'emptyTitle': 'Hàng trận của bạn trống', 'emptyBody': 'Kéo một quân vào hàng trận!' },
+    'rows': { 'front': 'Trước +20% HP', 'back': 'Sau +20% ST' }, 'nudge': { 'benchTitle': 'Quân dự bị không chiến đấu', 'benchBody': 'Kéo nó vào hàng trận!', 'emptyTitle': 'Hàng trận của bạn trống', 'emptyBody': 'Kéo một quân vào hàng trận!' }, 'drop': { 'gold': 'Không đủ vàng', 'mismatch': 'Chỉ quân giống hệt nhau mới hợp nhất được. Thả nó lên bệ trống hoặc lên quân song sinh.', 'maxRank': 'Cấp tối đa: không thể hợp nhất thêm', 'skillSlot': 'Cổ vật đặt vào ô cổ vật', 'skillOwned': 'Bạn đã có cổ vật này', 'skillsFull': 'Các ô cổ vật đã đầy', 'pactTarget': 'Khế Ước Linh Hồn cần một quân yếu hơn để hiến tế', 'sold': 'Đã mua', 'onPad': 'Thả nó lên một bệ trong hàng trận', 'benched': '{name} đã xuống dự bị và không đánh trận này' },
     // The one word on the thumb-zone button.
     'fight': 'Chiến đấu',
     'recap': {
@@ -373,12 +373,17 @@ export default {
     },
     // Screen-reader labels for the wordless controls. {name} = unit / relic
     // name, {cost}/{n}/{max} = numbers.
+    // Pad counter chip beside the traits (shop). {n} = filled pads, {max} = pads in the line.
+    'pads': { 'title': 'Hàng chiến {n}/{max}', 'body': 'Chỉ {max} ô trong đấu trường chiến đấu; băng ghế chờ. Hết chỗ? Hợp nhất hai đơn vị giống nhau thành một đơn vị mạnh hơn.', 'aria': 'Hàng chiến: đã dùng {n}/{max} ô' },
+    // A unit's stat grid (tap a unit / codex).
+    'stats': { 'hp': 'Máu', 'atk': 'Tấn công', 'def': 'Phòng thủ', 'spd': 'Tốc độ', 'range': 'Tầm', 'melee': 'Cận chiến', 'ranged': 'Tầm xa' },
     'aria': {
       'offer': '{name}, giá {cost} vàng',
       'sold': '{name}, đã bán',
       'freeze': 'Đóng băng món hàng này cho vòng sau',
       'unfreeze': 'Bỏ đóng băng món hàng này',
       'reroll': 'Làm mới hàng với {cost} vàng',
+      'rerollFree': 'Hàng mới miễn phí',
       'fighting': 'Đang giao chiến',
       'hearts': '{n} trên {max} tim',
       'wins': '{n} trên {max} trận thắng',
@@ -557,7 +562,9 @@ export default {
       'mergeHint': 'Hợp nhất hai {name} để khám phá',
       'buyHint': 'Có trong cửa hàng',
       'tapHint': 'Chạm vào một hình thái để xem tên',
-      'unknown': 'Hình thái chưa khám phá'
+      'unknown': 'Hình thái chưa khám phá',
+      // A family's strengths and weaknesses (codex detail).
+      'role': { 'ember': 'Đấu sĩ: đòn nặng và thiêu đốt, da thường.', 'frost': 'Trụ cột: chắc chắn, sát thương vừa, làm chậm và đóng băng.', 'stone': 'Tường thành: máu nhiều nhất, da cứng nhất, sát thương thấp.', 'sky': 'Pháo thủy tinh: đánh mạnh nhất nhưng rất mỏng manh.', 'void': 'Công thành: chậm, đòn diện rộng khổng lồ, mỏng như giấy.', 'curio': 'Tia lửa: mỏng manh, sét nảy giữa các kẻ địch.', 'tide': 'Thầy thuốc: đòn yếu nhưng hồi máu cho hàng chiến.', 'wild': 'Kẻ sống sót: vuốt nhanh, da dày, tự hồi phục.' }
     },
     // Fallback display names (the battle namespace `legionData` wins when present).
     'families': {

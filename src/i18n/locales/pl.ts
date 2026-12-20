@@ -356,7 +356,7 @@ export default {
     'hud': { 'lives': 'Życia', 'wins': 'Wygrane {n}/{max}' },
     'rival': { 'unknown': 'Wrogi legion', 'round': 'Runda {n}', 'aria': 'Następny rywal: {name}, runda {n}' },
     'hint': { 'merge': 'Dwa takie same dają jednego silniejszego!', 'mergeRankUp': 'Łącz jednostki, by awansować!' },
-    'rows': { 'front': 'Przód +20% PŻ', 'back': 'Tył +20% OBR' }, 'nudge': { 'benchTitle': 'Jednostki z ławki nie walczą', 'benchBody': 'Przeciągnij ją na linię!', 'emptyTitle': 'Twoja linia jest pusta', 'emptyBody': 'Przeciągnij jednostkę na linię!' },
+    'rows': { 'front': 'Przód +20% PŻ', 'back': 'Tył +20% OBR' }, 'nudge': { 'benchTitle': 'Jednostki z ławki nie walczą', 'benchBody': 'Przeciągnij ją na linię!', 'emptyTitle': 'Twoja linia jest pusta', 'emptyBody': 'Przeciągnij jednostkę na linię!' }, 'drop': { 'gold': 'Za mało złota', 'mismatch': 'Łączą się tylko identyczne jednostki. Upuść ją na wolne pole lub na jej bliźniaka.', 'maxRank': 'Maksymalna ranga: tych nie da się już łączyć', 'skillSlot': 'Relikwie trafiają do slotów relikwii', 'skillOwned': 'Masz już tę relikwię', 'skillsFull': 'Wszystkie sloty relikwii są zajęte', 'pactTarget': 'Pakt Dusz wymaga słabszej jednostki do poświęcenia', 'sold': 'Już kupione', 'onPad': 'Upuść ją na polu w swojej linii', 'benched': '{name} trafia na ławkę i nie walczy w tej bitwie' },
     'fight': 'Walcz',
     'recap': {
       'win': 'Zwycięstwo!',
@@ -367,12 +367,17 @@ export default {
       'closeLoss': 'Tak blisko!'
     },
     // Screen-reader labels for the wordless controls.
+    // Pad counter chip beside the traits (shop). {n} = filled pads, {max} = pads in the line.
+    'pads': { 'title': 'Linia bojowa {n}/{max}', 'body': 'Walczy tylko {max} pól na arenie; ławka czeka. Brak miejsca? Połącz dwie takie same jednostki w jedną silniejszą.', 'aria': 'Linia bojowa: zajęte {n} z {max} pól' },
+    // A unit's stat grid (tap a unit / codex).
+    'stats': { 'hp': 'Życie', 'atk': 'Atak', 'def': 'Obrona', 'spd': 'Szybkość', 'range': 'Zasięg', 'melee': 'Wręcz', 'ranged': 'Dystans' },
     'aria': {
       'offer': '{name}, koszt w złocie: {cost}',
       'sold': '{name}: sprzedano',
       'freeze': 'Zamroź tę ofertę na następną rundę',
       'unfreeze': 'Odmroź tę ofertę',
       'reroll': 'Nowe oferty za złoto: {cost}',
+      'rerollFree': 'Nowe oferty za darmo',
       'fighting': 'Trwa bitwa',
       'hearts': 'Serca: {n} z {max}',
       'wins': 'Zwycięstwa: {n} z {max}',
@@ -534,7 +539,9 @@ export default {
       'mergeHint': 'Połącz 2× {name}, aby odkryć',
       'buyHint': 'Do kupienia w sklepie',
       'tapHint': 'Dotknij formy, aby zobaczyć jej nazwę',
-      'unknown': 'Nieodkryta forma'
+      'unknown': 'Nieodkryta forma',
+      // A family's strengths and weaknesses (codex detail).
+      'role': { 'ember': 'Zabijaka: ciężkie ciosy i podpalenie, zwykła skóra.', 'frost': 'Kotwica: wytrzymały, umiarkowane obrażenia, spowalnia i zamraża.', 'stone': 'Mur: najwięcej życia i najtwardsza skóra, małe obrażenia.', 'sky': 'Szklane działo: bije najmocniej, ale jest bardzo kruchy.', 'void': 'Oblężnik: powolny, potężne ciosy obszarowe, cienki jak papier.', 'curio': 'Iskra: krucha, jej pioruny skaczą między wrogami.', 'tide': 'Medyk: słabe ciosy, które leczą twoją linię.', 'wild': 'Ocalały: szybkie pazury, gruba skóra, regeneruje się.' }
     },
     // Fallback display names (the battle namespace `legionData` wins when present).
     'families': {

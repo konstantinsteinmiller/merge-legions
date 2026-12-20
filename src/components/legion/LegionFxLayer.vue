@@ -22,6 +22,7 @@ import useSounds from '@/use/useSound'
 import useScreenshake from '@/use/useScreenshake'
 import UnitToken from '@/components/legion/UnitToken.vue'
 import RelicIcon from '@/components/legion/RelicIcon.vue'
+import UnitStatGrid from '@/components/legion/UnitStatGrid.vue'
 import IconCoin from '@/components/icons/IconCoin.vue'
 import { onLegionEvent } from '@/game/legion/events'
 import { FAMILIES, portraitTier } from '@/game/legion/families'
@@ -339,8 +340,13 @@ watch(() => tip.value?.id, async (id) => {
   await nextTick()
   placeTip()
 }, { flush: 'post' })
-const onViewportChange = (): void => { if (tip.value) hideTip() }
+// The anchor moved: even a pinned tip would point at nothing.
+const onViewportChange = (): void => { if (tip.value) hideTip({ force: true }) }
+// A touch closes a tip the player opened; one the game opened (pinned: a new
+// skill, a first synergy) keeps its 7 s.
 const onAnyDown = (): void => { if (tip.value) hideTip() }
+// Shop → battle → recap re-lays the screen out: no tip survives a phase change.
+watch(() => legion.phase.value, () => { if (tip.value) hideTip({ force: true }) })
 onMounted(() => {
   window.addEventListener('pointerdown', onAnyDown, true)
   window.addEventListener('resize', onViewportChange)
@@ -398,6 +404,7 @@ onBeforeUnmount(() => {
         )
           div.lg-tip__title.game-text(v-if="tip.title") {{ tip.title }}
           div.lg-tip__body(v-if="tip.body") {{ tip.body }}
+          UnitStatGrid(v-if="tip.stats" :stats="tip.stats")
 </template>
 
 <style scoped lang="sass">

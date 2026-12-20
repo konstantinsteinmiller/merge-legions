@@ -16,7 +16,7 @@ import type { LessonId, RunPhase, FeatureId, RelicId, BossId, FamilyId, UnitRef 
 import type { LegionEvent } from '@/game/legion/events'
 import type { ArtKey } from '@/game/artCatalogue'
 import { FAMILIES, FAMILY_ORDER } from '@/game/legion/families'
-import { isBossRound, REROLL_COST, RELIC_SLOTS, UNIT_COST } from '@/game/legion/constants'
+import { freeRerollRound, isBossRound, REROLL_COST, RELIC_SLOTS, UNIT_COST } from '@/game/legion/constants'
 import type { LessonPlan, BeckonSpec, ArcSpec } from '@/use/lessons/plan'
 import {
   type LessonWorld, type Owned,
@@ -73,6 +73,10 @@ export interface LessonDef {
   /** Event-driven lessons: the event that arms them, and for how long (ms). */
   armedBy?: (e: LegionEvent) => Omit<PendingTrigger, 'at' | 'until'> | null
   armMs?: number
+  /** While this holds, doing the thing (or an auto lesson running its course)
+   *  does not retire the lesson: it rests until the next touch and comes back.
+   *  It retires once this turns false (if it was done meanwhile). */
+  holdUntil?: (w: LessonWorld) => boolean
   /** The player demonstrably knows it already (e.g. already plays at 2×). */
   alreadyKnown?: (w: LessonWorld) => boolean
   /** Retire after this many exposures the player chose to ignore — never nag. */
@@ -192,6 +196,49 @@ const sellVisual = (c: LessonCtx): LessonPlan | null => {
     arcs: [{ from: a, to: 'shop-area', color, color2: GOLD, echo: { kind: 'unit', tier: tierOf(low.unit) } }],
     requires: ['shop-area', a]
   }
+}
+
+/**
+ * The shop hints (drag-and-drop arcs, the merge ghost, the rank-up show-off)
+ * keep coming back until round 3 of the first run is fought (owner,
+ * 2026-12-19): first-timers who learned a move once still got lost later.
+ */
+export const SHOP_HINTS_UNTIL_ROUND = 3
+export const inShopHintWindow = (w: LessonWorld): boolean => w.runIndex <= 1 && w.round <= SHOP_HINTS_UNTIL_ROUND
+
+/**
+ * The shop's drag-and-drop beat inside the hint window, once the player owns
+ * units: a card arcs straight onto a free pad in the arena (playtest
+ * 2026-12-19: the first shop after the prologue showed NO hint — the player
+ * owned one unit, had no pair and an empty bench, so buy / merge / deploy all
+ * had nothing to point at). A merge to show always goes first (the merge
+ * lessons own that), and a card that pairs with another card on offer is
+ * preferred: buying it sets up the merge the next hint shows.
+ */
+const shopBuyVisual = (c: LessonCtx): LessonPlan | null => {
+  if (!inShopHintWindow(c.w)) return null
+  // A pair to merge, or a bench unit waiting for a free pad: those hints go first.
+  if (twinPair(c.w) || (bestBenchUnit(c.w) && firstEmpty(c.w.line) >= 0)) return null
+  const affordable = affordableUnitOffers(c.w).filter((k) => c.has(`shop-card-${k}`))
+  if (!affordable.length || affordable.some((k) => offerTwinsOwned(c.w, k))) return null
+  const line = firstEmpty(c.w.line)
+  const to = line >= 0 ? `line-${line}` : firstEmpty(c.w.bench) >= 0 ? `bench-${firstEmpty(c.w.bench)}` : null
+  if (!to || !c.has(to)) return null
+  const pairs = (k: number): boolean => affordable.some((j) => j !== k && sameOffer(c.w, j, k))
+  const i = affordable.find(pairs) ?? affordable[0]!
+  const unit = c.w.offers[i]!.unit!
+  const card = `shop-card-${i}`
+  const color = familyColor(unit.family)
+  return {
+    beckon: [{ anchor: card, color }, { anchor: to, color: GOLD, mode: line >= 0 ? 'slot' : 'still' }],
+    arcs: [{ from: card, to, color, color2: '#fff4d6', echo: { kind: 'unit', tier: tierOf(unit) } }],
+    requires: [card, to]
+  }
+}
+const sameOffer = (w: LessonWorld, a: number, b: number): boolean => {
+  const x = w.offers[a]?.unit
+  const y = w.offers[b]?.unit
+  return !!x && !!y && x.family === y.family && x.rank === y.rank
 }
 
 /** Seen the first battle of run 1 yet? (Round 1 of the first run belongs to buy → merge → deploy → FIGHT.) */
@@ -363,6 +410,7 @@ export const LESSON_DEFS: readonly LessonDef[] = [
   //    plays the same fusion inside the NEW UNIT moment) ────────────────────
   {
     id: 'rank',
+    holdUntil: inShopHintWindow,
     phases: ['shop'],
     idleMs: 200,
     autoMs: 3400,
@@ -465,11 +513,12 @@ export const LESSON_DEFS: readonly LessonDef[] = [
   // ── The first-run chain (GDD §8: first merge ≤ 10 s, first battle ≤ 25 s) ─
   {
     id: 'buy',
+    holdUntil: inShopHintWindow,
     core: true,
     phases: ['shop'],
     doneOn: (e) => e.type === 'buy',
     plan: (c) => {
-      if (ownedCount(c.w) > 0) return null
+      if (ownedCount(c.w) > 0) return shopBuyVisual(c)
       const i = affordableUnitOffers(c.w).find((k) => c.has(`shop-card-${k}`))
       if (i === undefined) return null
       const unit = c.w.offers[i]!.unit!
@@ -492,6 +541,7 @@ export const LESSON_DEFS: readonly LessonDef[] = [
   // lessons, one per zone, each retired only by a merge that lands there.
   {
     id: 'merge',
+    holdUntil: inShopHintWindow,
     core: true,
     phases: ['shop'],
     idleMs: mergeIdle,
@@ -500,6 +550,7 @@ export const LESSON_DEFS: readonly LessonDef[] = [
   },
   {
     id: 'mergeLine',
+    holdUntil: inShopHintWindow,
     core: true,
     phases: ['shop'],
     idleMs: mergeIdle,
@@ -508,6 +559,7 @@ export const LESSON_DEFS: readonly LessonDef[] = [
   },
   {
     id: 'deploy',
+    holdUntil: inShopHintWindow,
     core: true,
     phases: ['shop'],
     // While a twin is still buyable the player is mid-thought ("buy another one") —
@@ -566,6 +618,28 @@ export const LESSON_DEFS: readonly LessonDef[] = [
         glints: [{ anchor: a, tone: 'ice' }],
         moment: { kind: 'freeze', button: a, card, others },
         requires: [a, card]
+      }
+    }
+  },
+  {
+    // Owner 2026-12-19: nobody pressed reroll. The shop it first appears in (run 1
+    // round 4) plays a small wordless scene: a ghost hand presses the button and
+    // every card turns over into a fresh one. Two loops per exposure.
+    id: 'reroll',
+    phases: ['shop'],
+    idleMs: 1200,
+    maxExposures: 3,
+    showCapMs: 9000,
+    doneOn: (e) => e.type === 'reroll',
+    plan: (c) => {
+      if (!c.visible('reroll') || !c.has('reroll-btn')) return null
+      if (c.w.gold < REROLL_COST && !freeRerollRound(c.w.round)) return null
+      const cards = c.w.offers.flatMap((o, i) => (!o.sold && !o.frozen && c.has(`shop-card-${i}`) ? [`shop-card-${i}`] : []))
+      if (!cards.length) return null
+      return {
+        beckon: [{ anchor: 'reroll-btn', color: GOLD, mode: 'still' }],
+        moment: { kind: 'reroll', button: 'reroll-btn', cards },
+        requires: ['reroll-btn', cards[0]!]
       }
     }
   },
@@ -750,20 +824,6 @@ export const LESSON_DEFS: readonly LessonDef[] = [
       }
     }
   },
-  {
-    id: 'reroll',
-    phases: ['shop'],
-    idleMs: 1500,
-    maxExposures: 3,
-    showCapMs: 7000,
-    doneOn: (e) => e.type === 'reroll',
-    plan: (c) => {
-      if (!c.visible('reroll') || c.w.gold < REROLL_COST || !c.has('reroll-btn')) return null
-      // Useful when nothing on offer would pair with what the player owns.
-      if (affordableUnitOffers(c.w).some((i) => offerTwinsOwned(c.w, i))) return null
-      return { beckon: [{ anchor: 'reroll-btn', color: GOLD, mode: 'wiggle' }], requires: ['reroll-btn'] }
-    }
-  }
 ]
 
 export const LESSON_IDS: readonly LessonId[] = LESSON_DEFS.map((d) => d.id)

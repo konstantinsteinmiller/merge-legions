@@ -63,19 +63,19 @@ export const TRAIT_DEFS: Readonly<TraitDefs> = {
   ember: {
     // Every ally's hits burn for burnFrac of the hit per second (3 s); an
     // Ember's own burn is raised by the same amount.
-    l2: { burnFrac: 0.18, burnSecs: 3 },
+    l2: { burnFrac: 0.24, burnSecs: 3 },
     // A burning enemy bursts for 22 % of ITS max HP onto its own neighbours.
-    l4: { explodeFrac: 0.22, explodeRadius: 13 }
+    l4: { explodeFrac: 0.28, explodeRadius: 13 }
   },
   frost: {
     l2: { slowSecs: 8 },
-    l4: { at: 3, radius: 26, freezeSecs: 1.8, dmgFrac: 0.6 }
+    l4: { at: 3, radius: 26, freezeSecs: 2.2, dmgFrac: 0.8 }
   },
   stone: {
     // The line lends its front its strength: a full line's front gets far more
     // than a bare pair's (so the pair never out-tanks the unit it would merge into).
     l2: { frontShieldLineFrac: 0.15 },
-    l4: { shieldFrac: 0.4, knockback: 2.5 }
+    l4: { shieldFrac: 0.6, knockback: 2.5 }
   },
   sky: {
     l2: { critBonus: 0.1 },
@@ -91,8 +91,8 @@ export const TRAIT_DEFS: Readonly<TraitDefs> = {
     l4: { jumps: 3, radius: 22, stunSecs: 0.15 }
   },
   tide: {
-    l2: { healFrac: 0.09 }, // "back row" = ROWS (constants.ts)
-    l4: { poisonFrac: 0.08, poisonStacks: 3 }
+    l2: { healFrac: 0.15 }, // "back row" = ROWS (constants.ts)
+    l4: { poisonFrac: 0.12, poisonStacks: 3 }
   },
   wild: {
     l2: { regenFrac: 0.008 },

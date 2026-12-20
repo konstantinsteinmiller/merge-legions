@@ -356,7 +356,7 @@ export default {
     'hud': { 'lives': 'Leben', 'wins': 'Siege {n}/{max}' },
     'rival': { 'unknown': 'Rivalen-Legion', 'round': 'Runde {n}', 'aria': 'Nächster Gegner: {name}, Runde {n}' },
     'hint': { 'merge': 'Zwei gleiche ergeben einen stärkeren!', 'mergeRankUp': 'Verschmilz Einheiten zum Aufsteigen!' },
-    'rows': { 'front': 'Vorne +20% LP', 'back': 'Hinten +20% SCH' }, 'nudge': { 'benchTitle': 'Bankeinheiten kämpfen nicht', 'benchBody': 'Zieh sie in die Reihe!', 'emptyTitle': 'Deine Reihe ist leer', 'emptyBody': 'Zieh eine Einheit in die Reihe!' },
+    'rows': { 'front': 'Vorne +20% LP', 'back': 'Hinten +20% SCH' }, 'nudge': { 'benchTitle': 'Bankeinheiten kämpfen nicht', 'benchBody': 'Zieh sie in die Reihe!', 'emptyTitle': 'Deine Reihe ist leer', 'emptyBody': 'Zieh eine Einheit in die Reihe!' }, 'drop': { 'gold': 'Nicht genug Gold', 'mismatch': 'Nur gleiche Einheiten verschmelzen. Leg sie auf ein freies Feld oder ihren Zwilling.', 'maxRank': 'Höchster Rang: Diese verschmelzen nicht weiter', 'skillSlot': 'Relikte gehören in die Relikt-Plätze', 'skillOwned': 'Dieses Relikt hast du schon', 'skillsFull': 'Alle Relikt-Plätze sind belegt', 'pactTarget': 'Seelenpakt braucht eine schwächere Einheit als Opfer', 'sold': 'Schon gekauft', 'onPad': 'Leg sie auf ein Feld in deiner Reihe', 'benched': '{name} sitzt jetzt auf der Bank und kämpft nicht mit' },
     // The one word on the thumb-zone button.
     'fight': 'Kämpfen',
     'recap': {
@@ -369,12 +369,17 @@ export default {
     },
     // Screen-reader labels for the wordless controls. {name} = unit / relic
     // name, {cost}/{n}/{max} = numbers.
+    // Pad counter chip beside the traits (shop). {n} = filled pads, {max} = pads in the line.
+    'pads': { 'title': 'Kampflinie {n}/{max}', 'body': 'Nur die {max} Felder in der Arena kämpfen, die Bank wartet. Kein Platz mehr? Verschmilz zwei gleiche Einheiten zu einer stärkeren.', 'aria': 'Kampflinie: {n} von {max} Feldern belegt' },
+    // A unit's stat grid (tap a unit / codex).
+    'stats': { 'hp': 'Leben', 'atk': 'Angriff', 'def': 'Verteidigung', 'spd': 'Tempo', 'range': 'Reichweite', 'melee': 'Nahkampf', 'ranged': 'Fernkampf' },
     'aria': {
       'offer': '{name}, kostet {cost} Gold',
       'sold': '{name}, verkauft',
       'freeze': 'Dieses Angebot für die nächste Runde einfrieren',
       'unfreeze': 'Dieses Angebot auftauen',
       'reroll': 'Neue Angebote für {cost} Gold',
+      'rerollFree': 'Neue Angebote gratis',
       'fighting': 'Kampf läuft',
       'hearts': '{n} von {max} Herzen',
       'wins': '{n} von {max} Siegen',
@@ -553,7 +558,9 @@ export default {
       'mergeHint': 'Verschmilz zwei {name} zum Entdecken',
       'buyHint': 'Im Laden erhältlich',
       'tapHint': 'Tippe auf eine Form, um ihren Namen zu sehen',
-      'unknown': 'Unentdeckte Form'
+      'unknown': 'Unentdeckte Form',
+      // A family's strengths and weaknesses (codex detail).
+      'role': { 'ember': 'Schläger: harte Hiebe und Brand, normale Haut.', 'frost': 'Anker: robust, mäßiger Schaden, verlangsamt und friert ein.', 'stone': 'Mauer: das meiste Leben und die dickste Haut, wenig Schaden.', 'sky': 'Glaskanone: trifft am härtesten, aber sehr zerbrechlich.', 'void': 'Belagerer: langsam, riesige Flächentreffer, hauchdünn.', 'curio': 'Funke: zerbrechlich, seine Blitze springen von Feind zu Feind.', 'tide': 'Heiler: schwache Treffer, die deine Linie heilen.', 'wild': 'Überlebender: schnelle Klauen, dicke Haut, wächst nach.' }
     },
     // Fallback display names (the battle namespace `legionData` wins when present).
     'families': {

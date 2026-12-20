@@ -40,4 +40,30 @@ describe('pickDropTarget', () => {
   it('nothing under the point → null', () => {
     expect(pickDropTarget(line, 10, 10)).toBeNull()
   })
+
+  // Playtest 2026-12-19 (mobile): overlapping boxes handed a drop to an OCCUPIED
+  // pad (a silent swap / a refused card) with an empty pad right there.
+  it('a close call between an occupied pad and an empty one goes to the empty one', () => {
+    // Between the two pads, the finger a touch nearer line-1 (21 vs 23 px).
+    const x = 123, y = 170
+    expect(pickDropTarget(line, x, y)).toBe('line-1')
+    const weight = (k: string) => (k === 'line-0' ? 0.8 : 1) // line-0 empty, line-1 a swap
+    expect(pickDropTarget(line, x, y, null, { weight })).toBe('line-0')
+    // …but a finger clearly on the occupied unit still swaps.
+    expect(pickDropTarget(line, 146, 170, null, { weight })).toBe('line-1')
+  })
+
+  it('let go on the arena ground near a pad that takes it: the magnet catches it', () => {
+    const area = { l: 0, t: 0, r: 400, b: 400 }
+    const magnet = { area, radius: 1.35, prefix: 'line-' }
+    const weight = (k: string) => (k === 'line-2' ? 0.8 : 1.6)
+    // 30 px right of line-2's box (box 72 px wide): in reach.
+    expect(pickDropTarget(line, 255, 170, null, { weight, magnet })).toBe('line-2')
+    // Only pads that would take it: line-0 / line-1 refuse.
+    expect(pickDropTarget(line, 40, 170, null, { weight, magnet })).toBeNull()
+    // Far away: nothing.
+    expect(pickDropTarget(line, 380, 380, null, { weight, magnet })).toBeNull()
+    // Outside the line's ground: nothing.
+    expect(pickDropTarget(line, 255, 170, null, { weight, magnet: { ...magnet, area: { l: 0, t: 0, r: 240, b: 400 } } })).toBeNull()
+  })
 })

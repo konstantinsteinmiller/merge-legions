@@ -356,7 +356,7 @@ export default {
     'hud': { 'lives': 'Vidas', 'wins': 'Victorias {n}/{max}' },
     'rival': { 'unknown': 'Legión rival', 'round': 'Ronda {n}', 'aria': 'Próximo rival: {name}, ronda {n}' },
     'hint': { 'merge': '¡Dos iguales forman uno más fuerte!', 'mergeRankUp': '¡Fusiona unidades para subir de rango!' },
-    'rows': { 'front': 'Delante +20% PV', 'back': 'Detrás +20% DAÑO' }, 'nudge': { 'benchTitle': 'Las unidades del banco no luchan', 'benchBody': '¡Arrástrala a la línea!', 'emptyTitle': 'Tu línea está vacía', 'emptyBody': '¡Arrastra una unidad a la línea!' },
+    'rows': { 'front': 'Delante +20% PV', 'back': 'Detrás +20% DAÑO' }, 'nudge': { 'benchTitle': 'Las unidades del banco no luchan', 'benchBody': '¡Arrástrala a la línea!', 'emptyTitle': 'Tu línea está vacía', 'emptyBody': '¡Arrastra una unidad a la línea!' }, 'drop': { 'gold': 'No tienes suficiente oro', 'mismatch': 'Solo se fusionan unidades idénticas. Suéltala en una plataforma libre o en su gemela.', 'maxRank': 'Rango máximo: ya no pueden fusionarse más', 'skillSlot': 'Las reliquias van en sus casillas', 'skillOwned': 'Ya tienes esta reliquia', 'skillsFull': 'Todas las casillas de reliquias están llenas', 'pactTarget': 'El Pacto de Almas necesita una unidad más débil para sacrificar', 'sold': 'Ya comprado', 'onPad': 'Suéltala en una plataforma de tu línea', 'benched': '{name} pasó al banco y no lucha en este combate' },
     // The one word on the thumb-zone button.
     'fight': 'Luchar',
     'recap': {
@@ -369,12 +369,17 @@ export default {
     },
     // Screen-reader labels for the wordless controls. {name} = unit / relic
     // name, {cost}/{n}/{max} = numbers.
+    // Pad counter chip beside the traits (shop). {n} = filled pads, {max} = pads in the line.
+    'pads': { 'title': 'Línea de batalla {n}/{max}', 'body': 'Solo luchan las {max} casillas de la arena; el banquillo espera. ¿Sin sitio? Fusiona dos unidades iguales en una más fuerte.', 'aria': 'Línea de batalla: {n} de {max} casillas ocupadas' },
+    // A unit's stat grid (tap a unit / codex).
+    'stats': { 'hp': 'Vida', 'atk': 'Ataque', 'def': 'Defensa', 'spd': 'Velocidad', 'range': 'Alcance', 'melee': 'Cuerpo a cuerpo', 'ranged': 'A distancia' },
     'aria': {
       'offer': '{name}, cuesta {cost} de oro',
       'sold': '{name}, vendido',
       'freeze': 'Congelar esta oferta para la siguiente ronda',
       'unfreeze': 'Descongelar esta oferta',
       'reroll': 'Nuevas ofertas por {cost} de oro',
+      'rerollFree': 'Nuevas ofertas gratis',
       'fighting': 'Batalla en curso',
       'hearts': '{n} de {max} corazones',
       'wins': '{n} de {max} victorias',
@@ -553,7 +558,9 @@ export default {
       'mergeHint': 'Fusiona dos {name} para descubrir',
       'buyHint': 'Disponible en la tienda',
       'tapHint': 'Toca una forma para ver su nombre',
-      'unknown': 'Forma sin descubrir'
+      'unknown': 'Forma sin descubrir',
+      // A family's strengths and weaknesses (codex detail).
+      'role': { 'ember': 'Luchador: golpes fuertes y quemaduras, piel normal.', 'frost': 'Ancla: resistente, daño moderado, ralentiza y congela.', 'stone': 'Muro: la mayor vida y la piel más dura, poco daño.', 'sky': 'Cañón de cristal: el que más pega, pero muy frágil.', 'void': 'Asedio: lento, golpes enormes en área, finísimo.', 'curio': 'Chispa: frágil, sus rayos saltan entre enemigos.', 'tide': 'Médico: golpes débiles que curan tu línea.', 'wild': 'Superviviente: garras rápidas, piel gruesa, se regenera.' }
     },
     // Fallback display names (the battle namespace `legionData` wins when present).
     'families': {

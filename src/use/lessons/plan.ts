@@ -86,6 +86,9 @@ export type MomentSpec =
   /** Roadmap #13: a ghost hand taps the snowflake, the card frosts over, the
    *  other cards turn into fresh ones while the frozen one stays. */
   | { kind: 'freeze'; button: string; card: string; others: string[] }
+  /** Owner 2026-12-19: a ghost hand presses the reroll button and every card turns
+   *  over into a fresh one (the first shop the button is there, run 1 round 4). */
+  | { kind: 'reroll'; button: string; cards: string[] }
 
 export interface LessonPlan {
   beckon?: BeckonSpec[]

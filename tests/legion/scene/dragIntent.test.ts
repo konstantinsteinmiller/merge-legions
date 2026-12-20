@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   parseDropKey, keyLoc, locKey, canMerge, sourceFromKey, resolveDropIntent,
-  validTargets, resolveTap, firstFreeLoc, type IntentBoard
+  validTargets, resolveTap, firstFreeLoc, refusalReason, intentWeight, type IntentBoard
 } from '@/use/legionDragIntent'
 import type { ShopOffer, UnitRef } from '@/game/legion/types'
 import { BENCH_SIZE, LINE_SIZE, RELIC_SLOTS } from '@/game/legion/constants'
@@ -217,5 +217,57 @@ describe('resolveTap', () => {
     const battle = { ...b, phase: 'battle' as const }
     expect(resolveTap('bench-0', 'bench-1', battle)).toEqual({ kind: 'deselect' })
     expect(resolveTap(null, 'shop-0', battle)).toEqual({ kind: 'none' })
+  })
+})
+
+// Playtest 2026-12-19: a refused drop only shook its card, and testers read it as
+// "dragging from the shop does nothing". Every refusal now says why.
+describe('refusalReason — a refused drop says why', () => {
+  const src = (key: string, b: IntentBoard) => sourceFromKey(key, b)
+
+  it('a card onto a different unit: only identical units merge', () => {
+    const b = withUnits([], [U('frost')], { offers: [unitOffer(1, U('ember'))] })
+    expect(resolveDropIntent(src('shop-0', b), 'line-0', b)).toBe('invalid')
+    expect(refusalReason(src('shop-0', b), 'line-0', b)).toBe('mismatch')
+  })
+  it('a card the player cannot afford: gold', () => {
+    const b = withUnits([], [], { gold: 2, offers: [unitOffer(1, U('ember'))] })
+    expect(refusalReason(src('shop-0', b), 'line-1', b)).toBe('gold')
+  })
+  it('identical capstones: max rank', () => {
+    const top = maxRank('ember')
+    const b = withUnits([U('ember', top)], [U('ember', top)])
+    expect(refusalReason(src('bench-0', b), 'line-0', b)).toBe('maxRank')
+  })
+  it('a relic onto a unit slot points at the relic slots; owned / full are named', () => {
+    const b = withUnits([], [], { offers: [relicOffer(1, 'meteor')] })
+    expect(refusalReason(src('shop-0', b), 'line-0', b)).toBe('skillSlot')
+    const owned = withUnits([], [], { relics: ['meteor'], offers: [relicOffer(1, 'meteor')] })
+    expect(refusalReason(src('shop-0', owned), 'relics', owned)).toBe('skillOwned')
+    const full = withUnits([], [], { relics: ['heal', 'warcry', 'shieldCrest'], offers: [relicOffer(1, 'meteor')] })
+    expect(refusalReason(src('shop-0', full), 'relics', full)).toBe('skillsFull')
+  })
+  it('nothing to say when the drop works or lands on nothing', () => {
+    const b = withUnits([], [U('ember')], { offers: [unitOffer(1, U('ember'))] })
+    expect(refusalReason(src('shop-0', b), 'line-0', b)).toBeNull() // a field merge
+    expect(refusalReason(src('shop-0', b), 'line-1', b)).toBeNull() // an empty pad
+    expect(refusalReason(src('shop-0', b), null, b)).toBeNull()
+  })
+})
+
+describe('field merge — a shop card dropped on its twin in the arena', () => {
+  it('merges there in one gesture', () => {
+    const b = withUnits([], [U('ember', 2), U('ember')], { offers: [unitOffer(1, U('ember'))] })
+    expect(resolveDropIntent(sourceFromKey('shop-0', b), 'line-1', b)).toBe('merge')
+    expect(resolveDropIntent(sourceFromKey('shop-0', b), 'line-0', b)).toBe('invalid')
+  })
+})
+
+describe('intentWeight — a close call goes to the drop that works', () => {
+  it('merge < empty pad < swap < refused', () => {
+    expect(intentWeight('merge')).toBeLessThan(intentWeight('buy'))
+    expect(intentWeight('buy')).toBe(intentWeight('place'))
+    expect(intentWeight('place')).toBeLessThan(intentWeight('swap'))
+    expect(intentWeight('swap')).toBeLessThan(intentWeight('invalid'))
   })
 })

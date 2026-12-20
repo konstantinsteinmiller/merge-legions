@@ -358,7 +358,7 @@ export default {
     'hud': { 'lives': 'ライフ', 'wins': '勝利 {n}/{max}' },
     'rival': { 'unknown': 'ライバル軍団', 'round': 'ラウンド {n}', 'aria': '次の相手：{name}、ラウンド {n}' },
     'hint': { 'merge': '同じ2体で1体の強いユニットに！', 'mergeRankUp': 'ユニットをマージしてランクアップ！' },
-    'rows': { 'front': '前列 +20% HP', 'back': '後列 +20% 攻撃' }, 'nudge': { 'benchTitle': 'ベンチのユニットは戦わない', 'benchBody': '列にドラッグしよう！', 'emptyTitle': '列が空っぽ', 'emptyBody': 'ユニットを列にドラッグしよう！' },
+    'rows': { 'front': '前列 +20% HP', 'back': '後列 +20% 攻撃' }, 'nudge': { 'benchTitle': 'ベンチのユニットは戦わない', 'benchBody': '列にドラッグしよう！', 'emptyTitle': '列が空っぽ', 'emptyBody': 'ユニットを列にドラッグしよう！' }, 'drop': { 'gold': 'ゴールドが足りない', 'mismatch': '合体できるのは同じユニットだけ。空いている台座か、同じユニットの上に置こう。', 'maxRank': '最高ランク：これ以上は合体できない', 'skillSlot': 'レリックはレリック枠に入れよう', 'skillOwned': 'このレリックはもう持っている', 'skillsFull': 'レリック枠がすべて埋まっている', 'pactTarget': '魂の契約には生贄にする弱いユニットが必要', 'sold': '購入済み', 'onPad': '列の台座の上に置こう', 'benched': '{name}はベンチに下がり、この戦いには出ない' },
     // The one word on the thumb-zone button.
     'fight': '戦う',
     'recap': {
@@ -371,12 +371,17 @@ export default {
     },
     // Screen-reader labels for the wordless controls. {name} = unit / relic
     // name, {cost}/{n}/{max} = numbers.
+    // Pad counter chip beside the traits (shop). {n} = filled pads, {max} = pads in the line.
+    'pads': { 'title': '戦列 {n}/{max}', 'body': 'アリーナの{max}マスだけが戦い、ベンチは待機します。空きがない？同じユニット2体を合成して、より強い1体にしよう。', 'aria': '戦列：{max}マス中{n}マス使用' },
+    // A unit's stat grid (tap a unit / codex).
+    'stats': { 'hp': '体力', 'atk': '攻撃', 'def': '防御', 'spd': '速度', 'range': '射程', 'melee': '近接', 'ranged': '遠距離' },
     'aria': {
       'offer': '{name}、価格{cost}ゴールド',
       'sold': '{name}、売却済み',
       'freeze': 'この商品を次のラウンドまで凍結',
       'unfreeze': 'この商品の凍結を解除',
       'reroll': '{cost}ゴールドで商品を入れ替え',
+      'rerollFree': '新しい品ぞろえを無料で',
       'fighting': 'バトル中',
       'hearts': 'ハート{max}個中{n}個',
       'wins': '{max}勝中{n}勝',
@@ -555,7 +560,9 @@ export default {
       'mergeHint': '{name}を2体マージして発見',
       'buyHint': 'ショップで入手',
       'tapHint': '形態をタップして名前を表示',
-      'unknown': '未発見の形態'
+      'unknown': '未発見の形態',
+      // A family's strengths and weaknesses (codex detail).
+      'role': { 'ember': '闘士：重い一撃と炎上、普通の皮。', 'frost': '要：頑丈、ほどほどのダメージ、減速と凍結。', 'stone': '壁：最大の体力と最も硬い皮、ダメージは低い。', 'sky': 'ガラスの大砲：最強の攻撃、でもとても脆い。', 'void': '攻城：遅いが巨大な範囲攻撃、紙のように薄い。', 'curio': '火花：脆い、雷が敵から敵へ連鎖する。', 'tide': '衛生兵：弱い攻撃で戦列を回復する。', 'wild': '生存者：素早い爪、厚い皮、再生する。' }
     },
     // Fallback display names (the battle namespace `legionData` wins when present).
     'families': {

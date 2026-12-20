@@ -22,7 +22,7 @@ export type LegionEvent =
   | { type: 'move'; from: UnitLoc; to: UnitLoc; swapped: boolean }
   | { type: 'place'; unit: UnitRef; to: UnitLoc } // bench → line
   | { type: 'sell'; unit: UnitRef; gold: number }
-  | { type: 'reroll'; paidWith: 'gold' | 'ad' }
+  | { type: 'reroll'; paidWith: 'gold' | 'ad' | 'free' }
   | { type: 'freeze'; offerIndex: number; frozen: boolean }
   | { type: 'relicBuy'; relic: RelicId }
   | { type: 'soulPact'; copied: UnitRef; replaced: UnitRef }

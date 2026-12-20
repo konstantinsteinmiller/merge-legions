@@ -188,6 +188,68 @@ export const resolveDropIntent = (
   return null
 }
 
+/**
+ * WHY a drop was refused, in words the player can act on (playtest
+ * 2026-12-19: a card dragged onto a different unit only shook, and testers read
+ * it as "dragging from the shop does nothing"). Null when the drop would work,
+ * or when there is nothing to say (released over nothing).
+ */
+export type RefusalReason =
+  | 'gold'        // can't afford it
+  | 'mismatch'    // a unit onto a different unit: only twins merge
+  | 'maxRank'     // identical capstones: nothing left to merge into
+  | 'skillSlot'   // a skill dragged onto a unit / slot: skills go to the skill bar
+  | 'skillOwned'  // that skill is already in the bar
+  | 'skillsFull'  // the skill bar is full
+  | 'pactTarget'  // Soul Pact needs a unit with a donor
+  | 'sold'
+
+export const refusalReason = (
+  src: DragSourceInfo | null,
+  targetKey: string | null | undefined,
+  board: IntentBoard
+): RefusalReason | null => {
+  if (!src || resolveDropIntent(src, targetKey, board) !== 'invalid') return null
+  const target = parseDropKey(targetKey)
+  const slot = target && (target.zone === 'bench' || target.zone === 'line')
+  const there = slot ? unitAt(board, { zone: target.zone as 'bench' | 'line', index: target.index }) : null
+  if (src.kind === 'owned') {
+    if (there && isTwin(src.unit, there)) return 'maxRank'
+    return null
+  }
+  const offer = src.offer
+  if (offer.sold) return 'sold'
+  if (offer.kind === 'unit') {
+    if (board.gold < offer.cost) return 'gold'
+    if (there && offer.unit && isTwin(offer.unit, there)) return 'maxRank'
+    return there ? 'mismatch' : null
+  }
+  if (isSoulPact(offer)) return board.gold < offer.cost ? 'gold' : 'pactTarget'
+  if (slot) return 'skillSlot'
+  if (board.gold < offer.cost) return 'gold'
+  if (offer.relic && board.relics.includes(offer.relic)) return 'skillOwned'
+  if (board.relics.length >= board.relicSlots) return 'skillsFull'
+  return null
+}
+
+/**
+ * How strongly a drop target pulls when several overlap under the finger
+ * (lower = preferred). Small phones pack the line's hit boxes together, and the
+ * nearest box was often an OCCUPIED pad: the carried unit swapped the player's
+ * fighter out, or a shop card was refused, when an empty pad or a twin sat right
+ * there (playtest 2026-12-19, mobile). A merge or an empty pad now wins a close
+ * call; a swap still happens when the finger is clearly on that unit.
+ */
+export const intentWeight = (intent: DropIntent | null): number => {
+  switch (intent) {
+    case 'merge': return 0.55
+    case 'pact': return 0.6
+    case 'buy': case 'place': case 'move': return 0.8
+    case 'invalid': return 1.6
+    default: return 1
+  }
+}
+
 /** Every drop key a source could be released on, with its intent — lights the
  *  valid targets while a unit is carried or selected. `invalid` targets are
  *  left out; the caller only lights what would succeed. */

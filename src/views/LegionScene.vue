@@ -43,12 +43,14 @@ import { previewOpponent } from '@/game/legion/opponents'
 import { bossFor } from '@/game/legion/bots'
 import { leagueFor, arenaArtKey } from '@/game/legion/leagues'
 import { bossArt, WALKER_ART } from '@/components/legion/arena/arenaLook'
-import type { BattleUnitSpec } from '@/game/legion/types'
+import type { BattleUnitSpec, UnitRef } from '@/game/legion/types'
 import type { FamilyId } from '@/game/legion/types'
+import { useI18n } from 'vue-i18n'
+import { unitStatLines } from '@/use/unitStatLines'
 import type { ArtKey } from '@/game/artCatalogue'
 import { demandedArtKeys, probeArtKeys, shippedSrc, whenArtSettled } from '@/use/useArtOverrides'
 import { img as primeCanvasImage } from '@/components/legion/arena/arenaCanvas'
-import { preloadFirstScreenKit, runeKitSrc } from '@/use/useRuneKit'
+import { preloadFirstScreenKit, PROLOGUE_GATE_KIT, runeKitSrc } from '@/use/useRuneKit'
 import { garrisonReport } from '@/use/useGarrison'
 import { releaseDeferredLoading, trackSplashAsset, markSceneReady, decodeSrc, SPLASH_CAP_MS } from '@/use/useAssets'
 import { loaderGone, whenLoaderGone } from '@/use/useLoaderGone'
@@ -71,6 +73,7 @@ import FightButton, { nudgeFight, requestFight } from '@/components/legion/Fight
 import { onLegionEvent } from '@/game/legion/events'
 import { isAnyModalOpen } from '@/use/useModalState'
 import RerollButton from '@/components/legion/RerollButton.vue'
+import PadCounter from '@/components/legion/PadCounter.vue'
 const RecapCard = lateComponent(loadRecapCard)
 import ResumeBanner from '@/components/legion/ResumeBanner.vue'
 import LegionFxLayer from '@/components/legion/LegionFxLayer.vue'
@@ -168,7 +171,26 @@ if (import.meta.env.VITE_APP_POKI === 'true') {
 }
 
 // ─── Drag / tap pipeline + long-press tips ──────────────────────────────────
+const { t, locale } = useI18n()
+/** A unit's info tip: name, family, and its stat grid (owner 2026-12-20). */
+const showUnitTip = (u: UnitRef, el: HTMLElement): void => {
+  showTip(el, unitName(u), familyName(u.family), FAMILIES[u.family].color, { stats: unitStatLines(u, locale.value, t) })
+}
 useLegionDrag(rootEl, {
+  // A tap that picks up an owned unit (tap-to-move) shows what it is, too.
+  onSelect: (key, el) => {
+    const src = sourceFromKey(key, {
+      phase: legion.phase.value,
+      gold: legion.gold.value,
+      bench: legion.bench.value,
+      line: legion.line.value,
+      offers: legion.offers.value,
+      sellEnabled: featureVisible('sell'),
+      relics: legion.relics.value,
+      relicSlots: RELIC_SLOTS
+    })
+    if (src?.kind === 'owned') showUnitTip(src.unit, el)
+  },
   onLongPress: (key, el) => {
     const src = sourceFromKey(key, {
       phase: legion.phase.value,
@@ -182,8 +204,7 @@ useLegionDrag(rootEl, {
     })
     if (!src) return
     if (src.kind === 'owned' || src.offer.unit) {
-      const u = src.kind === 'owned' ? src.unit : src.offer.unit!
-      showTip(el, unitName(u), familyName(u.family), FAMILIES[u.family].color)
+      showUnitTip(src.kind === 'owned' ? src.unit : src.offer.unit!, el)
       return
     }
     if (src.offer.relic) showTip(el, relicName(src.offer.relic), relicDesc(src.offer.relic))
@@ -193,6 +214,8 @@ useLegionDrag(rootEl, {
 // ─── Layout ─────────────────────────────────────────────────────────────────
 /** Arena | console side by side whenever the viewport is clearly landscape. */
 const sideBySide = computed(() => windowWidth.value > windowHeight.value * 1.15)
+/** Portrait shops carry the reroll button in a header strip over the cards. */
+const rerollInShop = computed(() => !sideBySide.value && featureVisible('reroll'))
 /**
  * Phone portrait (owner, 2026-12-13): the meta buttons covered most of the
  * arena there. They move to a right sidebar beside the bench and the shop,
@@ -231,6 +254,9 @@ const SHOP_PAD_X = 8
  *  overhang above, the chip overhang (+2 px ring) below, and between two rows
  *  the chip's overhang + the badge's + 1 px (in a 3 + 2 the lower row's badges
  *  sit right under the upper row's chips). Keep in step with ShopBar `.is-sized`. */
+/** Portrait: the strip over the cards that holds the reroll button (owner 2026-12-19:
+ *  left of FIGHT a first-timer never saw it; over the cards it reads as "new cards"). */
+const SHOP_HEAD = 36
 const shopHeight = (cw: number, rows: number): number =>
   SHOP_BADGE_TOP + rows * cw * CARD_ASPECT + (rows - 1) * (cw * CHIP_HANG + SHOP_BADGE_TOP + 1) + cw * CHIP_HANG + 2
 
@@ -325,21 +351,33 @@ const dims = computed(() => {
     // three (rounds 1–2), or 3 + 3 from round 3.
     const padC = clamp(Math.min(windowWidth.value, windowHeight.value) * 0.03, 14, 22)
     const rowW = cw - padC * 2 - SHOP_PAD_X * 2
-    const roomH = H - padC * 2 - fightH - gap * 2 - (cell * 2 + benchGap + 8)
+    const roomFor = (c: number): number => H - padC * 2 - fightH - gap * 2 - (c * 2 + benchGap + 8)
     const slots = shopSlots.value
     const sGap = clamp(W * 0.012, 8, 14)
-    const fitW = (rows: number): number => {
+    const fitW = (rows: number, c = cell): number => {
       const cols = rows === 1 ? slots : Math.ceil(slots / 2)
       const byW = (rowW - (cols - 1) * sGap - (rows === 1 && slots > 3 ? sGap : 0)) / cols
-      const byH = (roomH - 9 - 8 * (rows - 1)) / (rows * (CARD_ASPECT + CHIP_HANG))
+      const byH = (roomFor(c) - 9 - 8 * (rows - 1)) / (rows * (CARD_ASPECT + CHIP_HANG))
       return Math.min(cardMax, byW, byH)
     }
     // What the unsized single row gives today (its height band, or the width).
     const flatW = Math.min((shopH - 9) / (CARD_ASPECT + CHIP_HANG), (rowW - slots * sGap) / slots)
-    const rows = slots > 3 && fitW(2) > fitW(1) ? 2 : 1
-    const cardW = fitW(rows)
+    // A short wide screen (playtest 2026-12-19, 1100 × 620): six cards in one
+    // row came out ~65 px under bench tiles of 100+. The bench may give up to
+    // 30 % of its cell so the shop's 3 + 3 gets real cards: the cell that
+    // best balances the two (cards as big as a bench tile) wins.
+    let benchCell = cell
+    if (slots > 3) {
+      let best = Math.min(cell, fitW(2, cell))
+      for (let c = cell - 2; c >= cell * 0.7; c -= 2) {
+        const score = Math.min(c, fitW(2, c))
+        if (score > best + 0.5) { best = score; benchCell = c }
+      }
+    }
+    const rows = slots > 3 && fitW(2, benchCell) > fitW(1, benchCell) ? 2 : 1
+    const cardW = fitW(rows, benchCell)
     if (cardW < flatW * 1.15) return flat
-    return { ...flat, sized: true, shopH: shopHeight(cardW, rows), rows, cols: rows === 1 ? slots : Math.ceil(slots / 2), cardW, cardGap: sGap }
+    return { ...flat, sized: true, cellMax: benchCell, shopH: shopHeight(cardW, rows), rows, cols: rows === 1 ? slots : Math.ceil(slots / 2), cardW, cardGap: sGap }
   }
   // Portrait: the stage is shared out between arena · bench · shop · FIGHT.
   // The shop cards get a real size first (≈ the bench cell), the arena takes
@@ -369,7 +407,8 @@ const dims = computed(() => {
   const lowW = Math.min(wantW, floorW)
   const perCardW = shopHeight(1, rows) - shopHeight(0, rows)
 
-  const avail = H - fightH - gap * 3
+  const head = rerollInShop.value ? SHOP_HEAD : 0
+  const avail = H - fightH - gap * 3 - head
   const arenaMin = H * 0.29
   const arenaMax = H * 0.46
   let cardW = wantW
@@ -398,9 +437,10 @@ const dims = computed(() => {
   }
   // Below the floor even so (a tiny viewport): the bench box absorbs it.
   const arenaShop = clamp(arena, arenaMin, arenaMax)
-  const shopH = shopHeight(cardW, rows)
+  const shopH = shopHeight(cardW, rows) + head
   const arenaBattle = H * 0.6
-  return { sbs: false, compact: false, sized: true, gap, benchGap, shopH, fightH, cellMax, cardMax, cw: W, arenaH: bigArena.value ? arenaBattle : arenaShop, arenaW: W, arenaShop, rows, cols, cardW, cardGap, benchCols: 4, benchColW: 0, shopColW: 0, side }
+  const blockW = cols * cardW + (cols - 1) * cardGap + (rows === 1 && slots > 3 ? cardGap : 0)
+  return { sbs: false, compact: false, sized: true, gap, benchGap, shopH, fightH, head, blockW, cellMax, cardMax, cw: W, arenaH: bigArena.value ? arenaBattle : arenaShop, arenaW: W, arenaShop, rows, cols, cardW, cardGap, benchCols: 4, benchColW: 0, shopColW: 0, side }
 })
 
 /** Meta buttons the arena's right edge has room for in one column (below the
@@ -437,6 +477,8 @@ const stageStyle = computed<Record<string, string>>(() => {
     '--bench-gap': `${d.benchGap.toFixed(1)}px`,
     '--shop-h': `${bigArena.value ? 0 : d.shopH.toFixed(1)}px`,
     '--shop-h-full': `${d.shopH.toFixed(1)}px`,
+    '--shop-head': `${'head' in d ? (d.head as number) : 0}px`,
+    '--shop-block-w': `${'blockW' in d ? (d.blockW as number).toFixed(1) : 0}px`,
     '--fight-h': `${d.fightH.toFixed(1)}px`,
     '--cell-max': `${d.cellMax.toFixed(1)}px`,
     '--card-max': `${d.cardMax.toFixed(1)}px`,
@@ -556,7 +598,9 @@ const releaseWhenSettled = (): void => {
   // and for a first-timer the intro story that plays the moment it goes.
   const tracked: Promise<unknown>[] = []
   const track = (p: Promise<unknown>): void => { tracked.push(trackSplashAsset(p)) }
-  track(preloadFirstScreenKit())
+  // The prologue's first screen lifts the splash on what the first tap needs (PROLOGUE_GATE_KIT).
+  const prologueGate = !!s.showOff && s.phase === 'shop'
+  track(preloadFirstScreenKit(prologueGate ? PROLOGUE_GATE_KIT : undefined))
   for (const k of new Set<ArtKey>([...keys, ...battle])) track(whenArtSettled([k]))
   for (const p of sigils) track(p)
   if (typeof document !== 'undefined' && document.fonts?.ready) track(document.fonts.ready)
@@ -581,7 +625,7 @@ const releaseWhenSettled = (): void => {
       if (src) track(decodeSrc(src))
     }
   }
-  void dressScene(tracked)
+  void dressScene(tracked, prologueGate)
 }
 
 /** A frame, or 120 ms when the page gets none (a hidden tab, a capture tool). */
@@ -594,7 +638,9 @@ const afterFrame = (): Promise<void> => new Promise((done) => {
  *  (opacity is ignored: the scene is still transparent while it dresses). */
 const seenSrcs = new Set<string>()
 const urlRe = /url\(["']?([^"')]+)["']?\)/g
-const scanScreen = (): Promise<void>[] => {
+/** The chrome around the prologue's first tap — the HUD, the bench — loads right behind the splash. */
+const PROLOGUE_LATE_CHROME = '.legion-hud, .bench-grid'
+const scanScreen = (skip?: string): Promise<void>[] => {
   const out: Promise<void>[] = []
   const add = (raw: string): void => {
     if (!raw || raw.startsWith('data:')) return
@@ -608,6 +654,7 @@ const scanScreen = (): Promise<void>[] => {
   const H = window.innerHeight
   for (const el of document.body.querySelectorAll<HTMLElement>('*')) {
     if (el.closest('.splash-backdrop, .splash-logo')) continue
+    if (skip && el.closest(skip)) continue
     const r = el.getBoundingClientRect()
     if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.right < 0 || r.top > H || r.left > W) continue
     if (el instanceof HTMLImageElement) {
@@ -623,7 +670,8 @@ const scanScreen = (): Promise<void>[] => {
   }
   return out
 }
-const dressScene = async (explicit: Promise<unknown>[]): Promise<void> => {
+const dressScene = async (explicit: Promise<unknown>[], prologueGate = false): Promise<void> => {
+  const skip = prologueGate ? PROLOGUE_LATE_CHROME : undefined
   const cap = new Promise<void>((done) => window.setTimeout(done, SPLASH_CAP_MS))
   const settle = (ps: Promise<unknown>[]): Promise<unknown> => Promise.race([Promise.allSettled(ps), cap])
   // Two passes over what actually rendered. The first runs right away, beside
@@ -638,11 +686,11 @@ const dressScene = async (explicit: Promise<unknown>[]): Promise<void> => {
     .map((k) => trackSplashAsset(whenArtSettled([k])))
   await nextTick()
   await afterFrame()
-  await settle([...explicit, ...demandedNow(), ...scanScreen().map((p) => trackSplashAsset(p))])
+  await settle([...explicit, ...demandedNow(), ...scanScreen(skip).map((p) => trackSplashAsset(p))])
   await nextTick()
   await afterFrame()
   await afterFrame()
-  await settle([...demandedNow(), ...scanScreen().map((p) => trackSplashAsset(p))])
+  await settle([...demandedNow(), ...scanScreen(skip).map((p) => trackSplashAsset(p))])
   dressing.value = false
   markSceneReady()
   // The rest of the art and the SFX follow once the scene shows and the link is
@@ -696,7 +744,9 @@ onBeforeUnmount(() => {
             LegionArena.arena-comp
           //- Overlays riding the arena's top edge.
           div.arena-top
-            TraitChips
+            div.arena-top-left
+              PadCounter
+              TraitChips
             RelicStrip
           Transition(name="fade")
             div.arena-meta(v-if="!metaSide && !dims.compact" v-show="phase === 'shop'")
@@ -712,12 +762,15 @@ onBeforeUnmount(() => {
           div.bench-box
             div.bench-fit
               BenchGrid(:cols="dims.benchCols")
-          div.shop-box(:class="{ 'is-folded': inBattle || (battleFirst && !prologueCard) }")
+          div.shop-box(:class="{ 'is-folded': inBattle || (battleFirst && !prologueCard), 'has-head': rerollInShop }")
+            div.shop-head(v-if="rerollInShop")
+              div.shop-head__row
+                RerollButton(pill)
             div.shop-inner
               ShopBar(:rows="dims.rows" :cols="dims.cols" :sized="dims.sized")
           div.bottom-row
             div.bottom-side.bottom-side--l
-              RerollButton
+              RerollButton(v-if="!rerollInShop")
             div.fight-cell
               FightButton
             div.bottom-side.bottom-side--r
@@ -860,6 +913,11 @@ onBeforeUnmount(() => {
     transition: transform 0.45s cubic-bezier(0.22, 0.9, 0.24, 1)
 // In battle the arena's own HUD (HP bars) needs the top band: the overlays
 // tuck themselves smaller into the corners.
+.arena-top-left
+  display: flex
+  align-items: flex-start
+  gap: clamp(3px, 1vw, 6px)
+  pointer-events: none
 .phase-battle .arena-top, .phase-recap .arena-top
   :deep(.trait-chips), :deep(.relic-strip)
     transform: scale(0.78)
@@ -1002,6 +1060,30 @@ onBeforeUnmount(() => {
   top: 0
   height: var(--shop-h-full)
   transition: transform 0.45s ease
+// Portrait: the reroll strip over the cards; the pill sits flush with the cards' right edge.
+.shop-head
+  position: absolute
+  left: 0
+  right: 0
+  top: 0
+  height: var(--shop-head)
+  display: flex
+  justify-content: center
+  align-items: center
+.shop-head__row
+  width: min(100%, var(--shop-block-w))
+  height: 100%
+  display: flex
+  justify-content: flex-end
+  align-items: center
+  padding: 2px 0 0
+  box-sizing: border-box
+  :deep(.reroll-btn)
+    width: clamp(84px, 26vw, 112px)
+    height: calc(100% - 2px)
+.has-head .shop-inner
+  top: var(--shop-head)
+  height: calc(var(--shop-h-full) - var(--shop-head))
 .is-folded .shop-inner
   transform: translateY(45%) scale(0.94)
 

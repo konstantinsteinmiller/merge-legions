@@ -50,8 +50,9 @@ describe('heat', () => {
   it('a hotter player gets tighter wins, the 3-round gap more often and one more fate loss', () => {
     expect(trimCap(0)).toBe(0.55)
     expect(trimCap(HEAT_MAX)).toBeLessThan(trimCap(0))
-    expect(fateBudget(0)).toBe(2)
-    expect(fateBudget(2)).toBe(3)
+    // 2026-12-20: one more near miss per run (a win follows every loss now; old-balance.md had 2 / 3)
+    expect(fateBudget(0)).toBe(3)
+    expect(fateBudget(2)).toBe(4)
     const threes = (heat: number) => Array.from({ length: 400 }, (_, i) => fateGap(i * 7919 + 1, heat)).filter((g) => g === 3).length
     expect(threes(HEAT_MAX)).toBeGreaterThan(threes(0) + 80)
     expect(fateGap(4242, 0)).toBe(fateGap(4242, 0))
@@ -76,9 +77,9 @@ describe('fate eligibility', () => {
     expect(isFateEligible(runAt({ seed: seed3, runIndex: 1, round: 4, history: wins(3) }), 0)).toBe(false)
     expect(isFateEligible(runAt({ seed: seed3, round: 8, history: wins(7), lives: FATE_MIN_LIVES - 1 }), 0)).toBe(false)
     expect(isFateEligible(runAt({ seed: seed3, round: 8, history: wins(7), lives: FATE_MIN_LIVES }), 0)).toBe(true)
-    const twoFates = [rec('loss', 1, 'fate'), rec('loss', 2, 'fate'), ...wins(4).map((r, i) => ({ ...r, round: i + 3 }))]
-    expect(isFateEligible(runAt({ seed: seed3, round: 7, history: twoFates }), 0)).toBe(false)
-    expect(isFateEligible(runAt({ seed: seed3, round: 7, history: twoFates }), 2)).toBe(true)
+    const threeFates = [rec('loss', 1, 'fate'), rec('loss', 2, 'fate'), rec('loss', 3, 'fate'), ...wins(4).map((r, i) => ({ ...r, round: i + 4 }))]
+    expect(isFateEligible(runAt({ seed: seed3, round: 8, history: threeFates }), 0)).toBe(false)
+    expect(isFateEligible(runAt({ seed: seed3, round: 8, history: threeFates }), 2)).toBe(true)
   })
 
   it('slack: empty pads while units wait on the bench', () => {
@@ -107,7 +108,8 @@ describe('on a real fight (battle sim + tuner)', () => {
   })
 
   it('…and outside the rhythm wins, but trimmed below the cap — never a walkover', () => {
-    const { o, r } = fight(runAt({ round: 7, history: [...wins(5), rec('loss', 6)], line: STRONG }))
+    // (one win since the last loss: off the fate rhythm, and not the mercy round right after a loss)
+    const { o, r } = fight(runAt({ round: 7, history: [...wins(4), rec('loss', 5), rec('win', 6)], line: STRONG }))
     expect(o.director).toBe('trim')
     expect(r.outcome).toBe('win')
     expect(r.hpFrac.player).toBeLessThanOrEqual(trimCap(0) + 0.05)
@@ -115,7 +117,7 @@ describe('on a real fight (battle sim + tuner)', () => {
 
   it('an outclassed line is beaten closely — unless it left pads empty with units on the bench', () => {
     const weak: RunState['line'] = [u('stone', 4), u('ember', 4), u('ember', 4), u('frost', 4), u('frost', 4)]
-    const hist = [...wins(3), rec('loss', 4), rec('win', 5), rec('win', 6), rec('win', 7), rec('loss', 8), rec('win', 9), rec('win', 10), rec('loss', 11)]
+    const hist = [...wins(3), rec('loss', 4), rec('win', 5), rec('win', 6), rec('win', 7), rec('loss', 8), rec('win', 9), rec('loss', 10), rec('win', 11)]
     const { o, r } = fight(runAt({ round: 13, history: hist, line: weak }))
     expect(o.director).toBe('soften')
     expect(r.outcome).toBe('loss')

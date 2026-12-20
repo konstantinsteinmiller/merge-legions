@@ -56,6 +56,9 @@ export interface CombatStats {
   speed: number
   ranged: boolean
   critChance: number
+  /** Defense: the share of every incoming hit (and damage over time) this unit
+   *  shrugs off, 0..1. Fighters only (walkers and bosses: 0). */
+  def?: number
 }
 
 /** Rank-1 stat block per role. Tuned by `scripts/legion/balance.mjs`. */
@@ -66,20 +69,35 @@ interface RoleBase {
   range: number
   speed: number
   critChance: number
+  def: number
 }
 
 /** Melee reach (centre to centre, two standard bodies ≈ 7 apart when touching). */
 export const MELEE_RANGE = 9
 
+/**
+ * Family identities (owner 2026-12-20: "every family has its strengths and
+ * weaknesses — earth tanky but low damage, wind high damage but very squishy").
+ * The previous blocks are in old-balance.md.
+ *
+ *   stone  (earth)  the wall: the most HP and almost a fifth of every hit shrugged off, barely scratches
+ *   sky    (wind)   glass cannon: the hardest hitter (fast, crits), folds in a few blows
+ *   ember  (fire)   brawler: heavy melee hits and burn, ordinary hide
+ *   wild   (nature) the survivor: quick claws, thick skin, regrows
+ *   frost  (ice)    the anchor: modest damage, sturdy, slows and freezes
+ *   tide   (water)  the medic: weak hits that heal the line
+ *   curio  (arcane) the spark: fragile, chains its bolts
+ *   void   (shadow) the siege: slow, huge splashing blows, paper-thin
+ */
 export const ROLE_BASE: Readonly<Record<FamilyRole, RoleBase>> = {
-  tank: { hp: 204, atk: 9, attackInterval: 1.2, range: MELEE_RANGE, speed: 9, critChance: 0.05 },
-  bruiser: { hp: 162, atk: 16, attackInterval: 1.0, range: MELEE_RANGE, speed: 12, critChance: 0.05 },
-  skirmisher: { hp: 156, atk: 11.6, attackInterval: 0.65, range: MELEE_RANGE, speed: 16, critChance: 0.08 },
-  controller: { hp: 110, atk: 12.5, attackInterval: 1.2, range: 30, speed: 10, critChance: 0.05 },
-  striker: { hp: 94, atk: 12.6, attackInterval: 0.9, range: 36, speed: 11, critChance: 0.2 },
-  healer: { hp: 110, atk: 11, attackInterval: 1.1, range: 28, speed: 10, critChance: 0.05 },
-  caster: { hp: 104, atk: 16.6, attackInterval: 1.3, range: 34, speed: 10, critChance: 0.05 },
-  artillery: { hp: 94, atk: 19.5, attackInterval: 1.6, range: 42, speed: 9, critChance: 0.05 }
+  tank: { hp: 184, atk: 7.8, attackInterval: 1.2, range: MELEE_RANGE, speed: 9, critChance: 0.05, def: 0.18 },
+  bruiser: { hp: 152, atk: 17.8, attackInterval: 1.0, range: MELEE_RANGE, speed: 12, critChance: 0.05, def: 0.05 },
+  skirmisher: { hp: 158, atk: 11.8, attackInterval: 0.65, range: MELEE_RANGE, speed: 16, critChance: 0.08, def: 0.1 },
+  controller: { hp: 122, atk: 12.4, attackInterval: 1.2, range: 30, speed: 10, critChance: 0.05, def: 0.1 },
+  striker: { hp: 76, atk: 15.6, attackInterval: 0.85, range: 36, speed: 11, critChance: 0.2, def: 0 },
+  healer: { hp: 116, atk: 11, attackInterval: 1.1, range: 28, speed: 10, critChance: 0.05, def: 0.05 },
+  caster: { hp: 100, atk: 17.6, attackInterval: 1.3, range: 34, speed: 10, critChance: 0.05, def: 0 },
+  artillery: { hp: 86, atk: 21, attackInterval: 1.6, range: 42, speed: 9, critChance: 0.05, def: 0 }
 }
 
 const clampRank = (family: FamilyId, rank: number): number =>
@@ -101,7 +119,8 @@ export function unitStats(u: UnitRef): CombatStats {
     range: fam.ranged ? base.range + (r - 1) * 0.6 : base.range,
     speed: base.speed,
     ranged: fam.ranged,
-    critChance: ab.critChance
+    critChance: ab.critChance,
+    def: base.def
   }
 }
 
@@ -242,7 +261,7 @@ export function unitAbility(u: UnitRef): UnitAbility {
 const rawPower = (u: UnitRef): number => {
   const s = unitStats(u)
   const a = unitAbility(u)
-  const effHp = s.hp * (1 + a.shieldFrac + a.regenFrac * 12 + a.lifesteal * 0.5)
+  const effHp = (s.hp * (1 + a.shieldFrac + a.regenFrac * 12 + a.lifesteal * 0.5)) / (1 - (s.def ?? 0))
   let dps = (s.atk / s.attackInterval) * (1 + a.critChance * (a.critMult - 1))
   dps *= 1 + a.burnFrac * a.burnSecs * 0.5 + a.splashFrac * 0.8 + a.poisonFrac * a.poisonStacks * 2
   if (a.chainEvery > 0) dps *= 1 + (a.chainFrac * a.chainJumps * 0.6) / a.chainEvery

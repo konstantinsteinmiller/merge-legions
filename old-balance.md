@@ -1,0 +1,118 @@
+# Old balance (before the family-identity rebalance of 2026-12-20)
+
+A snapshot of every number the 2026-12-20 rebalance touches, so it can be
+restored if the new one does not click with players or turns out too hard or
+unfair.
+
+**Fastest restore:** every file below was unmodified at commit `0fdd32b`
+("enemy rebalance, fixing layout issues, leaderboard openable"):
+
+```sh
+git show 0fdd32b:src/game/legion/stats.ts      > src/game/legion/stats.ts
+git show 0fdd32b:src/game/legion/opponents.ts  > src/game/legion/opponents.ts
+git show 0fdd32b:src/game/legion/bots.ts       > src/game/legion/bots.ts
+git show 0fdd32b:src/game/legion/director.ts   > src/game/legion/director.ts
+git show 0fdd32b:src/game/legion/enemies.ts    > src/game/legion/enemies.ts
+git show 0fdd32b:src/game/legion/traits.ts     > src/game/legion/traits.ts
+```
+
+The battle sim's `def` (damage reduction) field is new. With the old
+`stats.ts` back, every unit's `def` reads as 0 and the sim behaves exactly as
+before. The Cloudflare ghost Worker re-simulates fights with these same files,
+so redeploy it together with any restore.
+
+---
+
+## Unit stats — `src/game/legion/stats.ts`
+
+`RANK_GROWTH = 2.1` (HP and ATK × 2.1 per rank). Ranged units gain +0.6 range
+per rank. `POWER_RANK1 = 50` (every family's rank-1 unit is normalised to the
+same power). There was no defense stat.
+
+### Rank-1 stat block per role (`ROLE_BASE`)
+
+| role (family)         | hp  | atk  | attack interval (s) | range | speed | crit |
+|-----------------------|-----|------|---------------------|-------|-------|------|
+| tank (stone)          | 204 | 9    | 1.2                 | 9     | 9     | 0.05 |
+| bruiser (ember)       | 162 | 16   | 1.0                 | 9     | 12    | 0.05 |
+| skirmisher (wild)     | 156 | 11.6 | 0.65                | 9     | 16    | 0.08 |
+| controller (frost)    | 110 | 12.5 | 1.2                 | 30    | 10    | 0.05 |
+| striker (sky)         | 94  | 12.6 | 0.9                 | 36    | 11    | 0.2  |
+| healer (tide)         | 110 | 11   | 1.1                 | 28    | 10    | 0.05 |
+| caster (curio)        | 104 | 16.6 | 1.3                 | 34    | 10    | 0.05 |
+| artillery (void)      | 94  | 19.5 | 1.6                 | 42    | 9     | 0.05 |
+
+`MELEE_RANGE = 9`.
+
+### Family signatures (`unitAbility`, r = rank)
+
+- **ember:** burnFrac 0.2 + 0.03r, burn 3 s. From rank 3, eruption: splash 0.3 + 0.05(r − 3), radius 9, and the splash burns.
+- **frost:** slow 1.4 + 0.1r s. From rank 3, a freeze nova every max(5, 7.5 − 0.5(r − 3)) s, radius 11 + r, freeze 0.8 + 0.1r s, nova damage 0.6.
+- **stone:** shield (r = 1: 0.12, else 0.1 + 0.07r) of max HP, knockback 1.6 + 0.2r. From rank 4, stun on hit 0.2 s.
+- **sky:** crit 0.2 + 0.025r.
+- **void:** splash 0.42 + 0.04r, radius 9 + 0.5r. From rank 5, a black hole every 8 s, radius 16, total damage 1.2 × atk.
+- **curio:** a chain every 3rd hit (every 2nd from rank 4), jumps 2 + floor((r − 1) / 3), chain damage 0.6, radius 18.
+- **tide:** heals the weakest ally by 0.6 + 0.1r × atk. From rank 3, poison 0.12 per stack, max stacks 3 + floor((r − 3) / 2).
+- **wild:** regen 0.016 + 0.002r of max HP per second. From rank 3, lifesteal 0.12 + 0.03(r − 3).
+
+## Traits — `src/game/legion/traits.ts`
+
+| family | level 2                                           | level 4                                         |
+|--------|---------------------------------------------------|-------------------------------------------------|
+| ember  | burnFrac 0.18, 3 s                                | burning foes explode for 0.22 of their max HP, radius 13 |
+| frost  | enemy line slowed 8 s                             | freeze nova at 3 s, radius 26, freeze 1.8 s, damage 0.6 |
+| stone  | front unit shield = 0.15 × the line's HP          | every unit shield 0.4, knockback 2.5            |
+| sky    | +0.1 crit                                         | crits ×3                                        |
+| void   | black hole at 1.5 s, radius 15, 1.8 s, damage 0.5 | another every 5 s, damage 1                     |
+| curio  | every 2nd hit chains, 2 jumps, 0.5, radius 18     | 3 jumps, radius 22, stun 0.15 s                 |
+| tide   | back-row hits heal 0.09                           | poison 0.08 × 3 stacks                          |
+| wild   | regen 0.008                                       | the first Wild to fall revives at 0.25 after 1.5 s |
+
+## Opponents and the campaign — `opponents.ts`, `bots.ts`, `director.ts`
+
+- **Rubber band:** `MERCY_AFTER_LOSSES = 2`. After 2 losses in a row a bot was tuned to a narrow win. A ghost on such a round was fought untouched. `SHARPEN_AFTER_WINS = 3`: after 3 wins in a row, bot skill +0.25.
+- **Bot skill:** 0.2 + 0.03 × (round − 6) + 0.12 × league + 0.08 (runs ≥ 2), clamped 0.05–0.95. Warm-up bots (rounds 1–4 of later runs) use 0.3.
+- **Bands** (`BANDS`, the winner's HP left):
+  - showOff win 0.015–0.05
+  - ftue1 win 0.45–0.85
+  - ftue2 win 0.3–0.9
+  - ftue3 loss 0.05–0.25
+  - ftue3win win 0.1–0.4
+  - ftue4 win 0.2–0.7
+  - firstBoss win 0.35–1
+  - warmup win 0.25–0.85
+  - mercy win 0.05–0.35
+- **Bosses:** `bossLevelForRound` = 1 + (round − 5) × 0.22. `BOSS_LEVEL_BONUS = [1.5, 1.9, 1.6, 1.25]` per boss of the run (rounds 5, 10, 15, 20+). `BOSS_LEAGUE_BONUS = 0.05` per league, capped at 0.25.
+- **Director:**
+  - `HEAT_MAX = 4`, `FATE_MIN_LIVES = 3`, `FATE_IF_WIN_ABOVE = 0.35`, `FATE_BAND = [0.1, 0.2]`
+  - `SOFTEN_ABOVE = 0.5`, `SOFTEN_BAND = [0.15, 0.35]`, `TRIM_FLOOR = 0.12`
+  - trim cap 0.55 − 0.05 × heat; fate budget 2 (3 from heat 2); fate gap 3 or 4 (P(3) = 0.35 + 0.1 × heat)
+- **Regular bots** (rounds ≥ 6, no director tag) fought at their plain skill power. There was no `botPower` multiplier.
+
+### What changed in the campaign (2026-12-20)
+
+| knob | old | new |
+|------|-----|-----|
+| `MERCY_AFTER_LOSSES` | 2 (ghost on a mercy round untouched) | 1; a mercy round is never a ghost; bosses after a loss (except the first boss) and scripted rounds after round 3 are tuned too, via `mercySide` |
+| regular bot power | × 1 | × `botPower(heat)` = 1.08 + 0.07 × heat |
+| fate budget per run | 2 (3 from heat 2) | 3 (4 from heat 2) |
+| bot skill base | 0.2 | 0.28 |
+
+Simulated (`tests/legion/core/campaignBalance.test.ts`, 12 careers × 6 runs, policy players):
+
+| player | old crown rate, runs 1–6 | new crown rate, runs 1–6 | old losses / new losses (non-boss) |
+|--------|---------------------------|---------------------------|-------------------------------------|
+| plausible | 75 58 42 50 50 25 % | 100 92 83 75 75 83 % | 36–53 % / 33–46 % |
+| expert | 92 92 58 75 58 58 % | 100 100 92 83 100 83 % | 27–52 % / 28–46 % |
+
+The old rules let a weak player lose 3–4 fights in a row and end a run on a
+streak. Now a loss is always followed by a narrow win, so runs end on
+spread-out losses. To restore only the campaign rules: `git show 0fdd32b:src/game/legion/opponents.ts`
+and `git show 0fdd32b:src/game/legion/director.ts`, and drop `'mercy'` from `DirectorTag`.
+
+## Shop — `constants.ts`
+
+10 gold per round, a unit costs 3, a relic 5, a reroll 1. There was no free
+reroll: the every-5th-round free reroll (`FREE_REROLL_EVERY`) is new in this
+round. Reroll was revealed in run 1 at round 6. It is now revealed at round 4,
+in `lessons/revealRules.ts`.

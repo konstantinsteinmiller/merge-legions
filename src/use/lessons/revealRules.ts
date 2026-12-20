@@ -8,7 +8,7 @@
  *   relics         run 1 round 3 (revealed in round 2's recap, so the round-3 shop can roll one)
  *   codex          the first discovery reveal ends
  *   league         the first round win
- *   reroll         run 1 round 6 (after the first boss), or any later run
+ *   reroll         run 1 round 4 (its wordless demo plays there; round 5's shop rerolls free), or any later run
  *   sell           run 2 — or earlier, the first time a buy is blocked by a full bench
  *   freeze         run 3
  *   achievements   the first achievement unlocks
@@ -121,8 +121,8 @@ export const createRevealRules = (deps: RevealRuleDeps): RevealRules => {
       }
       // relics — round 3 of run 1: revealed during round 2's recap so round 3's shop can offer one.
       if (laterRun || w.round >= 3 || (w.round === 2 && (w.phase === 'recap' || w.phase === 'ended'))) out.push('relics')
-      // reroll — run 1 round 6, or any later run.
-      if (laterRun || w.round >= 6) out.push('reroll')
+      // reroll — run 1 round 4 (owner 2026-12-19: a ghost shows it in round 4), or any later run.
+      if (laterRun || w.round >= 4) out.push('reroll')
       // freeze — run 3.
       if ((w.runIndex ?? 1) >= 3) out.push('freeze')
       // league — the first round win. The global rank comes with it (owner

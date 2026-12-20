@@ -379,7 +379,7 @@ export default {
     'hud': { 'lives': 'Lives', 'wins': 'Wins {n}/{max}' },
     'rival': { 'unknown': 'Rival legion', 'round': 'Round {n}', 'aria': 'Next opponent: {name}, round {n}' },
     'hint': { 'merge': 'Two alike make one stronger!', 'mergeRankUp': 'Merge Units to rank up!' },
-    'rows': { 'front': 'Front +20% HP', 'back': 'Back +20% DMG' }, 'nudge': { 'benchTitle': 'Bench units don\'t fight', 'benchBody': 'Drag it onto the line!', 'emptyTitle': 'Your line is empty', 'emptyBody': 'Drag a unit onto the line!' },
+    'rows': { 'front': 'Front +20% HP', 'back': 'Back +20% DMG' }, 'nudge': { 'benchTitle': 'Bench units don\'t fight', 'benchBody': 'Drag it onto the line!', 'emptyTitle': 'Your line is empty', 'emptyBody': 'Drag a unit onto the line!' }, 'drop': { 'gold': 'Not enough gold', 'mismatch': 'Only identical units merge. Drop it on an empty pad or its twin.', 'maxRank': 'Max rank: these can\'t merge any further', 'skillSlot': 'Relics go in the relic slots', 'skillOwned': 'You already have this relic', 'skillsFull': 'All relic slots are full', 'pactTarget': 'Soul Pact needs a weaker unit to sacrifice', 'sold': 'Already bought', 'onPad': 'Drop it on a pad in your line', 'benched': '{name} moved to the bench and sits this fight out' },
     // The one word on the thumb-zone button.
     'fight': 'Fight',
     'recap': {
@@ -393,12 +393,17 @@ export default {
     },
     // Screen-reader labels for the wordless controls. {name} = unit / relic
     // name, {cost}/{n}/{max} = numbers.
+    // Pad counter chip beside the traits (shop). {n} = filled pads, {max} = pads in the line.
+    'pads': { 'title': 'Battle line {n}/{max}', 'body': 'Only the {max} pads in the arena fight; bench units wait. Out of room? Merge two identical units into one stronger unit.', 'aria': 'Battle line: {n} of {max} pads filled' },
+    // A unit's stat grid (tap a unit / codex).
+    'stats': { 'hp': 'Life', 'atk': 'Attack', 'def': 'Defense', 'spd': 'Speed', 'range': 'Range', 'melee': 'Melee', 'ranged': 'Ranged' },
     'aria': {
       'offer': '{name}, costs {cost} gold',
       'sold': '{name}, sold',
       'freeze': 'Freeze this offer for the next round',
       'unfreeze': 'Unfreeze this offer',
       'reroll': 'New offers for {cost} gold',
+      'rerollFree': 'New offers for free',
       'fighting': 'Battle in progress',
       'hearts': '{n} of {max} hearts',
       'wins': '{n} of {max} wins',
@@ -577,7 +582,9 @@ export default {
       'mergeHint': 'Merge two {name} to discover',
       'buyHint': 'Found in the shop',
       'tapHint': 'Tap a form to see its name',
-      'unknown': 'Undiscovered form'
+      'unknown': 'Undiscovered form',
+      // A family's strengths and weaknesses (codex detail).
+      'role': { 'ember': 'Brawler: heavy blows and burns, ordinary hide.', 'frost': 'Anchor: sturdy, modest damage, slows and freezes.', 'stone': 'Wall: the most life and toughest hide, low damage.', 'sky': 'Glass cannon: the hardest hitter, but very fragile.', 'void': 'Siege: slow, huge splashing blows, paper-thin.', 'curio': 'Spark: fragile, its bolts chain between foes.', 'tide': 'Medic: weak hits that heal your line.', 'wild': 'Survivor: quick claws, thick skin, regrows.' }
     },
     // Fallback display names (the battle namespace `legionData` wins when present).
     'families': {

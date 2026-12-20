@@ -13,10 +13,17 @@
  *   round ≥ GHOST_FROM_ROUND       → a real player's GHOST when the ghost
  *                                    service answers within 1.5 s (never
  *                                    tuned — it is somebody's real army),
- *                                    else a seeded bot with a RUBBER BAND:
- *                                    after 2 losses in a row the bot is tuned
- *                                    so the player wins narrowly; after 3 wins
- *                                    in a row the bot plays sharper.
+ *                                    else a seeded bot that plays sharper after
+ *                                    3 wins in a row.
+ *
+ * MERCY (owner 2026-12-20: "the player never runs into a losing streak, even if
+ * he plays badly and merges suboptimally"): the round right after ANY loss —
+ * bot, ghost-able or boss round alike — is a bot / the boss tuned against the
+ * player's actual line so the player wins narrowly (`BANDS.mercy`, the enemy
+ * very slightly weaker). The sim is deterministic, so the tuning simulates the
+ * very fight; when even the weakest power cannot lose to that line, the enemy
+ * thins out (`mercySide`) until it can. Before 2026-12-20 this took two losses
+ * in a row (old-balance.md).
  *
  * On top of all that, the difficulty DIRECTOR (`director.ts`, roadmap #19)
  * keeps fights close: a scheduled near-miss loss every 3–4 rounds (a bot even
@@ -39,6 +46,7 @@ import { hashSeed } from '@/game/legion/rng'
 import { isRelicId } from '@/game/legion/profile'
 import { battleSeed, playerSide, trailingStreak } from '@/game/legion/run'
 import { simulateBattle, type BattleInit } from '@/game/legion/battle'
+import { unitPower } from '@/game/legion/stats'
 import { createRng } from '@/game/legion/rng'
 import { FATE_BAND, FATE_IF_WIN_ABOVE, SOFTEN_ABOVE, SOFTEN_BAND, TRIM_FLOOR, heatOf, isFateEligible, slackLine, trimCap } from '@/game/legion/director'
 import {
@@ -55,7 +63,7 @@ import {
   showOffSide,
   tuneSide
 } from '@/game/legion/bots'
-import type { BattleUnitSpec, LegionProfile, OpponentInfo, RunState } from '@/game/legion/types'
+import type { BattleSideSpec, BattleUnitSpec, LegionProfile, OpponentInfo, RunState } from '@/game/legion/types'
 
 // ─── Ghost provider hook ────────────────────────────────────────────────────
 
@@ -146,8 +154,49 @@ export const opponentPlan = (run: Pick<RunState, 'round' | 'runIndex'>): Opponen
 }
 
 /** Rubber-band thresholds (GDD §2 "stakes without cruelty"). */
-export const MERCY_AFTER_LOSSES = 2
+export const MERCY_AFTER_LOSSES = 1
 export const SHARPEN_AFTER_WINS = 3
+/**
+ * Regular round-≥6 bots fight with this power (HP × damage) — see
+ * `resolveBotOpponent`. It climbs with HEAT (+1 per crowned run, −1 per failed
+ * one, director.ts), so every player settles where a crown is a real coin toss:
+ * a crowned run makes the next one harder, a failed one eases it.
+ */
+export const BOT_POWER_COLD = 1.08
+export const BOT_POWER_PER_HEAT = 0.07
+export const botPower = (heat: number): number => Math.round((BOT_POWER_COLD + BOT_POWER_PER_HEAT * Math.max(0, heat)) * 1000) / 1000
+
+/** The round after a loss (see the header): never a ghost, always a narrow win. */
+export const isMercyRound = (run: Pick<RunState, 'history' | 'showOff'>): boolean => {
+  if (run.showOff) return false
+  const streak = trailingStreak(run.history)
+  return streak.outcome === 'loss' && streak.length >= MERCY_AFTER_LOSSES
+}
+
+/** Which enemy unit is the strongest (the boss always; walkers by level). */
+const roughStrength = (u: BattleUnitSpec): number =>
+  u.kind === 'fighter' ? unitPower({ family: u.family, rank: u.rank }) : u.kind === 'boss' ? 1e9 : 40 * u.level
+
+/**
+ * `side` tuned so the player wins narrowly. The fight is simulated exactly; if
+ * even the floor power beats the player's line (a very weak line), the enemy's
+ * strongest unit leaves and the rest is tuned again, down to a single unit.
+ * Deterministic.
+ */
+export const mercySide = (init: Omit<BattleInit, 'enemy'>, side: BattleSideSpec): BattleSideSpec => {
+  let units = side.units.slice()
+  for (;;) {
+    const tuned = tuneSide(init, { ...side, units }, BANDS.mercy)
+    if (simulateBattle({ ...init, enemy: tuned }).outcome === 'win') return tuned
+    const alive = units.filter(Boolean).length
+    if (alive <= 1) return tuned
+    // drop the strongest remaining unit
+    let at = -1
+    let best = -1
+    units.forEach((u, i) => { if (u) { const p = roughStrength(u); if (p > best) { best = p; at = i } } })
+    units = units.map((u, i) => (i === at ? null : u))
+  }
+}
 
 /**
  * Skill of a round-≥6 bot: grows with the round, the league and experience;
@@ -160,7 +209,7 @@ export const SHARPEN_AFTER_WINS = 3
  */
 export const botSkill = (run: Pick<RunState, 'round' | 'runIndex' | 'history'>, trophies: number): number => {
   const league = leagueFor(trophies).index
-  let skill = 0.2 + 0.03 * Math.max(0, run.round - GHOST_FROM_ROUND) + 0.12 * league + (run.runIndex > 1 ? 0.08 : 0)
+  let skill = 0.28 + 0.03 * Math.max(0, run.round - GHOST_FROM_ROUND) + 0.12 * league + (run.runIndex > 1 ? 0.08 : 0)
   const streak = trailingStreak(run.history)
   if (streak.outcome === 'win' && streak.length >= SHARPEN_AFTER_WINS) skill += 0.25
   return Math.max(0.05, Math.min(0.95, Math.round(skill * 100) / 100))
@@ -203,6 +252,7 @@ export const resolveBotOpponent = (run: RunState, profile: LegionProfile): Oppon
   if (plan === 'boss') {
     const side = bossSide({ runIndex: run.runIndex, round: run.round, leagueIndex: leagueFor(profile.trophies).index })
     const firstBoss = run.runIndex === 1 && run.round === 5
+    if (!firstBoss && isMercyRound(run)) return { ...bossOpponent(mercySide(init, side)), director: 'mercy' }
     // A boss loss costs no heart: the director only trims a boss the line would flatten.
     return firstBoss ? bossOpponent(tuneSide(init, side, BANDS.firstBoss)) : directed(run, init, bossOpponent(side), heat, false)
   }
@@ -211,10 +261,14 @@ export const resolveBotOpponent = (run: RunState, profile: LegionProfile): Oppon
 
   if (plan === 'scripted') {
     const side = scriptedSide(run.round, seed, families)!
+    // The scripted bands already follow a loss with a win (round 3 → 4).
+    if (run.round > 3 && isMercyRound(run)) return { ...botOpponent('scripted', seed, mercySide(init, side), profile.trophies), director: 'mercy' }
     return botOpponent('scripted', seed, tuneSide(init, side, scriptedBand(run.round, r3Variant(run.seed))!), profile.trophies)
   }
 
   const side = botSide({ seed, round: run.round, skill: plan === 'warmup' ? 0.3 : botSkill(run, profile.trophies), families, relicPool })
+
+  if (isMercyRound(run)) return { ...botOpponent('bot', seed, mercySide(init, side), profile.trophies), director: 'mercy' }
 
   // The director's near miss: a player who would win this one comfortably loses it narrowly instead (the enemy
   // keeps 10–20 % HP) — the line was nearly enough, the next shop's merges carry it.
@@ -231,15 +285,16 @@ export const resolveBotOpponent = (run: RunState, profile: LegionProfile): Oppon
     return botOpponent('bot', seed, tuneSide(init, side, { want: 'win', hpBand: [BANDS.warmup.hpBand[0], hi] }), profile.trophies)
   }
 
-  const streak = trailingStreak(run.history)
-  const mercy = streak.outcome === 'loss' && streak.length >= MERCY_AFTER_LOSSES
-  if (mercy) return botOpponent('bot', seed, tuneSide(init, side, BANDS.mercy), profile.trophies)
-  return directed(run, init, botOpponent('bot', seed, side, profile.trophies), heat)
+  // The campaign's pressure (2026-12-20): with a win after every loss, the
+  // regular fights must be able to cost hearts, or every run crowns. The bot
+  // fights a notch above its build (`botPower`); the director still trims a
+  // blowout and softens a crushing loss.
+  return directed(run, init, botOpponent('bot', seed, { ...side, power: (side.power ?? 1) * botPower(heat) }, profile.trophies), heat)
 }
 
 /** A round whose ghost could come — unless it may be the director's near miss (always a bot). */
 const ghostRound = (run: RunState, profile: LegionProfile): boolean =>
-  opponentPlan(run) === 'ghostOrBot' && !!ghostProvider && !isFateEligible(run, heatOf(profile))
+  opponentPlan(run) === 'ghostOrBot' && !!ghostProvider && !isFateEligible(run, heatOf(profile)) && !isMercyRound(run)
 
 /**
  * What the SHOP may show of the coming opponent (the rival banner and the
@@ -296,10 +351,9 @@ export const resolveOpponent = async (run: RunState, profile: LegionProfile, now
       ...(now !== undefined ? { now } : {})
     })
     if (ghost) {
-      // Somebody's real army: the units stay theirs, the director may still trim or soften its power. Mercy too.
+      // Somebody's real army: the units stay theirs, the director may still trim or soften its power.
+      // (A mercy round never reaches here: `ghostRound` keeps it a bot.)
       const init = { seed: battleSeed(run), round: run.round, player: playerSide(run) }
-      const streak = trailingStreak(run.history)
-      if (streak.outcome === 'loss' && streak.length >= MERCY_AFTER_LOSSES) return ghost
       return directed(run, init, ghost, heatOf(profile))
     }
   }

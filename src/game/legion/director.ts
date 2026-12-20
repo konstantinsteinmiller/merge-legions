@@ -26,7 +26,7 @@
  * roll the 3-round gap more often and allow one more fate loss.
  *
  * Not directed: the first run's scripted rounds 1–4 and its first boss (they have their own bands), the show-off
- * prologue, and the mercy round after two losses in a row (a narrow win, `BANDS.mercy`).
+ * prologue, and the mercy round after any loss (a narrow win, `BANDS.mercy`, opponents.ts `mercySide`).
  *
  * PURE: the schedule needs only (run seed, run index, heat); the tuning runs the deterministic battle sim, so the
  * same opponent comes back after a reload.
@@ -59,7 +59,7 @@ export const heatAfterRun = (heat: number, crowned: boolean): number => Math.max
 export const trimCap = (heat: number): number => Math.round((0.55 - 0.05 * Math.max(0, Math.min(HEAT_MAX, heat))) * 100) / 100
 
 /** Fate losses a run may hold: 2, a third from heat 2. */
-export const fateBudget = (heat: number): number => (heat >= 2 ? 3 : 2)
+export const fateBudget = (heat: number): number => (heat >= 2 ? 4 : 3)
 
 /** The run's fate gap, 3 or 4 rounds; the 3 grows likelier with heat (35 % cold → 75 % at the top). */
 export const fateGap = (seed: number, heat: number): 3 | 4 =>

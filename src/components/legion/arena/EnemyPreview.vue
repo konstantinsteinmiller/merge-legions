@@ -69,8 +69,11 @@ const portalStyle = computed<Record<string, string>>(() => {
   }
 })
 
+// The enemy's back-row edge slot (x 91 %) cut its unit at the arena's right frame
+// (playtest 2026-12-19, 1100 × 620: the tornado). Mirror of LineView's clamp: the
+// unit steps in just far enough for its body (scaled) to clear the rim.
 const style = (s: Shown): Record<string, string> => ({
-  left: `${s.x}%`,
+  left: `min(${s.x}%, calc(96.5cqw - var(--u, 56px) * ${(0.45 * s.scale).toFixed(3)}))`,
   top: `${s.y}%`,
   zIndex: String(100 + Math.round(s.y * 10)),
   // March from the portal mouth to the slot.

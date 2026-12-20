@@ -356,7 +356,7 @@ export default {
     'hud': { 'lives': 'Vies', 'wins': 'Victoires {n}/{max}' },
     'rival': { 'unknown': 'Légion rivale', 'round': 'Manche {n}', 'aria': 'Prochain adversaire : {name}, manche {n}' },
     'hint': { 'merge': 'Deux identiques en font un plus fort !', 'mergeRankUp': 'Fusionnez des unités pour monter en rang !' },
-    'rows': { 'front': 'Avant +20% PV', 'back': 'Arrière +20% DÉG' }, 'nudge': { 'benchTitle': 'Les unités du banc ne combattent pas', 'benchBody': 'Glisse-la sur la ligne !', 'emptyTitle': 'Ta ligne est vide', 'emptyBody': 'Glisse une unité sur la ligne !' },
+    'rows': { 'front': 'Avant +20% PV', 'back': 'Arrière +20% DÉG' }, 'nudge': { 'benchTitle': 'Les unités du banc ne combattent pas', 'benchBody': 'Glisse-la sur la ligne !', 'emptyTitle': 'Ta ligne est vide', 'emptyBody': 'Glisse une unité sur la ligne !' }, 'drop': { 'gold': 'Pas assez d\'or', 'mismatch': 'Seules les unités identiques fusionnent. Pose-la sur un socle libre ou sur sa jumelle.', 'maxRank': 'Rang maximal : elles ne peuvent plus fusionner', 'skillSlot': 'Les reliques vont dans les emplacements de reliques', 'skillOwned': 'Tu as déjà cette relique', 'skillsFull': 'Tous les emplacements de reliques sont pleins', 'pactTarget': 'Le Pacte des Âmes exige une unité plus faible à sacrifier', 'sold': 'Déjà acheté', 'onPad': 'Pose-la sur un socle de ta ligne', 'benched': '{name} est passé sur le banc et ne combat pas cette fois' },
     // The one word on the thumb-zone button.
     'fight': 'Combattre',
     'recap': {
@@ -369,12 +369,17 @@ export default {
     },
     // Screen-reader labels for the wordless controls. {name} = unit / relic
     // name, {cost}/{n}/{max} = numbers.
+    // Pad counter chip beside the traits (shop). {n} = filled pads, {max} = pads in the line.
+    'pads': { 'title': 'Ligne de combat {n}/{max}', 'body': 'Seules les {max} cases de l\'arène combattent ; le banc attend. Plus de place ? Fusionne deux unités identiques en une plus forte.', 'aria': 'Ligne de combat : {n} cases occupées sur {max}' },
+    // A unit's stat grid (tap a unit / codex).
+    'stats': { 'hp': 'Vie', 'atk': 'Attaque', 'def': 'Défense', 'spd': 'Vitesse', 'range': 'Portée', 'melee': 'Mêlée', 'ranged': 'Distance' },
     'aria': {
       'offer': '{name}, coût : {cost} or',
       'sold': '{name}, vendu',
       'freeze': 'Geler cette offre pour la manche suivante',
       'unfreeze': 'Dégeler cette offre',
       'reroll': 'Nouvelles offres pour {cost} or',
+      'rerollFree': 'Nouvelles offres gratuites',
       'fighting': 'Combat en cours',
       'hearts': '{n} cœurs sur {max}',
       'wins': '{n} victoires sur {max}',
@@ -553,7 +558,9 @@ export default {
       'mergeHint': 'Fusionnez deux {name} pour découvrir',
       'buyHint': 'Disponible en boutique',
       'tapHint': 'Touchez une forme pour voir son nom',
-      'unknown': 'Forme inconnue'
+      'unknown': 'Forme inconnue',
+      // A family's strengths and weaknesses (codex detail).
+      'role': { 'ember': 'Cogneur : coups lourds et brûlures, peau ordinaire.', 'frost': 'Pilier : robuste, dégâts modestes, ralentit et gèle.', 'stone': 'Rempart : le plus de vie et la peau la plus dure, peu de dégâts.', 'sky': 'Canon de verre : frappe le plus fort, mais très fragile.', 'void': 'Siège : lent, énormes coups de zone, fragile comme du papier.', 'curio': 'Étincelle : fragile, ses éclairs rebondissent entre les ennemis.', 'tide': 'Soigneur : coups faibles qui soignent ta ligne.', 'wild': 'Survivant : griffes rapides, peau épaisse, se régénère.' }
     },
     // Fallback display names (the battle namespace `legionData` wins when present).
     'families': {

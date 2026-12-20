@@ -356,7 +356,7 @@ export default {
     'hud': { 'lives': 'Can', 'wins': 'Galibiyet {n}/{max}' },
     'rival': { 'unknown': 'Rakip lejyon', 'round': 'Tur {n}', 'aria': 'Sıradaki rakip: {name}, tur {n}' },
     'hint': { 'merge': 'İki aynısı daha güçlü bir tane yapar!', 'mergeRankUp': 'Rütbe atlamak için birimleri birleştir!' },
-    'rows': { 'front': 'Ön +%20 CAN', 'back': 'Arka +%20 HASAR' }, 'nudge': { 'benchTitle': 'Yedekteki birimler savaşmaz', 'benchBody': 'Onu hatta sürükle!', 'emptyTitle': 'Hattın boş', 'emptyBody': 'Bir birimi hatta sürükle!' },
+    'rows': { 'front': 'Ön +%20 CAN', 'back': 'Arka +%20 HASAR' }, 'nudge': { 'benchTitle': 'Yedekteki birimler savaşmaz', 'benchBody': 'Onu hatta sürükle!', 'emptyTitle': 'Hattın boş', 'emptyBody': 'Bir birimi hatta sürükle!' }, 'drop': { 'gold': 'Yeterli altın yok', 'mismatch': 'Yalnızca aynı birimler birleşir. Onu boş bir platforma ya da ikizine bırak.', 'maxRank': 'En yüksek rütbe: bunlar daha fazla birleşemez', 'skillSlot': 'Kalıntılar kalıntı yuvalarına gider', 'skillOwned': 'Bu kalıntı zaten sende', 'skillsFull': 'Tüm kalıntı yuvaları dolu', 'pactTarget': 'Ruh Paktı feda edilecek daha zayıf bir birim ister', 'sold': 'Zaten satın alındı', 'onPad': 'Onu hattındaki bir platforma bırak', 'benched': '{name} yedeğe geçti ve bu savaşta yok' },
     'fight': 'Savaş',
     'recap': {
       'win': 'Zafer!',
@@ -367,12 +367,17 @@ export default {
       'closeLoss': 'Çok yaklaştın!'
     },
     // Screen-reader labels for the wordless controls.
+    // Pad counter chip beside the traits (shop). {n} = filled pads, {max} = pads in the line.
+    'pads': { 'title': 'Savaş hattı {n}/{max}', 'body': 'Arenada yalnızca {max} alan savaşır; yedekler bekler. Yer kalmadı mı? İki aynı birimi daha güçlü tek bir birimde birleştir.', 'aria': 'Savaş hattı: {max} alandan {n} dolu' },
+    // A unit's stat grid (tap a unit / codex).
+    'stats': { 'hp': 'Can', 'atk': 'Saldırı', 'def': 'Savunma', 'spd': 'Hız', 'range': 'Menzil', 'melee': 'Yakın', 'ranged': 'Uzak' },
     'aria': {
       'offer': '{name}, fiyatı {cost} altın',
       'sold': '{name}, satıldı',
       'freeze': 'Bu teklifi sonraki tur için dondur',
       'unfreeze': 'Bu teklifin buzunu çöz',
       'reroll': '{cost} altına yeni teklifler',
+      'rerollFree': 'Yeni teklifler ücretsiz',
       'fighting': 'Savaş sürüyor',
       'hearts': '{n} kalp (en fazla {max})',
       'wins': '{n} galibiyet (hedef {max})',
@@ -534,7 +539,9 @@ export default {
       'mergeHint': 'Keşfetmek için iki {name} birleştir',
       'buyHint': 'Dükkânda bulunur',
       'tapHint': 'Adını görmek için bir forma dokun',
-      'unknown': 'Keşfedilmemiş form'
+      'unknown': 'Keşfedilmemiş form',
+      // A family's strengths and weaknesses (codex detail).
+      'role': { 'ember': 'Kavgacı: ağır darbeler ve yanık, sıradan deri.', 'frost': 'Çapa: sağlam, orta hasar, yavaşlatır ve dondurur.', 'stone': 'Duvar: en çok can ve en sert deri, az hasar.', 'sky': 'Cam top: en sert vuran, ama çok kırılgan.', 'void': 'Kuşatma: yavaş, dev alan darbeleri, kâğıt kadar ince.', 'curio': 'Kıvılcım: kırılgan, şimşekleri düşmandan düşmana sıçrar.', 'tide': 'Şifacı: hattını iyileştiren zayıf vuruşlar.', 'wild': 'Hayatta kalan: hızlı pençeler, kalın deri, yenilenir.' }
     },
     // Fallback display names (the battle namespace `legionData` wins when present).
     'families': {

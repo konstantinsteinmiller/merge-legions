@@ -261,7 +261,7 @@ export default {
     'hud': { 'lives': 'Nyawa', 'wins': 'Menang {n}/{max}' },
     'rival': { 'unknown': 'Legiun saingan', 'round': 'Ronde {n}', 'aria': 'Lawan berikutnya: {name}, ronde {n}' },
     'hint': { 'merge': 'Dua yang sama jadi satu yang lebih kuat!', 'mergeRankUp': 'Gabungkan unit untuk naik peringkat!' },
-    'rows': { 'front': 'Depan +20% HP', 'back': 'Belakang +20% DMG' }, 'nudge': { 'benchTitle': 'Unit di bangku tidak bertarung', 'benchBody': 'Seret ke barisan!', 'emptyTitle': 'Barisanmu kosong', 'emptyBody': 'Seret satu unit ke barisan!' },
+    'rows': { 'front': 'Depan +20% HP', 'back': 'Belakang +20% DMG' }, 'nudge': { 'benchTitle': 'Unit di bangku tidak bertarung', 'benchBody': 'Seret ke barisan!', 'emptyTitle': 'Barisanmu kosong', 'emptyBody': 'Seret satu unit ke barisan!' }, 'drop': { 'gold': 'Emas tidak cukup', 'mismatch': 'Hanya unit identik yang bisa digabung. Lepaskan di landasan kosong atau di kembarannya.', 'maxRank': 'Peringkat maksimum: tidak bisa digabung lagi', 'skillSlot': 'Relik ditaruh di slot relik', 'skillOwned': 'Kamu sudah punya relik ini', 'skillsFull': 'Semua slot relik sudah penuh', 'pactTarget': 'Pakta Jiwa butuh unit yang lebih lemah untuk dikorbankan', 'sold': 'Sudah dibeli', 'onPad': 'Lepaskan di landasan di barisanmu', 'benched': '{name} pindah ke bangku dan tidak ikut bertarung kali ini' },
     'fight': 'Tempur',
     'recap': {
       'win': 'Menang!',
@@ -271,12 +271,17 @@ export default {
       'closeWin': 'Nyaris saja!',
       'closeLoss': 'Sedikit lagi!'
     },
+    // Pad counter chip beside the traits (shop). {n} = filled pads, {max} = pads in the line.
+    'pads': { 'title': 'Barisan tempur {n}/{max}', 'body': 'Hanya {max} petak arena yang bertarung; bangku menunggu. Tak ada tempat? Gabungkan dua unit kembar menjadi satu yang lebih kuat.', 'aria': 'Barisan tempur: {n} dari {max} petak terisi' },
+    // A unit's stat grid (tap a unit / codex).
+    'stats': { 'hp': 'Nyawa', 'atk': 'Serangan', 'def': 'Pertahanan', 'spd': 'Kecepatan', 'range': 'Jangkauan', 'melee': 'Jarak dekat', 'ranged': 'Jarak jauh' },
     'aria': {
       'offer': '{name}, harga {cost} emas',
       'sold': '{name}, terjual',
       'freeze': 'Bekukan tawaran ini untuk ronde berikutnya',
       'unfreeze': 'Cairkan tawaran ini',
       'reroll': 'Tawaran baru seharga {cost} emas',
+      'rerollFree': 'Penawaran baru gratis',
       'fighting': 'Pertempuran berlangsung',
       'hearts': '{n} dari {max} hati',
       'wins': '{n} dari {max} kemenangan',
@@ -437,7 +442,9 @@ export default {
       'mergeHint': 'Gabungkan dua {name} untuk menemukan',
       'buyHint': 'Ada di toko',
       'tapHint': 'Ketuk wujud untuk melihat namanya',
-      'unknown': 'Wujud belum ditemukan'
+      'unknown': 'Wujud belum ditemukan',
+      // A family's strengths and weaknesses (codex detail).
+      'role': { 'ember': 'Petarung: pukulan berat dan membakar, kulit biasa.', 'frost': 'Jangkar: kokoh, damage sedang, memperlambat dan membekukan.', 'stone': 'Tembok: nyawa terbanyak dan kulit terkeras, damage kecil.', 'sky': 'Meriam kaca: pukulan terkuat, tapi sangat rapuh.', 'void': 'Pengepung: lambat, hantaman area besar, setipis kertas.', 'curio': 'Percikan: rapuh, petirnya melompat antar musuh.', 'tide': 'Tabib: serangan lemah yang menyembuhkan barisanmu.', 'wild': 'Penyintas: cakar cepat, kulit tebal, beregenerasi.' }
     },
     'families': {
       'ember': 'Bara',

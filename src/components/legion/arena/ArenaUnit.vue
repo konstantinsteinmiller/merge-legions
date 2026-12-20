@@ -188,10 +188,10 @@ const RANKUP_STARS = [[-72, 0.16, 0.22], [-32, 0.22, 0.18], [32, 0.19, 0.2], [72
             circle(cx="50" cy="50" r="33" fill="none" stroke="#ff6a78" stroke-width="2.2")
             path(d="M50 9 V23 M50 77 V91 M9 50 H23 M77 50 H91" stroke="#ff2d4a" stroke-width="4.5" stroke-linecap="round")
         img.au-crest(v-if="crestArt" :src="crestArt" alt="" draggable="false")
-    div.au-pips(v-if="pipCount > 0" data-rank-pips :key="'pips-' + rankUps" :class="{ 'is-rankup': oldPips > 0 }")
+    div.au-pips(v-if="pipCount > 0" data-rank-pips :key="'pips-' + rankUps" :class="{ 'is-rankup': oldPips > 0, 'is-high': rank >= 6 }")
       span.au-pip(v-for="i in pipCount" :key="i" :style="{ '--i': i - 1 }")
     //- Rank-up: the old row falling away, and the celebration off the unit.
-    div.au-pips.au-pips--old(v-if="oldPips > 0" :key="'old-' + rankUps" aria-hidden="true")
+    div.au-pips.au-pips--old(v-if="oldPips > 0" :key="'old-' + rankUps" aria-hidden="true" :class="{ 'is-high': oldPips >= 6 }")
       span.au-pip(v-for="i in oldPips" :key="i" :style="{ '--i': i - 1, '--dir': i - (oldPips + 1) / 2 < 0 ? -1 : 1 }")
     div.au-rankup(v-if="oldPips > 0" :key="'cel-' + rankUps" aria-hidden="true")
       span.au-rankup-streak(v-for="k in 8" :key="'s' + k" :style="{ '--a': (k * 45 - 22.5) + 'deg', '--d': (0.12 + (k % 3) * 0.03) + 's' }")
@@ -364,6 +364,16 @@ const RANKUP_STARS = [[-72, 0.16, 0.22], [-32, 0.22, 0.18], [32, 0.19, 0.2], [72
   mask: var(--rk-rank-gem-mask, none)
   border: 1px solid rgba(0, 0, 0, 0.75)
   box-shadow: 0 0 3px color-mix(in srgb, var(--fc) 80%, transparent)
+// On a touch screen the diamonds were too small to read (owner 2026-12-19): the
+// plate and its gems grow by 80 % up to rank 5 and by 20 % from rank 6 (six to
+// eight diamonds are already a wide row). `scale` composes with the transform
+// the rank-up keyframes animate; grown from the plate's top edge, under the feet.
+@media (pointer: coarse)
+  .au-pips
+    scale: 1.8
+    transform-origin: 50% 0
+  .au-pips.is-high
+    scale: 1.2
 // ── Rank-up ── (owner 2026-12-16, reworked after a frame-by-frame look: one thing at a time,
 // nothing drawn across the unit). 0-0.25 s the old diamonds drop off to the sides below the plate;
 // from 0.2 s the plate swells in and the new diamonds pop one by one (no spin, a small overshoot,

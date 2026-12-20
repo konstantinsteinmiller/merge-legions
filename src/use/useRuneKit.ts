@@ -131,16 +131,34 @@ export const preloadLateKit = (): void => {
   for (const src of queue) void preloadHigh(src)
 }
 
-/** Fetch + decode the first-screen kit; settles when all are done or failed. */
-export const preloadFirstScreenKit = (): Promise<void> => {
+/**
+ * The prologue's first screen as the splash waits for it (owner, 2026-12-18: "lift the splash
+ * once the prologue's first screen is loaded"): only what the first tap needs — the arena frame,
+ * the unit pad and its rank gems, the free card with its buy plate, and the merge hint. Measured
+ * on Slow 4G (Poki playtest build, phone): the scene was interactive ~6 s before the splash went,
+ * waiting for the HUD, the bench and the fight-only kit. Those now load right behind the splash
+ * (`preloadFirstScreenKit` still fetches every part; only the gate skips them).
+ */
+export const PROLOGUE_GATE_KIT: readonly RuneKitPart[] = [
+  'panel-frame', 'pad-front', 'pad-back', 'ring', 'rank-gem', 'rank-gem-ring', 'rank-capsule',
+  'card', 'nameplate', 'btn-buy', 'panel', 'plus', 'arrow'
+]
+
+const decodePart = (part: RuneKitPart): Promise<void> => {
+  const src = runeKitSrc(part)
+  if (!src) return Promise.resolve()
+  const img = new Image()
+  img.src = src
+  return img.decode().catch(() => undefined)
+}
+
+/** Fetch + decode the first-screen kit; settles when all are done or failed (with `gate`: when
+ *  those parts are, while the rest keeps loading). */
+export const preloadFirstScreenKit = (gate?: readonly RuneKitPart[]): Promise<void> => {
   if (typeof Image === 'undefined') return Promise.resolve()
-  return Promise.all(FIRST_SCREEN_KIT.map((part) => {
-    const src = runeKitSrc(part)
-    if (!src) return Promise.resolve()
-    const img = new Image()
-    img.src = src
-    return img.decode().catch(() => undefined)
-  })).then(() => undefined)
+  const all = new Map(FIRST_SCREEN_KIT.map((part) => [part, decodePart(part)] as const))
+  const waitFor = gate ?? FIRST_SCREEN_KIT
+  return Promise.all(waitFor.map((part) => all.get(part) ?? decodePart(part))).then(() => undefined)
 }
 
 const absolute = (src: string): string => {

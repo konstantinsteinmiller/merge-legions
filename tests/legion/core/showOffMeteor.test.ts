@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { battleInitFor, buy, newRun, SHOW_OFF_METEOR_HP, SHOW_OFF_TEMPO } from '@/game/legion/run'
+import { battleInitFor, buy, newRun, SHOW_OFF_METEOR_HP, SHOW_OFF_HP_SCALE } from '@/game/legion/run'
 import { resolveBotOpponent } from '@/game/legion/opponents'
 import { createBattle, simulateBattle } from '@/game/legion/battle'
 import { RELIC_NUMBERS } from '@/game/legion/relics'
@@ -79,10 +79,10 @@ describe('show-off prologue meteor', () => {
     expect(misses[Math.floor(misses.length * 0.6)]!).toBeLessThan(0.1)
   })
 
-  it('is short: over within 6 sim seconds, tapped or not (SHOW_OFF_TEMPO)', () => {
+  it('is short: over within 6 sim seconds, tapped or not (SHOW_OFF_HP_SCALE)', () => {
     for (const seed of SEEDS) {
       const init = prologueInit(seed)
-      expect(init.player.tempo).toBe(SHOW_OFF_TEMPO)
+      expect(init.player.hpScale).toBe(SHOW_OFF_HP_SCALE)
       expect(simulateBattle(init).duration).toBeLessThanOrEqual(6)
       for (const t of [1, 2.5, 4]) {
         const { result } = playTapAt(init, t)
@@ -90,6 +90,25 @@ describe('show-off prologue meteor', () => {
         expect(result.hpFrac.player).toBeGreaterThanOrEqual(0.01)
         expect(result.duration).toBeLessThanOrEqual(6)
       }
+    }
+  })
+
+  it('normal blows: every hit is the size it is in any other fight, only the HP is lower (owner, 2026-12-18)', () => {
+    const firstHits = (init: BattleInit): number[] => {
+      const b = createBattle(init)
+      const hits: number[] = []
+      while (!b.over && hits.length < 4) {
+        b.step(1 / BATTLE_HZ)
+        for (const e of b.drainEvents()) if (e.type === 'hit' && e.kind === 'attack' && hits.length < 4) hits.push(e.amount + e.blocked)
+      }
+      return hits
+    }
+    for (const seed of SEEDS.slice(0, 8)) {
+      const init = prologueInit(seed, true)
+      const plain: BattleInit = { ...init, player: { ...init.player, hpScale: undefined } }
+      const a = firstHits(init)
+      expect(a.length).toBeGreaterThan(0)
+      expect(a).toEqual(firstHits(plain).slice(0, a.length))
     }
   })
 

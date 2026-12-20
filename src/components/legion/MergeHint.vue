@@ -8,15 +8,16 @@
  * viewport and orientation: the plate never exceeds the arena's width and the headline
  * wraps (balanced) before it would overflow.
  */
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import useLegionRun from '@/use/useLegionRun'
 import IngredientUnit from '@/components/organisms/IngredientUnit.vue'
-import { isLessonLearned } from '@/use/useLessons'
+import { activeLesson } from '@/use/useLessons'
 import { dragActive } from '@/use/useLegionDragState'
 import { runeKitSrc } from '@/use/useRuneKit'
-import { maxRank, portraitTier } from '@/game/legion/families'
-import type { FamilyId } from '@/game/legion/types'
+import { familyOfTier, maxRank, portraitTier } from '@/game/legion/families'
+import { onLegionEvent } from '@/game/legion/events'
+import type { FamilyId, UnitRef } from '@/game/legion/types'
 
 const { t } = useI18n()
 /** Painted Rune Forge glyphs; the SVG / "+" stay as the fallback. */
@@ -24,24 +25,44 @@ const plusArt = runeKitSrc('plus')
 const arrowArt = runeKitSrc('arrow')
 const legion = useLegionRun()
 
-/** The family to show: the first unit on offer, else the first owned unit. */
+const same = (a: UnitRef, b: UnitRef): boolean => a.family === b.family && a.rank === b.rank
+
+/**
+ * The pair to show — the SAME pair the ghost hand shows (playtest 2026-12-19: the
+ * caption named one family while the hand dragged another): the unit the active
+ * merge demo carries; else an owned twin pair; else a card that twins an owned
+ * unit; else the first card on offer.
+ */
 const pick = computed<{ family: FamilyId; rank: number } | null>(() => {
-  const offer = legion.offers.value.find((o) => o.unit && !o.sold)?.unit
-  const owned = [...legion.line.value, ...legion.bench.value].find((u) => !!u)
-  const u = offer ?? owned
+  const arc = activeLesson.value?.plan.arcs?.find((a) => a.demo && a.echo?.kind === 'unit')
+  const demoed = arc?.echo?.kind === 'unit' ? familyOfTier(arc.echo.tier) : null
+  const owned = [...legion.line.value, ...legion.bench.value].filter((u): u is NonNullable<typeof u> => !!u)
+  const offers = legion.offers.value.flatMap((o) => (o.unit && !o.sold ? [o.unit] : []))
+  const u: UnitRef | undefined = demoed
+    ?? owned.find((a, i) => owned.some((b, j) => j !== i && same(a, b)))
+    ?? offers.find((o) => owned.some((b) => same(o, b)))
+    ?? offers[0]
+    ?? owned[0]
   if (!u || u.rank >= maxRank(u.family)) return null
   return { family: u.family, rank: u.rank }
 })
 
-// The lesson just got learned: hold the plate a beat in its "solved" glow so
-// the leave reads as a tick, not a blink.
-const learned = computed(() => isLessonLearned('merge') && isLessonLearned('mergeLine'))
+// Retired by the run's first merge (playtest 2026-12-19: it stayed up after the
+// merge it advertised and sat over the lower pads). The plate holds a beat in its
+// "solved" glow so the leave reads as a tick, not a blink. The hand demos keep
+// coming back through round 3 on their own (lessons `holdUntil`).
+const mergedRun = ref<string | null>(null)
 const solved = ref(false)
-watch(learned, (now, was) => {
-  if (!now || was) return
+const offBus = onLegionEvent((e) => {
+  if (e.type !== 'merge' || legion.phase.value !== 'shop') return
+  const id = legion.run.value.runId
+  if (mergedRun.value === id) return
+  mergedRun.value = id
   solved.value = true
   window.setTimeout(() => { solved.value = false }, 650)
 })
+onBeforeUnmount(offBus)
+const learned = computed(() => mergedRun.value === legion.run.value.runId)
 
 // Out of the way while a unit is carried (the row tags use the arena's foot then),
 // and in the battle-first round once its free card is merged (#16: until then the merge IS the move).
@@ -138,6 +159,23 @@ const show = computed(() => legion.phase.value === 'shop' && legion.round.value 
 .mh-solved-leave-to
   opacity: 0
   transform: translateY(-40%) scale(0.85)
+// A narrow arena (phone portrait, the compact console): one row — the headline beside
+// the chain — so the plate stays low on the arena's foot, under the back-row pads
+// instead of over them (playtest 2026-12-19, 390 × 844).
+@container (max-width: 500px)
+  .mh
+    --s: clamp(18px, 6.4cqmin, 28px)
+    flex-direction: row
+    gap: 8px
+    padding: 3px 10px 4px
+  .mh-title
+    flex: 1 1 auto
+    min-width: 0
+    max-width: 50cqw
+    font-size: clamp(10px, 3.5cqw, 15px)
+    text-align: start
+  .mh-row
+    flex: none
 @keyframes mh-in
   from
     opacity: 0

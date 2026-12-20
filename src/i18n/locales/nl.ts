@@ -356,7 +356,7 @@ export default {
     'hud': { 'lives': 'Levens', 'wins': 'Winst {n}/{max}' },
     'rival': { 'unknown': 'Rivaliserend legioen', 'round': 'Ronde {n}', 'aria': 'Volgende tegenstander: {name}, ronde {n}' },
     'hint': { 'merge': 'Twee gelijke worden één sterkere!', 'mergeRankUp': 'Fuseer eenheden om in rang te stijgen!' },
-    'rows': { 'front': 'Voor +20% HP', 'back': 'Achter +20% SCHADE' }, 'nudge': { 'benchTitle': 'Bankeenheden vechten niet', 'benchBody': 'Sleep hem naar de linie!', 'emptyTitle': 'Je linie is leeg', 'emptyBody': 'Sleep een eenheid naar de linie!' },
+    'rows': { 'front': 'Voor +20% HP', 'back': 'Achter +20% SCHADE' }, 'nudge': { 'benchTitle': 'Bankeenheden vechten niet', 'benchBody': 'Sleep hem naar de linie!', 'emptyTitle': 'Je linie is leeg', 'emptyBody': 'Sleep een eenheid naar de linie!' }, 'drop': { 'gold': 'Niet genoeg goud', 'mismatch': 'Alleen gelijke eenheden versmelten. Zet hem op een vrij plateau of op zijn tweeling.', 'maxRank': 'Hoogste rang: deze versmelten niet verder', 'skillSlot': 'Relikwieën horen in de relikwievakken', 'skillOwned': 'Dit relikwie heb je al', 'skillsFull': 'Alle relikwievakken zijn vol', 'pactTarget': 'Zielenpact heeft een zwakkere eenheid nodig om te offeren', 'sold': 'Al gekocht', 'onPad': 'Zet hem op een plateau in je linie', 'benched': '{name} zit nu op de bank en vecht niet mee' },
     'fight': 'Vecht',
     'recap': {
       'win': 'Overwinning!',
@@ -367,12 +367,17 @@ export default {
       'closeLoss': 'Zo dichtbij!'
     },
     // Screen-reader labels for the wordless controls.
+    // Pad counter chip beside the traits (shop). {n} = filled pads, {max} = pads in the line.
+    'pads': { 'title': 'Gevechtslinie {n}/{max}', 'body': 'Alleen de {max} vakken in de arena vechten; de bank wacht. Geen plek meer? Voeg twee gelijke eenheden samen tot één sterkere.', 'aria': 'Gevechtslinie: {n} van {max} vakken bezet' },
+    // A unit's stat grid (tap a unit / codex).
+    'stats': { 'hp': 'Leven', 'atk': 'Aanval', 'def': 'Verdediging', 'spd': 'Snelheid', 'range': 'Bereik', 'melee': 'Melee', 'ranged': 'Op afstand' },
     'aria': {
       'offer': '{name}, kost {cost} goud',
       'sold': '{name}, verkocht',
       'freeze': 'Bevries dit aanbod voor de volgende ronde',
       'unfreeze': 'Ontdooi dit aanbod',
       'reroll': 'Nieuw aanbod voor {cost} goud',
+      'rerollFree': 'Nieuwe aanbiedingen gratis',
       'fighting': 'Gevecht bezig',
       'hearts': '{n} van {max} harten',
       'wins': '{n} van {max} overwinningen',
@@ -534,7 +539,9 @@ export default {
       'mergeHint': 'Fuseer twee {name} om te ontdekken',
       'buyHint': 'Te koop in de winkel',
       'tapHint': 'Tik op een vorm om de naam te zien',
-      'unknown': 'Onontdekte vorm'
+      'unknown': 'Onontdekte vorm',
+      // A family's strengths and weaknesses (codex detail).
+      'role': { 'ember': 'Vechter: harde klappen en brand, gewone huid.', 'frost': 'Anker: stevig, matige schade, vertraagt en bevriest.', 'stone': 'Muur: het meeste leven en de taaiste huid, weinig schade.', 'sky': 'Glazen kanon: slaat het hardst, maar erg breekbaar.', 'void': 'Belegering: traag, enorme vlakklappen, flinterdun.', 'curio': 'Vonk: breekbaar, zijn bliksems springen tussen vijanden.', 'tide': 'Genezer: zwakke klappen die je linie genezen.', 'wild': 'Overlever: snelle klauwen, dikke huid, groeit aan.' }
     },
     // Fallback display names (the battle namespace `legionData` wins when present).
     'families': {

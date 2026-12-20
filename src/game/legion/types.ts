@@ -62,6 +62,8 @@ export interface ShopState {
   rerolls: number
   /** The rewarded "free reroll" was used in this shop phase. */
   adRerollUsed: boolean
+  /** The every-5th-round free reroll (`freeRerollRound`) was used in this shop phase. */
+  freeRerollUsed?: boolean
 }
 
 // ─── Opponents ──────────────────────────────────────────────────────────────
@@ -90,18 +92,20 @@ export interface BattleSideSpec {
    */
   meteorAim?: number
   /**
-   * The show-off prologue's pace (owner, 2026-12-17: "max 10 seconds"): every hit in the
-   * fight — both sides, meteors and DoTs included — deals this many times its damage, so the
-   * same knife-edge fight plays out faster. Read from the PLAYER side only; 1 when absent.
+   * The show-off prologue's length (owner, 2026-12-18: a ~6 s fight at the normal pace, no
+   * inflated hits): every unit in the fight — both sides, summons included — starts with this
+   * fraction of its HP, so the same knife-edge fight needs fewer blows while every hit, damage
+   * number and animation stays what it is in any other fight. Read from the PLAYER side only;
+   * 1 when absent.
    */
-  tempo?: number
+  hpScale?: number
 }
 
 export type OpponentSource = 'scripted' | 'bot' | 'ghost' | 'boss'
 
 /** What the difficulty director (`director.ts`, roadmap #19) did to a fight: a scheduled near-miss loss, a
  *  trimmed blowout win, or a softened crushing loss. */
-export type DirectorTag = 'fate' | 'trim' | 'soften'
+export type DirectorTag = 'fate' | 'trim' | 'soften' | 'mercy'
 
 export interface OpponentInfo {
   source: OpponentSource

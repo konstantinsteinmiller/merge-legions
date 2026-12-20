@@ -27,7 +27,7 @@ import {
   soulPactDonor,
   toggleFreeze,
   trailingStreak,
-  SHOW_OFF_TEMPO,
+  SHOW_OFF_HP_SCALE,
   SHOW_OFF_OFFER
 } from '@/game/legion/run'
 import { BENCH_SIZE, GOLD_PER_ROUND, LINE_SIZE, RELIC_SLOTS, REROLL_COST, START_LIVES, WINS_TO_CROWN } from '@/game/legion/constants'
@@ -121,7 +121,7 @@ describe('newRun / openShop', () => {
     ])
     expect(c.state.bench.every((u) => u === null)).toBe(true)
     // The prologue lends its meteor only to itself.
-    expect(playerSide(s)).toMatchObject({ relics: ['meteor'], meteorAim: 0.35, tempo: SHOW_OFF_TEMPO })
+    expect(playerSide(s)).toMatchObject({ relics: ['meteor'], meteorAim: 0.35, hpScale: SHOW_OFF_HP_SCALE })
     expect(playerSide(c.state).relics).toEqual([])
     expect(playerSide(c.state).meteorAim).toBeUndefined()
     expect(isBattleFirst(c.state)).toBe(false)

@@ -39,6 +39,7 @@ import {
   LINE_SIZE,
   RELIC_SLOTS,
   REROLL_COST,
+  freeRerollRound,
   START_LIVES,
   WINS_TO_CROWN,
   isBossRound,
@@ -105,7 +106,7 @@ export type MoveResult =
   | { ok: true; state: RunState; kind: MoveKind; from: UnitLoc; to: UnitLoc; unit: LegionUnit; displaced: LegionUnit | null; merged: MergeInfo | null }
   | Blocked
 export type SellResult = { ok: true; state: RunState; unit: LegionUnit; gold: number } | Blocked
-export type RerollResult = { ok: true; state: RunState; paidWith: 'gold' | 'ad' } | Blocked
+export type RerollResult = { ok: true; state: RunState; paidWith: 'gold' | 'ad' | 'free' } | Blocked
 export type FreezeResult = { ok: true; state: RunState; frozen: boolean } | Blocked
 export type SimpleResult = { ok: true; state: RunState } | Blocked
 export type BattleApplied =
@@ -247,13 +248,14 @@ export const SHOW_OFF_OFFER: ShopOffer = { id: 1, kind: 'unit', unit: { family: 
 export const SHOW_OFF_METEOR_HP = 0.35
 
 /**
- * The show-off fight's pace (owner, 2026-12-17, event analysis 0.4.6: the prologue fight took
- * 15–30 s of watching before the first decision; "max 10 seconds"): every hit deals this many
- * times its damage, so the same tuned knife-edge win (and the aimed meteor) plays out faster:
- * about 5 sim s, and FIGHT → round 1 shop ≤ 10 s on screen with the intro, the win slow-mo,
- * the banner hold and the self-closing recap (`PROLOGUE_RECAP_MS`).
+ * The show-off fight's length (owner, 2026-12-17, event analysis 0.4.6: the prologue fight took
+ * 15–30 s of watching before the first decision; "max 10 seconds"). Until 2026-12-18 every hit
+ * dealt 3.4× its damage, which read as a sped-up fight ("131!" from a T1, units gone in two
+ * swings). Owner, 2026-12-18: keep the normal pace and lower the stats instead — every unit on
+ * both sides starts with this fraction of its HP, so blows, damage numbers and animations are
+ * the ordinary ones and the tuned knife-edge win (and the aimed meteor) still lands in ~6 sim s.
  */
-export const SHOW_OFF_TEMPO = 3.4
+export const SHOW_OFF_HP_SCALE = 0.3
 
 /** The show-off fight is waiting for its tap (the prologue's shop phase: no shop, only the fight). */
 export const isBattleFirst = (s: Pick<RunState, 'phase' | 'showOff'>): boolean =>
@@ -483,14 +485,22 @@ export const sell = (s: RunState, from: UnitLoc): SellResult => {
 /** Can the rewarded free reroll be offered right now (GDD §10)? The UI also
  *  requires the `reroll` feature to be revealed. */
 export const adRerollEligible = (s: RunState): boolean =>
-  s.phase === 'shop' && s.gold < REROLL_COST && !s.shop.adRerollUsed && (s.adRerolls ?? 0) < AD_REROLLS_PER_RUN
+  s.phase === 'shop' && s.gold < REROLL_COST && !s.shop.adRerollUsed && (s.adRerolls ?? 0) < AD_REROLLS_PER_RUN && !freeRerollReady(s)
 
-/** Reroll every non-frozen card: `REROLL_COST` gold, or `ad: true` (the
- *  rewarded free reroll — once per shop, `AD_REROLLS_PER_RUN` per run). */
+/** This shop's free reroll (every FREE_REROLL_EVERY rounds) is still unused. */
+export const freeRerollReady = (s: Pick<RunState, 'phase' | 'round' | 'shop'>): boolean =>
+  s.phase === 'shop' && freeRerollRound(s.round) && !s.shop.freeRerollUsed
+
+/** Reroll every non-frozen card: free on an every-5th-round shop's first reroll,
+ *  else `REROLL_COST` gold, or `ad: true` (the rewarded free reroll — once per
+ *  shop, `AD_REROLLS_PER_RUN` per run). */
 export const reroll = (s: RunState, ctx: ShopContext, opts: { ad?: boolean } = {}): RerollResult => {
   if (s.phase !== 'shop') return blocked(s, 'phase')
   const ad = !!opts.ad
-  if (ad) {
+  const free = !ad && freeRerollReady(s)
+  if (free) {
+    // no price
+  } else if (ad) {
     if (s.shop.adRerollUsed) return blocked(s, 'adUsed')
     if ((s.adRerolls ?? 0) >= AD_REROLLS_PER_RUN) return blocked(s, 'adCap')
   } else if (s.gold < REROLL_COST) {
@@ -499,7 +509,7 @@ export const reroll = (s: RunState, ctx: ShopContext, opts: { ad?: boolean } = {
   const d = draft(s)
   const rerollIndex = s.shop.rerolls + 1
   if (ad) d.adRerolls = (s.adRerolls ?? 0) + 1
-  else d.gold -= REROLL_COST
+  else if (!free) d.gold -= REROLL_COST
   d.shop = {
     offers: rollShop({
       seed: d.seed,
@@ -514,9 +524,10 @@ export const reroll = (s: RunState, ctx: ShopContext, opts: { ad?: boolean } = {
       carry: s.shop.offers
     }),
     rerolls: rerollIndex,
-    adRerollUsed: s.shop.adRerollUsed || ad
+    adRerollUsed: s.shop.adRerollUsed || ad,
+    ...(free || s.shop.freeRerollUsed ? { freeRerollUsed: true } : {})
   }
-  return { ok: true, state: d, paidWith: ad ? 'ad' : 'gold' }
+  return { ok: true, state: d, paidWith: ad ? 'ad' : free ? 'free' : 'gold' }
 }
 
 /** Freeze / unfreeze an unsold card: a frozen card survives rerolls and the
@@ -545,7 +556,7 @@ export const playerSide = (s: Pick<RunState, 'line' | 'relics' | 'showOff'>): Ba
   units: s.line.map((u) => (u ? { kind: 'fighter' as const, family: u.family, rank: u.rank } : null)),
   // The show-off prologue lends its one-time meteor (never auto-cast, aimed at SHOW_OFF_METEOR_HP).
   ...(s.showOff
-    ? { relics: ['meteor' as const], meteorAim: SHOW_OFF_METEOR_HP, tempo: SHOW_OFF_TEMPO }
+    ? { relics: ['meteor' as const], meteorAim: SHOW_OFF_METEOR_HP, hpScale: SHOW_OFF_HP_SCALE }
     : { relics: s.relics.filter((r) => r !== 'soulPact') })
 })
 
@@ -789,7 +800,7 @@ export const sanitizeRun = (raw: unknown): RunState | null => {
     bench: bench.map(dedupe),
     line: line.map(dedupe),
     relics,
-    shop: { offers, rerolls: int(shopRaw.rerolls, 0, 0), adRerollUsed: shopRaw.adRerollUsed === true },
+    shop: { offers, rerolls: int(shopRaw.rerolls, 0, 0), adRerollUsed: shopRaw.adRerollUsed === true, ...(shopRaw.freeRerollUsed === true ? { freeRerollUsed: true } : {}) },
     opponent,
     battleInputs: inputs,
     history,

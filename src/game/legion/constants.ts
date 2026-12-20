@@ -18,6 +18,10 @@ export const GOLD_PER_ROUND = 10
 export const UNIT_COST = 3
 export const RELIC_COST = 5
 export const REROLL_COST = 1
+/** Every this many rounds the shop's first reroll is free (owner 2026-12-19: "a free
+ *  rotation every 5 rounds, won or lost" — rounds 5, 10, 15 …, the boss shops). */
+export const FREE_REROLL_EVERY = 5
+export const freeRerollRound = (round: number): boolean => round > 0 && round % FREE_REROLL_EVERY === 0
 /** Selling refunds `rank` gold (a rank-1 unit sells for 1). */
 export const sellValue = (rank: number): number => Math.max(1, Math.floor(rank))
 

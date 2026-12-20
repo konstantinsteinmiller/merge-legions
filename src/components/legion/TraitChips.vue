@@ -13,7 +13,7 @@
  * (`.is-next`) glows while the chip beckons (the trait anticipation: "1/2").
  */
 import { cssUrl } from '@/utils/function'
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import useLegionRun from '@/use/useLegionRun'
 import useLegionText from '@/use/useLegionText'
 import useSounds from '@/use/useSound'
@@ -21,7 +21,8 @@ import { FOURTH_UP } from '@/use/legionSfxPitch'
 import { onLegionEvent } from '@/game/legion/events'
 import { FAMILIES, FAMILY_ORDER } from '@/game/legion/families'
 import { emitSparkle } from '@/use/usePrismParticles'
-import { showTip, elRect, centerOf, reducedMotion } from '@/use/useLegionFx'
+import { showTip, elRect, centerOf, reducedMotion, PINNED_TIP_MS } from '@/use/useLegionFx'
+import { activeLessonId } from '@/use/useLessons'
 import FamilyGlyph from '@/components/legion/FamilyGlyph.vue'
 import { shippedSrc } from '@/use/useArtOverrides'
 import TraitEffectGlyph from '@/components/legion/TraitEffectGlyph.vue'
@@ -84,11 +85,30 @@ const off = onLegionEvent((e) => {
 })
 onBeforeUnmount(off)
 
-const onTap = (c: ChipView, ev: Event): void => {
-  const lines = [traitDesc(c.family, 2), traitDesc(c.family, 4)].filter(Boolean)
-  const body = lines.map((l, i) => `${i === 0 ? '②' : '④'} ${l}`).join('\n')
-  showTip(ev.currentTarget as HTMLElement, familyName(c.family), body, c.color)
+const traitTipBody = (family: FamilyId): string => {
+  const lines = [traitDesc(family, 2), traitDesc(family, 4)].filter(Boolean)
+  return lines.map((l, i) => `${i === 0 ? '②' : '④'} ${l}`).join('\n')
 }
+
+const onTap = (c: ChipView, ev: Event): void => {
+  showTip(ev.currentTarget as HTMLElement, familyName(c.family), traitTipBody(c.family), c.color)
+}
+
+// A family's FIRST synergy (owner 2026-12-19): its tip opens by itself for 7 s,
+// so the player sees there is more to the game than merging. "First" is the
+// family's `traitOn-<family>` lesson — it shows once ever (it persists as
+// learned), at the moment the chip ignites; the tip rides along with it.
+const explained = new Set<string>()
+watch(activeLessonId, (id) => {
+  const m = id ? /^traitOn-(.+)$/.exec(id) : null
+  if (!m) return
+  const family = m[1] as FamilyId
+  if (explained.has(family)) return
+  const el = chipEls.get(family)
+  if (!el) return
+  explained.add(family)
+  showTip(el, familyName(family), traitTipBody(family), FAMILIES[family]?.color, { ms: PINNED_TIP_MS, pinned: true })
+})
 // The medal's CSS url, built here: in the template a `url(&quot;…&quot;)` inside a JS
 // string kept the literal `&quot;` (entities are not decoded there) — a broken request.
 const medalStyle = (src: string | null | undefined): Record<string, string> | undefined =>

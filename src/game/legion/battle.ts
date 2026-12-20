@@ -224,6 +224,8 @@ interface Unit extends SimEntity {
   flank: boolean
   /** Incoming damage multiplier from the row (1 in front). */
   takenMul: number
+  /** Incoming damage multiplier from the unit's defense: 1 − def (stats.ts). */
+  armor: number
   cd: number
   windup: number
   swing: Unit | null
@@ -366,8 +368,8 @@ class Sim implements Battle {
   scratch: Unit[] = []
   stampSeq = 0
   sdAmp = 1
-  /** `BattleSideSpec.tempo` of the player side (the show-off prologue's pace); 1 otherwise. */
-  tempo = 1
+  /** `BattleSideSpec.hpScale` of the player side (the show-off prologue's short fight); 1 otherwise. */
+  hpScale = 1
   healAmp = 1
   suddenDeath = false
   readyStep = at(RELIC_NUMBERS.meteor.readyAt)
@@ -386,8 +388,8 @@ class Sim implements Battle {
     this.replayMeteor = this.inputs.length > 0
 
     this.player = this.makeSide('player', init.player)
-    const tempo = init.player?.tempo
-    this.tempo = typeof tempo === 'number' && Number.isFinite(tempo) && tempo > 0 ? Math.min(4, tempo) : 1
+    const hpScale = init.player?.hpScale
+    this.hpScale = typeof hpScale === 'number' && Number.isFinite(hpScale) && hpScale > 0 ? Math.max(0.1, Math.min(1, hpScale)) : 1
     this.enemy = this.makeSide('enemy', init.enemy)
     this.player.foe = this.enemy
     this.enemy.foe = this.player
@@ -478,7 +480,7 @@ class Sim implements Battle {
 
   baseUnit(ss: SideState, kind: Kind, look: UnitLook, family: FamilyId | null, rank: number, slot: number,
     x: number, y: number, st: EnemyBase, ab: UnitAbility, hpMul: number, dmgMul: number): Unit {
-    const maxHp = st.hp * ss.power * hpMul
+    const maxHp = st.hp * ss.power * hpMul * this.hpScale
     const u: Unit = {
       id: this.nextId++,
       side: ss.side,
@@ -520,6 +522,7 @@ class Sim implements Battle {
       frontCentre: false,
       flank: false,
       takenMul: 1,
+      armor: 1 - Math.max(0, Math.min(0.9, st.def ?? 0)),
       cd: st.attackInterval * 0.3,
       windup: 0,
       swing: null,
@@ -1164,7 +1167,7 @@ class Sim implements Battle {
   lastBlocked = 0
 
   applyRaw(src: Unit | null, tgt: Unit, amount: number): number {
-    let a = amount * this.sdAmp * this.tempo * tgt.takenMul
+    let a = amount * this.sdAmp * tgt.takenMul * tgt.armor
     if (src && src.flank && tgt.frontCentre && src.side !== tgt.side) a *= ROWS.flankVsCentreMul
     if (tgt.status.marked) a *= RELIC_NUMBERS.executionersMark.dmgTaken
     let blocked = 0

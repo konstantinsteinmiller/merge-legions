@@ -28,7 +28,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
-const { values: opt, positionals } = parseArgs({ allowPositionals: true, options: { only: { type: 'string' }, dry: { type: 'boolean' } } })
+const { values: opt, positionals } = parseArgs({ allowPositionals: true, options: { only: { type: 'string' }, dry: { type: 'boolean' }, debug: { type: 'boolean' } } })
 const mod = await import(pathToFileURL(resolve(ROOT, positionals[0])).href)
 const only = opt.only ? new Set(opt.only.split(',')) : null
 const paintedDir = resolve(ROOT, mod.outDir)
@@ -233,7 +233,7 @@ for (const job of mod.jobs) {
     // runestone) joined into its element counts with it, not as noise.
     boxes = boxes.filter((b) => b.solid > total * 0.002)
     const found = boxes.length
-    if (found !== count) return { error: `found ${found} elements, expected ${count}`, found }
+    if (found !== count) return { error: `found ${found} elements, expected ${count}`, found, boxes: boxes.map((b) => [b.x0 * S, b.y0 * S, (b.x1 + 1) * S, (b.y1 + 1) * S]) }
     // Reading order: rows by centre y, then x.
     boxes.forEach((b) => { b.cx = (b.x0 + b.x1) / 2; b.cy = (b.y0 + b.y1) / 2; b.h = b.y1 - b.y0 })
     boxes.sort((a, b) => a.cy - b.cy)
@@ -282,7 +282,12 @@ for (const job of mod.jobs) {
     }
     return { out }
   }, { src: `data:${mime};base64,${bytes.toString('base64')}`, count: job.cut.count, maxPx: job.cut.maxPx, squares, dilate: job.cut.dilate ?? 2, dropText: job.cut.dropText ?? 0, joinRects: job.cut.joinRects ?? [], clearRects: job.cut.clearRects ?? [], keepEnclosed: !!(job.cut.keepEnclosed || process.env.KEEP_ENCLOSED), ground: job.cut.ground ?? null })
-  if (res.error) { console.log(`! ${job.id}: ${res.error} — not cut`); failed++; continue }
+  if (res.error) {
+    console.log(`! ${job.id}: ${res.error} — not cut`)
+    // --debug: where the elements are (sheet px), to place `clearRects` / `joinRects`
+    if (opt.debug && res.boxes) console.log(`    elements: ${res.boxes.map((b) => `[${b.join(",")}]`).join(" ")}`)
+    failed++; continue
+  }
   console.log(`✓ ${job.id} (${file})`)
   for (const [i, o] of res.out.entries()) {
     // A `null` target is an element the painter repeated: counted, not shipped.

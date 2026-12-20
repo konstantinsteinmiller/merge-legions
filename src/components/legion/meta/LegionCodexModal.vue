@@ -14,6 +14,8 @@ import { FAMILIES, FAMILY_ORDER, ALL_FORM_TIERS, familyOfTier, type FamilyId } f
 import { FAMILY_UNLOCK_RULES } from '@/game/legion/profile'
 import { familyName, formName, traitLine } from '@/components/legion/meta/metaText'
 import useSounds from '@/use/useSound'
+import UnitStatGrid from '@/components/legion/UnitStatGrid.vue'
+import { unitStatLines } from '@/use/unitStatLines'
 /** The painted family medallions (trait chips, battle chips, codex heads). */
 const medalFor = (f: FamilyId): string | null => shippedSrc(`images/legion/ui/families/${f}.webp`)
 import { artSrc, shippedSrc } from '@/use/useArtOverrides'
@@ -80,6 +82,9 @@ const detail = computed(() => {
     family: familyName(i18n, fr.family),
     color: FAMILIES[fr.family].color,
     rank: fr.rank,
+    // Its numbers and the family's identity (owner 2026-12-20) — once found.
+    stats: isFound ? unitStatLines({ family: fr.family, rank: fr.rank }, i18n.locale.value, t) : null,
+    role: t(`legionMeta.codex.role.${fr.family}`),
     hint: isFound
       ? t('legionMeta.codex.rank', { n: fr.rank })
       : prev !== null
@@ -110,6 +115,8 @@ const pick = (tier: number): void => {
             div.codex__detail-text
               span.codex__detail-name.game-text {{ detail.name }}
               span.codex__detail-sub.game-text {{ detail.family }} · {{ detail.hint }}
+              span.codex__detail-role {{ detail.role }}
+              UnitStatGrid.codex__detail-stats(v-if="detail.stats" :stats="detail.stats" :compact="true")
           div.codex__detail.codex__detail--hint.game-text(v-else key="hint") {{ t('legionMeta.codex.tapHint') }}
 
       //- Family rows
@@ -232,6 +239,14 @@ const pick = (tier: number): void => {
 .codex__detail-sub
   font-size: 0.7rem
   color: color-mix(in srgb, var(--fc) 70%, #fff)
+
+.codex__detail-role
+  margin-top: 0.1rem
+  font-size: 0.68rem
+  opacity: 0.85
+
+.codex__detail-text
+  flex: 1 1 auto
 
 .codex__family
   position: relative

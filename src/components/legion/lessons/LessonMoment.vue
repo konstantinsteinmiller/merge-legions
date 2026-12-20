@@ -14,7 +14,7 @@ import { computed } from 'vue'
 import type { Box } from '@/use/lessons/geometry'
 import { boxCenter } from '@/use/lessons/geometry'
 import type { MomentSpec } from '@/use/lessons/plan'
-import { artSrc } from '@/use/useArtOverrides'
+import { artSrc, shippedSrc } from '@/use/useArtOverrides'
 import type { ArtKey } from '@/game/artCatalogue'
 import LessonArc from '@/components/legion/lessons/LessonArc.vue'
 import RevealBurst from '@/components/legion/lessons/RevealBurst.vue'
@@ -61,6 +61,14 @@ const crownSpec = computed(() => ({
 // ── Boss ────────────────────────────────────────────────────────────────────
 const portal = computed(() => props.boxes['@portal'] ?? null)
 const bossArt = computed(() => (props.moment.kind === 'boss' ? artSrc(`boss-${props.moment.boss}` as ArtKey) : null))
+// The painted rift (kit 24, owner 2026-12-20: the CSS "shadowy bubble" looked
+// low effort). Each part falls back to the old gradient while a file is absent.
+const rift = {
+  core: shippedSrc('images/legion/fx/boss-rift.webp'),
+  arcs: shippedSrc('images/legion/fx/boss-rift-arcs.webp'),
+  smoke: shippedSrc('images/legion/fx/boss-rift-smoke.webp'),
+  sparks: shippedSrc('images/legion/fx/boss-rift-sparks.webp')
+}
 const bossStyle = computed(() => {
   const p = portal.value
   if (!p) return {}
@@ -93,14 +101,18 @@ const bossStyle = computed(() => {
 
   //- ── Boss: a silhouette looms in the portal ──
   div.lsn-boss(v-else-if="moment.kind === 'boss' && portal" :style="bossStyle" :class="{ 'is-reduced': reduced }")
-    div.lsn-boss-portal
-      div.lsn-boss-swirl
+    div.lsn-boss-portal(:class="{ 'is-painted': !!rift.core }")
+      img.lsn-boss-rift(v-if="rift.core" :src="rift.core" alt="" draggable="false")
+      div.lsn-boss-swirl(v-else)
+    img.lsn-boss-arcs(v-if="rift.arcs" :src="rift.arcs" alt="" draggable="false")
+    img.lsn-boss-sparks(v-if="rift.sparks" :src="rift.sparks" alt="" draggable="false")
     div.lsn-boss-shape
       img.lsn-boss-img(v-if="bossArt" :src="bossArt" alt="" draggable="false")
       div.lsn-boss-blob(v-else)
       span.lsn-boss-eye.l
       span.lsn-boss-eye.r
-    div.lsn-boss-fog
+    img.lsn-boss-smoke(v-if="rift.smoke" :src="rift.smoke" alt="" draggable="false")
+    div.lsn-boss-fog(v-else)
 </template>
 
 <style scoped lang="sass">
@@ -300,6 +312,57 @@ const bossStyle = computed(() => {
   box-shadow: 0 0 34px 10px rgba(160, 80, 255, 0.45)
   opacity: 0
   animation: lsn-boss-portal 4.4s ease-in-out both
+// Painted rift: the torn oval itself carries its light; only a soft halo stays.
+.lsn-boss-portal.is-painted
+  overflow: visible
+  border-radius: 0
+  background: none
+  box-shadow: none
+  &::before
+    content: ''
+    position: absolute
+    inset: 8% 4%
+    border-radius: 50%
+    box-shadow: 0 0 34px 12px rgba(170, 80, 255, 0.5)
+.lsn-boss-rift
+  position: absolute
+  inset: -4% -10%
+  width: 120%
+  height: 108%
+  object-fit: contain
+  filter: drop-shadow(0 0 6px rgba(210, 140, 255, 0.8))
+  animation: lsn-boss-breathe 1.6s ease-in-out infinite alternate
+// The anchor is 0 px wide: the global `img { max-width: 100% }` would squash these to nothing.
+.lsn-boss-arcs, .lsn-boss-sparks, .lsn-boss-smoke
+  max-width: none
+// An oval of lightning just outside the tear (the ring is painted round).
+.lsn-boss-arcs
+  position: absolute
+  left: calc(var(--s) * -0.64)
+  top: calc(var(--s) * -0.9)
+  width: calc(var(--s) * 1.28)
+  height: calc(var(--s) * 1.54)
+  object-fit: fill
+  opacity: 0
+  animation: lsn-boss-arcs 4.4s ease-out both
+.lsn-boss-sparks
+  position: absolute
+  left: calc(var(--s) * -0.42)
+  top: calc(var(--s) * -0.16)
+  width: calc(var(--s) * 0.84)
+  height: calc(var(--s) * 0.64)
+  object-fit: contain
+  opacity: 0
+  animation: lsn-boss-sparks 4.4s ease-out both
+.lsn-boss-smoke
+  position: absolute
+  left: calc(var(--s) * -0.7)
+  top: calc(var(--s) * 0.3)
+  width: calc(var(--s) * 1.4)
+  height: calc(var(--s) * 0.44)
+  object-fit: contain
+  opacity: 0
+  animation: lsn-boss-fog 4.4s ease-in-out both
 .lsn-boss-swirl
   position: absolute
   inset: -30%
@@ -352,8 +415,12 @@ const bossStyle = computed(() => {
   opacity: 0
   animation: lsn-boss-fog 4.4s ease-in-out both
 .lsn-boss.is-reduced
-  .lsn-boss-swirl
+  .lsn-boss-swirl, .lsn-boss-rift
     animation: none
+  .lsn-boss-arcs
+    animation: lsn-boss-arcs 4.4s ease-out both
+  .lsn-boss-sparks
+    display: none
 
 @keyframes lsn-boss-portal
   0%
@@ -409,4 +476,39 @@ const bossStyle = computed(() => {
 @keyframes lsn-boss-spin
   to
     rotate: 360deg
+@keyframes lsn-boss-breathe
+  from
+    scale: 1
+  to
+    scale: 1.035 1.05
+// The lightning ring snaps on as the rift tears open, crackles, and fades with it.
+@keyframes lsn-boss-arcs
+  0%, 8%
+    opacity: 0
+    scale: 0.4
+  16%
+    opacity: 1
+    scale: 1.08
+  24%
+    scale: 1
+  70%
+    opacity: 0.85
+  100%
+    opacity: 0
+    scale: 0.9
+// The tear spits sparks and stone chips once, as it opens.
+@keyframes lsn-boss-sparks
+  0%, 9%
+    opacity: 0
+    scale: 0.3
+    translate: 0 10%
+  15%
+    opacity: 1
+    scale: 1.1
+  34%
+    opacity: 0
+    scale: 1.4
+    translate: 0 -8%
+  100%
+    opacity: 0
 </style>

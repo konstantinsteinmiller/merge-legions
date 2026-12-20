@@ -263,7 +263,7 @@ export default {
     'hud': { 'lives': 'ชีวิต', 'wins': 'ชนะ {n}/{max}' },
     'rival': { 'unknown': 'กองทัพคู่แข่ง', 'round': 'รอบ {n}', 'aria': 'คู่แข่งถัดไป: {name} รอบ {n}' },
     'hint': { 'merge': 'สองตัวเหมือนกันรวมเป็นตัวที่แกร่งกว่า!', 'mergeRankUp': 'รวมยูนิตเพื่อเลื่อนแรงก์!' },
-    'rows': { 'front': 'แถวหน้า +20% HP', 'back': 'แถวหลัง +20% ดาเมจ' }, 'nudge': { 'benchTitle': 'ยูนิตบนม้านั่งไม่ต่อสู้', 'benchBody': 'ลากไปไว้ในแนวรบ!', 'emptyTitle': 'แนวรบของคุณว่างเปล่า', 'emptyBody': 'ลากยูนิตไปไว้ในแนวรบ!' },
+    'rows': { 'front': 'แถวหน้า +20% HP', 'back': 'แถวหลัง +20% ดาเมจ' }, 'nudge': { 'benchTitle': 'ยูนิตบนม้านั่งไม่ต่อสู้', 'benchBody': 'ลากไปไว้ในแนวรบ!', 'emptyTitle': 'แนวรบของคุณว่างเปล่า', 'emptyBody': 'ลากยูนิตไปไว้ในแนวรบ!' }, 'drop': { 'gold': 'ทองไม่พอ', 'mismatch': 'รวมได้เฉพาะยูนิตที่เหมือนกัน วางบนแท่นว่างหรือบนยูนิตคู่แฝดของมัน', 'maxRank': 'แรงก์สูงสุด: รวมต่อไม่ได้แล้ว', 'skillSlot': 'วัตถุโบราณต้องใส่ในช่องวัตถุโบราณ', 'skillOwned': 'คุณมีวัตถุโบราณนี้แล้ว', 'skillsFull': 'ช่องวัตถุโบราณเต็มหมดแล้ว', 'pactTarget': 'พันธสัญญาวิญญาณต้องมียูนิตที่อ่อนกว่าเพื่อสังเวย', 'sold': 'ซื้อแล้ว', 'onPad': 'วางบนแท่นในแนวรบของคุณ', 'benched': '{name} ย้ายไปนั่งม้านั่งและไม่ได้สู้ศึกนี้' },
     // The one word on the thumb-zone button.
     'fight': 'ต่อสู้',
     'recap': {
@@ -276,12 +276,17 @@ export default {
     },
     // Screen-reader labels for the wordless controls. {name} = unit / relic
     // name, {cost}/{n}/{max} = numbers.
+    // Pad counter chip beside the traits (shop). {n} = filled pads, {max} = pads in the line.
+    'pads': { 'title': 'แนวรบ {n}/{max}', 'body': 'มีแค่ {max} ช่องในสนามที่สู้ ม้านั่งรอไว้ก่อน ไม่มีที่แล้ว? รวมยูนิตเหมือนกันสองตัวเป็นตัวเดียวที่แข็งแกร่งกว่า', 'aria': 'แนวรบ: ใช้ {n} จาก {max} ช่อง' },
+    // A unit's stat grid (tap a unit / codex).
+    'stats': { 'hp': 'พลังชีวิต', 'atk': 'โจมตี', 'def': 'ป้องกัน', 'spd': 'ความเร็ว', 'range': 'ระยะ', 'melee': 'ระยะประชิด', 'ranged': 'ระยะไกล' },
     'aria': {
       'offer': '{name} ราคา {cost} ทอง',
       'sold': '{name} ขายแล้ว',
       'freeze': 'แช่แข็งข้อเสนอนี้ไว้ถึงรอบหน้า',
       'unfreeze': 'เลิกแช่แข็งข้อเสนอนี้',
       'reroll': 'สุ่มข้อเสนอใหม่ด้วย {cost} ทอง',
+      'rerollFree': 'สินค้าใหม่ฟรี',
       'fighting': 'กำลังต่อสู้',
       'hearts': 'หัวใจ {n} จาก {max} ดวง',
       'wins': 'ชนะ {n} จาก {max} ครั้ง',
@@ -460,7 +465,9 @@ export default {
       'mergeHint': 'รวม {name} สองตัวเพื่อค้นพบ',
       'buyHint': 'พบได้ในร้านค้า',
       'tapHint': 'แตะร่างเพื่อดูชื่อ',
-      'unknown': 'ร่างที่ยังไม่ค้นพบ'
+      'unknown': 'ร่างที่ยังไม่ค้นพบ',
+      // A family's strengths and weaknesses (codex detail).
+      'role': { 'ember': 'นักสู้: ตีหนักและเผาไหม้ หนังธรรมดา', 'frost': 'หลักยึด: ทนทาน ดาเมจปานกลาง ทำให้ช้าและแช่แข็ง', 'stone': 'กำแพง: พลังชีวิตมากที่สุดและหนังแข็งที่สุด ดาเมจต่ำ', 'sky': 'ปืนใหญ่แก้ว: ตีแรงที่สุด แต่เปราะมาก', 'void': 'ปิดล้อม: ช้า โจมตีวงกว้างมหาศาล บางเหมือนกระดาษ', 'curio': 'ประกายไฟ: เปราะ สายฟ้ากระโดดไปมาระหว่างศัตรู', 'tide': 'หมอ: ตีเบาแต่รักษาแนวรบของคุณ', 'wild': 'ผู้รอดชีวิต: กรงเล็บไว หนังหนา ฟื้นฟูตัวเอง' }
     },
     // Fallback display names (the battle namespace `legionData` wins when present).
     'families': {

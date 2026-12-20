@@ -95,8 +95,14 @@ const slotClass = (key: string, u: LegionUnit | null): Record<string, boolean> =
   }
 }
 
+// The back-row edge pad (x 9 %) put its unit half under the arena's left frame
+// on phones (playtest 2026-12-19, mobile): it looked like a unit standing off
+// its pad. The slot keeps its spot unless that would cut the unit, then it
+// steps in just far enough (≈ 3.5 % rim + half a unit body). The sim's positions
+// never move (layout.ts); the battle view squeezes its x mapping to the same spot
+// (BattleView `X`), so the unit does not jump at FIGHT.
 const slotStyle = (pos: { x: number; y: number }): Record<string, string> => ({
-  left: `${pos.x}%`,
+  left: `max(${pos.x}%, calc(3.5cqw + var(--u, 56px) * 0.45))`,
   top: `${pos.y}%`,
   zIndex: String(100 + Math.round(pos.y * 10)),
   '--dc': dragColor.value,
@@ -164,7 +170,8 @@ onUnmounted(() => {
 </script>
 
 <template lang="pug">
-  div.lv
+  //- `data-drop-area`: the ground the drag pipeline's pad magnet reaches over.
+  div.lv(data-drop-area="line")
     div.lv-slot(
       v-for="s in slots" :key="s.key"
       :class="slotClass(s.key, s.unit)"
@@ -259,7 +266,7 @@ onUnmounted(() => {
   left: 0
   top: 0
   // never wider than twice the room to the arena's left frame (≈ 3.5 % rim)
-  width: min(calc(var(--u, 56px) * 1.12), calc((var(--edge, 50) - 3.5) * 2cqw))
+  width: min(calc(var(--u, 56px) * 1.12), calc((max(var(--edge, 50) * 1cqw, 3.5cqw + var(--u, 56px) * 0.45) - 3.5cqw) * 2))
   // the anchor is 0 px wide: the global img max-width would clamp it to 0
   max-width: none
   height: auto

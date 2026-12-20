@@ -45,7 +45,8 @@ describe('buy — the very first beat', () => {
   })
 
   it('retires the instant the player buys, emits lessonDone and persists', () => {
-    const h = harness()
+    // (After the first three rounds: inside them the shop hints keep coming back — see below.)
+    const h = harness({ world: { ...firstShop(), round: 4 } })
     h.advance(250)
     h.emit({ type: 'buy', unit: u('ember'), to: { zone: 'bench', index: 0 }, offerIndex: 0 })
     expect(h.activeId()).toBeNull()
@@ -147,16 +148,16 @@ describe('quiet rules', () => {
 
 describe('silent pre-learning — doing it unprompted means never being taught', () => {
   it('a player who merges before the merge lesson shows never sees it', () => {
-    const h = harness({ world: world({ bench: slots(BENCH_SIZE, { 0: u('ember') }) }), learned: ['buy'] })
+    const h = harness({ world: world({ round: 4, bench: slots(BENCH_SIZE, { 0: u('ember') }) }), learned: ['buy'] })
     h.emit({ type: 'merge', result: u('ember', 2), at: { zone: 'bench', index: 0 }, discovered: true })
     expect(h.engine.isLearned('merge')).toBe(true)
-    h.setWorld(world({ bench: slots(BENCH_SIZE, { 0: u('ember'), 1: u('ember') }) }))
+    h.setWorld(world({ round: 4, bench: slots(BENCH_SIZE, { 0: u('ember'), 1: u('ember') }) }))
     h.advance(2000)
     expect(h.activeId()).not.toBe('merge')
   })
 
   it('dragging a shop card straight into the line counts as knowing deploy', () => {
-    const h = harness()
+    const h = harness({ world: { ...firstShop(), round: 4 } })
     h.emit({ type: 'buy', unit: u('ember'), to: { zone: 'line', index: 0 }, offerIndex: 0 })
     expect(h.engine.isLearned('buy')).toBe(true)
     expect(h.engine.isLearned('deploy')).toBe(true)
@@ -225,7 +226,7 @@ describe('merge', () => {
   })
 
   it('a first-timer is taught BOTH merges: one on the line does not retire the bench one', () => {
-    const h = harness({ learned: ['buy'], world: world({ gold: 0, bench: slots(BENCH_SIZE, { 0: u('ember'), 1: u('ember') }) }) })
+    const h = harness({ learned: ['buy'], world: world({ round: 4, gold: 0, bench: slots(BENCH_SIZE, { 0: u('ember'), 1: u('ember') }) }) })
     h.emit({ type: 'merge', result: u('ember', 2), at: { zone: 'line', index: 0 }, discovered: true })
     expect(h.engine.isLearned('mergeLine')).toBe(true)
     expect(h.engine.isLearned('merge')).toBe(false)
@@ -257,7 +258,7 @@ describe('deploy', () => {
   it('arcs the best bench unit to the FRONT-most empty line slot, which glows', () => {
     const h = harness({
       learned: ['buy', 'merge', 'mergeLine'],
-      world: world({ gold: 1, bench: slots(BENCH_SIZE, { 0: u('frost'), 2: u('ember', 2) }), line: slots(LINE_SIZE, { 0: u('stone') }) })
+      world: world({ round: 4, gold: 1, bench: slots(BENCH_SIZE, { 0: u('frost'), 2: u('ember', 2) }), line: slots(LINE_SIZE, { 0: u('stone') }) })
     })
     h.advance(1000)
     const a = h.engine.active.value
@@ -271,7 +272,7 @@ describe('deploy', () => {
   it('teaches the first merge as a buy: the twin card is dragged onto the owned unit', () => {
     const h = harness({
       learned: ['buy'],
-      world: world({ gold: 7, bench: slots(BENCH_SIZE, { 0: u('ember') }), offers: [unitOffer(1, 'ember', 1, 3, { sold: true }), unitOffer(2, 'ember'), unitOffer(3, 'ember')] })
+      world: world({ round: 4, gold: 7, bench: slots(BENCH_SIZE, { 0: u('ember') }), offers: [unitOffer(1, 'ember', 1, 3, { sold: true }), unitOffer(2, 'ember'), unitOffer(3, 'ember')] })
     })
     h.advance(1000)
     const a = h.engine.active.value
@@ -444,27 +445,29 @@ describe('earned-feature lessons', () => {
     expect(h.engine.isLearned('soulPact')).toBe(true)
   })
 
-  it('reroll: wiggles when nothing on offer pairs with the army', () => {
+  it('reroll: the ghost hand presses the button and the cards turn over (round 4 scene)', () => {
     const h = harness({
       learned: [...basics, 'arrange'],
       features: ['reroll'],
-      world: world({ round: 6, gold: 2, line: slots(LINE_SIZE, { 0: u('stone') }), offers: [unitOffer(1, 'sky')] })
+      world: world({ round: 4, gold: 2, line: slots(LINE_SIZE, { 0: u('stone') }), offers: [unitOffer(1, 'sky'), unitOffer(1, 'ember')] })
     })
     h.advance(1750)
-    expect(h.engine.active.value?.plan.beckon?.[0]).toMatchObject({ anchor: 'reroll-btn', mode: 'wiggle' })
+    const plan = h.engine.active.value?.plan
+    expect(h.activeId()).toBe('reroll')
+    expect(plan?.beckon?.[0]).toMatchObject({ anchor: 'reroll-btn', mode: 'still' })
+    expect(plan?.moment).toMatchObject({ kind: 'reroll', button: 'reroll-btn', cards: ['shop-card-0', 'shop-card-1'] })
     h.emit({ type: 'reroll', paidWith: 'gold' })
     expect(h.engine.isLearned('reroll')).toBe(true)
   })
 
-  it('reroll: quiet when a twin is right there to buy', () => {
-    const h = harness({
-      learned: [...basics, 'arrange'],
-      features: ['reroll'],
-      world: world({ round: 6, gold: 4, line: slots(LINE_SIZE, { 0: u('stone') }), offers: [unitOffer(1, 'stone')] })
-    })
-    h.advance(3000)
-    // (The trait anticipation may point at that card instead — never the reroll.)
-    expect(h.activeId()).not.toBe('reroll')
+  it('reroll: quiet without gold — unless the shop\'s free rotation is up', () => {
+    const offers = [unitOffer(1, 'sky')]
+    const broke = harness({ learned: [...basics, 'arrange'], features: ['reroll'], world: world({ round: 4, gold: 0, line: slots(LINE_SIZE, { 0: u('stone') }), offers }) })
+    broke.advance(3000)
+    expect(broke.activeId()).not.toBe('reroll')
+    const free = harness({ learned: [...basics, 'arrange', 'boss'], features: ['reroll'], world: world({ round: 5, gold: 0, line: slots(LINE_SIZE, { 0: u('stone') }), offers }) })
+    free.advance(3000)
+    expect(free.activeId()).toBe('reroll')
   })
 
   it('sell: a full bench turns the shop into a coin zone and arcs the weakest unit into it', () => {
@@ -645,5 +648,68 @@ describe('hydration', () => {
     expect([...h.engine.learned.value]).toEqual(['buy'])
     h.engine.merge([])
     expect(h.engine.isLearned('buy')).toBe(true)
+  })
+})
+
+describe('the shop hints keep coming back through round 3 of the first run (owner 2026-12-19)', () => {
+  const twins = (over: Parameters<typeof world>[0] = {}) =>
+    world({ gold: 0, bench: slots(BENCH_SIZE, { 0: u('ember'), 1: u('ember') }), ...over })
+
+  it('a merge in rounds 1–3 only rests the merge hint: it is back after the next touch + idle', () => {
+    const h = harness({ learned: ['buy'], world: twins() })
+    h.advance(1000)
+    expect(h.activeId()).toBe('merge')
+    h.emit({ type: 'merge', result: u('ember', 2), at: { zone: 'bench', index: 0 }, discovered: false })
+    expect(h.engine.isLearned('merge')).toBe(false)
+    expect(h.activeId()).not.toBe('merge')
+    // Resting: no touch yet, no hint — the hand rests, it never nags without a touch.
+    h.advance(3000)
+    expect(h.activeId()).not.toBe('merge')
+    h.touch()
+    h.advance(1000)
+    expect(h.activeId()).toBe('merge')
+  })
+
+  it('retires once round 3 has been fought, if it was done meanwhile', () => {
+    const h = harness({ learned: ['buy'], world: twins({ round: 3 }) })
+    h.emit({ type: 'merge', result: u('ember', 2), at: { zone: 'bench', index: 0 }, discovered: false })
+    h.advance(500)
+    expect(h.engine.isLearned('merge')).toBe(false)
+    h.setWorld(twins({ round: 4 }))
+    h.advance(250)
+    expect(h.engine.isLearned('merge')).toBe(true)
+    expect(h.saved()).toContain('merge')
+  })
+
+  it('the deploy and line-merge hints hold the same way', () => {
+    const h = harness({ learned: ['buy', 'merge'], world: twins({ round: 2 }) })
+    h.emit({ type: 'merge', result: u('ember', 2), at: { zone: 'line', index: 0 }, discovered: false })
+    h.emit({ type: 'place', unit: u('ember'), to: { zone: 'line', index: 1 } })
+    expect(h.engine.isLearned('mergeLine')).toBe(false)
+    expect(h.engine.isLearned('deploy')).toBe(false)
+  })
+
+  it('the first shop after the prologue has a hint: a card arcs onto a free pad', () => {
+    // Owns the prologue's rank-2 unit only — no pair, empty bench: buy / merge /
+    // deploy used to have nothing to show (playtest 2026-12-19).
+    const shop = (round: number) => world({
+      round, gold: 10, line: slots(LINE_SIZE, { 0: u('ember', 2) }),
+      offers: [unitOffer(1, 'frost'), unitOffer(2, 'ember'), unitOffer(3, 'ember')]
+    })
+    const h = harness({ world: shop(1) })
+    h.advance(1000)
+    const a = h.engine.active.value
+    expect(a?.id).toBe('buy')
+    // The card that pairs with another card on offer, onto the first free pad.
+    expect(a?.plan.arcs?.[0]).toMatchObject({ from: 'shop-card-1', to: 'line-1' })
+    const later = harness({ world: shop(4) })
+    later.advance(2000)
+    expect(later.activeId()).not.toBe('buy')
+  })
+
+  it('a second run is not held: doing it retires it at once', () => {
+    const h = harness({ learned: ['buy'], world: twins({ runIndex: 2, profile: { runsStarted: 2, runsFinished: 1, trophies: 0, discovered: [] } }) })
+    h.emit({ type: 'merge', result: u('ember', 2), at: { zone: 'bench', index: 0 }, discovered: false })
+    expect(h.engine.isLearned('merge')).toBe(true)
   })
 })

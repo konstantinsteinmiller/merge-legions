@@ -58,7 +58,7 @@ const style = computed(() => ({
       div.ut-ring__gloss(v-if="!baseArt")
     div.ut-portrait
       IngredientUnit(:tier="tier" :still="still" :bare="true")
-    div.ut-pips(v-if="!noPips" data-rank-pips :class="{ 'ut-pips--many': pipCount >= 6 }" aria-hidden="true")
+    div.ut-pips(v-if="!noPips" data-rank-pips :class="{ 'ut-pips--many': pipCount >= 6 }" :style="{ '--pips': pipCount }" aria-hidden="true")
       span.ut-pip(v-for="i in pipCount" :key="i")
     img.ut-crown.ut-crown--art(v-if="capstone && !noPips && crownArt" :src="crownArt" alt="" draggable="false")
     svg.ut-crown(v-else-if="capstone && !noPips" viewBox="0 0 24 16" aria-hidden="true")
@@ -160,6 +160,16 @@ const style = computed(() => ({
   .ut-pip
     width: calc(7.4cqw * var(--rk-rank-gem-w, 1))
     height: calc(7.4cqw * var(--rk-rank-gem-h, 1))
+// Touch screens (owner 2026-12-19): +80 % up to rank 5, +20 % from rank 6, as on
+// the arena — but a token is one bench cell / card wide, so the plate stops at
+// the token's width (rank 4–5: ≈ ×1.45 / ×1.2) instead of lying over its neighbour.
+// Plate width in cqw: n gems of 9cqw rotated 45° (×1.414) + (n − 1) gaps + padding.
+@media (pointer: coarse)
+  .ut-pips
+    scale: min(1.8, calc(100 / (var(--pips, 1) * 16.13 + 4.6)))
+    transform-origin: 50% 100%
+  .ut-pips--many
+    scale: min(1.2, calc(100 / (var(--pips, 6) * 12.86 + 3.6)))
 
 .ut-crown
   position: absolute

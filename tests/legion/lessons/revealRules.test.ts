@@ -161,17 +161,17 @@ describe('league — the first round win', () => {
   })
 })
 
-describe('reroll — run 1 round 6, or any later run', () => {
-  it('pops just after round 6\'s shop has settled', () => {
-    const r = rig({ world: world({ round: 6, wins: 3 }), revealed: ['speed', 'relics', 'league', 'leaderboard', 'codex'] })
-    r.emit({ type: 'shopOpen', round: 6 })
+describe('reroll — run 1 round 4, or any later run', () => {
+  it('pops just after round 4\'s shop has settled', () => {
+    const r = rig({ world: world({ round: 4, wins: 3 }), revealed: ['speed', 'relics', 'league', 'leaderboard', 'codex'] })
+    r.emit({ type: 'shopOpen', round: 4 })
     r.advance(250)
     expect(r.visible.has('reroll')).toBe(false)
     r.advance(500)
     expect(r.visible.has('reroll')).toBe(true)
   })
-  it('round 5 is still too early', () => {
-    const r = rig({ world: world({ round: 5, wins: 3 }), revealed: ['speed', 'relics', 'league', 'leaderboard'] })
+  it('round 3 is still too early', () => {
+    const r = rig({ world: world({ round: 3, wins: 2 }), revealed: ['speed', 'relics', 'league', 'leaderboard'] })
     r.advance(3000)
     expect(r.visible.has('reroll')).toBe(false)
   })

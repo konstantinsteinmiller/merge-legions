@@ -14,6 +14,10 @@
  *   - for the basics (`core`), the first-timer question is answered — the cloud
  *     save may still be arriving — and the player is not a veteran.
  *
+ * A `holdUntil` lesson keeps teaching while its window is open (the shop hints
+ * through round 3 of the first run): doing the thing only rests it until the
+ * next touch + idle, and it retires once the window closes.
+ *
  * It retires the instant the player does the thing (`doneOn`), which also
  * counts BEFORE the lesson ever showed: a player who merges unprompted never
  * sees the merge lesson. Auto lessons retire after `autoMs` on screen. A lesson
@@ -131,6 +135,26 @@ export const createLessonEngine = (deps: LessonEngineDeps, defs: readonly Lesson
   const defOf = (id: LessonId): LessonDef | undefined => defs.find((d) => d.id === id)
   const isLearned = (id: LessonId): boolean => learned.value.has(id)
 
+  /** Hold lessons the player has already done inside their window: learned the
+   *  moment the window closes. */
+  const doneInWindow = new Set<LessonId>()
+  const holding = (def: LessonDef | undefined, w: LessonWorld | null = deps.world()): boolean =>
+    !!def?.holdUntil && !!w && def.holdUntil(w)
+
+  /** A hold lesson was done (or ran its course) inside its window: it steps
+   *  off now and comes back after the next touch + idle — not retired. */
+  const rest = (id: LessonId, now: number): void => {
+    doneInWindow.add(id)
+    pending.delete(id)
+    const s = stat(id)
+    s.visibleMs = 0
+    s.restAfter = Math.max(deps.lastInteractionAt(), now)
+    if (active.value?.id === id && !active.value.forced) {
+      active.value = null
+      s.counted = false
+    }
+  }
+
   const learn = (id: LessonId): void => {
     if (learned.value.has(id)) return
     const next = new Set(learned.value)
@@ -151,7 +175,7 @@ export const createLessonEngine = (deps: LessonEngineDeps, defs: readonly Lesson
     const def = defOf(cur.id)
     const s = stat(cur.id)
     s.counted = false
-    if (def?.maxExposures && s.exposures >= def.maxExposures) learn(cur.id)
+    if (def?.maxExposures && s.exposures >= def.maxExposures && !holding(def)) learn(cur.id)
   }
 
   /** ms the hand has been still — counted from the engine start at the earliest:
@@ -210,7 +234,8 @@ export const createLessonEngine = (deps: LessonEngineDeps, defs: readonly Lesson
       }
       const def = defOf(cur.id)
       if (def?.autoMs && s.visibleMs >= def.autoMs) {
-        learn(cur.id)
+        if (holding(def, w)) rest(cur.id, now)
+        else learn(cur.id)
       } else if (def?.showCapMs && now - cur.since >= def.showCapMs) {
         s.restAfter = Math.max(deps.lastInteractionAt(), now)
         endExposure()
@@ -239,6 +264,8 @@ export const createLessonEngine = (deps: LessonEngineDeps, defs: readonly Lesson
       for (const def of defs) if (def.core) learn(def.id)
     }
     for (const def of defs) if (!learned.value.has(def.id) && def.alreadyKnown?.(w)) learn(def.id)
+    // A hold lesson done inside its window retires once the window closes.
+    for (const id of doneInWindow) if (!holding(defOf(id), w)) { doneInWindow.delete(id); learn(id) }
 
     const cand = candidate(w, now)
     if (!cand) { endExposure(); return }
@@ -280,7 +307,10 @@ export const createLessonEngine = (deps: LessonEngineDeps, defs: readonly Lesson
       }
       if (def.doneOn?.(e)) {
         const counts = def.preLearn !== false || pending.has(def.id) || active.value?.id === def.id
-        if (counts) learn(def.id)
+        if (counts) {
+          if (holding(def)) rest(def.id, now)
+          else learn(def.id)
+        }
       }
     }
   }
@@ -307,6 +337,7 @@ export const createLessonEngine = (deps: LessonEngineDeps, defs: readonly Lesson
 
   const reset = (ids: LessonId[] = []): void => {
     learned.value = new Set(clean(ids))
+    doneInWindow.clear()
     pending.clear()
     stats.clear()
     active.value = null

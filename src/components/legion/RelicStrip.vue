@@ -6,14 +6,14 @@
  * dragged relic card (`data-drop="relics"`). Tap a relic for its effect.
  * Hidden until `relics` is revealed (GDD §9) unless something already sits here.
  */
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import useLegionRun from '@/use/useLegionRun'
 import useLegionText from '@/use/useLegionText'
 import RelicIcon from '@/components/legion/RelicIcon.vue'
 import { featureVisible, featureFresh } from '@/use/useFeatureReveal'
 import { dragRelic, dragActive, hoverDrop } from '@/use/useLegionDragState'
 import { dragTargets } from '@/use/useLegionDrag'
-import { showTip } from '@/use/useLegionFx'
+import { showTip, PINNED_TIP_MS } from '@/use/useLegionFx'
 import { RELIC_SLOTS } from '@/game/legion/constants'
 import type { RelicId } from '@/game/legion/types'
 
@@ -27,10 +27,33 @@ const sockets = computed(() => Array.from({ length: RELIC_SLOTS }, (_, i) => rel
 /** Socket index → nonce: plays the arrival flare. */
 const arrived = ref<Record<number, number>>({})
 let nonce = 0
+const socketEls = new Map<number, HTMLElement>()
+const setSocketEl = (i: number, el: unknown): void => {
+  if (el instanceof HTMLElement) socketEls.set(i, el)
+  else socketEls.delete(i)
+}
+
+/** A skill just took its socket: its tip opens by itself and stays 7 s
+ *  (owner 2026-12-19) — the player learns what they got without tapping. Waits
+ *  for the bought card's flight to land in the socket. */
+const ARRIVAL_TIP_DELAY_MS = 560
+let tipTimer = 0
+const explainArrival = (i: number, id: RelicId): void => {
+  window.clearTimeout(tipTimer)
+  tipTimer = window.setTimeout(() => {
+    if (legion.relics.value[i] !== id) return
+    showTip(socketEls.get(i), relicName(id), relicDesc(id), undefined, { ms: PINNED_TIP_MS, pinned: true })
+  }, ARRIVAL_TIP_DELAY_MS)
+}
+onBeforeUnmount(() => window.clearTimeout(tipTimer))
+
 watch(relics, (now, before) => {
   if (!before) return
   for (let i = 0; i < now.length; i++) {
-    if (before[i] !== now[i] && now[i]) arrived.value = { ...arrived.value, [i]: ++nonce }
+    if (before[i] !== now[i] && now[i]) {
+      arrived.value = { ...arrived.value, [i]: ++nonce }
+      explainArrival(i, now[i]!)
+    }
   }
 }, { deep: false })
 
@@ -55,6 +78,7 @@ const onTap = (id: RelicId | null, ev: Event): void => {
       v-for="(id, i) in sockets"
       :key="i + '-' + (id || 'empty')"
       type="button"
+      :ref="(el) => setSocketEl(i, el)"
       :data-relic-slot="i"
       :data-lesson="id ? undefined : 'relic-slot-' + i"
       :aria-label="id ? relicName(id) || id : t('legion.aria.relicEmpty')"
