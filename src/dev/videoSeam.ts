@@ -24,7 +24,7 @@ import useLegionRun from '@/use/useLegionRun'
 import { emitLegionEvent } from '@/game/legion/events'
 import { getActivePauseReasons } from '@/use/useGamePause'
 import { beginBattle, canFight } from '@/game/legion/run'
-import { UNIT_COST, RELIC_COST } from '@/game/legion/constants'
+import { unitCost, RELIC_COST } from '@/game/legion/constants'
 import { portraitTier, type FamilyId } from '@/game/legion/families'
 import type {
   BattleUnitSpec, LegionUnit, OpponentInfo, RelicId, RoundRecord, RunState, ShopOffer
@@ -72,7 +72,7 @@ const stage = (plan: StagePlan): void => {
   const line = unitsFrom(plan.line, cur.line.length, uid)
   const offers: ShopOffer[] = (plan.offers ?? []).map((o, id) => 'relic' in o
     ? { id, kind: 'relic', relic: o.relic, cost: RELIC_COST, frozen: false, sold: false }
-    : { id, kind: 'unit', unit: { family: o.unit[0], rank: o.unit[1] }, cost: UNIT_COST, frozen: !!o.frozen, sold: false })
+    : { id, kind: 'unit', unit: { family: o.unit[0], rank: o.unit[1] }, cost: unitCost(o.unit[1]), frozen: !!o.frozen, sold: false })
   // A believable past: one won round per win, the rest lost.
   const history: RoundRecord[] = Array.from({ length: Math.max(0, round - 1) }, (_, i) => ({
     round: i + 1,

@@ -29,7 +29,7 @@ import { canMergePair } from '@/game/legion/shop'
 import { FAMILIES } from '@/game/legion/families'
 import { createRng, hashSeed, type Rng } from '@/game/legion/rng'
 import { unitPower } from '@/game/legion/stats'
-import { isBossRound, RELIC_COST, RELIC_SLOTS, REROLL_COST, UNIT_COST } from '@/game/legion/constants'
+import { isBossRound, MIN_UNIT_COST, RELIC_COST, RELIC_SLOTS, REROLL_COST } from '@/game/legion/constants'
 import type { BattleOutcome, LegionProfile, OpponentSource, RunState, UnitLoc } from '@/game/legion/types'
 
 export interface RoundLog {
@@ -179,7 +179,7 @@ export const playShopExpert = (s: RunState, rngSeed: number, ctx: ShopContext): 
       }
       if (r.ok) { s = mergeEverything(r.state); continue }
     }
-    if (s.gold >= REROLL_COST + UNIT_COST) {
+    if (s.gold >= REROLL_COST + 2 * MIN_UNIT_COST) {
       const r = reroll(s, ctx)
       if (r.ok) { s = r.state; continue }
     }

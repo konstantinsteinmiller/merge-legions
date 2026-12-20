@@ -26,7 +26,7 @@ import {
 import { canMergePair } from '@/game/legion/shop'
 import { FAMILIES } from '@/game/legion/families'
 import { lineTraits, unitPower } from '@/game/legion/stats'
-import { LINE_SIZE, RELIC_SLOTS, REROLL_COST, UNIT_COST } from '@/game/legion/constants'
+import { LINE_SIZE, RELIC_SLOTS, REROLL_COST } from '@/game/legion/constants'
 import type { FamilyId, LegionUnit, RunState, UnitLoc, UnitRef } from '@/game/legion/types'
 
 /** The tuning knobs. Trained in tests/bot/legionBot.test.ts (BOT_TRAIN=1): the bot crowns
@@ -48,8 +48,9 @@ export const POLICY = {
   relicFromRound: 5,
   /** Reroll at most this many times per shop … */
   maxRerolls: 2,
-  /** … and only while this much gold stays for the cards it finds. */
-  rerollKeep: UNIT_COST,
+  /** … and only while this much gold stays for the cards it finds (2 since cards
+   *  cost their rank's worth, 2026-12-20: a rank-1 or rank-2 card). */
+  rerollKeep: 2,
   /** A shop "has value" when some card scores at least this × the weakest line unit. */
   rerollValue: 0.9,
   /** Trait-aware line pick: a bench unit that completes a trait may replace a
@@ -174,15 +175,17 @@ const buyMove = (s: RunState, gates: PolicyGates, p: Policy, rand: (() => number
       if (!avoid(m)) return m
     }
   }
-  const cands: { offer: number; score: number; to: UnitLoc | null; twin: boolean }[] = []
+  // Ranked by value per gold (cards cost 1, 2, 4, 8, 16 since 2026-12-20); the raw
+  // score still decides whether a card is worth selling a bench unit for.
+  const cands: { offer: number; score: number; perGold: number; to: UnitLoc | null; twin: boolean }[] = []
   s.shop.offers.forEach((o, i) => {
     if (o.kind !== 'unit' || !o.unit || o.sold || o.cost > s.gold) return
     const { score, twin } = cardScore(s, o.unit, p)
-    cands.push({ offer: i, score, to: twin ?? landingFor(s), twin: !!twin })
+    cands.push({ offer: i, score, perGold: score / Math.max(1, o.cost), to: twin ?? landingFor(s), twin: !!twin })
   })
-  cands.sort((a, b) => b.score - a.score || a.offer - b.offer)
+  cands.sort((a, b) => b.perGold - a.perGold || a.offer - b.offer)
   let pick = cands[0]
-  if (pick && rand && cands[1] && cands[1].score >= pick.score * 0.8 && rand() < p.slip) pick = cands[1]
+  if (pick && rand && cands[1] && cands[1].perGold >= pick.perGold * 0.8 && rand() < p.slip) pick = cands[1]
   for (const c of pick ? [pick, ...cands.filter((x) => x !== pick)] : []) {
     if (c.to) {
       const m: BotMove = { kind: 'buy', offer: c.offer, to: c.to, why: c.twin ? 'twin' : 'unit' }

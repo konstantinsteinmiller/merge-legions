@@ -116,3 +116,72 @@ and `git show 0fdd32b:src/game/legion/director.ts`, and drop `'mercy'` from `Dir
 reroll: the every-5th-round free reroll (`FREE_REROLL_EVERY`) is new in this
 round. Reroll was revealed in run 1 at round 6. It is now revealed at round 4,
 in `lessons/revealRules.ts`.
+
+---
+
+# Old balance, round 2 (before the shop economy + spacing pass of 2026-12-20)
+
+A second snapshot, taken before the variable-price shop and the unit-spacing
+change. **Fastest restore:** these files were unmodified at commit `32ba271`
+("Family identities, a win after every loss, unit stats, painted boss rift"):
+
+```sh
+git show 32ba271:src/game/legion/constants.ts > src/game/legion/constants.ts
+git show 32ba271:src/game/legion/shop.ts      > src/game/legion/shop.ts
+git show 32ba271:src/game/legion/run.ts       > src/game/legion/run.ts
+git show 32ba271:src/game/legion/bots.ts      > src/game/legion/bots.ts
+git show 32ba271:src/game/bot/policy.ts       > src/game/bot/policy.ts
+git show 32ba271:src/game/legion/battle.ts    > src/game/legion/battle.ts
+git show 32ba271:src/game/legion/stats.ts     > src/game/legion/stats.ts
+git show 32ba271:src/game/legion/traits.ts    > src/game/legion/traits.ts
+```
+
+Restoring the economy alone also needs the callers of `goldForRound` /
+`unitCost` / `MIN_UNIT_COST` put back (lessons, LessonLab, video seam,
+analytics, tests). Redeploy the ghost Worker together with any battle-sim
+restore.
+
+## Shop economy — `constants.ts`
+
+- `GOLD_PER_ROUND = 10` every shop, flat for the whole run; unspent gold did
+  not carry over (the shop SET gold to 10; it now ADDS that round's income to
+  what was saved).
+- `UNIT_COST = 3` for every unit card, whatever its rank.
+- `RELIC_COST = 5`, `REROLL_COST = 1` (unchanged).
+- Bots bought the best card by raw value (no price weighing); the sharp
+  reroll needed `gold − 1 ≥ 9`. The trained bot ranked cards by raw score and
+  kept `rerollKeep = UNIT_COST` (3) for after a reroll.
+
+## Spacing — `battle.ts` / `stats.ts`
+
+- `MELEE_RANGE = 9`; melee stopped at `reach × 0.92` and stood there.
+- Allies were only pushed apart when their bodies overlapped.
+- Every unit targeted the nearest foe (sticky by 4), with no crowd penalty.
+- Strike lunge in `BattleView.vue`: `f × lg × 0.3`.
+- Knockback moved a unit by its raw distance (now × `KNOCK_REACH` 1.25).
+- Meteor blast radius `11` (`relics.ts`, now 14).
+
+## Unit stats — `stats.ts`
+
+Base HP before the spacing pass (+11 %, strikers +6 %: fights got shorter once
+splash reached spread-out neighbours):
+tank 184 · bruiser 152 · skirmisher 158 (atk 11.8) · controller 122 ·
+striker 76 · healer 116 · caster 100 · artillery 86.
+
+Area radii (scaled up with the spacing so they still reach a neighbour):
+ember eruption `splashRadius = 9`, `splashFrac = 0.3 + 0.05 × (rank − 3)`;
+void `splashRadius = 9 + 0.5 × rank`, `splashFrac = 0.42 + 0.04 × rank`,
+black hole `holeRadius = 16`; frost nova `novaRadius = 11 + rank`;
+curio `chainRadius = 18`.
+
+## Traits — `traits.ts`
+
+| family | old 2-trait | old 4-trait |
+|---|---|---|
+| ember | burnFrac 0.24 | explodeRadius 13 |
+| frost | slowSecs 8 | nova radius 26, dmgFrac 0.8 |
+| stone | frontShieldLineFrac 0.15 | — |
+| void | hole radius 15, dmgFrac 0.5 | dmgFrac 1 |
+| curio | chain radius 18 | chain radius 22 |
+| tide | healFrac 0.15 | poisonFrac 0.12 |
+| wild | regenFrac 0.008 | reviveFrac 0.25 |

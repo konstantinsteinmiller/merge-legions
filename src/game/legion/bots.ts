@@ -30,7 +30,7 @@
  */
 import { FAMILIES, STARTER_FAMILIES, maxRank, portraitTier, type FamilyId } from '@/game/legion/families'
 import {
-  BENCH_SIZE, GOLD_PER_ROUND, LINE_SIZE, RELIC_COST, RELIC_SLOTS, REROLL_COST, UNIT_COST,
+  BENCH_SIZE, LINE_SIZE, MIN_UNIT_COST, RELIC_COST, RELIC_SLOTS, REROLL_COST, goldForRound,
   isBossRound, maxOfferRank, sellValue
 } from '@/game/legion/constants'
 import { createRng, hashSeed, type Rng } from '@/game/legion/rng'
@@ -263,9 +263,12 @@ export const botArmy = (a: BotArgs): BotArmy => {
   let units: UnitRef[] = []
   const relics: RelicId[] = []
   const rounds = Math.max(1, Math.floor(a.round))
+  // Unspent gold carries over like a player's (2026-12-20): a bot whose board is
+  // full and whose shop holds nothing worth a sale banks it for a bigger card.
+  let bank = 0
   for (let r = 1; r <= rounds; r++) {
     const rng = createRng(hashSeed(botSeed, 'policy', r))
-    let gold = GOLD_PER_ROUND
+    let gold = bank + goldForRound(r)
     // A player who reached this round has fought the boss rounds before it and
     // — mostly — won their free relic. A ghost carries those relics, so a
     // faithful virtual player must too.
@@ -279,9 +282,9 @@ export const botArmy = (a: BotArgs): BotArmy => {
       families, relicPool, ownedRelics: relics, owned: units, carry: []
     })
     let offers = roll(0)
-    // Sharp reroll: the one spare gold of a shop buys a second look when the
-    // first holds nothing to build on (no twin, no top-rank card).
-    if (units.length && rng.chance(skill) && gold - REROLL_COST >= 3 * UNIT_COST && !shopHasValue(offers, units, r)) {
+    // Sharp reroll: a spare gold buys a second look when the first holds
+    // nothing to build on (no twin, no top-rank card).
+    if (units.length && rng.chance(skill) && gold - REROLL_COST >= 3 * MIN_UNIT_COST && !shopHasValue(offers, units, r)) {
       gold -= REROLL_COST
       offers = roll(1)
     }
@@ -298,17 +301,20 @@ export const botArmy = (a: BotArgs): BotArmy => {
     }
     const bought = new Set<number>()
     const lean = leanFamily(units)
-    while (gold >= UNIT_COST) {
+    for (;;) {
       let best = -1
       let bestScore = -Infinity
-      const cards = offers.map((o, i) => ({ o, i })).filter(({ o, i }) => o.kind === 'unit' && !!o.unit && !bought.has(i))
+      const cards = offers.map((o, i) => ({ o, i })).filter(({ o, i }) => o.kind === 'unit' && !!o.unit && !bought.has(i) && o.cost <= gold)
       if (!cards.length) break
       if (rng.chance((1 - skill) * 0.5)) {
-        // A sloppy pick: whatever card catches the eye.
+        // A sloppy pick: whatever affordable card catches the eye.
         best = cards[rng.int(cards.length)]!.i
       } else {
+        // Value per gold (cards cost what they are made of, 2026-12-20): a
+        // cheap twin that completes a merge beats a pricey stranger; a sharp
+        // bot also weighs what the leftover gold can still buy.
         for (const { o, i } of cards) {
-          let score = offerValue(o.unit!, units)
+          let score = offerValue(o.unit!, units) / Math.max(1, o.cost)
           if (lean && o.unit!.family === lean) score *= 1 + 0.2 * skill
           score *= 1 + (rng.next() - 0.5) * 0.3 * (1 - skill)
           if (score > bestScore) { bestScore = score; best = i }
@@ -325,9 +331,10 @@ export const botArmy = (a: BotArgs): BotArmy => {
         gold += sellValue(weakest.rank)
       }
       bought.add(best)
-      gold -= UNIT_COST
+      gold -= offers[best]!.cost
       units = mergeAll([...units, { ...unit }])
     }
+    bank = gold
   }
   const lineRng = createRng(hashSeed(botSeed, 'line', rounds))
   const { line, bench } = pickLine(units, skill, lineRng)

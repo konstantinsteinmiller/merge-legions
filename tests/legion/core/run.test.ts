@@ -30,7 +30,7 @@ import {
   SHOW_OFF_HP_SCALE,
   SHOW_OFF_OFFER
 } from '@/game/legion/run'
-import { BENCH_SIZE, GOLD_PER_ROUND, LINE_SIZE, RELIC_SLOTS, REROLL_COST, START_LIVES, WINS_TO_CROWN } from '@/game/legion/constants'
+import { BENCH_SIZE, goldForRound, unitCost, LINE_SIZE, RELIC_SLOTS, REROLL_COST, START_LIVES, WINS_TO_CROWN } from '@/game/legion/constants'
 import { hashSeed } from '@/game/legion/rng'
 import type { OpponentInfo, RunState } from '@/game/legion/types'
 import { STARTER_CTX, deepFreeze, freshRun, relicCard, u, unitCard, withBoard } from './helpers'
@@ -67,7 +67,7 @@ describe('newRun / openShop', () => {
     const s = freshRun()
     expect(s.phase).toBe('shop')
     expect(s.round).toBe(1)
-    expect(s.gold).toBe(GOLD_PER_ROUND)
+    expect(s.gold).toBe(goldForRound(1))
     expect(s.lives).toBe(START_LIVES)
     expect(s.bench).toHaveLength(BENCH_SIZE)
     expect(s.line).toHaveLength(LINE_SIZE)
@@ -132,13 +132,13 @@ describe('newRun / openShop', () => {
     expect(isBattleFirst(freshRun())).toBe(false)
   })
 
-  it('unspent gold does not carry into the next shop', () => {
+  it('unspent gold carries into the next shop, on top of its income', () => {
     let s = inBattle(withBoard(freshRun(), { gold: 7 }), 1)
     const a = applyBattleResult(s, { outcome: 'win' }, STARTER_CTX)
     expect(a.ok).toBe(true)
     s = a.state
     const c = closeRecap(s, STARTER_CTX)
-    expect(c.ok && c.state.gold).toBe(GOLD_PER_ROUND)
+    expect(c.ok && c.state.gold).toBe(7 + goldForRound(2))
     expect(c.ok && c.state.round).toBe(2)
   })
 })
@@ -151,7 +151,7 @@ describe('buy', () => {
     if (!r.ok) return
     expect(r.to).toEqual({ zone: 'bench', index: 0 })
     expect(r.state.bench[0]).toMatchObject(s.shop.offers[0]!.unit!)
-    expect(r.state.gold).toBe(GOLD_PER_ROUND - 3)
+    expect(r.state.gold).toBe(goldForRound(1) - unitCost(s.shop.offers[0]!.unit!.rank))
     expect(r.state.shop.offers[0]!.sold).toBe(true)
     // The card row keeps its shape (positions never jump).
     expect(r.state.shop.offers).toHaveLength(s.shop.offers.length)
@@ -172,7 +172,7 @@ describe('buy', () => {
     const r = buy(full, 0)
     expect(r).toMatchObject({ ok: false, reason: 'full' })
     expect(r.state).toBe(full)
-    const poor = deepFreeze(withBoard(freshRun(), { gold: 2 }))
+    const poor = deepFreeze(withBoard(freshRun(), { gold: 0 }))
     expect(buy(poor, 0)).toMatchObject({ ok: false, reason: 'gold' })
   })
 
@@ -220,7 +220,7 @@ describe('buyRelic', () => {
     const r = buyRelic(s, 0)
     expect(r).toMatchObject({ ok: true, relic: 'meteor' })
     expect(r.state.relics).toEqual(['meteor'])
-    expect(r.state.gold).toBe(GOLD_PER_ROUND - 5)
+    expect(r.state.gold).toBe(s.gold - 5)
   })
 
   it('blocks owned relics, full slots, short gold and Soul Pact', () => {
@@ -251,7 +251,7 @@ describe('soulPact', () => {
     expect(r.state.bench[1]).toMatchObject({ family: 'void', rank: 4 })
     expect(r.state.bench[1]!.uid).not.toBe(weakBench.uid)
     expect(r.state.bench[1]!.uid).not.toBe(target.uid)
-    expect(r.state.gold).toBe(GOLD_PER_ROUND - 5)
+    expect(r.state.gold).toBe(s.gold - 5)
     expect(r.state.relics).toEqual([]) // instant, never takes a slot
     expect(r.state.shop.offers[0]!.sold).toBe(true)
   })
@@ -344,7 +344,7 @@ describe('reroll', () => {
     const s = deepFreeze(freshRun())
     const r = reroll(s, STARTER_CTX)
     expect(r).toMatchObject({ ok: true, paidWith: 'gold' })
-    expect(r.state.gold).toBe(GOLD_PER_ROUND - REROLL_COST)
+    expect(r.state.gold).toBe(goldForRound(1) - REROLL_COST)
     expect(r.state.shop.rerolls).toBe(1)
     expect(r.state.shop.offers.map((o) => o.id)).not.toEqual(s.shop.offers.map((o) => o.id))
     // Deterministic: the same state rerolls the same way.

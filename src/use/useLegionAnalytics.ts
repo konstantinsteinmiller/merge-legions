@@ -5,7 +5,7 @@
 import { watch } from 'vue'
 import { LegionAnalytics } from '@/game/legion/analytics'
 import { onLegionEvent, type LegionEvent } from '@/game/legion/events'
-import { GOLD_PER_ROUND } from '@/game/legion/constants'
+import { goldForRound } from '@/game/legion/constants'
 import { r3Variant } from '@/game/legion/bots'
 import useLegionRun from '@/use/useLegionRun'
 import { activeLessonId } from '@/use/useLessons'
@@ -45,7 +45,7 @@ export const installLegionAnalytics = (emit = emitPokiAnalytics): (() => void) =
         if (run.runIndex === 1 && e.round >= 3 && e.round <= 10) stats.abReach('r3', e.round, r3Variant(run.seed))
         break
       }
-      case 'fight': stats.fight(rd(e.round), legion.run.value.showOff ? 1 : 1 - legion.gold.value / GOLD_PER_ROUND); break
+      case 'fight': stats.fight(rd(e.round), legion.run.value.showOff ? 1 : Math.max(0, 1 - legion.gold.value / goldForRound(legion.run.value.round))); break
       case 'battleEnd':
         stats.battleEnd(rd(e.round), e.outcome === 'win', legion.lastResult.value?.hpFrac.player ?? 0)
         break

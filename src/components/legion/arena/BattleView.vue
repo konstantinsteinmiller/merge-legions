@@ -1658,9 +1658,11 @@ const lungePose = (v: EntView, lg: number): Pose => {
       ? mkPose(f * lg * 0.05, 0, 0, 1 + lg * 0.04)
       : mkPose(-f * lg * 0.12, 0, -f * lg * 4)
   }
+  // (The strike reaches 0.45 of a body forward: melee stands a step off its
+  // target since 2026-12-20, and the bump has to cross that gap.)
   return rising
     ? mkPose(-f * lg * 0.09, 0, -f * lg * 7, 1 - lg * 0.04, 1 + lg * 0.03)
-    : mkPose(f * lg * 0.3, 0, f * lg * 6, 1 + lg * 0.1)
+    : mkPose(f * lg * 0.45, 0, f * lg * 6, 1 + lg * 0.1)
 }
 
 const render = (dt: number, stepped: boolean): void => {

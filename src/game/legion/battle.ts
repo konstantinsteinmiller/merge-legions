@@ -158,6 +158,28 @@ const SLOW_MOVE = 0.55
 const SLOW_ATTACK = 0.8
 /** Keep the current target unless another is this much nearer (no flip-flop). */
 const STICKY = 4
+// ── Spacing (playtest 2026-12-20: "units clump in the middle under VFX and damage
+// numbers"). Every unit keeps a personal space from its allies: it fans out on
+// the way in and, once in reach, drifts away from crowding allies along the
+// reach circle — never out of reach and (melee) never hugging its target.
+/** Personal space between two allies, × the sum of their body radii (a drawn unit
+ *  is ~17 arena units wide, 2.5× its 7-unit body: 2.6 keeps sprites from stacking). */
+const PERSONAL_SPACE = 2.6
+/** Knockback distances × this: melee stands a step off its target since the spacing
+ *  pass (reach 14, was 9), so a shove has to be longer to still break contact. */
+const KNOCK_REACH = 1.25
+/** Foes other than the unit's own target crowd it too, at this share of that room. */
+const FOE_SPACE = 0.6
+/** How hard an advancing unit leans away from crowding allies (0 = straight in). */
+const FAN_IN = 1
+/** In reach, the spreading drift runs at this share of walk speed. */
+const SPREAD_SPEED = 1
+/** Melee stand-off inside reach: never closer than this share of reach… */
+const MELEE_NEAR = 0.8
+/** …and spread out no farther than this share (the swing still lands). */
+const STAND = 0.92
+/** Melee target choice: each ally melee already on a foe counts as this much extra distance. */
+const CROWD_PENALTY = 5
 /** DoT damage / regen heals are applied every step but reported in batches. */
 const DOT_FLUSH_STEPS = 15
 const REGEN_FLUSH_STEPS = 30
@@ -931,16 +953,29 @@ class Sim implements Battle {
     }
 
     if (d > reach) {
-      // Advance: melee to contact, ranged until the target is in range.
-      const want = d - reach * 0.92
+      // Advance: melee to contact, ranged until the target is in range —
+      // leaning away from crowding allies so a line arrives spread out.
+      const want = d - reach * STAND
       const s = want < mv ? want : mv
       if (s > 0 && d > 1e-6) {
-        u.x += (dx / d) * s
-        u.y += (dy / d) * s
+        let ux = dx / d
+        let uy = dy / d
+        if (this.crowd(u)) {
+          const fx = ux + this.cx * FAN_IN
+          const fy = uy + this.cy * FAN_IN
+          const fl = Math.sqrt(fx * fx + fy * fy)
+          // never backwards: keep at least half the step toward the target
+          if (fl > 1e-6 && (fx * ux + fy * uy) / fl > 0.5) { ux = fx / fl; uy = fy / fl }
+        }
+        u.x += ux * s
+        u.y += uy * s
         this.clamp(u)
       }
       return
     }
+    // In reach: spread from crowding allies; a melee unit also steps back off its
+    // target to a readable stand-off (the bump lunge crosses the gap).
+    if (u.windup === 0) this.spread(u, tgt, d, reach, mv)
     if (u.ranged) {
       if (d < reach - BACKOFF_SPARE && this.meleeOn(u)) {
         u.x -= u.facing * mv * 0.55
@@ -958,13 +993,20 @@ class Sim implements Battle {
     }
   }
 
-  /** Nearest valid foe; a taunting foe first; sticky to the current target. */
+  /**
+   * Nearest valid foe; a taunting foe first; sticky to the current target. A
+   * melee unit counts every ally melee already on a foe as `CROWD_PENALTY` of
+   * extra distance, so a line spreads over the enemy front instead of five
+   * bodies stacking on one.
+   */
   pickTarget(u: Unit): Unit | null {
     const foes = u.ss.foe.units
     let best: Unit | null = null
-    let bestD = Infinity
+    let bestS = Infinity
     let taunt: Unit | null = null
     let tauntD = Infinity
+    const cur = u.target
+    let curS = Infinity
     for (let i = 0; i < foes.length; i++) {
       const f = foes[i]!
       if (!f.alive || f.hp <= 0 || f.burrowed) continue
@@ -972,17 +1014,106 @@ class Sim implements Battle {
       const dy = f.py - u.py
       const d2 = dx * dx + dy * dy
       if (f.status.taunt && d2 < tauntD) { tauntD = d2; taunt = f }
-      if (d2 < bestD) { bestD = d2; best = f }
+      const s = Math.sqrt(d2) + (u.ranged ? 0 : CROWD_PENALTY * this.mobbing(u, f))
+      if (s < bestS) { bestS = s; best = f }
+      if (f === cur) curS = s
     }
     if (taunt) return taunt
-    const cur = u.target
-    if (cur && cur !== best && cur.alive && cur.hp > 0 && !cur.burrowed && cur.ss !== u.ss) {
-      const dx = cur.px - u.px
-      const dy = cur.py - u.py
-      const dc = Math.sqrt(dx * dx + dy * dy)
-      if (dc <= Math.sqrt(bestD) + STICKY) return cur
-    }
+    if (cur && cur !== best && curS < Infinity && cur.ss !== u.ss && curS <= bestS + STICKY) return cur
     return best
+  }
+
+  /** Ally melee units (other than `u`) currently on `f`. */
+  mobbing(u: Unit, f: Unit): number {
+    const allies = u.ss.units
+    let n = 0
+    for (let i = 0; i < allies.length; i++) {
+      const a = allies[i]!
+      if (a !== u && a.alive && !a.ranged && a.target === f) n++
+    }
+    return n
+  }
+
+  /** Push-away vector from allies inside personal space, into `cx`/`cy` (summed
+   *  falloff weights; snapshot positions, so order-free). True when any. */
+  cx = 0
+  cy = 0
+  crowd(u: Unit): boolean {
+    let x = 0
+    let y = 0
+    let any = false
+    const allies = u.ss.units
+    const foes = u.ss.foe.units
+    for (let i = 0; i < foes.length; i++) {
+      const a = foes[i]!
+      if (a === u.target || !a.alive || a.burrowed) continue
+      const ddx = u.px - a.px
+      const ddy = u.py - a.py
+      const room = (u.radius + a.radius) * PERSONAL_SPACE * FOE_SPACE
+      const d2 = ddx * ddx + ddy * ddy
+      if (d2 >= room * room || d2 < 1e-12) continue
+      const dd = Math.sqrt(d2)
+      const w = (room - dd) / room
+      x += (ddx / dd) * w
+      y += (ddy / dd) * w
+      any = true
+    }
+    for (let i = 0; i < allies.length; i++) {
+      const a = allies[i]!
+      if (a === u || !a.alive || a.burrowed) continue
+      const ddx = u.px - a.px
+      const ddy = u.py - a.py
+      const room = (u.radius + a.radius) * PERSONAL_SPACE
+      const d2 = ddx * ddx + ddy * ddy
+      if (d2 >= room * room) continue
+      const dd = Math.sqrt(d2)
+      const w = (room - dd) / room
+      if (dd < 1e-6) {
+        // exactly stacked: the later-listed unit steps down, the other up (deterministic)
+        y += i < allies.indexOf(u) ? w : -w
+      } else {
+        x += (ddx / dd) * w
+        y += (ddy / dd) * w
+      }
+      any = true
+    }
+    this.cx = x
+    this.cy = y
+    return any
+  }
+
+  /** In reach: drift away from crowding allies, held inside the reach band
+   *  around the target (melee: [MELEE_NEAR, STAND] × reach). */
+  spread(u: Unit, tgt: Unit, d: number, reach: number, mv: number): void {
+    const crowded = this.crowd(u)
+    const near = u.ranged ? 0 : reach * MELEE_NEAR
+    if (!crowded && d >= near) return
+    let nx = u.x
+    let ny = u.y
+    if (crowded) {
+      const l = Math.sqrt(this.cx * this.cx + this.cy * this.cy)
+      const step = mv * SPREAD_SPEED * (l < 1 ? l : 1)
+      if (l > 1e-6) { nx += (this.cx / l) * step; ny += (this.cy / l) * step }
+    }
+    const ex = nx - tgt.px
+    const ey = ny - tgt.py
+    const ed = Math.sqrt(ex * ex + ey * ey)
+    const hi = reach * STAND
+    const lo = near
+    if (ed > 1e-6 && (ed > hi || ed < lo)) {
+      // back onto the band, but never more than a step per tick
+      const want = ed > hi ? hi : lo
+      const k = want / ed
+      const tx = tgt.px + ex * k
+      const ty = tgt.py + ey * k
+      const mx = tx - u.x
+      const my = ty - u.y
+      const ml = Math.sqrt(mx * mx + my * my)
+      if (ml > mv && ml > 1e-6) { nx = u.x + (mx / ml) * mv; ny = u.y + (my / ml) * mv } else { nx = tx; ny = ty }
+    }
+    u.x = nx
+    u.y = ny
+    this.clamp(u)
   }
 
   reach(u: Unit, tgt: Unit): number {
@@ -1297,7 +1428,8 @@ class Sim implements Battle {
   knock(dir: number, u: Unit, dist: number): void {
     if (!this.valid(u) || u.knockCd > 0) return
     u.knockCd = KNOCK_IMMUNE
-    u.x += dir * (u.kind === 'boss' ? dist * BOSS_KNOCK : dist)
+    const d = dist * KNOCK_REACH
+    u.x += dir * (u.kind === 'boss' ? d * BOSS_KNOCK : d)
     this.clamp(u)
     if (this.rec) this.emit({ type: 'knockback', target: u.id })
   }

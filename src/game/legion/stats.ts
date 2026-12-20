@@ -72,8 +72,9 @@ interface RoleBase {
   def: number
 }
 
-/** Melee reach (centre to centre, two standard bodies ≈ 7 apart when touching). */
-export const MELEE_RANGE = 9
+/** Melee reach, centre to centre. Bodies touch at 7, but a drawn unit is ~17 wide: 14 leaves a readable step between
+ *  them that the bump lunge crosses (2026-12-20, was 9: fighters stood glued together). */
+export const MELEE_RANGE = 14
 
 /**
  * Family identities (owner 2026-12-20: "every family has its strengths and
@@ -90,14 +91,14 @@ export const MELEE_RANGE = 9
  *   void   (shadow) the siege: slow, huge splashing blows, paper-thin
  */
 export const ROLE_BASE: Readonly<Record<FamilyRole, RoleBase>> = {
-  tank: { hp: 184, atk: 7.8, attackInterval: 1.2, range: MELEE_RANGE, speed: 9, critChance: 0.05, def: 0.18 },
-  bruiser: { hp: 152, atk: 17.8, attackInterval: 1.0, range: MELEE_RANGE, speed: 12, critChance: 0.05, def: 0.05 },
-  skirmisher: { hp: 158, atk: 11.8, attackInterval: 0.65, range: MELEE_RANGE, speed: 16, critChance: 0.08, def: 0.1 },
-  controller: { hp: 122, atk: 12.4, attackInterval: 1.2, range: 30, speed: 10, critChance: 0.05, def: 0.1 },
-  striker: { hp: 76, atk: 15.6, attackInterval: 0.85, range: 36, speed: 11, critChance: 0.2, def: 0 },
-  healer: { hp: 116, atk: 11, attackInterval: 1.1, range: 28, speed: 10, critChance: 0.05, def: 0.05 },
-  caster: { hp: 100, atk: 17.6, attackInterval: 1.3, range: 34, speed: 10, critChance: 0.05, def: 0 },
-  artillery: { hp: 86, atk: 21, attackInterval: 1.6, range: 42, speed: 9, critChance: 0.05, def: 0 }
+  tank: { hp: 205, atk: 7.8, attackInterval: 1.2, range: MELEE_RANGE, speed: 9, critChance: 0.05, def: 0.18 },
+  bruiser: { hp: 169, atk: 17.8, attackInterval: 1.0, range: MELEE_RANGE, speed: 12, critChance: 0.05, def: 0.05 },
+  skirmisher: { hp: 175, atk: 11, attackInterval: 0.65, range: MELEE_RANGE, speed: 16, critChance: 0.08, def: 0.1 },
+  controller: { hp: 135, atk: 12.4, attackInterval: 1.2, range: 30, speed: 10, critChance: 0.05, def: 0.1 },
+  striker: { hp: 81, atk: 15.6, attackInterval: 0.85, range: 36, speed: 11, critChance: 0.2, def: 0 },
+  healer: { hp: 129, atk: 11, attackInterval: 1.1, range: 28, speed: 10, critChance: 0.05, def: 0.05 },
+  caster: { hp: 111, atk: 17.6, attackInterval: 1.3, range: 34, speed: 10, critChance: 0.05, def: 0 },
+  artillery: { hp: 96, atk: 21, attackInterval: 1.6, range: 42, speed: 9, critChance: 0.05, def: 0 }
 }
 
 const clampRank = (family: FamilyId, rank: number): number =>
@@ -205,8 +206,9 @@ export function unitAbility(u: UnitRef): UnitAbility {
       a.burnSecs = 3
       if (r >= 3) {
         // Eruption: each blow splashes molten rock round the target.
-        a.splashFrac = 0.3 + 0.05 * (r - 3)
-        a.splashRadius = 9
+        a.splashFrac = 0.26 + 0.05 * (r - 3)
+        // (16: units keep a personal space since 2026-12-20, so a neighbour stands ~15 off)
+        a.splashRadius = 16
         a.splashBurns = true
       }
       break
@@ -214,7 +216,7 @@ export function unitAbility(u: UnitRef): UnitAbility {
       a.slowSecs = 1.4 + 0.1 * r
       if (r >= 3) {
         a.novaEvery = Math.max(5, 7.5 - 0.5 * (r - 3))
-        a.novaRadius = 11 + r
+        a.novaRadius = 14 + r
         a.novaFreeze = 0.8 + 0.1 * r
         a.novaDmgFrac = 0.6
       }
@@ -228,11 +230,11 @@ export function unitAbility(u: UnitRef): UnitAbility {
       a.critChance = 0.2 + 0.025 * r
       break
     case 'void':
-      a.splashFrac = 0.42 + 0.04 * r
-      a.splashRadius = 9 + 0.5 * r
+      a.splashFrac = 0.38 + 0.035 * r
+      a.splashRadius = 15 + 0.5 * r
       if (r >= 5) {
         a.holeEvery = 8
-        a.holeRadius = 16
+        a.holeRadius = 17
         a.holeDmgFrac = 1.2
       }
       break
@@ -240,7 +242,7 @@ export function unitAbility(u: UnitRef): UnitAbility {
       a.chainEvery = r >= 4 ? 2 : 3
       a.chainJumps = 2 + Math.floor((r - 1) / 3)
       a.chainFrac = 0.6
-      a.chainRadius = 18
+      a.chainRadius = 23
       break
     case 'tide':
       a.healFrac = 0.6 + 0.1 * r

@@ -64,7 +64,7 @@ export const RELIC_NUMBERS = {
     /** A meteor lands this long after its `meteor` event (the renderer's fall). */
     fallSecs: 0.25,
     /** Blast radius of each impact (arena units). */
-    radius: 11,
+    radius: 14, // 11 before units kept a personal space (2026-12-20)
     /** The salvo's total damage = this many seconds of the caster line's DPS, split over the meteors. */
     dmgSecs: 0.8
   },

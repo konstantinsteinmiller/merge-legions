@@ -16,7 +16,7 @@ import type { LessonId, RunPhase, FeatureId, RelicId, BossId, FamilyId, UnitRef 
 import type { LegionEvent } from '@/game/legion/events'
 import type { ArtKey } from '@/game/artCatalogue'
 import { FAMILIES, FAMILY_ORDER } from '@/game/legion/families'
-import { freeRerollRound, isBossRound, REROLL_COST, RELIC_SLOTS, UNIT_COST } from '@/game/legion/constants'
+import { freeRerollRound, isBossRound, REROLL_COST, RELIC_SLOTS, MIN_UNIT_COST } from '@/game/legion/constants'
 import type { LessonPlan, BeckonSpec, ArcSpec } from '@/use/lessons/plan'
 import {
   type LessonWorld, type Owned,
@@ -769,7 +769,7 @@ export const LESSON_DEFS: readonly LessonDef[] = [
       if (lineCount(c.w) < 1 || !c.has('fight-btn')) return null
       // "Done shopping": out of gold, out of room, nothing left to buy — or simply
       // standing still with a ready line for a while.
-      const done = c.w.gold < UNIT_COST || benchAndLineFull(c.w) || affordableUnitOffers(c.w).length === 0 || c.idleFor >= 5000
+      const done = c.w.gold < MIN_UNIT_COST || benchAndLineFull(c.w) || affordableUnitOffers(c.w).length === 0 || c.idleFor >= 5000
       if (!done) return null
       // A strong bounce, no light frames (owner, 2026-12-13: the halo and the
       // ripple drew a pill and a box round the button, and cost frames).

@@ -17,7 +17,7 @@
  *
  * Rules that live here (and not in the UI), so a scene bug can never break
  * the economy:
- *  - gold: `GOLD_PER_ROUND` per shop, never carried over; unit / relic /
+ *  - gold: `goldForRound(round)` added per shop, unspent gold carried over; unit / relic /
  *    reroll prices come from the offer / constants;
  *  - a buy lands on the first empty bench slot, else the first empty line
  *    slot; an explicit drop onto an identical unit buys AND merges in one go;
@@ -35,7 +35,7 @@ import { isFamilyId, maxRank, portraitTier, type FamilyId } from '@/game/legion/
 import { lineTraits } from '@/game/legion/stats'
 import {
   BENCH_SIZE,
-  GOLD_PER_ROUND,
+  goldForRound,
   LINE_SIZE,
   RELIC_SLOTS,
   REROLL_COST,
@@ -298,7 +298,8 @@ export const newRun = (a: NewRunArgs): RunState => {
 export const openShop = (s: RunState, ctx: ShopContext): RunState => {
   const d = draft(s)
   d.phase = 'shop'
-  d.gold = GOLD_PER_ROUND
+  // Income on top of what the player saved (carry-over since 2026-12-20).
+  d.gold = (d.gold > 0 ? d.gold : 0) + goldForRound(d.round)
   d.opponent = null
   delete d.mergedThisShop
   d.battleInputs = []

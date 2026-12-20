@@ -63,18 +63,18 @@ export const TRAIT_DEFS: Readonly<TraitDefs> = {
   ember: {
     // Every ally's hits burn for burnFrac of the hit per second (3 s); an
     // Ember's own burn is raised by the same amount.
-    l2: { burnFrac: 0.24, burnSecs: 3 },
+    l2: { burnFrac: 0.13, burnSecs: 3 },
     // A burning enemy bursts for 22 % of ITS max HP onto its own neighbours.
-    l4: { explodeFrac: 0.28, explodeRadius: 13 }
+    l4: { explodeFrac: 0.28, explodeRadius: 17 }
   },
   frost: {
-    l2: { slowSecs: 8 },
-    l4: { at: 3, radius: 26, freezeSecs: 2.2, dmgFrac: 0.8 }
+    l2: { slowSecs: 12 },
+    l4: { at: 3, radius: 30, freezeSecs: 2.2, dmgFrac: 0.95 }
   },
   stone: {
     // The line lends its front its strength: a full line's front gets far more
     // than a bare pair's (so the pair never out-tanks the unit it would merge into).
-    l2: { frontShieldLineFrac: 0.15 },
+    l2: { frontShieldLineFrac: 0.19 },
     l4: { shieldFrac: 0.6, knockback: 2.5 }
   },
   sky: {
@@ -83,20 +83,20 @@ export const TRAIT_DEFS: Readonly<TraitDefs> = {
   },
   void: {
     // dmgFrac × the side's mean atk, spread over the hole's life.
-    l2: { at: 1.5, radius: 15, secs: 1.8, dmgFrac: 0.5 },
-    l4: { every: 5, dmgFrac: 1 }
+    l2: { at: 1.5, radius: 20, secs: 1.8, dmgFrac: 0.8 },
+    l4: { every: 5, dmgFrac: 1.5 }
   },
   curio: {
-    l2: { every: 2, jumps: 2, frac: 0.5, radius: 18 },
-    l4: { jumps: 3, radius: 22, stunSecs: 0.15 }
+    l2: { every: 2, jumps: 2, frac: 0.5, radius: 23 },
+    l4: { jumps: 3, radius: 28, stunSecs: 0.15 }
   },
   tide: {
-    l2: { healFrac: 0.15 }, // "back row" = ROWS (constants.ts)
-    l4: { poisonFrac: 0.12, poisonStacks: 3 }
+    l2: { healFrac: 0.33 }, // "back row" = ROWS (constants.ts)
+    l4: { poisonFrac: 0.3, poisonStacks: 3 }
   },
   wild: {
-    l2: { regenFrac: 0.008 },
-    l4: { reviveFrac: 0.25, delay: 1.5 }
+    l2: { regenFrac: 0.003 },
+    l4: { reviveFrac: 0.12, delay: 1.5 }
   }
 }
 

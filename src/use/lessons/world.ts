@@ -9,7 +9,7 @@
  * (types.ts) so nothing here depends on how `useLegionRun` stores them.
  */
 import { FAMILIES, maxRank, portraitTier } from '@/game/legion/families'
-import { UNIT_COST, BENCH_SIZE, LINE_SIZE } from '@/game/legion/constants'
+import { MIN_UNIT_COST, BENCH_SIZE, LINE_SIZE } from '@/game/legion/constants'
 import type {
   UnitRef, UnitLoc, RunPhase, ShopOffer, RelicId, RunState, LegionProfile, FamilyId
 } from '@/game/legion/types'
@@ -239,4 +239,4 @@ export const PACT = '#b784ff'
 export const HEAL = '#7dffb0'
 export const HEART = '#ff5a7a'
 
-export { UNIT_COST }
+export { MIN_UNIT_COST }

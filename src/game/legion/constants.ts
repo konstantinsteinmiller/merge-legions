@@ -13,9 +13,33 @@ export const LINE_SIZE = 5
 /** Relic strip. */
 export const RELIC_SLOTS = 3
 
-/** Gold handed out at the start of every shop phase. Unspent gold does NOT carry over. */
-export const GOLD_PER_ROUND = 10
-export const UNIT_COST = 3
+/**
+ * The shop economy (owner 2026-12-20: "all units cost 3 gold and that makes the
+ * shop unsatisfying … the player only gets 5 gold in the first rounds, the units
+ * cost 1 gold per tier-1 unit and the income rises over the run"). The previous
+ * flat 10 gold / 3 a unit is in old-balance.md.
+ *
+ * INCOME: `goldForRound(round)` is ADDED at the start of every shop phase — 5 in
+ * rounds 1–2, then one more every round up to `INCOME_MAX`. Unspent gold carries
+ * over (owner 2026-12-20: "the player can't save up for better tiers later"), so
+ * skipping a weak shop to buy a rank-4 next round is a real plan.
+ * Measured against the old economy (bots at skill 0.5, rounds 1–22): army power
+ * per round within about −15 % … +10 % of the flat 10-gold economy it replaced.
+ *
+ * PRICE: a unit costs 1 gold per rank-1 unit it is made of — exactly the merge
+ * rule (a rank-3 is four rank-1s merged): 1, 2, 4, 8, 16. Every rank is then
+ * worth its price, so the shop is a choice (complete a cheap merge, start a new
+ * family, or spend the round on one big card) instead of "always the top card".
+ */
+export const INCOME_START = 5
+export const INCOME_FLAT_ROUNDS = 2
+export const INCOME_MAX = 30
+export const goldForRound = (round: number): number =>
+  Math.min(INCOME_MAX, INCOME_START + Math.max(0, Math.floor(round) - INCOME_FLAT_ROUNDS))
+/** What a shop card of this rank costs. */
+export const unitCost = (rank: number): number => 2 ** (Math.max(1, Math.min(10, Math.floor(rank))) - 1)
+/** The cheapest unit card (a rank-1). */
+export const MIN_UNIT_COST = 1
 export const RELIC_COST = 5
 export const REROLL_COST = 1
 /** Every this many rounds the shop's first reroll is free (owner 2026-12-19: "a free

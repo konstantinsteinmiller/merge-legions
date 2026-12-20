@@ -7,7 +7,7 @@ import {
   rollShop,
   type ShopRollArgs
 } from '@/game/legion/shop'
-import { RELIC_OFFER_FROM_ROUND, RELIC_SLOTS, maxOfferRank, unitOffersForRound } from '@/game/legion/constants'
+import { RELIC_OFFER_FROM_ROUND, RELIC_SLOTS, maxOfferRank, unitCost, unitOffersForRound } from '@/game/legion/constants'
 import { FAMILIES, STARTER_FAMILIES, maxRank } from '@/game/legion/families'
 import { STARTER_RELICS } from '@/game/legion/profile'
 import type { ShopOffer, UnitRef } from '@/game/legion/types'
@@ -71,7 +71,7 @@ describe('rollShop — shape', () => {
           expect(STARTER_FAMILIES).toContain(o.unit!.family)
           expect(o.unit!.rank).toBeGreaterThanOrEqual(1)
           expect(o.unit!.rank).toBeLessThanOrEqual(Math.min(maxOfferRank(round), maxRank(o.unit!.family)))
-          expect(o.cost).toBe(3)
+          expect(o.cost).toBe(unitCost(o.unit!.rank))
           expect(o.frozen).toBe(false)
           expect(o.sold).toBe(false)
         }

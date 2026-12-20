@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 import type { BattleEvent, BattleUnitSpec, FamilyId } from '@/game/legion/types'
 import { FAMILIES, FAMILY_ORDER, maxRank } from '@/game/legion/families'
 import { createBattle, type Battle, type BattleInit, type SimEntity } from '@/game/legion/battle'
-import { lineTraits, RANK_GROWTH, unitPower, unitStats } from '@/game/legion/stats'
+import { lineTraits, MELEE_RANGE, RANK_GROWTH, unitPower, unitStats } from '@/game/legion/stats'
 import { TRAIT_DEFS } from '@/game/legion/traits'
 import { ALL_RELICS, BATTLE_RELICS, RELIC_DEFS, RELIC_NUMBERS } from '@/game/legion/relics'
 import { ALL_BOSSES, ALL_WALKERS, BOSS_DEFS, bossLevelForRound, bossStats, walkerStats } from '@/game/legion/enemies'
@@ -207,8 +207,8 @@ describe('signatures, traits and relics show up in the fight', () => {
     const [pTank, pArt, eTank, eArt] = b.entities
     expect(pTank!.x).toBeGreaterThan(40)
     expect(eTank!.x).toBeLessThan(60)
-    expect(eTank!.x - pTank!.x).toBeLessThan(12) // in contact
-    expect(pArt!.x).toBeLessThan(pTank!.x - 10) // artillery stays well behind its tank
+    expect(eTank!.x - pTank!.x).toBeLessThan(MELEE_RANGE + 6) // engaged: a step apart since 2026-12-20, plus a stone shove
+    expect(pArt!.x).toBeLessThan(pTank!.x - 8) // artillery stays well behind its tank (even a shoved one)
     expect(eArt!.x).toBeGreaterThan(eTank!.x + 10)
   })
 

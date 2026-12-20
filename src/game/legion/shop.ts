@@ -37,8 +37,8 @@ import {
   RELIC_COST,
   RELIC_OFFER_FROM_ROUND,
   RELIC_SLOTS,
-  UNIT_COST,
   maxOfferRank,
+  unitCost,
   unitOffersForRound
 } from '@/game/legion/constants'
 import type { RelicId, ShopOffer, UnitRef } from '@/game/legion/types'
@@ -133,7 +133,7 @@ export const relicOfferPool = (
 }
 
 const unitOffer = (id: number, unit: UnitRef): ShopOffer => ({
-  id, kind: 'unit', unit: { family: unit.family, rank: unit.rank }, cost: UNIT_COST, frozen: false, sold: false
+  id, kind: 'unit', unit: { family: unit.family, rank: unit.rank }, cost: unitCost(unit.rank), frozen: false, sold: false
 })
 
 const relicOffer = (id: number, relic: RelicId): ShopOffer => ({

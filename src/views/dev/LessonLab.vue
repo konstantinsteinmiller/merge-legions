@@ -24,7 +24,7 @@
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import type { FeatureId, LessonId, ShopOffer, UnitRef, RelicId, RunPhase } from '@/game/legion/types'
-import { BENCH_SIZE, LINE_SIZE, WINS_TO_CROWN, START_LIVES, GOLD_PER_ROUND, UNIT_COST, RELIC_COST } from '@/game/legion/constants'
+import { BENCH_SIZE, LINE_SIZE, WINS_TO_CROWN, START_LIVES, goldForRound, unitCost, RELIC_COST } from '@/game/legion/constants'
 import { FAMILIES, portraitTier, maxRank } from '@/game/legion/families'
 import { PLAYER_SLOT_POS } from '@/game/legion/layout'
 import { emitLegionEvent } from '@/game/legion/events'
@@ -41,13 +41,13 @@ const route = useRoute()
 // ── The fake run ────────────────────────────────────────────────────────────
 const empty = <T,>(n: number): (T | null)[] => Array.from({ length: n }, () => null)
 const uo = (id: number, family: UnitRef['family'], rank = 1, extra: Partial<ShopOffer> = {}): ShopOffer =>
-  ({ id, kind: 'unit', unit: { family, rank }, cost: UNIT_COST, frozen: false, sold: false, ...extra })
+  ({ id, kind: 'unit', unit: { family, rank }, cost: unitCost(rank), frozen: false, sold: false, ...extra })
 const ro = (id: number, relic: RelicId): ShopOffer => ({ id, kind: 'relic', relic, cost: RELIC_COST, frozen: false, sold: false })
 const put = (size: number, fill: Record<number, UnitRef>): (UnitRef | null)[] => Array.from({ length: size }, (_, i) => fill[i] ?? null)
 const U = (family: UnitRef['family'], rank = 1): UnitRef => ({ family, rank })
 
 const baseWorld = (over: Partial<LessonWorld> = {}): LessonWorld => ({
-  phase: 'shop', round: 1, runIndex: 1, gold: GOLD_PER_ROUND, wins: 0, lives: START_LIVES,
+  phase: 'shop', round: 1, runIndex: 1, gold: goldForRound(1), wins: 0, lives: START_LIVES,
   bench: empty(BENCH_SIZE), line: empty(LINE_SIZE), offers: [], relics: [], speed: 1,
   profile: { runsStarted: 1, runsFinished: 0, trophies: 0, discovered: [] },
   ...over
@@ -257,7 +257,7 @@ const closeRecap = (): void => {
   tap()
   if (!live.value || w.value.phase !== 'recap') return
   const round = w.value.round + 1
-  w.value = { ...w.value, phase: 'shop', round, gold: GOLD_PER_ROUND, offers: rollOffers(round) }
+  w.value = { ...w.value, phase: 'shop', round, gold: goldForRound(round), offers: rollOffers(round) }
   emitLegionEvent({ type: 'recapClosed', round: round - 1 })
   emitLegionEvent({ type: 'shopOpen', round })
 }

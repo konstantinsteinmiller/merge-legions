@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import type { LegionEvent } from '@/game/legion/events'
 import type { BattleResult, LegionProfile, RunState } from '@/game/legion/types'
+import { goldForRound } from '@/game/legion/constants'
 
 // The composable is a module singleton that boots from the persisted blob:
 // every test imports a FRESH module graph (vi.resetModules) over a fresh
@@ -94,7 +95,7 @@ describe('boot', () => {
     expect(api.phase.value).toBe('shop')
     expect(api.round.value).toBe(1)
     expect(api.isFirstRun.value).toBe(true)
-    expect(api.gold.value).toBe(10)
+    expect(api.gold.value).toBe(goldForRound(1))
     expect(api.offers.value.map((o) => o.unit)).toEqual([
       { family: 'ember', rank: 1 }, { family: 'ember', rank: 1 }, { family: 'frost', rank: 1 }
     ])
@@ -315,11 +316,12 @@ describe('battle flow', () => {
     // Idempotent second report.
     expect(api.finishBattle(result('loss'))).toEqual(rec)
     expect(api.wins.value).toBe(1)
+    const saved = api.gold.value
     api.closeRecap()
     expect(types('recapClosed')).toEqual([{ type: 'recapClosed', round: 1 }])
     expect(api.phase.value).toBe('shop')
     expect(api.round.value).toBe(2)
-    expect(api.gold.value).toBe(10)
+    expect(api.gold.value).toBe(saved + goldForRound(2)) // unspent gold carries over
     expect(api.offers.value.map((o) => o.unit?.family)).toEqual(['frost', 'frost', 'ember'])
     expect(types('shopOpen').at(-1)).toEqual({ type: 'shopOpen', round: 2 })
     expect(api.stats.value).toMatchObject({ battles: 1, wins: 1, winStreak: 1, bestWinStreak: 1 })
