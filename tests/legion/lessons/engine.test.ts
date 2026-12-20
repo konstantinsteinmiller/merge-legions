@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { BENCH_SIZE, LINE_SIZE } from '@/game/legion/constants'
 import type { LessonId } from '@/game/legion/types'
 import { LESSON_DEFS, LESSON_IDS } from '@/use/lessons/definitions'
-import { FAMILY_ORDER } from '@/game/legion/families'
+import { ALL_FAMILY_ORDER } from '@/game/legion/families'
 import { createLessonEngine } from '@/use/lessons/engine'
 import { firstShop, harness, relicOffer, slots, u, unitOffer, world } from './helpers'
 
@@ -19,8 +19,8 @@ const allLessons: LessonId[] = [
   'buy', 'merge', 'mergeLine', 'deploy', 'fight', 'arrange', 'speed', 'meteor', 'relic',
   'soulPact', 'reroll', 'sell', 'freeze', 'hearts', 'crownPath', 'boss', 'benchFull',
   'traitHint', 'traitHint4', 'rank', 'rankOffer', 'rankBattle', 'armory', 'crossMerge',
-  ...FAMILY_ORDER.map((f): LessonId => `traitOn-${f}`),
-  ...FAMILY_ORDER.map((f): LessonId => `traitFx-${f}`)
+  ...ALL_FAMILY_ORDER.map((f): LessonId => `traitOn-${f}`),
+  ...ALL_FAMILY_ORDER.map((f): LessonId => `traitFx-${f}`)
 ]
 
 describe('coverage', () => {

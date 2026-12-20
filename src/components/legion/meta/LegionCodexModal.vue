@@ -18,9 +18,8 @@ import UnitStatGrid from '@/components/legion/UnitStatGrid.vue'
 import { unitStatLines } from '@/use/unitStatLines'
 /** The painted family medallions (trait chips, battle chips, codex heads). */
 // a fusion line has no painted medal: its first form's portrait stands in
-const medalFor = (f: FamilyId): string | null => FAMILIES[f].parents
-  ? shippedSrc(`images/units/fighter-${FAMILIES[f].forms[1]}.webp`)
-  : shippedSrc(`images/legion/ui/families/${f}.webp`)
+const medalFor = (f: FamilyId): string | null => shippedSrc(`images/legion/ui/families/${f}.webp`)
+  ?? (FAMILIES[f].parents ? shippedSrc(`images/units/fighter-${FAMILIES[f].forms[1]}.webp`) : null)
 import { artSrc, shippedSrc } from '@/use/useArtOverrides'
 
 const props = defineProps<{ modelValue: boolean }>()

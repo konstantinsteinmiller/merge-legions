@@ -16,7 +16,7 @@ const ent = (id: number, side: Side, x: number, y = 50, family: FamilyId | null 
 })
 
 const ents = [ent(1, 'player', 20), ent(2, 'player', 30), ent(10, 'enemy', 70), ent(11, 'enemy', 80)]
-const traits = (...fams: [FamilyId, 2 | 4][]): BattleEvent[] => [{ type: 'start' }, ...fams.map(([family, level]): BattleEvent => ({ type: 'trait', side: 'player', family, level }))]
+const traits = (...fams: [FamilyId, 2 | 4 | 5][]): BattleEvent[] => [{ type: 'start' }, ...fams.map(([family, level]): BattleEvent => ({ type: 'trait', side: 'player', family, level }))]
 
 describe('trait effect scanner', () => {
   it('maps each trait to the event that shows it, on the unit it happened to', () => {
@@ -64,6 +64,48 @@ describe('trait effect scanner', () => {
     s.scan([{ type: 'status', target: 10, status: 'burn' }], ents)
     s.scan(traits(['ember', 2]), ents)
     expect(s.scan([{ type: 'status', target: 10, status: 'burn' }], ents)).toHaveLength(1)
+  })
+
+  it('the fusion lines show through the same events; a base family sharing one reports first', () => {
+    const s = createTraitEffectScanner()
+    s.scan(traits(['ember', 2], ['phoenix', 2], ['frostfire', 4], ['starfold', 2], ['grove', 2]), ents)
+    const hits = s.scan([
+      { type: 'status', target: 10, status: 'burn' },   // ember first
+      { type: 'status', target: 11, status: 'burn' },   // then phoenix
+      { type: 'status', target: 10, status: 'burn' },   // then frostfire
+      { type: 'blackHole', x: 71, y: 50, radius: 15, side: 'player' },
+      { type: 'knockback', target: 11 }
+    ], ents)
+    expect(hits).toEqual([
+      { family: 'ember', level: 2, entity: 10 },
+      { family: 'phoenix', level: 2, entity: 11 },
+      { family: 'frostfire', level: 4, entity: 10 },
+      { family: 'starfold', level: 2, entity: 10 },
+      { family: 'grove', level: 2, entity: 11 }
+    ])
+  })
+
+  it('a shield fusion takes the biggest shield when Stone is not there', () => {
+    const s = createTraitEffectScanner()
+    s.scan(traits(['glacier', 2]), ents)
+    expect(s.scan([{ type: 'shield', target: 2, amount: 3 }, { type: 'shield', target: 1, amount: 9 }], ents))
+      .toEqual([{ family: 'glacier', level: 2, entity: 1 }])
+  })
+
+  it('finds a fusion payoff in a real simulated battle (a Phoenix pair)', () => {
+    const b = createBattle({
+      seed: 11,
+      round: 6,
+      player: { units: [{ kind: 'fighter', family: 'phoenix', rank: 3 }, { kind: 'fighter', family: 'phoenix', rank: 2 }], relics: [] },
+      enemy: { units: [{ kind: 'walker', walker: 'slime', level: 2 }, { kind: 'walker', walker: 'slime', level: 2 }, { kind: 'walker', walker: 'slime', level: 2 }], relics: [], power: 1 }
+    })
+    const s = createTraitEffectScanner()
+    const found: string[] = []
+    for (let i = 0; i < 600 && !b.over; i++) {
+      b.step(1 / 30)
+      for (const h of s.scan(b.drainEvents(), b.entities)) found.push(h.family)
+    }
+    expect(found).toEqual(['phoenix'])
   })
 
   it('finds the payoff in a real simulated battle (Frost + Stone pairs)', () => {

@@ -36,6 +36,15 @@ component (method section in the report).
 
 (nothing open)
 
+## Done — kit 26 (2026-12-20, `reports/smash-b/kit26-fusion-medals.mjs`, fusion synergy icons)
+
+- [x] **Fusion synergy medallions** (`TraitChips.vue` `.trait-chip__medal`, `TraitEffectGlyph.vue` (trait-on /
+  trait-fx lesson glyphs), codex row medal): one painted medallion per fusion line in the plain bronze ring of the
+  eight family medallions, on a slate centre — phoenix (flame bird), frostfire (half flame, half snowflake), tempest
+  (storm cloud, bolt, rain), glacier (ice shard out of a wave), grove (sprout out of a boulder), starfold (gold star in
+  a violet vortex). Two sheets of three, cut to `images/legion/ui/families/<fusion>.webp` (256 px). The fusion's first
+  portrait stays as the fallback. **Repaint** with `--force` on the kit26 job if a medallion ever needs to change.
+
 ## Done — kit 25 (2026-12-20, `reports/smash-b/kit25-stats.mjs`, the last open rows)
 
 - [x] **Close-fight pill** (`RecapCard.vue`, `.hero-close.is-ribbon`, roadmap #19): the painted amber ribbon

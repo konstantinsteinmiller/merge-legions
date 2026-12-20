@@ -19,7 +19,7 @@ import useLegionText from '@/use/useLegionText'
 import useSounds from '@/use/useSound'
 import { FOURTH_UP } from '@/use/legionSfxPitch'
 import { onLegionEvent } from '@/game/legion/events'
-import { ALL_FAMILY_ORDER, FAMILIES, FAMILY_ORDER, FUSION_ORDER } from '@/game/legion/families'
+import { ALL_FAMILY_ORDER, FAMILIES, FUSION_ORDER } from '@/game/legion/families'
 import { emitSparkle } from '@/use/usePrismParticles'
 import { showTip, elRect, centerOf, reducedMotion, PINNED_TIP_MS } from '@/use/useLegionFx'
 import { activeLessonId } from '@/use/useLessons'
@@ -30,9 +30,10 @@ import type { FamilyId } from '@/game/legion/types'
 
 // The painted family medallions (kit sheet 9): a bronze ring with the family's
 // symbol; where one ships it stands in for the drawn disc + glyph.
-const medals = Object.fromEntries(FAMILY_ORDER.map((f) => [f, shippedSrc(`images/legion/ui/families/${f}.webp`)])) as Record<string, string | null>
-// A fusion chip wears its line's first portrait inside the slate disc (no painted medal for the fusions).
-const fusionFace = Object.fromEntries(FUSION_ORDER.map((f) => [f, shippedSrc(`images/units/fighter-${FAMILIES[f].forms[1]}.webp`)])) as Record<string, string | null>
+// The fusion lines get their own medallions (kit 26) the same way.
+const medals = Object.fromEntries(ALL_FAMILY_ORDER.map((f) => [f, shippedSrc(`images/legion/ui/families/${f}.webp`)])) as Record<string, string | null>
+// A fusion chip without its medallion yet wears its line's first portrait inside the slate disc.
+const fusionFace = Object.fromEntries(FUSION_ORDER.filter((f) => !medals[f]).map((f) => [f, shippedSrc(`images/units/fighter-${FAMILIES[f].forms[1]}.webp`)])) as Record<string, string | null>
 const legion = useLegionRun()
 const { t, familyName, traitDesc } = useLegionText()
 const { playSound } = useSounds()

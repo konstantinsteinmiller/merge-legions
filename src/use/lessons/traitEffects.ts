@@ -13,6 +13,15 @@
  *   tide   one of ours is healed               (heal on our side)
  *   wild   one of ours regrows / sprouts back  (heal / revive on our side — after Tide's, if both)
  *
+ * The fusion lines (round 5+) show through the same events; where a base
+ * family shares one, the base family reports first and the fusion takes the
+ * next such event:
+ *
+ *   phoenix    crit · burn · rise again       frostfire  burn · slow · frost nova
+ *   tempest    chain · crit · rain heal       glacier    ice shield · slow · heal · nova
+ *   grove      shield · regrowth · sprout · knockback
+ *   starfold   black hole · chain
+ *
  * The active traits are read from the stream itself (the sim's `trait` events
  * at the bell), so the scanner needs no run state; a `start` event resets it.
  * PURE — no Vue, no DOM.
@@ -33,6 +42,20 @@ export interface TraitEffectScanner {
   /** Families already reported this battle (tests). */
   reported: () => ReadonlySet<FamilyId>
 }
+
+/** Which families each event can show, base families first. */
+const ON = {
+  burn: ['ember', 'phoenix', 'frostfire'],
+  slow: ['frost', 'frostfire', 'glacier'],
+  shield: ['stone', 'glacier', 'grove'],
+  crit: ['sky', 'phoenix', 'tempest'],
+  hole: ['void', 'starfold'],
+  nova: ['frostfire', 'glacier'],
+  chain: ['curio', 'tempest', 'starfold'],
+  heal: ['tide', 'wild', 'glacier', 'tempest', 'grove'],
+  revive: ['wild', 'phoenix', 'grove'],
+  knock: ['grove']
+} as const satisfies Record<string, readonly FamilyId[]>
 
 export const createTraitEffectScanner = (): TraitEffectScanner => {
   let active = new Map<FamilyId, 2 | 4 | 5>()
@@ -65,14 +88,18 @@ export const createTraitEffectScanner = (): TraitEffectScanner => {
       return best
     }
     const want = (f: FamilyId): boolean => active.has(f) && !seen.has(f)
-    const report = (f: FamilyId, entity: number | null | undefined): void => {
-      if (entity === null || entity === undefined || !want(f)) return
+    /** The first family of `fams` still waiting reports this event (one family per event). */
+    const report = (fams: readonly FamilyId[], entity: number | null | undefined): void => {
+      if (entity === null || entity === undefined) return
+      const f = fams.find(want)
+      if (!f) return
       seen.add(f)
       out.push({ family: f, level: active.get(f)!, entity })
     }
+    const wantAny = (fams: readonly FamilyId[]): boolean => fams.some(want)
 
-    // Stone: the trait's shield is the biggest one our side raises in its batch.
-    let stoneShield: { target: number; amount: number } | null = null
+    // Stone (and the shield fusions): the trait's shield is the biggest one our side raises in its batch.
+    let bigShield: { target: number; amount: number } | null = null
 
     for (const ev of events) {
       switch (ev.type) {
@@ -84,40 +111,44 @@ export const createTraitEffectScanner = (): TraitEffectScanner => {
           break
         case 'status':
           if (sideOf(ev.target) !== 'enemy') break
-          if (ev.status === 'burn') report('ember', ev.target)
-          else if (ev.status === 'slow') report('frost', ev.target)
+          if (ev.status === 'burn') report(ON.burn, ev.target)
+          else if (ev.status === 'slow') report(ON.slow, ev.target)
           break
         case 'shield':
-          if (want('stone') && sideOf(ev.target) === 'player' && (!stoneShield || ev.amount > stoneShield.amount)) {
-            stoneShield = { target: ev.target, amount: ev.amount }
+          if (wantAny(ON.shield) && sideOf(ev.target) === 'player' && (!bigShield || ev.amount > bigShield.amount)) {
+            bigShield = { target: ev.target, amount: ev.amount }
           }
           break
         case 'hit':
-          if (ev.crit && ev.source !== null && sideOf(ev.source) === 'player' && sideOf(ev.target) === 'enemy') report('sky', ev.target)
+          if (ev.crit && ev.source !== null && sideOf(ev.source) === 'player' && sideOf(ev.target) === 'enemy') report(ON.crit, ev.target)
           break
         case 'blackHole':
-          if (ev.side === 'player' && want('void')) report('void', nearest(ev.x, ev.y, 'enemy')?.id)
+          if (ev.side === 'player' && wantAny(ON.hole)) report(ON.hole, nearest(ev.x, ev.y, 'enemy')?.id)
+          break
+        case 'nova':
+          if (ev.side === 'player' && wantAny(ON.nova)) report(ON.nova, nearest(ev.x, ev.y, 'enemy')?.id)
           break
         case 'chain': {
           const p = ev.points[0]
-          if (!p || !want('curio')) break
+          if (!p || !wantAny(ON.chain)) break
           const first = nearest(p.x, p.y, null)
-          if (first?.side === 'enemy') report('curio', first.id)
+          if (first?.side === 'enemy') report(ON.chain, first.id)
           break
         }
         case 'heal':
-          if (sideOf(ev.target) !== 'player') break
-          if (want('tide')) report('tide', ev.target)
-          else report('wild', ev.target)
+          if (sideOf(ev.target) === 'player') report(ON.heal, ev.target)
           break
         case 'revive':
-          if (sideOf(ev.target) === 'player') report('wild', ev.target)
+          if (sideOf(ev.target) === 'player') report(ON.revive, ev.target)
+          break
+        case 'knockback':
+          if (sideOf(ev.target) === 'enemy') report(ON.knock, ev.target)
           break
         default:
           break
       }
     }
-    if (stoneShield) report('stone', stoneShield.target)
+    if (bigShield) report(ON.shield, bigShield.target)
     return out
   }
 

@@ -15,7 +15,7 @@
 import type { LessonId, RunPhase, FeatureId, RelicId, BossId, FamilyId, UnitRef } from '@/game/legion/types'
 import type { LegionEvent } from '@/game/legion/events'
 import type { ArtKey } from '@/game/artCatalogue'
-import { FAMILIES, FAMILY_ORDER, isFusion } from '@/game/legion/families'
+import { ALL_FAMILY_ORDER, FAMILIES, isFusion } from '@/game/legion/families'
 import { CROSS_MERGE_FROM_ROUND, crossMergeResult } from '@/game/legion/shop'
 import { freeRerollRound, isBossRound, REROLL_COST, RELIC_SLOTS, MIN_UNIT_COST } from '@/game/legion/constants'
 import type { LessonPlan, BeckonSpec, ArcSpec } from '@/use/lessons/plan'
@@ -464,8 +464,8 @@ export const LESSON_DEFS: readonly LessonDef[] = [
       : null)
   },
 
-  // ── Traits switching on (one per family: each shows its own effect glyph) ─
-  ...FAMILY_ORDER.map(traitOnDef),
+  // ── Traits switching on (one per family and fusion line: each shows its own glyph) ─
+  ...ALL_FAMILY_ORDER.map(traitOnDef),
 
   // ── A merge adds a diamond (non-discovery merges; a discovery's reveal label
   //    plays the same fusion inside the NEW UNIT moment) ────────────────────
@@ -496,7 +496,7 @@ export const LESSON_DEFS: readonly LessonDef[] = [
 
   // ── Battle ───────────────────────────────────────────────────────────────
   // A trait at work: its glyph over the unit, a thread back to the chip.
-  ...FAMILY_ORDER.map(traitFxDef),
+  ...ALL_FAMILY_ORDER.map(traitFxDef),
   {
     // The first fight with mixed ranks: the strongest unit's diamonds glow as
     // the fight starts (quiet — no halo, no arc; the diamonds themselves light).
