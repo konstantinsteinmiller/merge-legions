@@ -402,8 +402,13 @@ onBeforeUnmount(() => {
           :class="[tipSide === 'below' ? 'is-below' : 'is-above', { 'is-placed': tipPlaced }]"
           :style="{ '--tc': tip.color || '#ffd23a' }"
         )
-          div.lg-tip__title.game-text(v-if="tip.title") {{ tip.title }}
-          div.lg-tip__body(v-if="tip.body") {{ tip.body }}
+          div.lg-tip__title.game-text(v-if="tip.title")
+            img.lg-tip__icon(v-if="tip.titleIcon" :src="tip.titleIcon" alt="" draggable="false")
+            span {{ tip.title }}
+          //- (a span, not piped text: pug writes a newline before piped text, and the body's pre-line kept it)
+          div.lg-tip__body(v-if="tip.body")
+            img.lg-tip__icon(v-if="tip.bodyIcon" :src="tip.bodyIcon" alt="" draggable="false")
+            span {{ tip.body }}
           UnitStatGrid(v-if="tip.stats" :stats="tip.stats")
 </template>
 
@@ -510,6 +515,17 @@ onBeforeUnmount(() => {
   +rk-display(14px)
   color: var(--tc)
   line-height: 1.15
+.lg-tip__icon
+  // the family medallion before its name: sits on the text's middle, a touch larger than the caps
+  // (inline-block: the global img reset makes images blocks)
+  display: inline-block
+  width: 1.5em
+  height: 1.5em
+  margin: -0.25em 0.3em -0.25em 0
+  vertical-align: middle
+  object-fit: contain
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6))
+  pointer-events: none
 .lg-tip__body
   margin-top: 2px
   font-size: 12px

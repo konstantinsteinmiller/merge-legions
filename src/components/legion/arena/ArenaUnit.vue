@@ -50,7 +50,14 @@ const props = withDefaults(defineProps<{
   ring?: boolean
   /** Render size multiplier (bosses ≈2). */
   scale?: number
-}>(), { family: null, rank: 1, side: 'player', facing: 1, summoned: false, battle: false, pips: true, ring: true, scale: 1 })
+  /**
+   * Where the rank pips are SEEN (owner 2026-12-21, phone portrait: a unit one row lower covered the pips of
+   * the one above — every slot is its own stacking context). `ghost`: this unit keeps its pip row invisible
+   * (the lessons still read its geometry, the rank-up celebration still plays here); `only`: a copy that draws
+   * nothing but the pips (and their rank-up), laid by LineView in a layer above every unit.
+   */
+  pipsMode?: 'all' | 'ghost' | 'only'
+}>(), { family: null, rank: 1, side: 'player', facing: 1, summoned: false, battle: false, pips: true, ring: true, scale: 1, pipsMode: 'all' })
 
 const bitmap = computed(() => artSrc(lookArtKey(props.look)))
 const mirrored = computed(() => isMirrored(props.look, props.facing))
@@ -83,7 +90,7 @@ const rootClass = computed(() => [
   `au-${props.look.kind}`,
   `au-side-${props.side}`,
   `au-v-${variant.value}`,
-  { 'au-summoned': props.summoned, 'au-battle': props.battle }
+  { 'au-summoned': props.summoned, 'au-battle': props.battle, 'au--pips-ghost': props.pipsMode === 'ghost', 'au--pips-only': props.pipsMode === 'only' }
 ])
 const rootStyle = computed<Record<string, string>>(() => ({
   '--fc': color.value,
@@ -333,6 +340,12 @@ const RANKUP_STARS = [[-72, 0.16, 0.22], [-32, 0.22, 0.18], [32, 0.19, 0.2], [72
   border-color: #6fe8ff
 
 // ── Rank pips ──
+// Split across two copies of the unit (`pipsMode`): the real one keeps an invisible row, the copy above
+// every unit draws nothing else.
+.au--pips-ghost > .au-pips
+  visibility: hidden
+.au--pips-only > :not(.au-pips)
+  display: none
 // On a dark plate with a family-colour rim, like the bench token's: the painted
 // arena ground behind them is busy and bright in places (ember, stone).
 .au-pips

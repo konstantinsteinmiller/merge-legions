@@ -62,11 +62,15 @@ const prologueTwinPos = computed(() => {
   const i = props.line.findIndex((u) => !!u && u.family === o.family && u.rank === o.rank)
   const twin = i >= 0 ? PLAYER_SLOT_POS[i] : undefined
   // beside the twin, on the back pad of its row (the open ground), pointing at it
-  return twin ? { x: PLAYER_SLOT_POS[LINE_BASE]?.x ?? 17, y: twin.y } : null
+  // (the back pad that shares the twin's y — the rows are a chevron, so not every back pad has the same x)
+  const back = twin ? PLAYER_SLOT_POS.slice(LINE_BASE).find((p) => p.y === twin.y) : undefined
+  return twin ? { x: back?.x ?? PLAYER_SLOT_POS[LINE_BASE]?.x ?? 17, y: twin.y } : null
 })
 const slots = computed(() => PLAYER_SLOT_POS.map((pos, i) => ({ pos, i, key: `line-${i}`, unit: props.line[i] ?? null, locked: i >= props.line.length })))
 const lockedSlots = computed(() => slots.value.filter((x) => x.locked && !(prologueTwinPos.value && x.pos.y === prologueTwinPos.value.y)))
 const openSlots = computed(() => slots.value.filter((x) => !x.locked))
+/** The occupied slots, unit typed non-null (the pip layer). */
+const unitSlots = computed(() => openSlots.value.flatMap((x) => (x.unit ? [{ key: x.key, pos: x.pos, unit: x.unit }] : [])))
 const padlockArt = computed(() => artSrc('icon-padlock'))
 
 /** Colour the carried thing paints its targets with. */
@@ -95,6 +99,9 @@ const circleBackArt = runeKitSrc('pad-circle-back')
 const circleFor = (slot: number): string | null => (isFrontSlot(slot) ? circleFrontArt : circleBackArt)
 const FRONT_TAG = { x: 30, y: 95 }
 const BACK_TAG = { x: 15, y: 85 }
+/** A tag never passes under the scene's painted arena frame (clamp(14px, 3.6vmin, 24px)): on a short phone
+ *  arena 95 % put "Front +20% HP" half under it (owner 2026-12-21). */
+const tagTop = (y: number, above = 0): string => `min(${y}%, calc(100% - clamp(14px, 3.6vmin, 24px) - ${(1.15 + above * 2.2).toFixed(2)}em))`
 
 const slotClass = (key: string, u: LegionUnit | null): Record<string, boolean> => {
   const dragging = dragActive.value
@@ -140,6 +147,13 @@ const slotStyle = (pos: { x: number; y: number }): Record<string, string> => ({
   // room from the slot to the arena's left edge, so an edge pad stays inside the frame
   '--edge': String(pos.x)
 })
+
+/** The slot states that move or hide the unit — the pip copy (`.lv-pipslot`) follows them. */
+const PIP_STATES = ['hl-merge', 'hl-pact', 'is-incoming', 'is-drag-src', 'fx-land', 'fx-merge', 'has-rankup'] as const
+const pipSlotClass = (key: string, u: LegionUnit | null): Record<string, boolean> => {
+  const all = slotClass(key, u)
+  return Object.fromEntries(PIP_STATES.map((k) => [k, !!all[k]]))
+}
 
 const unitName = (u: LegionUnit): string => t(`battle.codex.names.t${portraitTier(u.family, u.rank)}`)
 const ariaFor = (i: number, u: LegionUnit | null): string =>
@@ -256,19 +270,41 @@ onUnmounted(() => {
           :scale="unitScale(s.unit)"
           side="player"
           :facing="1"
+          pips-mode="ghost"
         )
         //- Swap: white arrows over the target.
         div.lv-swap(v-if="slotClass(s.key, s.unit)['hl-swap']")
           svg(viewBox="0 0 48 24")
             path(d="M6 8 H36 L30 3 M6 8" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round")
             path(d="M42 16 H12 L18 21 M42 16" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round")
+    //- The rank pips of every unit, in one layer above all units (owner 2026-12-21: a unit one row lower
+    //- covered the pips of the one above on phones). Same box, same slot state classes as the slot, so they
+    //- land, lift, fade with a carried unit and play the rank-up exactly with it.
+    div.lv-pips-layer(aria-hidden="true")
+      div.lv-pipslot(
+        v-for="s in unitSlots" :key="'p-' + s.key"
+        :class="pipSlotClass(s.key, s.unit)"
+        :style="slotStyle(s.pos)"
+      )
+        div.lv-anchor
+          ArenaUnit.lv-unit(
+            :key="s.unit.uid"
+            :look="fighterLook(s.unit.family, s.unit.rank)"
+            :family="s.unit.family"
+            :rank="s.unit.rank"
+            :rank-up="rankUp[s.key] ?? null"
+            :scale="unitScale(s.unit)"
+            side="player"
+            :facing="1"
+            pips-mode="only"
+          )
     //- Row tags (front: +health, back: +damage, takes more) while carrying a unit.
     Transition(name="lv-tag")
       div.lv-tags(v-if="showRows")
-        span.lv-tag.lv-tag--front.game-text(:style="{ left: FRONT_TAG.x + '%', top: FRONT_TAG.y + '%' }")
+        span.lv-tag.lv-tag--front.game-text(:style="{ left: FRONT_TAG.x + '%', top: tagTop(FRONT_TAG.y) }")
           img.lv-tag__icon(v-if="rowFrontArt" :src="rowFrontArt" alt="" draggable="false")
           | {{ t('legion.rows.front') }}
-        span.lv-tag.lv-tag--back.game-text(:style="{ left: BACK_TAG.x + '%', top: BACK_TAG.y + '%' }")
+        span.lv-tag.lv-tag--back.game-text(:style="{ left: BACK_TAG.x + '%', top: tagTop(BACK_TAG.y, 1) }")
           img.lv-tag__icon(v-if="rowBackArt" :src="rowBackArt" alt="" draggable="false")
           | {{ t('legion.rows.back') }}
 </template>
@@ -392,6 +428,18 @@ onUnmounted(() => {
     fill: rgba(255, 220, 150, 0.35)
   .lv-sigil-beam
     background: linear-gradient(0deg, rgba(255, 200, 110, 0.3) 0%, rgba(255, 200, 110, 0.08) 55%, transparent 100%)
+.lv-pips-layer
+  position: absolute
+  inset: 0
+  pointer-events: none
+  // above every slot (100 + y·10 ≤ 810), under the row tags (900)
+  z-index: 850
+.lv-pipslot
+  position: absolute
+  width: calc(var(--u, 56px) * 1.2)
+  height: calc(var(--u, 56px) * 1.32)
+  transform: translate(-50%, -85%)
+  pointer-events: none
 .lv-tags
   position: absolute
   inset: 0

@@ -27,6 +27,7 @@
  * which Safari lacks).
  */
 import type { FamilyId } from '@/game/legion/types'
+import { FAMILIES } from '@/game/legion/families'
 import { shippedSrc } from '@/use/useArtOverrides'
 import type { UnitLook } from '@/game/legion/types'
 import type { LookVariant } from '@/components/legion/arena/arenaLook'
@@ -219,37 +220,18 @@ const shadowOf = (): Bitmap => {
   return c
 }
 
-const ringSprites = new Map<string, Bitmap>()
-/** The family ground ring: a rim, a soft inner fill and a glow (as `.au-ring`). */
-const ringOf = (color: string): Bitmap => {
-  const hit = ringSprites.get(color)
-  if (hit) return hit
-  const W = 168, H = 56
-  const c = canvas(W, H)
-  const x = c.getContext('2d')!
-  x.translate(W / 2, H / 2)
-  x.save()
-  x.scale(1, 22 / 84)
-  const g = x.createRadialGradient(0, 0, 0, 0, 0, 70)
-  g.addColorStop(0, hexA(color, 0.35))
-  g.addColorStop(0.7, hexA(color, 0))
-  x.fillStyle = g
-  x.beginPath(); x.arc(0, 0, 70, 0, Math.PI * 2); x.fill()
-  x.restore()
-  x.shadowColor = hexA(color, 0.7)
-  x.shadowBlur = 10
-  x.strokeStyle = color
-  x.lineWidth = 3
-  x.beginPath(); x.ellipse(0, 0, 70, 70 * 22 / 84, 0, 0, Math.PI * 2); x.stroke()
-  ringSprites.set(color, c)
-  return c
-}
-
 /** The painted ground sigil of a family (Rune Forge kit sheet 10: a light
  *  painting cut to alpha — the glow is in the paint). Null until it decodes, or
- *  when the file is absent: the drawn ring above stands in. */
+ *  when the file is absent: nothing is drawn (no stand-in ellipse). */
 const sigilOf = (family: FamilyId | null): HTMLImageElement | null =>
   family ? img(shippedSrc(`images/legion/ui/ground/${family}.webp`)) : null
+
+/** A fusion has no sigil of its own (owner 2026-12-21: its drawn ellipse "looks unprofessional"): it stands on
+ *  BOTH parents' sigils, counter-rotating — a double mandala. Null for a base family. */
+const fusionSigils = (family: FamilyId | null): readonly [HTMLImageElement | null, HTMLImageElement | null] | null => {
+  const parents = family ? FAMILIES[family]?.parents : undefined
+  return parents ? [sigilOf(parents[0]), sigilOf(parents[1])] : null
+}
 
 /** The other painted sigils (kit sheet 14, owner 2026-12-15: family-less
  *  monsters and bosses still stood on the drawn red ellipse): the ground circle
@@ -818,10 +800,21 @@ export class ArenaUnitLayer {
         rs = s2!; ra = a2!
       }
       x.globalAlpha = clamp01(wholeAlpha) * ground * ra
-      const rw = w * 0.84 * rs * (168 / 140)
-      const rh = h * 0.22 * rs * (56 / (140 * 22 / 84))
-      const sigil = u.summoned ? groundOf('summon') : u.family ? sigilOf(u.family) : groundOf(u.boss ? 'boss' : 'monster')
-      if (sigil) {
+      const fused = u.summoned ? null : fusionSigils(u.family)
+      const sigil = u.summoned ? groundOf('summon') : fused ? (fused[0] ?? fused[1]) : u.family ? sigilOf(u.family) : groundOf(u.boss ? 'boss' : 'monster')
+      if (fused && (fused[0] || fused[1])) {
+        // the fusion's double mandala: the first parent's sigil at full size, the second inside it, turning the
+        // other way (still on the reduced tier, like every sigil there)
+        const r = w * 0.62 * rs
+        const a0 = clamp01(wholeAlpha) * ground * (u.foe ? ra : Math.min(1, ra * 1.25))
+        if (fused[0]) this.groundDisc(x, fused[0], r, now, 24000, u.foe ? -1 : 1, a0)
+        if (fused[1]) this.groundDisc(x, fused[1], r * (fused[0] ? 0.74 : 1), now, 18000, u.foe ? 1 : -1, a0)
+        if (!this.reduced) {
+          const glow = a0 * (u.foe ? 0.35 : 0.55)
+          if (fused[0]) this.groundDisc(x, fused[0], r, now, 24000, u.foe ? -1 : 1, glow, true)
+          if (fused[1]) this.groundDisc(x, fused[1], r * (fused[0] ? 0.74 : 1), now, 18000, u.foe ? 1 : -1, glow, true)
+        }
+      } else if (sigil) {
         // seen from the battle camera: a disc squashed to the ring's ellipse,
         // turning slowly (a full turn in 24 s; still on the reduced tier)
         // wider than the body so the ring shows on both sides of it; the
@@ -843,27 +836,21 @@ export class ArenaUnitLayer {
           x.drawImage(sigil, -r, -r, r * 2, r * 2)
         }
         x.restore()
-      } else {
-        x.drawImage(fast(ringOf(u.color)), -rw / 2, -rh / 2, rw, rh)
       }
+      // (no drawn ellipse any more, owner 2026-12-21: a sigil still decoding shows nothing for a frame or two)
       if (rp && rp.k >= 0 && rp.k < 1 && rp.t.color) {
         const pa = clamp01(wholeAlpha) * Math.sin(Math.PI * clamp01(rp.k / 0.7)) * 0.9
         // the trait pulse: the unit's own painted sigil flaring outwards
         if (sigil) this.groundDisc(x, sigil, w * 0.62 * 1.25, now, 24000, 1, pa, true)
-        else {
-          x.globalAlpha = pa
-          x.drawImage(fast(ringOf(rp.t.color)), -rw * 0.6, -rh * 0.6, rw * 1.2, rh * 1.2)
-        }
       }
       // a lesson beckoning this unit: a gold halo breathing at its feet
       if (u.anchor?.hasAttribute('data-lesson-beckon')) {
         const k = wave(now, 1600)
         x.globalAlpha = clamp01(wholeAlpha) * lerp(0.35, 0.9, k)
         const gw = w * 1.3
-        // the painted calling halo (kit 15); the drawn gold ring without it
+        // the painted calling halo (kit 15)
         const halo = img(shippedSrc('images/legion/fx/ring-beckon.webp'))
         if (halo) this.groundDisc(x, halo, gw / 2, now, 16000, 1, x.globalAlpha)
-        else x.drawImage(fast(ringOf('#ffe27a')), -gw / 2, -gw * 0.17, gw, gw * 0.34)
       }
       x.globalAlpha = clamp01(wholeAlpha)
     }

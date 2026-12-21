@@ -180,7 +180,10 @@ if (import.meta.env.VITE_APP_POKI === 'true') {
 const { t, locale } = useI18n()
 /** A unit's info tip: name, family, and its stat grid (owner 2026-12-20). */
 const showUnitTip = (u: UnitRef, el: HTMLElement): void => {
-  showTip(el, unitName(u), familyName(u.family), FAMILIES[u.family].color, { stats: unitStatLines(u, locale.value, t) })
+  showTip(el, unitName(u), familyName(u.family), FAMILIES[u.family].color, {
+    stats: unitStatLines(u, locale.value, t),
+    bodyIcon: shippedSrc(`images/legion/ui/families/${u.family}.webp`)
+  })
 }
 useLegionDrag(rootEl, {
   // A tap that picks up an owned unit (tap-to-move) shows what it is, too.

@@ -34,6 +34,7 @@ import { bossForRound } from '@/components/legion/arena/arenaLook'
 import { leagueFor, arenaArtKey } from '@/game/legion/leagues'
 import { isBossRound } from '@/game/legion/constants'
 import { bossFor } from '@/game/legion/bots'
+import { arenaCamera, cameraTransform } from '@/use/useArenaCamera'
 import { emitLegionEvent } from '@/game/legion/events'
 import type { BattleInput, BattleResult, BossId, LegionUnit } from '@/game/legion/types'
 import { isGamePaused } from '@/use/useGamePause'
@@ -126,6 +127,12 @@ watch([phase, round] as const, ([ph, rd]) => {
 }, { immediate: true })
 onBeforeUnmount(() => window.clearTimeout(stepTimer))
 
+/** The win push-in moves the painted ground with the battle world (useArenaCamera). */
+const camStyle = computed(() => {
+  const tf = cameraTransform(arenaCamera.value)
+  return tf ? { transform: tf, transition: 'transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1)' } : { transition: 'transform 0.35s cubic-bezier(0.2, 0.8, 0.3, 1)' }
+})
+
 /** #18: the line slot of this shop's freshly merged unit — its first hit is a hero beat. */
 const heroBeatSlot = computed(() => (runApi ? heroSlot(runApi.run.value) : null))
 const portal = ref<PortalState>('dormant')
@@ -208,7 +215,7 @@ defineExpose({ rootEl })
 <template lang="pug">
   div.legion-arena(ref="rootEl" :class="'legion-arena--' + view")
     ArenaFilters
-    ArenaBackdrop(:art-key="artKey" :portal="portal" :boss="bossRound" :boss-silhouette="silhouette" :boss-tease="teaseBoss" :tease-step="teaseStep")
+    ArenaBackdrop.la-cam(:art-key="artKey" :portal="portal" :boss="bossRound" :boss-silhouette="silhouette" :boss-tease="teaseBoss" :tease-step="teaseStep" :style="camStyle")
     template(v-if="view === 'line'")
       EnemyPreview(v-if="showPreview" :key="'ep-' + round")
       LineView(:line="line" :merge-targets="mergeTargets")
@@ -284,11 +291,15 @@ defineExpose({ rootEl })
 // 2026-12-14). Under the chips it covered the back row, so the banner moves
 // to the empty ground at the arena's foot — above the merge hint while that
 // first-run card is up.
+// On the enemy's half (owner 2026-12-21): centred, it sat on the front pads' rank pips and the row tags.
 @container (max-width: 500px)
   .arena-rival
     top: auto
     bottom: calc(clamp(14px, 3.6vmin, 24px) + 4px)
-    max-width: 86cqw
+    left: auto
+    right: calc(clamp(14px, 3.6vmin, 24px) + 2px)
+    transform: none
+    max-width: 58cqw
   // the merge banner (MergeHint) is one row here, up to ~44px tall
   .legion-arena:has(.arena-hint:not(:empty)) .arena-rival
     bottom: calc(clamp(14px, 3.6vmin, 24px) + 52px)

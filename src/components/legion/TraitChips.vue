@@ -96,7 +96,7 @@ const traitTipBody = (family: FamilyId): string => {
 }
 
 const onTap = (c: ChipView, ev: Event): void => {
-  showTip(ev.currentTarget as HTMLElement, familyName(c.family), traitTipBody(c.family), c.color)
+  showTip(ev.currentTarget as HTMLElement, familyName(c.family), traitTipBody(c.family), c.color, { titleIcon: medals[c.family] })
 }
 
 // A family's FIRST synergy (owner 2026-12-19): its tip opens by itself for 7 s,
@@ -112,7 +112,7 @@ watch(activeLessonId, (id) => {
   const el = chipEls.get(family)
   if (!el) return
   explained.add(family)
-  showTip(el, familyName(family), traitTipBody(family), FAMILIES[family]?.color, { ms: PINNED_TIP_MS, pinned: true })
+  showTip(el, familyName(family), traitTipBody(family), FAMILIES[family]?.color, { ms: PINNED_TIP_MS, pinned: true, titleIcon: medals[family] })
 })
 // The medal's CSS url, built here: in the template a `url(&quot;…&quot;)` inside a JS
 // string kept the literal `&quot;` (entities are not decoded there) — a broken request.

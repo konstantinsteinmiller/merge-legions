@@ -279,6 +279,9 @@ export interface TipState {
   title: string
   body: string
   color?: string
+  /** A painted icon before the title / the body line (owner 2026-12-21: the family's medallion before its name). */
+  titleIcon?: string
+  bodyIcon?: string
   /** Opened by the game itself (a new skill, a first synergy): it stays its
    *  whole time — a touch elsewhere or a drag does not close it. */
   pinned?: boolean
@@ -300,6 +303,9 @@ export interface TipOptions {
   ms?: number
   pinned?: boolean
   stats?: TipStat[]
+  /** A painted icon before the title / the body (a family medallion before the family name). */
+  titleIcon?: string | null
+  bodyIcon?: string | null
 }
 
 /** A tip the player opened by tapping: 3.2 s with a mouse; twice that on a touch
@@ -327,7 +333,7 @@ export const showTip = (el: Element | null | undefined, title: string, body: str
   // Things near the top of the screen (the trait chips, the relic strip) open
   // their tip below; everything else above, out from under the finger.
   const prefer = r.top < 140 ? 'below' : 'above'
-  tip.value = { id: ++tipSeq, anchor: r, prefer, title, body, color, ...(opts.pinned ? { pinned: true } : {}), ...(opts.stats?.length ? { stats: opts.stats } : {}) }
+  tip.value = { id: ++tipSeq, anchor: r, prefer, title, body, color, ...(opts.pinned ? { pinned: true } : {}), ...(opts.stats?.length ? { stats: opts.stats } : {}), ...(opts.titleIcon ? { titleIcon: opts.titleIcon } : {}), ...(opts.bodyIcon ? { bodyIcon: opts.bodyIcon } : {}) }
   window.clearTimeout(tipTimer)
   tipTimer = window.setTimeout(() => hideTip({ force: true }), opts.ms ?? tapTipMs())
   for (const fn of tipOpenListeners) fn()
