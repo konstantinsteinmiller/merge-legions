@@ -185,3 +185,36 @@ curio `chainRadius = 18`.
 | curio | chain radius 18 | chain radius 22 |
 | tide | healFrac 0.15 | poisonFrac 0.12 |
 | wild | regenFrac 0.008 | reviveFrac 0.25 |
+
+---
+
+# Before the close-fight rebalance of 2026-12-21
+
+The owner played 0.6.3 and said: "I was not losing once, including the boss at round 3." The 2026-12-21 rebalance makes every fight
+end close (the winner keeps 1–15 % HP) and plans 3–4 defeats per run: round 3 and the first boss (round 5) in every run, plus 1–2 fate
+losses from round 6 on. The values it replaced are below. Every file was unmodified at commit `f81b972` ("Version 0.6.3 (Poki upload)").
+
+| Where | Before | After |
+| --- | --- | --- |
+| `director.ts` FATE_IF_WIN_ABOVE | 0.35 | 0 (any natural win) |
+| `director.ts` FATE_BAND | [0.1, 0.2] | [0.03, 0.15] |
+| `director.ts` SOFTEN_ABOVE / SOFTEN_BAND | 0.5 / [0.15, 0.35] | 0.15 / [0.03, 0.15] |
+| `director.ts` TRIM_FLOOR | 0.12 | 0.02 |
+| `director.ts` trimCap(heat) | 0.55 − 0.05·heat | 0.15 − 0.01·heat |
+| `director.ts` fateBudget(heat) | 3, 4 from heat 2 | 1, 2 from heat 2 |
+| `director.ts` fate eligible from | run 1: round 6 (5 is the boss); later runs: round 1 | round 6 (FATE_FROM_ROUND) in every run |
+| `director.ts` planned losses | none | rounds 3 and 5 of every run (PLANNED_LOSS_ROUNDS, PLANNED_BAND [0.03, 0.12]) |
+| `bots.ts` BANDS.ftue1 / ftue2 | win [0.45, 0.85] / [0.3, 0.9] | win [0.06, 0.18] / [0.03, 0.15] |
+| `bots.ts` BANDS.ftue3 | loss [0.05, 0.25] | loss [0.03, 0.12] |
+| `bots.ts` BANDS.ftue4 / warmup / mercy | win [0.2, 0.7] / [0.25, 0.85] / [0.05, 0.35] | win [0.03, 0.15] each |
+| `bots.ts` BANDS.firstBoss | WIN [0.35, 1] (run 1 only) | LOSS [0.03, 0.12] (every run) |
+| `bots.ts` r3Variant | A/B by seed hash (loss or win) | always 'loss' |
+| `opponents.ts` later bosses | `directed(…, soften=false)` | `directed` (trim and soften) |
+| `opponents.ts` warmup top | min(0.85, trimCap + 0.1) | BANDS.warmup |
+| `opponents.ts` BOT_POWER_COLD | 1.08 | 0.75 |
+| `constants.ts` INCOME_START | 5 | 3 |
+| `tuning.ts` TUNE_MAX_POWER | 6 | 16 (the prologue keeps 6) |
+| `bots.ts` tuneSide | tuner result as is | plus an outcome guard and band refinement; planned losses get `atkBias` 3/2/1.5/1 (extra damage, knock-out instead of time-up) |
+
+Restore: `git show f81b972:<file> > <file>` for director.ts, bots.ts, opponents.ts, tuning.ts and constants.ts. `atkBias` on
+`BattleSideSpec` can stay: absent, it is 1.

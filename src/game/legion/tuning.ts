@@ -20,9 +20,10 @@ import { simulateBattle, type BattleInit } from '@/game/legion/battle'
 import { unitPower } from '@/game/legion/stats'
 import { BOSS_DEFS, WALKER_DEFS, bossStats, walkerStats } from '@/game/legion/enemies'
 
-/** Search range of the enemy power multiplier. */
+/** Search range of the enemy power multiplier (max 6 → 16 on 2026-12-21: a planned defeat must hold against a line
+ *  far ahead of its round — the tuner needed ~10× against rank-4 lines in round 3). */
 export const TUNE_MIN_POWER = 0.15
-export const TUNE_MAX_POWER = 6
+export const TUNE_MAX_POWER = 16
 /** Bisection steps (each one simulated battle). */
 export const TUNE_STEPS = 14
 
@@ -34,6 +35,8 @@ export interface TuneOptions {
   hpBand: [number, number]
   /** Recorded player inputs to include (rarely needed: tuning runs before the fight). */
   inputs?: readonly BattleInput[]
+  /** Search ceiling (default TUNE_MAX_POWER): the show-off prologue keeps its old 6, which its timing was tuned on. */
+  maxPower?: number
 }
 
 const round4 = (v: number): number => Math.round(v * 10000) / 10000
@@ -58,7 +61,7 @@ export function tunePower(o: TuneOptions): number {
     return 0
   }
   let a = TUNE_MIN_POWER
-  let b = TUNE_MAX_POWER
+  let b = o.maxPower ?? TUNE_MAX_POWER
   let best = 1
   let bestMiss = Infinity
   let bestDev = Infinity

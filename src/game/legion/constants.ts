@@ -40,7 +40,9 @@ export const RELIC_SLOTS = 3
  * worth its price, so the shop is a choice (complete a cheap merge, start a new
  * family, or spend the round on one big card) instead of "always the top card".
  */
-export const INCOME_START = 5
+// 5 → 3 on 2026-12-21 (owner: "the game got too easy with the 1 coin per low tier rebalance"): three T1s a
+// shop in rounds 1–2, so a fast merge to rank 3 is no longer free.
+export const INCOME_START = 3
 export const INCOME_FLAT_ROUNDS = 2
 export const INCOME_MAX = 30
 export const goldForRound = (round: number): number =>

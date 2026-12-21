@@ -56,21 +56,22 @@ export const BANDS = {
   showOff: { want: 'win', hpBand: [0.015, 0.05] },
   /** Run 1, round 1: two slimes — a clear, happy first win; tuned against the line round 1
    *  built on the prologue's gift Mote, and capped so even the full line meets a real fight. */
-  ftue1: { want: 'win', hpBand: [0.45, 0.85] },
-  /** Run 1, round 2: three walkers — a win with a little sweat. */
-  ftue2: { want: 'win', hpBand: [0.3, 0.9] },
-  /** Run 1, round 3: the corrupted Stone line — a NEAR-MISS loss (forgiven). */
-  ftue3: { want: 'loss', hpBand: [0.05, 0.25] },
-  /** …A/B `r3` variant `win`: a NARROW win against the same line instead. */
-  ftue3win: { want: 'win', hpBand: [0.1, 0.4] },
-  /** Run 1, round 4: a winnable bot. */
-  ftue4: { want: 'win', hpBand: [0.2, 0.7] },
-  /** Run 1, round 5: the first boss — comfortable for any sane line. */
-  firstBoss: { want: 'win', hpBand: [0.35, 1] },
-  /** Runs ≥ 2, rounds 1–4: a gentle warm-up. */
-  warmup: { want: 'win', hpBand: [0.25, 0.85] },
-  /** Rubber band after 2 losses in a row: a narrow win. */
-  mercy: { want: 'win', hpBand: [0.05, 0.35] }
+  // Owner 2026-12-21: every fight ends close (1–15 % HP for the winner) — round 1 a touch looser, the first real fight.
+  ftue1: { want: 'win', hpBand: [0.06, 0.18] },
+  /** Run 1, round 2: three walkers — a win by a whisker. */
+  ftue2: { want: 'win', hpBand: [0.03, 0.15] },
+  /** Run 1, round 3: the corrupted Stone line — a planned NEAR-MISS loss (forgiven in run 1). */
+  ftue3: { want: 'loss', hpBand: [0.03, 0.12] },
+  /** (Retired 2026-12-21: the A/B `r3` variant `win`; round 3 is always lost now.) */
+  ftue3win: { want: 'win', hpBand: [0.03, 0.15] },
+  /** Run 1, round 4: the bounce-back after round 3 — a narrow win. */
+  ftue4: { want: 'win', hpBand: [0.03, 0.15] },
+  /** Round 5 of every run, the first boss: a planned near-miss loss (a boss loss costs no heart) — owner 2026-12-21. */
+  firstBoss: { want: 'loss', hpBand: [0.03, 0.12] },
+  /** Runs ≥ 2, rounds 1–4: a warm-up that is still a close fight. */
+  warmup: { want: 'win', hpBand: [0.03, 0.15] },
+  /** The round after a loss: a narrow win. */
+  mercy: { want: 'win', hpBand: [0.03, 0.15] }
 } as const satisfies Record<string, TuneTarget>
 
 /**
@@ -79,10 +80,90 @@ export const BANDS = {
  */
 export const tuneSide = (init: Omit<BattleInit, 'enemy'>, side: BattleSideSpec, target: TuneTarget, strict = false): BattleSideSpec => {
   const base: BattleSideSpec = { ...side, units: side.units.slice(), relics: side.relics.slice(), power: 1 }
-  let power = tunePower({ init: { ...init, enemy: base }, want: target.want, hpBand: [target.hpBand[0], target.hpBand[1]] })
+  if (strict || target.want !== 'loss') return tuneAt(init, base, target, strict)
+  // A planned loss hits harder rather than lasting longer: a knock-out near miss, not a time-up one. How much
+  // harder depends on the line's shape, so try the biases and keep the first that lands the band (else the closest).
+  let best: { spec: BattleSideSpec; miss: number } | null = null
+  for (const atkBias of LOSS_ATK_BIASES) {
+    const spec = tuneAt(init, { ...base, atkBias }, target, false)
+    const r = simulateBattle({ ...init, enemy: spec })
+    const hp = r.outcome === 'loss' ? r.hpFrac.enemy : Infinity
+    const miss = hp < target.hpBand[0] ? target.hpBand[0] - hp : hp > target.hpBand[1] ? hp - target.hpBand[1] : 0
+    if (!best || miss < best.miss) best = { spec, miss }
+    if (miss === 0) break
+  }
+  return best!.spec
+}
+
+const tuneAt = (init: Omit<BattleInit, 'enemy'>, base: BattleSideSpec, target: TuneTarget, strict: boolean): BattleSideSpec => {
+  // Strict (the prologue's knife edge) keeps the 6× ceiling its 10-second timing was measured on.
+  let power = tunePower({ init: { ...init, enemy: base }, want: target.want, hpBand: [target.hpBand[0], target.hpBand[1]], ...(strict ? { maxPower: 6 } : {}) })
   if (!(Number.isFinite(power) && power > 0)) power = 1
   if (strict) power = scanIntoBand({ ...init, enemy: base }, power, target)
+  else power = refineIntoBand({ ...init, enemy: base }, ensureOutcome({ ...init, enemy: base }, power, target.want), target)
   return { ...base, power }
+}
+
+/** `BattleSideSpec.atkBias` tried, in order, for an enemy tuned to beat the player (a knock-out, not a time-up). */
+export const LOSS_ATK_BIASES: readonly number[] = [3, 2, 1.5, 1]
+
+/**
+ * A fight with few, big units (a boss: two units) jumps in coarse steps, and the tuner's best power can keep a
+ * planned loss's enemy at 30 % HP. Bisect between the two outcomes on the real sim until the winner's margin is
+ * in the band — never giving up the wanted outcome (the bracket's wanted side is what is returned).
+ */
+const refineIntoBand = (init: BattleInit, power: number, target: TuneTarget): number => {
+  const [lo, hi] = target.hpBand
+  const loss = target.want === 'loss'
+  // Signed score, falling as the enemy gets stronger: + player HP on a win, − enemy HP on a loss.
+  const score = (p: number): number => {
+    const r = simulateBattle({ ...init, enemy: { ...init.enemy, power: p } })
+    return r.outcome === 'win' ? r.hpFrac.player : r.outcome === 'loss' ? -r.hpFrac.enemy : 0
+  }
+  const [bandLo, bandHi] = loss ? [-hi, -lo] : [lo, hi]
+  const inBand = (v: number): boolean => v >= bandLo && v <= bandHi && (loss ? v < 0 : v > 0)
+  const s0 = score(power)
+  if (inBand(s0)) return power
+  // `keep` holds the wanted outcome on the far side of the band; `other` is past the band's near edge.
+  let keep = power
+  let other = power
+  const tooEasy = s0 > bandHi // the player's side is too far ahead → a stronger enemy
+  const step = tooEasy ? 1.15 : 1 / 1.15
+  let found = false
+  for (let i = 0; i < 24; i++) {
+    other *= step
+    const v = score(other)
+    if (inBand(v)) return other
+    if (tooEasy ? v < bandLo : v > bandHi) { found = true; break }
+    keep = other
+  }
+  if (!found) return power
+  for (let i = 0; i < 14; i++) {
+    const m = Math.sqrt(keep * other)
+    const v = score(m)
+    if (inBand(v)) return m
+    if (tooEasy ? v > bandHi : v < bandLo) keep = m
+    else other = m
+  }
+  // No power lands inside: keep the one that holds the wanted outcome.
+  const kv = score(keep)
+  return (loss ? kv < 0 : kv > 0) ? keep : power
+}
+
+/**
+ * The close bands (owner 2026-12-21: 1–15 % HP for the winner) are narrow enough that the tuner's best power
+ * can land a hair on the wrong side: a "trimmed win" lost, a planned loss won. The OUTCOME is the promise, the
+ * margin is the aim — so nudge the power until the wanted side wins (the margin stays as close as it can).
+ * Deterministic; gives up after a few dozen steps and keeps the last power (an untunable fight).
+ */
+const ensureOutcome = (init: BattleInit, power: number, want: 'win' | 'loss'): number => {
+  let p = power
+  for (let i = 0; i < 40; i++) {
+    const r = simulateBattle({ ...init, enemy: { ...init.enemy, power: p } })
+    if (r.outcome === want) return p
+    p = want === 'win' ? p * 0.97 : p * 1.03
+  }
+  return power
 }
 
 /**
@@ -435,7 +516,8 @@ export const scriptedSide = (round: number, seed: number, families: readonly Fam
  * restore and the re-sim all agree. The analytics tag the funnel by variant.
  */
 export type R3Variant = 'loss' | 'win'
-export const r3Variant = (runSeed: number): R3Variant => (hashSeed('ab-r3', runSeed) % 2 === 0 ? 'loss' : 'win')
+// Owner 2026-12-21: the A/B is over — round 3 is always the planned near-miss loss.
+export const r3Variant = (_runSeed: number): R3Variant => 'loss'
 
 /** The tuning band of a scripted first-run round (`r3`: the run's round-3 variant). */
 export const scriptedBand = (round: number, r3: R3Variant = 'loss'): TuneTarget | null =>

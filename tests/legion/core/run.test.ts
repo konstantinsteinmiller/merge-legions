@@ -217,7 +217,7 @@ describe('buy', () => {
 
 describe('buyRelic', () => {
   it('buys into the relic strip for RELIC_COST', () => {
-    const s = deepFreeze(withBoard(freshRun(), { offers: [relicCard(1, 'meteor')] }))
+    const s = deepFreeze(withBoard(freshRun(), { gold: 10, offers: [relicCard(1, 'meteor')] }))
     const r = buyRelic(s, 0)
     expect(r).toMatchObject({ ok: true, relic: 'meteor' })
     expect(r.state.relics).toEqual(['meteor'])
@@ -240,6 +240,7 @@ describe('soulPact', () => {
     const weakBench = u('frost', 1)
     const weakLine = u('stone', 1)
     const s = deepFreeze(withBoard(freshRun(), {
+      gold: 10,
       bench: [u('sky', 2), weakBench],
       line: [target, weakLine],
       offers: [relicCard(1, 'soulPact')]
@@ -263,7 +264,7 @@ describe('soulPact', () => {
   })
 
   it('skips units that already are the target\'s twin, and never downgrades', () => {
-    const s = withBoard(freshRun(), { bench: [u('ember', 2), u('frost', 3)], line: [u('ember', 2)], offers: [relicCard(1, 'soulPact')] })
+    const s = withBoard(freshRun(), { gold: 10, bench: [u('ember', 2), u('frost', 3)], line: [u('ember', 2)], offers: [relicCard(1, 'soulPact')] })
     // Weakest non-twin of the ember r2 is the frost r3 — a downgrade → refused.
     expect(soulPact(s, 0, { zone: 'line', index: 0 })).toMatchObject({ ok: false, reason: 'noDonor' })
     // Onto the frost r3: the ember r2 (weakest) becomes a frost r3.
@@ -272,7 +273,7 @@ describe('soulPact', () => {
   })
 
   it('needs a target unit, a donor, gold and the Soul Pact card', () => {
-    const lone = withBoard(freshRun(), { line: [u('ember', 2)], offers: [relicCard(1, 'soulPact'), relicCard(2, 'meteor')] })
+    const lone = withBoard(freshRun(), { gold: 10, line: [u('ember', 2)], offers: [relicCard(1, 'soulPact'), relicCard(2, 'meteor')] })
     expect(soulPact(lone, 0, { zone: 'line', index: 0 })).toMatchObject({ reason: 'noDonor' })
     expect(soulPact(lone, 0, { zone: 'bench', index: 0 })).toMatchObject({ reason: 'badLoc' })
     expect(soulPact(lone, 1, { zone: 'line', index: 0 })).toMatchObject({ reason: 'badOffer' })

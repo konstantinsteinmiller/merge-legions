@@ -22,6 +22,7 @@ import {
   setGhostProvider
 } from '@/game/legion/opponents'
 import { BANDS, r3Variant, skillPower } from '@/game/legion/bots'
+import { PLANNED_BAND } from '@/game/legion/director'
 import { defaultProfile } from '@/game/legion/profile'
 import { newRun } from '@/game/legion/run'
 import type { LegionProfile, OpponentInfo, RoundRecord, RunState } from '@/game/legion/types'
@@ -58,39 +59,51 @@ describe('opponentPlan', () => {
 
 describe('resolveBotOpponent', () => {
   it('run 1 rounds 1–4: scripted sides, each tuned to its band against the player', () => {
-    // Round 3 follows the run's A/B r3 variant (seed 4242).
-    const want = [BANDS.ftue1, BANDS.ftue2, r3Variant(4242) === 'win' ? BANDS.ftue3win : BANDS.ftue3, BANDS.ftue4]
+    // Round 3 is the planned near-miss loss (the A/B r3 ended 2026-12-21).
+    expect(r3Variant(4242)).toBe('loss')
+    const want = [BANDS.ftue1, BANDS.ftue2, BANDS.ftue3, BANDS.ftue4]
     for (let round = 1; round <= 4; round++) {
       h.calls.length = 0
       const o = resolveBotOpponent(runAt(1, round), PROFILE)
       expect(o.source).toBe('scripted')
-      expect(o.side.power).toBe(1.25)
+      expect(o.director).toBe(round === 3 ? 'planned' : undefined)
+      // tuned (the outcome guard may nudge the tuner's 1.25 until the wanted side wins)
+      expect(o.side.power).not.toBe(1)
       expect(h.calls).toEqual([{ want: want[round - 1]!.want, hpBand: want[round - 1]!.hpBand, enemyUnits: o.side.units.filter(Boolean).length }])
       expect(o.name).toMatch(/^[A-Z][a-z]+ \d{2,4}$/)
     }
   })
 
-  it('run 1 round 5: the Slime Tower, tuned to a comfortable win', () => {
+  it('round 5 of every run: the first boss, a planned near-miss loss (owner 2026-12-21)', () => {
     const o = resolveBotOpponent(runAt(1, 5), PROFILE)
-    expect(o).toMatchObject({ source: 'boss', name: 'legionData.bosses.slime-tower', nameIsKey: true })
-    expect(h.calls).toEqual([{ want: 'win', hpBand: BANDS.firstBoss.hpBand, enemyUnits: 2 }])
+    expect(o).toMatchObject({ source: 'boss', name: 'legionData.bosses.slime-tower', nameIsKey: true, director: 'planned' })
+    // one tuning per damage bias tried (LOSS_ATK_BIASES) until the band is landed — always the same band
+    expect(h.calls.length).toBeGreaterThan(0)
+    for (const c of h.calls) expect(c).toEqual({ want: 'loss', hpBand: BANDS.firstBoss.hpBand, enemyUnits: 2 })
+    h.calls.length = 0
+    const later = resolveBotOpponent(runAt(2, 5), PROFILE)
+    expect(later).toMatchObject({ source: 'boss', director: 'planned' })
+    expect(h.calls.length).toBeGreaterThan(0)
+    for (const c of h.calls) expect(c).toMatchObject({ want: 'loss', hpBand: BANDS.firstBoss.hpBand })
   })
 
-  it('later bosses are not tuned', () => {
-    const o = resolveBotOpponent(runAt(2, 5), PROFILE)
-    expect(o.source).toBe('boss')
-    expect(o.side.power).toBe(1)
-    expect(h.calls).toHaveLength(0)
-    expect(resolveBotOpponent(runAt(1, 10), PROFILE).name).toBe('legionData.bosses.orc')
-    expect(h.calls).toHaveLength(0)
+  it('later bosses go through the director: tuned only to trim a win or soften a loss', () => {
+    const o = resolveBotOpponent(runAt(1, 10), PROFILE)
+    expect(o.name).toBe('legionData.bosses.orc')
+    if (o.director) expect(['trim', 'soften', 'mercy']).toContain(o.director)
+    else expect(h.calls).toHaveLength(0)
   })
 
-  it('runs ≥ 2, rounds 1–4: a warm-up bot tuned to a gentle win (its top capped by the director)', () => {
-    const o = resolveBotOpponent(runAt(2, 3), PROFILE)
+  it('runs ≥ 2, rounds 1–4: a warm-up bot tuned to a close win — and round 3 the planned near-miss loss', () => {
+    const o = resolveBotOpponent(runAt(2, 2), PROFILE)
     expect(o.source).toBe('bot')
-    // heat 0: the trim cap 0.55 + 0.1
-    expect(h.calls).toEqual([expect.objectContaining({ want: 'win', hpBand: [BANDS.warmup.hpBand[0], 0.65] })])
+    expect(h.calls).toEqual([expect.objectContaining({ want: 'win', hpBand: BANDS.warmup.hpBand })])
     expect(o.side.units.every((x) => !x || (x.kind === 'fighter' && x.corrupted))).toBe(true)
+    h.calls.length = 0
+    const r3 = resolveBotOpponent(runAt(2, 3), PROFILE)
+    expect(r3).toMatchObject({ source: 'bot', director: 'planned' })
+    expect(h.calls.length).toBeGreaterThan(0)
+    for (const c of h.calls) expect(c).toMatchObject({ want: 'loss', hpBand: [...PLANNED_BAND] })
   })
 
   it('round ≥ 6: a bot a notch above its build unless the director trims / softens it — any loss calls the mercy band', () => {
@@ -98,7 +111,7 @@ describe('resolveBotOpponent', () => {
     const plain = resolveBotOpponent(run, PROFILE)
     if (plain.director) {
       expect(['trim', 'soften']).toContain(plain.director)
-      expect(h.calls).toHaveLength(1)
+      expect(h.calls.length).toBeGreaterThan(0) // a soften may try several damage biases
     } else {
       expect(plain.side.power).toBeCloseTo(skillPower(botSkill(run, PROFILE.trophies)) * botPower(0), 6)
       expect(h.calls).toHaveLength(0)
@@ -108,7 +121,7 @@ describe('resolveBotOpponent', () => {
     // when even its floor beats the line (`mercySide`) — always for a narrow win.
     const mercy = resolveBotOpponent(runAt(2, 7, ['win', 'win', 'loss']), PROFILE)
     expect(mercy.director).toBe('mercy')
-    expect(mercy.side.power).toBe(1.25)
+    expect(mercy.side.power).not.toBe(1)
     expect(h.calls.length).toBeGreaterThan(0)
     for (const c of h.calls) expect(c).toMatchObject({ want: 'win', hpBand: BANDS.mercy.hpBand })
   })

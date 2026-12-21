@@ -86,6 +86,12 @@ export interface BattleSideSpec {
   /** Balance knob for bots / scripted rounds: multiplies HP and damage. 1 for real players. */
   power?: number
   /**
+   * Bots only: an extra DAMAGE multiplier on top of `power` (clamped 1–4). A planned near-miss loss is tuned
+   * with it (owner 2026-12-21) so the enemy wins by knock-out in a normal-length fight instead of being
+   * inflated into a 45-second HP sponge that wins on the time-up count.
+   */
+  atkBias?: number
+  /**
    * The show-off prologue's one-time meteor (owner, 2026-12-16): a PLAYER side with this
    * never auto-casts its meteor, and a tap aims the salvo's damage (`BattleInput.scale`) so the
    * fight is won with about this HP fraction left, whenever the tap comes.
@@ -105,7 +111,7 @@ export type OpponentSource = 'scripted' | 'bot' | 'ghost' | 'boss'
 
 /** What the difficulty director (`director.ts`, roadmap #19) did to a fight: a scheduled near-miss loss, a
  *  trimmed blowout win, or a softened crushing loss. */
-export type DirectorTag = 'fate' | 'trim' | 'soften' | 'mercy'
+export type DirectorTag = 'fate' | 'trim' | 'soften' | 'mercy' | 'planned'
 
 export interface OpponentInfo {
   source: OpponentSource

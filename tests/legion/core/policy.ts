@@ -42,6 +42,8 @@ export interface RoundLog {
   /** The winner's remaining HP fraction (player's on a win, enemy's on a loss). */
   winnerHp: number
   enemyPower: number
+  /** Fight length in sim seconds (a 45 s fight ended on the time-up count). */
+  duration: number
   /** What the difficulty director did to this fight (roadmap #19), when it acted. */
   director?: string
 }
@@ -223,6 +225,7 @@ export const playRun = (a: { seed: number; profile: LegionProfile; maxRounds?: n
       forgiven: applied.forgiven,
       winnerHp: result.outcome === 'win' ? result.hpFrac.player : result.hpFrac.enemy,
       enemyPower: opponent.side.power ?? 1,
+      duration: result.duration,
       ...(opponent.director ? { director: opponent.director } : {})
     }
     if (prologue) showOff = log

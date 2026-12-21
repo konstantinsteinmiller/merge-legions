@@ -151,12 +151,15 @@ describe('first-run script', () => {
     expect(scriptedBand(5)).toBeNull()
   })
 
-  it('bands: R1/R2/R4 wins, R3 a near-miss loss', () => {
+  it('bands: R1/R2/R4 wins, R3 and the first boss near-miss losses — every fight ends close (owner 2026-12-21)', () => {
     expect(BANDS.ftue1.want).toBe('win')
     expect(BANDS.ftue2.want).toBe('win')
-    expect(BANDS.ftue3).toEqual({ want: 'loss', hpBand: [0.05, 0.25] })
-    expect(BANDS.ftue3win).toEqual({ want: 'win', hpBand: [0.1, 0.4] })
+    expect(BANDS.ftue3).toEqual({ want: 'loss', hpBand: [0.03, 0.12] })
     expect(BANDS.ftue4.want).toBe('win')
+    expect(BANDS.firstBoss).toEqual({ want: 'loss', hpBand: [0.03, 0.12] })
+    // the winner keeps at most ~15 % HP (round 1 a touch looser: the very first fight)
+    for (const k of ['ftue2', 'ftue3', 'ftue4', 'firstBoss', 'warmup', 'mercy'] as const) expect(BANDS[k].hpBand[1]).toBeLessThanOrEqual(0.15)
+    expect(BANDS.ftue1.hpBand[1]).toBeLessThanOrEqual(0.2)
   })
 })
 
@@ -219,16 +222,8 @@ describe('tuneSide', () => {
   })
 })
 
-describe('A/B r3 (round 3 of the first run: near-miss loss vs narrow win)', () => {
-  it('is a pure function of the run seed, and splits seeds about evenly', () => {
-    let win = 0
-    for (let seed = 0; seed < 400; seed++) {
-      const v = r3Variant(seed)
-      expect(r3Variant(seed)).toBe(v)
-      expect(['loss', 'win']).toContain(v)
-      if (v === 'win') win++
-    }
-    expect(win / 400).toBeGreaterThan(0.4)
-    expect(win / 400).toBeLessThan(0.6)
+describe('r3 (round 3: the planned near-miss loss — the A/B ended 2026-12-21)', () => {
+  it('is always the loss variant', () => {
+    for (let seed = 0; seed < 50; seed++) expect(r3Variant(seed)).toBe('loss')
   })
 })

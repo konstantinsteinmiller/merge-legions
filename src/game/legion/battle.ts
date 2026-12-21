@@ -287,6 +287,8 @@ interface SideState {
   side: Side
   spec: BattleSideSpec
   power: number
+  /** `BattleSideSpec.atkBias`: extra damage for a tuned bot (1 for players). */
+  atkBias: number
   units: Unit[]
   foe: SideState
   relics: Set<RelicId>
@@ -451,9 +453,10 @@ class Sim implements Battle {
 
   makeSide(side: Side, spec: BattleSideSpec): SideState {
     const power = Number.isFinite(spec?.power) && (spec.power as number) > 0 ? (spec.power as number) : 1
+    const atkBias = Number.isFinite(spec?.atkBias) ? Math.max(1, Math.min(4, spec.atkBias as number)) : 1
     const relics = new Set<RelicId>((spec?.relics ?? []).filter((r) => typeof r === 'string'))
     const ss = {
-      side, spec, power, units: [], relics,
+      side, spec, power, atkBias, units: [], relics,
       traitList: [], traitLv: emptyTraitLv(),
       critBonus: 0, critMult: 2, burnFrac: 0, explode: false, knockAll: 0,
       chainEvery: 0, chainJumps: 0, chainFrac: 0, chainRadius: 0, chainStun: 0,
@@ -547,7 +550,7 @@ class Sim implements Battle {
       level: rank,
       special: null,
       parent: null,
-      atk: st.atk * ss.power * dmgMul,
+      atk: st.atk * ss.power * ss.atkBias * dmgMul,
       interval: st.attackInterval,
       range: st.range,
       speed: st.speed,

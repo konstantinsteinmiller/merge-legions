@@ -39,27 +39,38 @@ import type { DirectorTag, LegionProfile, RunState } from '@/game/legion/types'
 export const HEAT_MAX = 4
 /** A fate round never takes the player below this many hearts (it needs at least this many to fire). */
 export const FATE_MIN_LIVES = 3
-/** A fate loss only replaces a win the player would have taken with at least this share of its HP. */
-export const FATE_IF_WIN_ABOVE = 0.35
+// Owner, 2026-12-21 (after 0.6.3: "I was not losing once"): every fight ends CLOSE — a win with 1–15 % of the
+// player's HP left, a loss with 1–15 % of the enemy's — whatever the shop and the merges built ("Ahhh, almost!"),
+// and 3–4 PLANNED defeats per run: round 3 and the first boss (round 5) in every run, plus 1–2 fate losses.
+/** A fate loss replaces any win the player would have taken (0: the margin no longer matters). */
+export const FATE_IF_WIN_ABOVE = 0
 /** The near-miss loss: the enemy keeps this share of its HP. */
-export const FATE_BAND: readonly [number, number] = [0.1, 0.2]
+export const FATE_BAND: readonly [number, number] = [0.03, 0.15]
 /** A loss the enemy would take with more than this share of its HP left is eased… */
-export const SOFTEN_ABOVE = 0.5
+export const SOFTEN_ABOVE = 0.15
 /** …to a close loss in this band. */
-export const SOFTEN_BAND: readonly [number, number] = [0.15, 0.35]
+export const SOFTEN_BAND: readonly [number, number] = [0.03, 0.15]
 /** The floor of a trimmed win: the player keeps at least this much HP. */
-export const TRIM_FLOOR = 0.12
+export const TRIM_FLOOR = 0.02
+/** Planned defeats in EVERY run: round 3 and the first boss (round 5) — near misses the line cannot prevent. */
+export const PLANNED_LOSS_ROUNDS: readonly number[] = [3, 5]
+/** A planned defeat: the enemy keeps this share of its HP. */
+export const PLANNED_BAND: readonly [number, number] = [0.03, 0.12]
+/** Rounds 1–5 follow the planned rhythm (loss at 3, the mercy win at 4, the boss loss at 5): no fate there. */
+export const FATE_FROM_ROUND = 6
+/** Is the CURRENT round one of the run's planned defeats? (Never the show-off prologue.) */
+export const isPlannedLoss = (run: Pick<RunState, 'round' | 'showOff'>): boolean => !run.showOff && PLANNED_LOSS_ROUNDS.includes(run.round)
 
 export const heatOf = (p: Pick<LegionProfile, 'heat'>): number => Math.max(0, Math.min(HEAT_MAX, Math.floor(p.heat ?? 0)))
 
 /** Heat after a finished run: hotter after a crown, cooler after a failed run. */
 export const heatAfterRun = (heat: number, crowned: boolean): number => Math.max(0, Math.min(HEAT_MAX, heat + (crowned ? 1 : -1)))
 
-/** The most HP a player may keep after a won bot fight: 55 % cold, 5 points less per heat step (35 % at the top). */
-export const trimCap = (heat: number): number => Math.round((0.55 - 0.05 * Math.max(0, Math.min(HEAT_MAX, heat))) * 100) / 100
+/** The most HP a player may keep after a won fight: 15 % cold, a point less per heat step (11 % at the top). */
+export const trimCap = (heat: number): number => Math.round((0.15 - 0.01 * Math.max(0, Math.min(HEAT_MAX, heat))) * 100) / 100
 
-/** Fate losses a run may hold: 2, a third from heat 2. */
-export const fateBudget = (heat: number): number => (heat >= 2 ? 4 : 3)
+/** Fate losses a run may hold on top of the two planned ones: 1, a second from heat 2 (3–4 planned defeats a run). */
+export const fateBudget = (heat: number): number => (heat >= 2 ? 2 : 1)
 
 /** The run's fate gap, 3 or 4 rounds; the 3 grows likelier with heat (35 % cold → 75 % at the top). */
 export const fateGap = (seed: number, heat: number): 3 | 4 =>
@@ -82,7 +93,7 @@ const winStreak = (run: Pick<RunState, 'history'>): number => {
  */
 export const isFateEligible = (run: Pick<RunState, 'seed' | 'runIndex' | 'round' | 'lives' | 'history' | 'showOff'>, heat: number): boolean => {
   if (run.showOff || isBossRound(run.round)) return false
-  if (run.runIndex === 1 && run.round <= 4) return false
+  if (run.round < FATE_FROM_ROUND) return false
   if (winStreak(run) < fateGap(run.seed, heat) - 1) return false
   if (run.lives < Math.min(FATE_MIN_LIVES, START_LIVES)) return false
   return fatesTaken(run) < fateBudget(heat)

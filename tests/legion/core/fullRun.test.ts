@@ -4,9 +4,9 @@
  *
  * Pins the first-run promises of GDD §8 on the player's ACTUAL lines:
  *   - rounds 1 and 2 are wins,
- *   - round 3 is a loss that costs no heart (the forgiven near miss) — or, for
- *     the other half of the A/B `r3` (`r3Variant`), a narrow win,
- *   - the round-5 boss is won on ≥ 70 % of seeds,
+ *   - round 3 is a loss that costs no heart (the forgiven near miss),
+ *   - the round-5 boss is a planned near-miss loss (a boss loss costs no heart),
+ *   - fights end close (owner 2026-12-21: 1–15 % HP for the winner),
  * and prints a small table of run-1 outcomes for the balance log.
  *
  * Slow on purpose (dozens of tuning sims per scripted round) — hence the
@@ -56,31 +56,29 @@ describe('run 1 (the scripted first run) over many seeds', () => {
     expect(in2 / logs.length).toBeGreaterThanOrEqual(0.8)
   }, TIMEOUT)
 
-  it('round 3, A/B r3: a near-miss loss that costs no heart (forgiven), or a narrow win', () => {
+  it('round 3: a planned near-miss loss that costs no heart (forgiven) — every seed (owner 2026-12-21)', () => {
     const logs = runOnes()
-    const lossArm = logs.filter((_, i) => r3Variant(seedOf(i)) === 'loss')
-    const winArm = logs.filter((_, i) => r3Variant(seedOf(i)) === 'win')
-    // Both arms are well populated by the seed hash.
-    expect(lossArm.length).toBeGreaterThanOrEqual(SEEDS * 0.3)
-    expect(winArm.length).toBeGreaterThanOrEqual(SEEDS * 0.3)
-    for (const log of lossArm) {
+    for (const log of logs) {
+      expect(r3Variant(log.run.seed)).toBe('loss')
       expect(log.rounds[2]!).toMatchObject({ round: 3, source: 'scripted', outcome: 'loss', lifeLost: false, forgiven: true })
     }
-    const near = lossArm.filter((l) => l.rounds[2]!.winnerHp <= BANDS.ftue3.hpBand[1] + 0.05).length
-    expect(near / lossArm.length).toBeGreaterThanOrEqual(0.8)
-    for (const log of winArm) expect(log.rounds[2]!).toMatchObject({ round: 3, source: 'scripted', lifeLost: false })
-    const won = winArm.filter((l) => l.rounds[2]!.outcome === 'win')
-    expect(won.length / winArm.length).toBeGreaterThanOrEqual(0.9)
-    const narrow = won.filter((l) => l.rounds[2]!.winnerHp <= BANDS.ftue3win.hpBand[1] + 0.05).length
-    expect(narrow / Math.max(1, won.length)).toBeGreaterThanOrEqual(0.8)
+    // "Ahhh, almost": the enemy is left with a sliver
+    const near = logs.filter((l) => l.rounds[2]!.winnerHp <= BANDS.ftue3.hpBand[1] + 0.05).length
+    expect(near / logs.length).toBeGreaterThanOrEqual(0.8)
   }, TIMEOUT)
 
-  it('the round-5 boss (Slime Tower) is won on ≥ 70 % of seeds', () => {
+  it('the round-5 boss (Slime Tower) is a planned near-miss loss that costs no heart', () => {
     const logs = runOnes()
     const r5 = logs.map((l) => l.rounds.find((r) => r.round === 5)!)
-    for (const r of r5) expect(r).toMatchObject({ source: 'boss', boss: true, lifeLost: false })
-    const won = r5.filter((r) => r.outcome === 'win').length
-    expect(won / logs.length).toBeGreaterThanOrEqual(0.7)
+    for (const r of r5) expect(r).toMatchObject({ source: 'boss', boss: true, lifeLost: false, outcome: 'loss' })
+    const near = r5.filter((r) => r.winnerHp <= BANDS.firstBoss.hpBand[1] + 0.05).length
+    expect(near / logs.length).toBeGreaterThanOrEqual(0.8)
+  }, TIMEOUT)
+
+  it('every fight after the prologue ends close: most winners keep ≤ 15 % HP', () => {
+    const fights = runOnes().flatMap((l) => l.rounds).filter((r) => r.outcome !== 'draw')
+    const close = fights.filter((r) => r.winnerHp <= 0.2).length
+    expect(close / fights.length).toBeGreaterThanOrEqual(0.8)
   }, TIMEOUT)
 
   it('every run finishes, and the outcome table is printed', () => {
@@ -159,14 +157,17 @@ describe('a career: runs 1–6 with the profile carried over (balance log)', () 
 })
 
 describe('run 2 warm-up', () => {
-  it('rounds 1–4 of a later run are won most of the time (gentle bots)', () => {
+  it('rounds 1, 2 and 4 of a later run are won most of the time, round 3 is the planned near miss', () => {
     let wins = 0
     let fights = 0
     const after = playRun({ seed: 99, profile: defaultProfile() }).profile
     for (let i = 0; i < 20; i++) {
       const log = playRun({ seed: 1000 + i, profile: after, maxRounds: 4 })
       expect(log.run.runIndex).toBe(2)
-      for (const r of log.rounds.slice(0, 4)) { fights++; if (r.outcome === 'win') wins++ }
+      for (const r of log.rounds.slice(0, 4)) {
+        if (r.round === 3) { expect(r.outcome).toBe('loss'); continue }
+        fights++; if (r.outcome === 'win') wins++
+      }
       expect(log.rounds[0]!.source).toBe('bot')
     }
     expect(wins / fights).toBeGreaterThanOrEqual(0.85)

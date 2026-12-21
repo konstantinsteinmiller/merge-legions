@@ -48,7 +48,7 @@ import { battleSeed, playerSide, trailingStreak } from '@/game/legion/run'
 import { simulateBattle, type BattleInit } from '@/game/legion/battle'
 import { unitPower } from '@/game/legion/stats'
 import { createRng } from '@/game/legion/rng'
-import { FATE_BAND, FATE_IF_WIN_ABOVE, SOFTEN_ABOVE, SOFTEN_BAND, TRIM_FLOOR, heatOf, isFateEligible, slackLine, trimCap } from '@/game/legion/director'
+import { FATE_BAND, FATE_IF_WIN_ABOVE, PLANNED_BAND, SOFTEN_ABOVE, SOFTEN_BAND, TRIM_FLOOR, heatOf, isFateEligible, isPlannedLoss, slackLine, trimCap } from '@/game/legion/director'
 import {
   BANDS,
   bannerFor,
@@ -161,8 +161,10 @@ export const SHARPEN_AFTER_WINS = 3
  * `resolveBotOpponent`. It climbs with HEAT (+1 per crowned run, −1 per failed
  * one, director.ts), so every player settles where a crown is a real coin toss:
  * a crowned run makes the next one harder, a failed one eases it.
+ * 1.08 → 0.75 on 2026-12-21: the director now plans the losses (rounds 3 and 5, fate), so the base curve
+ * only has to beat a line that fell behind — an average line kept losing round 7, 9, 11, 13 on top of them.
  */
-export const BOT_POWER_COLD = 1.08
+export const BOT_POWER_COLD = 0.75
 export const BOT_POWER_PER_HEAT = 0.07
 export const botPower = (heat: number): number => Math.round((BOT_POWER_COLD + BOT_POWER_PER_HEAT * Math.max(0, heat)) * 1000) / 1000
 
@@ -251,10 +253,11 @@ export const resolveBotOpponent = (run: RunState, profile: LegionProfile): Oppon
 
   if (plan === 'boss') {
     const side = bossSide({ runIndex: run.runIndex, round: run.round, leagueIndex: leagueFor(profile.trophies).index })
-    const firstBoss = run.runIndex === 1 && run.round === 5
-    if (!firstBoss && isMercyRound(run)) return { ...bossOpponent(mercySide(init, side)), director: 'mercy' }
-    // A boss loss costs no heart: the director only trims a boss the line would flatten.
-    return firstBoss ? bossOpponent(tuneSide(init, side, BANDS.firstBoss)) : directed(run, init, bossOpponent(side), heat, false)
+    // Every run's first boss (round 5) is a planned near-miss loss (owner 2026-12-21; a boss loss costs no heart).
+    if (isPlannedLoss(run)) return { ...bossOpponent(tuneSide(init, side, BANDS.firstBoss)), director: 'planned' }
+    if (isMercyRound(run)) return { ...bossOpponent(mercySide(init, side)), director: 'mercy' }
+    // Later bosses: close either way — a win trimmed, a loss softened.
+    return directed(run, init, bossOpponent(side), heat)
   }
 
   if (run.showOff) return botOpponent('scripted', seed, tuneSide(init, showOffSide(), BANDS.showOff, true), profile.trophies)
@@ -263,10 +266,14 @@ export const resolveBotOpponent = (run: RunState, profile: LegionProfile): Oppon
     const side = scriptedSide(run.round, seed, families)!
     // The scripted bands already follow a loss with a win (round 3 → 4).
     if (run.round > 3 && isMercyRound(run)) return { ...botOpponent('scripted', seed, mercySide(init, side), profile.trophies), director: 'mercy' }
-    return botOpponent('scripted', seed, tuneSide(init, side, scriptedBand(run.round, r3Variant(run.seed))!), profile.trophies)
+    const tuned = botOpponent('scripted', seed, tuneSide(init, side, scriptedBand(run.round, r3Variant(run.seed))!), profile.trophies)
+    return isPlannedLoss(run) ? { ...tuned, director: 'planned' } : tuned
   }
 
   const side = botSide({ seed, round: run.round, skill: plan === 'warmup' ? 0.3 : botSkill(run, profile.trophies), families, relicPool })
+
+  // Round 3 of every later run: the planned near-miss loss (owner 2026-12-21), whatever the line.
+  if (isPlannedLoss(run)) return { ...botOpponent('bot', seed, tuneSide(init, side, { want: 'loss', hpBand: [PLANNED_BAND[0], PLANNED_BAND[1]] }), profile.trophies), director: 'planned' }
 
   if (isMercyRound(run)) return { ...botOpponent('bot', seed, mercySide(init, side), profile.trophies), director: 'mercy' }
 
@@ -281,8 +288,7 @@ export const resolveBotOpponent = (run: RunState, profile: LegionProfile): Oppon
 
   if (plan === 'warmup') {
     // A gentle warm-up, but never a walkover: the band's top follows the director's trim cap.
-    const hi = Math.max(BANDS.warmup.hpBand[0] + 0.15, Math.min(BANDS.warmup.hpBand[1], trimCap(heat) + 0.1))
-    return botOpponent('bot', seed, tuneSide(init, side, { want: 'win', hpBand: [BANDS.warmup.hpBand[0], hi] }), profile.trophies)
+    return botOpponent('bot', seed, tuneSide(init, side, BANDS.warmup), profile.trophies)
   }
 
   // The campaign's pressure (2026-12-20): with a win after every loss, the

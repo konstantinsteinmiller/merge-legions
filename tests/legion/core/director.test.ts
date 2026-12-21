@@ -5,8 +5,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   FATE_BAND,
+  FATE_FROM_ROUND,
   FATE_MIN_LIVES,
   HEAT_MAX,
+  SOFTEN_BAND,
   fateBudget,
   fateGap,
   heatAfterRun,
@@ -48,11 +50,11 @@ describe('heat', () => {
   })
 
   it('a hotter player gets tighter wins, the 3-round gap more often and one more fate loss', () => {
-    expect(trimCap(0)).toBe(0.55)
+    // 2026-12-21: every win ends close (≤ 15 % HP left) and fate tops up the two planned defeats (round 3, boss 5)
+    expect(trimCap(0)).toBe(0.15)
     expect(trimCap(HEAT_MAX)).toBeLessThan(trimCap(0))
-    // 2026-12-20: one more near miss per run (a win follows every loss now; old-balance.md had 2 / 3)
-    expect(fateBudget(0)).toBe(3)
-    expect(fateBudget(2)).toBe(4)
+    expect(fateBudget(0)).toBe(1)
+    expect(fateBudget(2)).toBe(2)
     const threes = (heat: number) => Array.from({ length: 400 }, (_, i) => fateGap(i * 7919 + 1, heat)).filter((g) => g === 3).length
     expect(threes(HEAT_MAX)).toBeGreaterThan(threes(0) + 80)
     expect(fateGap(4242, 0)).toBe(fateGap(4242, 0))
@@ -64,22 +66,25 @@ describe('fate eligibility', () => {
   const seed3 = Array.from({ length: 50 }, (_, i) => i + 1).find((s) => gapOf(s) === 3)!
   const seed4 = Array.from({ length: 50 }, (_, i) => i + 1).find((s) => gapOf(s) === 4)!
 
+  // (rounds 1–5 follow the planned rhythm — loss 3, win 4, boss loss 5 — so fate starts at FATE_FROM_ROUND)
   it('after gap − 1 wins in a row: a loss resets the count', () => {
-    expect(isFateEligible(runAt({ seed: seed3, round: 3, history: wins(2) }), 0)).toBe(true)
-    expect(isFateEligible(runAt({ seed: seed3, round: 3, history: wins(1) }), 0)).toBe(false)
-    expect(isFateEligible(runAt({ seed: seed4, round: 3, history: wins(2) }), 0)).toBe(false)
-    expect(isFateEligible(runAt({ seed: seed4, round: 4, history: wins(3) }), 0)).toBe(true)
-    expect(isFateEligible(runAt({ seed: seed3, round: 7, history: [...wins(4), rec('loss', 5), rec('win', 6)] }), 0)).toBe(false)
+    const lossThenWins = (n: number): RoundRecord[] => [rec('loss', 5), ...Array.from({ length: n }, (_, i) => rec('win', 6 + i))]
+    expect(isFateEligible(runAt({ seed: seed3, round: 8, history: lossThenWins(2) }), 0)).toBe(true)
+    expect(isFateEligible(runAt({ seed: seed3, round: 7, history: lossThenWins(1) }), 0)).toBe(false)
+    expect(isFateEligible(runAt({ seed: seed4, round: 8, history: lossThenWins(2) }), 0)).toBe(false)
+    expect(isFateEligible(runAt({ seed: seed4, round: 9, history: lossThenWins(3) }), 0)).toBe(true)
+    expect(isFateEligible(runAt({ seed: seed3, round: 9, history: [...lossThenWins(2), rec('loss', 8)] }), 0)).toBe(false)
   })
 
-  it('never on a boss round, the first run\'s scripted rounds, below FATE_MIN_LIVES hearts or past the budget', () => {
+  it('never on a boss round, before FATE_FROM_ROUND, below FATE_MIN_LIVES hearts or past the budget', () => {
     expect(isFateEligible(runAt({ seed: seed3, round: 10, history: wins(9) }), 0)).toBe(false)
+    expect(isFateEligible(runAt({ seed: seed3, round: FATE_FROM_ROUND - 1, history: wins(4) }), 0)).toBe(false)
     expect(isFateEligible(runAt({ seed: seed3, runIndex: 1, round: 4, history: wins(3) }), 0)).toBe(false)
     expect(isFateEligible(runAt({ seed: seed3, round: 8, history: wins(7), lives: FATE_MIN_LIVES - 1 }), 0)).toBe(false)
     expect(isFateEligible(runAt({ seed: seed3, round: 8, history: wins(7), lives: FATE_MIN_LIVES }), 0)).toBe(true)
-    const threeFates = [rec('loss', 1, 'fate'), rec('loss', 2, 'fate'), rec('loss', 3, 'fate'), ...wins(4).map((r, i) => ({ ...r, round: i + 4 }))]
-    expect(isFateEligible(runAt({ seed: seed3, round: 8, history: threeFates }), 0)).toBe(false)
-    expect(isFateEligible(runAt({ seed: seed3, round: 8, history: threeFates }), 2)).toBe(true)
+    const oneFate = [rec('loss', 1, 'fate'), ...wins(6).map((r, i) => ({ ...r, round: i + 2 }))]
+    expect(isFateEligible(runAt({ seed: seed3, round: 8, history: oneFate }), 0)).toBe(false)
+    expect(isFateEligible(runAt({ seed: seed3, round: 8, history: oneFate }), 2)).toBe(true)
   })
 
   it('slack: empty pads while units wait on the bench', () => {
@@ -98,7 +103,7 @@ describe('on a real fight (battle sim + tuner)', () => {
     return { o, r: simulateBattle(battleInitFor(b.state)!) }
   }
 
-  it('a dominant line on a fate-eligible round loses narrowly (the enemy keeps 10–20 % HP)', () => {
+  it('a dominant line on a fate-eligible round loses narrowly (the enemy keeps 3–15 % HP)', () => {
     const seed = Array.from({ length: 50 }, (_, i) => i + 1).find((s) => fateGap(s, 0) === 3)!
     const { o, r } = fight(runAt({ seed, round: 7, history: wins(6), line: STRONG }))
     expect(o.director).toBe('fate')
@@ -127,7 +132,7 @@ describe('on a real fight (battle sim + tuner)', () => {
     const { o, r } = fight(runAt({ round: 13, history: hist, line: weak }))
     expect(o.director).toBe('soften')
     expect(r.outcome).toBe('loss')
-    expect(r.hpFrac.enemy).toBeLessThanOrEqual(0.4)
+    expect(r.hpFrac.enemy).toBeLessThanOrEqual(SOFTEN_BAND[1] + 0.05)
     const slack = fight(runAt({ round: 13, history: hist, line: [u('stone', 4), null, null, null, null], bench: [u('ember', 4), u('frost', 4)] }))
     expect(slack.o.director).toBeUndefined()
     expect(slack.r.outcome).toBe('loss')
