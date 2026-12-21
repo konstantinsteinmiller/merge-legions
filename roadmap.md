@@ -84,7 +84,7 @@
     tighter (≤ 25 % HP: 13 % → 25 %). The plausible / expert sim players crown slightly less than before
     (≈ −0.4 wins a run).
 - [ ] #20 paint the frost family the same way as the fire family, same level of evolution.
-- [ ] #21 
+- [ ] #21 I am not sure about the changes we did from file:///C:/Users/konst/Documents/__p/merge-legions/reports/event-analysis-061/index.html, please check their effectiveness based on playtest recordings
 - [ ] #22
 - [ ] #23
 - [ ] #24
@@ -154,7 +154,7 @@
   optimize levels and gameplay behaviour. I want to use this data collection with the next and following Poki builds
 
 - [ ] #Event-Analysis I ran a Player Fit Test was an average playtime
- of 6 minutes 57 seconds with version "0.4.6". In order for this game to be successful it 
+ of 6 minutes 23 seconds with version "0.6.1". In order for this game to be successful it 
  needs to reach a minimum of 8 minutes' average playtime (which is the new goal). 
  Analyze the game events page https://app.poki.dev/hyperg8/games/4413f109-1139-48f3-b46b-5d46a38cf7ae/game-events/progress-events as we had added the analytics events. 
  Find out why the players are quitting at certain moments and how we can avoid that. 
@@ -169,6 +169,14 @@
   The lesson rings and boxes are replaced by painted Rune Forge markers (kit 20). Open from the report's §6,
   the three hooks: the prologue as a merge; the evolution-path silhouette; the merged unit's hero moment in
   its first fight.
+  → 2026-12-21: 0.6.1 analysed in `reports/event-analysis-061/index.html` (opened in Brave), together with the
+  61 recorded playtests of 0.6.0/0.6.1 (event timelines + quit frames from the videos). 6:23 against 0.5.3 night
+  5:37: the start got better (median 100 s), the R03–R10 middle got worse than 0.4.6. Three leaks: the prologue
+  (26 % gone in 20 s; desktop still 23 % never start it; a legion of ONE unit in half the screen), R01–R02 (up to
+  6 lessons in the first shop; the R02 shop runs dry, 24 % spend no gold, reroll only taught at R04), and the
+  run-2 wall (5 of 12 recorded run-finishers left within 60 s of run 2). Round-3 A/B decided: ship `win`.
+  Not done in the build yet: the report's §6 ranks ten fixes (full-width battle stage, legion prologue, run 2
+  with a draft, no dead shop, lesson diet, …) and §5 answers the shop-card stats question.
 
 - [ ] it seems our changes to the first few minutes are not enough as the engagement is still at 36% and average playtime did not rise, actually so far the 0.1.0 version with the old art performed better. Why can that be? 
   Do #Event-Analysis and evaluate what the problem is still!. Also why is the Median FPS

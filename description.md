@@ -45,6 +45,8 @@ Two little flame guys? SMASH them together and boom, something way meaner pops o
 
 1. **Merge Games** (lead: buying and merging is what you do in the first 15 seconds)
 2. **Strategy Games**
+5. **Idle Games**
+5. **Card Games**
 3. **Monster Games**
 4. **War Games** (only if a fourth slot is open)
 
