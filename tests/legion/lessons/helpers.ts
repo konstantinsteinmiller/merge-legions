@@ -4,7 +4,7 @@
  */
 import type { FamilyId, LessonId, ShopOffer, UnitRef, FeatureId, RelicId } from '@/game/legion/types'
 import type { LegionEvent } from '@/game/legion/events'
-import { BENCH_SIZE, LINE_SIZE } from '@/game/legion/constants'
+import { BENCH_SIZE, LINE_BASE } from '@/game/legion/constants'
 import { createLessonEngine, type LessonEngine } from '@/use/lessons/engine'
 import type { LessonWorld } from '@/use/lessons/world'
 import { baseAnchor } from '@/use/lessons/plan'
@@ -28,7 +28,7 @@ export const world = (over: Partial<LessonWorld> = {}): LessonWorld => ({
   wins: 0,
   lives: 5,
   bench: slots(BENCH_SIZE, {}),
-  line: slots(LINE_SIZE, {}),
+  line: slots(LINE_BASE, {}),
   offers: [],
   relics: [],
   speed: 1,
@@ -64,6 +64,8 @@ export const harness = (opts: {
   known?: boolean
   features?: FeatureId[]
   bootDelayMs?: number
+  /** The first-run lesson diet (off by default here: these tests look at one lesson each). */
+  diet?: boolean
 } = {}): Harness => {
   let t = 1_000_000
   let w: LessonWorld | null = opts.world === undefined ? firstShop() : opts.world
@@ -88,7 +90,8 @@ export const harness = (opts: {
     load: () => [...saved],
     save: (ids) => { saved = [...ids] },
     emit: (e) => { events.push(e) },
-    bootDelayMs: opts.bootDelayMs ?? 0
+    bootDelayMs: opts.bootDelayMs ?? 0,
+    diet: opts.diet ?? false
   })
   const advance = (ms: number): void => {
     let left = ms

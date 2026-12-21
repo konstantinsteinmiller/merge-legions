@@ -33,7 +33,8 @@ export const withBoard = (
   board: { bench?: (LegionUnit | null)[]; line?: (LegionUnit | null)[]; gold?: number; offers?: ShopOffer[]; relics?: RunState['relics'] }
 ): RunState => {
   const bench = Array.from({ length: BENCH_SIZE }, (_, i) => board.bench?.[i] ?? null)
-  const line = Array.from({ length: LINE_SIZE }, (_, i) => board.line?.[i] ?? null)
+  // the run's own line: 5 slots, 6 once a run was won (`lineSlotsFor`)
+  const line = Array.from({ length: Math.max(base.line.length, Math.min(LINE_SIZE, board.line?.length ?? 0)) }, (_, i) => board.line?.[i] ?? null)
   let maxUid = base.nextUid
   for (const x of [...bench, ...line]) if (x) maxUid = Math.max(maxUid, x.uid + 1)
   return {

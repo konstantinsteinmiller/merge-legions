@@ -329,14 +329,19 @@ const cacheRect = (): void => {
   if (!el) return
   boxW = el.clientWidth
   boxH = el.clientHeight
-  uPx = Math.max(36, Math.min(120, Math.min(boxW * 0.175, boxH * 0.21)))
-  // The back-row edge slot stands at x 9 % (sim data — the positions space every
-  // splash / chain radius and must not move). On a narrow arena half a unit is
-  // wider than 9 %, so it started half under the painted frame (playtest
-  // 2026-12-19). The VIEW squeezes x a little instead: x 9 lands where the shop's
-  // pad is clamped to (LineView: 3.5cqw + 0.45u), both armies mirrored alike.
+  // Idea 1 (owner 2026-12-21): the fight gets the whole stage. On a wide arena (the console slid
+  // off) the units may use more of the height — the rows stand 18 % apart, so a quarter of the
+  // height still reads as two clean rows — and the cap rises: they grow with the stage.
+  const wide = boxH > 0 && boxW / boxH >= 1.55
+  uPx = Math.max(36, Math.min(wide ? 150 : 120, Math.min(boxW * 0.175, boxH * (wide ? 0.25 : 0.21))))
+  // A back-row slot near the arena's left edge: on a narrow arena half a unit can
+  // be wider than its x %, so it would start half under the painted frame (playtest
+  // 2026-12-19). The VIEW squeezes x a little instead, to where the shop's pad is
+  // clamped to (LineView: 3.5cqw + 0.45u), both armies mirrored alike.
   xInset = Math.max(0, (boxW * 0.035 + uPx * 0.45 - boxW * 0.09) / 0.82)
   el.style.setProperty('--bx-inset', xInset.toFixed(1) + 'px')
+  // the CSS `--u` mirrors this (the wide-arena rule above has no clean cq form)
+  el.style.setProperty('--u', uPx.toFixed(1) + 'px')
   const c = canvasEl.value
   if (c && boxW && boxH) {
     // Native up to 3× (never under the display's ratio); 1× only as the weak tier's

@@ -358,12 +358,19 @@ export default {
   'legion': {
     // Roadmap #1 (Phase B/C): HUD labels, rival banner, merge hint, row tags.
     'hud': { 'lives': 'Mạng', 'wins': 'Thắng {n}/{max}' },
+    // 0.6.1 experiments (owner 2026-12-21): boss countdown, prologue card, fusion medallion. {n} = rounds; {name}/{a}/{b} = unit / family names.
+    'boss': { 'in': 'Trùm sau {n}', 'now': 'Vòng trùm!' },
+    'prologue': { 'free': 'Miễn phí', 'cardAria': '{name} miễn phí: chạm để hợp nhất với bản sao' },
+    'fusionTease': { 'caption': 'Một phép dung hợp mới đang chờ!', 'aria': 'Gợi ý dung hợp: {a} và {b} hợp thành một đơn vị mới' },
     'rival': { 'unknown': 'Quân đoàn đối thủ', 'round': 'Vòng {n}', 'aria': 'Đối thủ tiếp theo: {name}, vòng {n}' },
     'hint': { 'merge': 'Hai con giống nhau hợp thành một con mạnh hơn!', 'mergeRankUp': 'Hợp nhất đơn vị để thăng hạng!' },
     'rows': { 'front': 'Trước +20% HP', 'back': 'Sau +20% ST' }, 'nudge': { 'benchTitle': 'Quân dự bị không chiến đấu', 'benchBody': 'Kéo nó vào hàng trận!', 'emptyTitle': 'Hàng trận của bạn trống', 'emptyBody': 'Kéo một quân vào hàng trận!' }, 'drop': { 'gold': 'Không đủ vàng', 'mismatch': 'Chỉ quân giống hệt nhau mới hợp nhất được. Thả nó lên bệ trống hoặc lên quân song sinh.', 'maxRank': 'Cấp tối đa: không thể hợp nhất thêm', 'skillSlot': 'Cổ vật đặt vào ô cổ vật', 'skillOwned': 'Bạn đã có cổ vật này', 'skillsFull': 'Các ô cổ vật đã đầy', 'pactTarget': 'Khế Ước Linh Hồn cần một quân yếu hơn để hiến tế', 'sold': 'Đã mua', 'onPad': 'Thả nó lên một bệ trong hàng trận', 'benched': '{name} đã xuống dự bị và không đánh trận này' },
     // The one word on the thumb-zone button.
     'fight': 'Chiến đấu',
     'recap': {
+      // The next opponent under a round 1–4 victory. {n} = round number.
+      'nextUp': 'Tiếp theo · Vòng {n}',
+      'nextBoss': 'Tiếp theo · Trùm vòng {n}',
       'win': 'Chiến thắng!',
       'bossWin': 'Hạ trùm!',
       'loss': 'Thất bại',
@@ -398,6 +405,8 @@ export default {
   },
   // Battle theatre inside the arena — banners, speed toggle, meteor. Owner: arena.
   'legionArena': {
+    // The padlocked 6th line pad (opens with the first crowned run).
+    'lockedSlot': 'Ô đội hình 6: đã khóa, thắng một lượt chơi để mở',
     // "vs" card of the battle intro; the boss tag replaces the trophy count on boss rounds.
     'vs': 'VS',
     'boss': 'TRÙM',
@@ -460,7 +469,7 @@ export default {
       'ember': { 'l2': 'Mọi đòn đánh đều gây bỏng', 'l4': 'Kẻ địch đang cháy sẽ phát nổ khi gục ngã', 'l5': "Bỏng nóng hơn, vụ nổ lan xa hơn" },
       'frost': { 'l2': 'Kẻ địch bị làm chậm ngay từ đầu trận', 'l4': 'Vụ nổ băng giáng vào đội hình địch ở giây thứ 3', 'l5': "Nova băng trở lại mỗi 6 giây" },
       'stone': { 'l2': 'Đơn vị đứng đầu khởi đầu với khiên lớn', 'l4': 'Mọi đơn vị khởi đầu có khiên; đòn cận chiến đẩy lùi', 'l5': "Mỗi đơn vị chặn thêm 10% sát thương" },
-      'sky': { 'l2': '+10% tỉ lệ chí mạng cho cả đội hình', 'l4': 'Đòn chí mạng mạnh gấp ba', 'l5': "Nhiều chí mạng hơn nữa và tấn công nhanh hơn 10%" },
+      'sky': { 'l2': '+12% tỉ lệ chí mạng cho cả đội hình', 'l4': 'Đòn chí mạng mạnh gấp ba', 'l5': "Nhiều chí mạng hơn nữa và tấn công nhanh hơn 10%" },
       'void': { 'l2': 'Hố đen mở màn kéo kẻ địch dồn lại', 'l4': 'Một hố đen mới mỗi 5 giây', 'l5': "Một hố đen mỗi 3,5 giây" },
       'curio': { 'l2': 'Cứ 2 đòn lại phóng sét lan', 'l4': 'Sét lan xa hơn, trúng thêm một địch và gây choáng', 'l5': "Chuỗi nhảy thêm một kẻ địch và choáng lâu hơn" },
       'tide': { 'l2': 'Đòn từ hàng sau hồi máu cho đơn vị yếu nhất', 'l4': 'Mọi đòn đánh đều gây độc', 'l5': "Hồi máu mạnh hơn, độc sâu hơn" },
@@ -625,6 +634,12 @@ export default {
     },
     // Run-end screen. {wins} / {rounds} / {n} / {total} are integers; {name} a family or relic.
     'runEnd': {
+      // First crown: the 6th pad unlocks. Fusion goals: {name} = fusion, {a}/{b} = parent families.
+      'slotTitle': 'Đã mở bệ chiến đấu thứ 6!',
+      'slotBody': 'Đội hình giờ chứa được 6 đơn vị.',
+      'fusionsTitle': 'Dung hợp giữa các tộc',
+      'fusionsHint': 'Từ vòng 5, hợp T1 của hai tộc thành một đơn vị mới!',
+      'fusionAria': '{name}: hợp {a} và {b}',
       'crowned': 'Đăng quang!',
       'defeat': 'Quân Đoàn Thất Thủ',
       'winsAria': '{n} trên {total} trận thắng',

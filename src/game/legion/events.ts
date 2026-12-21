@@ -40,6 +40,12 @@ export type LegionEvent =
   | { type: 'discover'; tier: number }
   | { type: 'featureRevealed'; feature: FeatureId }
   | { type: 'lessonDone'; lesson: LessonId }
+  /** Idea 6 (0.6.1 analysis): a round-1–4 victory screen went on — by its 5 s fill (`auto`) or a tap. */
+  | { type: 'recapAuto'; round: number; how: 'auto' | 'tap' }
+  /** Idea 7: the boss stepped forward in the rift (first run, round 3), or its countdown showed. */
+  | { type: 'bossTease'; round: number; kind: 'step' | 'countdown' }
+  /** Idea 8: a fusion silhouette medallion slid out for a parent pair on the line. */
+  | { type: 'fusionTease'; fusion: FamilyId; round: number }
   /** A PLAYER-side line trait visibly did its thing in battle (the first burn of
    *  an Ember trait, the Frost slow, the Stone shield, …) — `entity` is the sim
    *  id of the unit it happened to (`[data-entity-id]`). Emitted by the lesson

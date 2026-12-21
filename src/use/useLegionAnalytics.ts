@@ -5,7 +5,7 @@
 import { watch } from 'vue'
 import { LegionAnalytics } from '@/game/legion/analytics'
 import { onLegionEvent, type LegionEvent } from '@/game/legion/events'
-import { goldForRound } from '@/game/legion/constants'
+import { goldForRound, freeRerollRound, LINE_SIZE } from '@/game/legion/constants'
 import { r3Variant } from '@/game/legion/bots'
 import useLegionRun from '@/use/useLegionRun'
 import { activeLessonId } from '@/use/useLessons'
@@ -62,6 +62,20 @@ export const installLegionAnalytics = (emit = emitPokiAnalytics): (() => void) =
       case 'introSkip': stats.intro('skip', e.via); break
       case 'introEnd': stats.intro('end', e.how); break
       case 'runEnd': stats.runEnd(e.crowned); break
+      // 0.6.1 "unsure" experiments (memory unsure-061-experiments)
+      case 'recapAuto': stats.experiment('recap', e.round, e.how); break
+      case 'bossTease': stats.experiment('boss', e.round, e.kind); break
+      case 'fusionTease': stats.experiment('fusion', e.round, e.fusion); break
+      case 'reroll': {
+        const run = legion.run.value
+        if (run.runIndex === 1 && run.round >= 2 && run.round <= 3) {
+          stats.experiment('reroll', run.round, e.paidWith === 'free' ? (freeRerollRound(run.round) ? 'timed' : 'empty') : e.paidWith)
+        }
+        break
+      }
+    }
+    if (e.type === 'fight' && legion.line.value.length >= LINE_SIZE) {
+      stats.experiment('slot6', rd(e.round), legion.line.value[LINE_SIZE - 1] ? 'used' : 'empty')
     }
   }
 

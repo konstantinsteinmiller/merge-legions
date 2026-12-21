@@ -18,7 +18,7 @@
  * run's recorded meteor inputs, so the deterministic outcome cannot change);
  * one that lands in `recap` rebuilds the final frame silently.
  */
-import { ref, shallowRef, computed, watch } from 'vue'
+import { ref, shallowRef, computed, watch, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ArenaFilters from '@/components/legion/arena/ArenaFilters.vue'
 import ArenaBackdrop from '@/components/legion/arena/ArenaBackdrop.vue'
@@ -33,6 +33,7 @@ import type { ArenaBattle, ArenaBattleInit, ArenaOpponent, PortalState } from '@
 import { bossForRound } from '@/components/legion/arena/arenaLook'
 import { leagueFor, arenaArtKey } from '@/game/legion/leagues'
 import { isBossRound } from '@/game/legion/constants'
+import { bossFor } from '@/game/legion/bots'
 import { emitLegionEvent } from '@/game/legion/events'
 import type { BattleInput, BattleResult, BossId, LegionUnit } from '@/game/legion/types'
 import { isGamePaused } from '@/use/useGamePause'
@@ -97,6 +98,34 @@ const replay = shallowRef<BattleInput[]>([])
 const meteorLocked = ref(false)
 /** The show-off prologue's fight: its one-time meteor is coached (BattleView). */
 const showOffFight = computed(() => !!runApi?.run.value.showOff)
+// Idea 7 (0.6.1 analysis, owner 2026-12-21, an "unsure" experiment): the round-5 boss stands as a
+// dark shape inside the rift behind every round-1–4 fight; in the first run's round 3 it steps
+// forward for a second with a roar (BOSS_STEP_AT s into the fight).
+const TEASE_UNTIL_ROUND = 4
+const BOSS_STEP_ROUND = 3
+const BOSS_STEP_AT_MS = 1600
+const teaseBoss = computed<BossId | null>(() => {
+  const r = runApi?.run.value
+  if (!r || r.showOff || r.round > TEASE_UNTIL_ROUND || (phase.value !== 'battle' && phase.value !== 'recap')) return null
+  return bossFor(r.runIndex, 5)
+})
+const teaseStep = ref(false)
+let stepTimer = 0
+watch([phase, round] as const, ([ph, rd]) => {
+  window.clearTimeout(stepTimer)
+  teaseStep.value = false
+  const r = runApi?.run.value
+  if (ph !== 'battle' || rd !== BOSS_STEP_ROUND || !r || r.runIndex !== 1 || r.showOff) return
+  stepTimer = window.setTimeout(() => {
+    if (phase.value !== 'battle') return
+    teaseStep.value = true
+    playSound('boss-incoming', 0.05)
+    emitLegionEvent({ type: 'bossTease', round: rd, kind: 'step' })
+    stepTimer = window.setTimeout(() => { teaseStep.value = false }, 1100)
+  }, BOSS_STEP_AT_MS)
+}, { immediate: true })
+onBeforeUnmount(() => window.clearTimeout(stepTimer))
+
 /** #18: the line slot of this shop's freshly merged unit — its first hit is a hero beat. */
 const heroBeatSlot = computed(() => (runApi ? heroSlot(runApi.run.value) : null))
 const portal = ref<PortalState>('dormant')
@@ -179,7 +208,7 @@ defineExpose({ rootEl })
 <template lang="pug">
   div.legion-arena(ref="rootEl" :class="'legion-arena--' + view")
     ArenaFilters
-    ArenaBackdrop(:art-key="artKey" :portal="portal" :boss="bossRound" :boss-silhouette="silhouette")
+    ArenaBackdrop(:art-key="artKey" :portal="portal" :boss="bossRound" :boss-silhouette="silhouette" :boss-tease="teaseBoss" :tease-step="teaseStep")
     template(v-if="view === 'line'")
       EnemyPreview(v-if="showPreview" :key="'ep-' + round")
       LineView(:line="line" :merge-targets="mergeTargets")

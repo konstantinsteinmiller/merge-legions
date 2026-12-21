@@ -9,7 +9,16 @@ export const BENCH_COLS = 4
 export const BENCH_ROWS = 2
 export const BENCH_SIZE = BENCH_COLS * BENCH_ROWS
 /** Battle line: 5 slots, index 0 is the FRONT (closest to the enemy). */
-export const LINE_SIZE = 5
+/**
+ * Line slots: 6 at most (owner 2026-12-21: two straight rows of 3). A run opens with `LINE_BASE`
+ * (5) — the 6th slot is drawn padlocked — and with all 6 once the profile has won a run (a
+ * crown): the winner gets a bigger army to try things with. The run's own `line.length` is the
+ * truth (`lineSlotsFor`); bots and the scripted opponents keep to `LINE_BASE`.
+ */
+export const LINE_SIZE = 6
+export const LINE_BASE = 5
+/** Line slots a NEW run gets for a profile with `crowns` won runs. */
+export const lineSlotsFor = (crowns: number): number => (crowns > 0 ? LINE_SIZE : LINE_BASE)
 /** Relic strip. */
 export const RELIC_SLOTS = 3
 
@@ -69,8 +78,8 @@ export const maxOfferRank = (round: number): number =>
   round <= 2 ? 1 : round <= 4 ? 2 : round <= 7 ? 3 : round <= 10 ? 4 : 5
 
 /**
- * Front and back rows of the 5-slot line. Slots 0–2 are the FRONT row (0 its
- * centre, 1 and 2 its flanks), slots 3–4 the BACK row. A line whose front row
+ * Front and back rows of the line. Slots 0–2 are the FRONT row (0 its
+ * centre, 1 and 2 its flanks), slots 3–5 the BACK row (5 only once unlocked). A line whose front row
  * is empty fights with its back row as the front row (at the start, and again
  * the moment its last front-row unit falls). A boss always stands in front.
  *

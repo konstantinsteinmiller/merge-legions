@@ -43,7 +43,8 @@ import { featureVisible } from '@/use/useFeatureReveal'
 import { artSrc, shippedSrc } from '@/use/useArtOverrides'
 import { SHIPPED_ICON } from '@/game/legionArtKeys'
 import { leagueFor, LEAGUES } from '@/game/legion/leagues'
-import { FAMILIES, type FamilyId } from '@/game/legion/families'
+import { FAMILIES, FUSION_ORDER, type FamilyId } from '@/game/legion/families'
+import { runeKitSrc } from '@/use/useRuneKit'
 import { RELIC_DEFS } from '@/game/legion/relics'
 import { WINS_TO_CROWN } from '@/game/legion/constants'
 import { nextUnlocks } from '@/game/legion/profile'
@@ -267,6 +268,33 @@ const teaser = computed(() => {
   const def = RELIC_DEFS[n.id as RelicId]
   return { key: 'r:' + n.id, name: relicName(i18n, n.id as RelicId), color: '#c77dff', tier: undefined, art: def ? artSrc(def.artKey) : null, progress: n.progress }
 })
+
+// ─── The 6th line slot (owner 2026-12-21) ───────────────────────────────────
+/** The first crowned run opens the 6th line slot for every run after it. */
+const slotUnlocked = computed(() => crowned.value && legion.profile.value.crowns === 1)
+const padArt = runeKitSrc('pad-front')
+
+// ─── Fusions to find (owner 2026-12-21) ─────────────────────────────────────
+// Most players end their first runs before they find a cross-family merge: every fusion's
+// first form over the two T1 parents (with their element medals) that make it — a goal
+// for the next run. Found ones keep their place with a tick.
+const medalFor = (f: FamilyId): string | null => shippedSrc(`images/legion/ui/families/${f}.webp`)
+const fusionGoals = computed(() => {
+  const seen = new Set(legion.profile.value.discovered)
+  return FUSION_ORDER.map((id) => {
+    const f = FAMILIES[id]
+    const [a, b] = f.parents!
+    return {
+      id,
+      name: familyName(i18n, id),
+      tier: f.forms[1]!,
+      color: f.color,
+      found: f.forms.some((tier) => seen.has(tier)),
+      parents: [a, b].map((p) => ({ id: p, name: familyName(i18n, p), tier: FAMILIES[p].forms[0]!, medal: medalFor(p), color: FAMILIES[p].color }))
+    }
+  })
+})
+const showFusionGoals = computed(() => fusionGoals.value.some((g) => !g.found))
 
 // ─── Early unlocks (war-chest gold) ─────────────────────────────────────────
 const offers = computed(() => {
@@ -504,6 +532,40 @@ onUnmounted(() => {
                     span.re-teaser__name.game-text {{ t('legionMeta.runEnd.nextUnlock', { name: teaser.name }) }}
                     div.re-teaser__bar
                       div.re-teaser__fill(:style="{ width: Math.round(teaser.progress * 100) + '%' }")
+
+                //- The first crown opens the 6th line slot.
+                div.re-slot(v-if="slotUnlocked")
+                  span.re-slot__art
+                    img(v-if="padArt" :src="padArt" alt="" draggable="false")
+                    span.re-slot__plus.game-text +1
+                  div.re-slot__body
+                    span.re-slot__title.game-text {{ t('legionMeta.runEnd.slotTitle') }}
+                    span.re-slot__text.game-text {{ t('legionMeta.runEnd.slotBody') }}
+
+                //- Fusions to find: each fusion's first form over the two T1 parents that make it.
+                div.re-fusions(v-if="showFusionGoals")
+                  span.re-fusions__title.game-text {{ t('legionMeta.runEnd.fusionsTitle') }}
+                  div.re-fusions__row
+                    div.re-fusion(
+                      v-for="g in fusionGoals" :key="g.id"
+                      :class="{ 'is-found': g.found }"
+                      :style="{ '--cc': g.color }"
+                      role="img"
+                      :aria-label="t('legionMeta.runEnd.fusionAria', { name: g.name, a: g.parents[0].name, b: g.parents[1].name })"
+                    )
+                      span.re-fusion__top
+                        IngredientUnit(:tier="g.tier" :still="true" :bare="true")
+                        svg.re-fusion__tick(v-if="g.found" viewBox="0 0 24 24" aria-hidden="true")
+                          circle(cx="12" cy="12" r="11" fill="#10a35a" stroke="#b6ffd9" stroke-width="1.5")
+                          path(d="M6.5 12.5 l3.5 3.5 l7.5 -8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round")
+                      span.re-fusion__eq(aria-hidden="true") =
+                      span.re-fusion__parents(aria-hidden="true")
+                        template(v-for="(p, k) in g.parents" :key="p.id")
+                          span.re-fusion__plus.game-text(v-if="k === 1") +
+                          span.re-fusion__parent
+                            IngredientUnit(:tier="p.tier" :still="true" :bare="true")
+                            img.re-fusion__medal(v-if="p.medal" :src="p.medal" alt="" draggable="false")
+                  span.re-fusions__hint.game-text {{ t('legionMeta.runEnd.fusionsHint') }}
 
                 //- Early unlocks (war-chest gold) — only what the wallet affords.
                 div.re-offers(v-if="offers.length")
@@ -1069,6 +1131,121 @@ img.re-league__trophy
   height: 100%
   border-radius: inherit
   background: linear-gradient(90deg, color-mix(in srgb, var(--cc) 70%, #000), var(--cc))
+
+// The 6th line slot, opened by the first crown
+.re-slot
+  display: flex
+  align-items: center
+  gap: 0.6rem
+  padding: 0.45rem 0.6rem
+  +rk-row
+  animation: re-slot-in 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both
+.re-slot__art
+  position: relative
+  flex: none
+  width: 2.8rem
+  height: 2.2rem
+  display: flex
+  align-items: center
+  justify-content: center
+  img
+    width: 100%
+    height: auto
+    object-fit: contain
+.re-slot__plus
+  position: absolute
+  inset: auto 0 0.1rem 0
+  text-align: center
+  +rk-display(0.85rem)
+  color: #ffe9a8
+.re-slot__body
+  flex: 1
+  min-width: 0
+  display: flex
+  flex-direction: column
+  gap: 0.1rem
+.re-slot__title
+  +rk-display(0.85rem)
+  color: #ffd68a
+.re-slot__text
+  +rk-label
+  font-size: 0.7rem
+  color: #f4ead2
+  text-transform: none
+@keyframes re-slot-in
+  from
+    opacity: 0
+    transform: scale(0.85)
+
+// Fusions to find: fusion on top, its two T1 parents (element medals) under it
+.re-fusions
+  display: flex
+  flex-direction: column
+  gap: 0.35rem
+  padding: 0.45rem 0.5rem 0.5rem
+  +rk-row
+.re-fusions__title
+  +rk-display(0.8rem)
+  color: #ffd68a
+.re-fusions__hint
+  +rk-label
+  font-size: 0.66rem
+  color: #f4ead2
+  text-transform: none
+.re-fusions__row
+  display: grid
+  grid-template-columns: repeat(6, minmax(0, 1fr))
+  gap: 0.3rem
+.re-fusion
+  display: flex
+  flex-direction: column
+  align-items: center
+  min-width: 0
+  padding: 0.25rem 0.1rem 0.3rem
+  border-radius: 0.6rem
+  background: radial-gradient(circle at 50% 28%, color-mix(in srgb, var(--cc) 30%, transparent), transparent 70%)
+  &.is-found
+    opacity: 0.55
+.re-fusion__top
+  position: relative
+  width: min(3rem, 100%)
+  aspect-ratio: 1
+.re-fusion__tick
+  position: absolute
+  right: -0.15rem
+  top: -0.15rem
+  width: 0.95rem
+  height: 0.95rem
+.re-fusion__eq
+  font-weight: 900
+  line-height: 1
+  font-size: 0.7rem
+  color: #f4ead2
+  opacity: 0.8
+.re-fusion__parents
+  display: flex
+  align-items: flex-start
+  justify-content: center
+  width: 100%
+.re-fusion__plus
+  align-self: center
+  font-size: 0.7rem
+  color: #ffe9a8
+  margin: 0 -0.05rem
+.re-fusion__parent
+  position: relative
+  display: flex
+  flex-direction: column
+  align-items: center
+  width: 48%
+  > :first-child
+    width: 100%
+    aspect-ratio: 1
+.re-fusion__medal
+  width: 62%
+  height: auto
+  margin-top: -0.2rem
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6))
 
 // Early unlock offers
 .re-offers

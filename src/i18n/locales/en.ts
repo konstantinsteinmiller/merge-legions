@@ -377,12 +377,19 @@ export default {
   'legion': {
     // Roadmap #1 (Phase B/C): HUD labels, rival banner, merge hint, row tags.
     'hud': { 'lives': 'Lives', 'wins': 'Wins {n}/{max}' },
+    // 0.6.1 experiments (owner 2026-12-21): boss countdown, prologue card, fusion medallion. {n} = rounds; {name}/{a}/{b} = unit / family names.
+    'boss': { 'in': 'Boss in {n}', 'now': 'Boss round!' },
+    'prologue': { 'free': 'Free', 'cardAria': 'Free {name}: tap to merge it with its twin' },
+    'fusionTease': { 'caption': 'A new fusion awaits!', 'aria': 'Fusion hint: {a} and {b} merge into a new unit' },
     'rival': { 'unknown': 'Rival legion', 'round': 'Round {n}', 'aria': 'Next opponent: {name}, round {n}' },
     'hint': { 'merge': 'Two alike make one stronger!', 'mergeRankUp': 'Merge Units to rank up!' },
     'rows': { 'front': 'Front +20% HP', 'back': 'Back +20% DMG' }, 'nudge': { 'benchTitle': 'Bench units don\'t fight', 'benchBody': 'Drag it onto the line!', 'emptyTitle': 'Your line is empty', 'emptyBody': 'Drag a unit onto the line!' }, 'drop': { 'gold': 'Not enough gold', 'mismatch': 'Only identical units merge. Drop it on an empty pad or its twin.', 'maxRank': 'Max rank: these can\'t merge any further', 'skillSlot': 'Relics go in the relic slots', 'skillOwned': 'You already have this relic', 'skillsFull': 'All relic slots are full', 'pactTarget': 'Soul Pact needs a weaker unit to sacrifice', 'sold': 'Already bought', 'onPad': 'Drop it on a pad in your line', 'benched': '{name} moved to the bench and sits this fight out' },
     // The one word on the thumb-zone button.
     'fight': 'Fight',
     'recap': {
+      // The next opponent under a round 1–4 victory. {n} = round number.
+      'nextUp': 'Next · Round {n}',
+      'nextBoss': 'Next · Boss round {n}',
       'win': 'Victory!',
       'bossWin': 'Boss slain!',
       'loss': 'Defeat',
@@ -418,6 +425,8 @@ export default {
   },
   // Battle theatre inside the arena — banners, speed toggle, meteor. Owner: arena.
   'legionArena': {
+    // The padlocked 6th line pad (opens with the first crowned run).
+    'lockedSlot': 'Line slot 6: locked, win a run to open it',
     // "vs" card of the battle intro; the boss tag replaces the trophy count on boss rounds.
     'vs': 'VS',
     'boss': 'BOSS',
@@ -480,7 +489,7 @@ export default {
       'ember': { 'l2': 'All your hits burn', 'l4': 'Burning enemies explode when they fall', 'l5': "Hotter burns, and explosions reach further" },
       'frost': { 'l2': 'Enemies start the fight slowed', 'l4': 'A freeze nova hits the enemy line at 3 s', 'l5': "The freeze nova returns every 6 s" },
       'stone': { 'l2': 'Your front unit starts with a big shield', 'l4': 'Every unit starts shielded; melee hits knock back', 'l5': "Every unit shrugs off 10% more damage" },
-      'sky': { 'l2': '+10% crit chance for your whole line', 'l4': 'Crits hit three times as hard', 'l5': "Even more crits, and 10% faster attacks" },
+      'sky': { 'l2': '+12% crit chance for your whole line', 'l4': 'Crits hit three times as hard', 'l5': "Even more crits, and 10% faster attacks" },
       'void': { 'l2': 'An opening black hole drags the enemy together', 'l4': 'A new black hole every 5 s', 'l5': "A black hole every 3.5 s" },
       'curio': { 'l2': 'Every 2nd hit chains lightning', 'l4': 'Chains jump further, hit one more foe and stun', 'l5': "Chains jump to one more foe and stun longer" },
       'tide': { 'l2': 'Back-row hits heal your weakest unit', 'l4': 'Every hit poisons', 'l5': "Stronger heals, and poison stacks deeper" },
@@ -645,6 +654,12 @@ export default {
     },
     // Run-end screen. {wins} / {rounds} / {n} / {total} are integers; {name} a family or relic.
     'runEnd': {
+      // First crown: the 6th pad unlocks. Fusion goals: {name} = fusion, {a}/{b} = parent families.
+      'slotTitle': '6th battle pad unlocked!',
+      'slotBody': 'Your line now holds 6 units.',
+      'fusionsTitle': 'Cross-family fusions',
+      'fusionsHint': 'From round 5, merge two families\' T1s into a new unit!',
+      'fusionAria': '{name}: merge {a} and {b}',
       'crowned': 'Crowned!',
       'defeat': 'The Legion Falls',
       'winsAria': '{n} of {total} wins',

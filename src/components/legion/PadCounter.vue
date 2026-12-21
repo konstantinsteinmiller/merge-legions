@@ -12,7 +12,6 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import useLegionRun from '@/use/useLegionRun'
-import { LINE_SIZE } from '@/game/legion/constants'
 import { showTip } from '@/use/useLegionFx'
 import { runeKitSrc } from '@/use/useRuneKit'
 
@@ -20,7 +19,9 @@ const { t } = useI18n()
 const legion = useLegionRun()
 
 const filled = computed(() => legion.line.value.filter(Boolean).length)
-const full = computed(() => filled.value >= LINE_SIZE)
+/** The run's own line: 5 pads, 6 once a run was won (owner 2026-12-21). */
+const lineSize = computed(() => legion.line.value.length)
+const full = computed(() => filled.value >= lineSize.value)
 const benchWaiting = computed(() => legion.bench.value.some(Boolean))
 const visible = computed(() => legion.phase.value === 'shop')
 const padArt = runeKitSrc('pad-front')
@@ -28,7 +29,7 @@ const socketArt = runeKitSrc('form-socket')
 const discStyle = socketArt ? { backgroundImage: `url("${socketArt}")` } : undefined
 
 const onTap = (ev: MouseEvent): void => {
-  showTip(ev.currentTarget as HTMLElement, t('legion.pads.title', { n: filled.value, max: LINE_SIZE }), t('legion.pads.body', { max: LINE_SIZE }), '#e6b45a')
+  showTip(ev.currentTarget as HTMLElement, t('legion.pads.title', { n: filled.value, max: lineSize.value }), t('legion.pads.body', { max: lineSize.value }), '#e6b45a')
 }
 </script>
 
@@ -38,14 +39,14 @@ const onTap = (ev: MouseEvent): void => {
     type="button"
     data-lesson="pad-counter"
     :class="{ 'is-full': full, 'is-open': !full && benchWaiting }"
-    :aria-label="t('legion.pads.aria', { n: filled, max: LINE_SIZE })"
+    :aria-label="t('legion.pads.aria', { n: filled, max: lineSize })"
     @click="onTap"
   )
     span.pad-counter__disc(:class="{ 'is-painted': !!socketArt }" :style="discStyle")
       img.pad-counter__pad(v-if="padArt" :src="padArt" alt="" draggable="false")
       span.pad-counter__dot(v-else)
     //- says what the number means (playtest 0.6.0: "3/5" alone read as nothing)
-    span.pad-counter__count.game-text {{ t('legion.pads.short', { n: filled, max: LINE_SIZE }) }}
+    span.pad-counter__count.game-text {{ t('legion.pads.short', { n: filled, max: lineSize }) }}
 </template>
 
 <style scoped lang="sass">

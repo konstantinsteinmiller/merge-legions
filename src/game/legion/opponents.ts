@@ -351,6 +351,8 @@ export const resolveOpponent = async (run: RunState, profile: LegionProfile, now
       ...(now !== undefined ? { now } : {})
     })
     if (ghost) {
+      // A 6-slot ghost (its owner had won a run) against a 5-slot line: it fields 5 too (owner 2026-12-21).
+      if (ghost.side.units.length > run.line.length) ghost.side = { ...ghost.side, units: ghost.side.units.slice(0, run.line.length) }
       // Somebody's real army: the units stay theirs, the director may still trim or soften its power.
       // (A mercy round never reaches here: `ghostRound` keeps it a bot.)
       const init = { seed: battleSeed(run), round: run.round, player: playerSide(run) }

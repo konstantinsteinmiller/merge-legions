@@ -60,6 +60,9 @@ export const RANK_WEIGHTS: Readonly<Record<number, readonly number[]>> = {
 /** Chance that a roll with no twin of an owned unit gets one card swapped for
  *  such a twin. Measured in `tests/legion/core/shop.test.ts`. */
 export const TWIN_ASSIST_CHANCE = 0.4
+/** Idea 4 of the 0.6.1 event analysis (an "unsure" experiment): through this round of the
+ *  FIRST run every roll — rerolls too — holds a twin of something the player owns. */
+export const GUARANTEED_TWIN_UNTIL_ROUND = 3
 
 /** The two relics the first run's round-3 shop may script (GDD §8). */
 export const FTUE_RELICS: readonly RelicId[] = ['meteor', 'shieldCrest']
@@ -241,7 +244,9 @@ export const rollShop = (a: ShopRollArgs): ShopOffer[] => {
     const top = maxOfferRank(a.round)
     const mergeable = a.owned.filter((u) => u.rank <= top && u.rank < maxRank(u.family) && FAMILIES[u.family] !== undefined)
     const hasTwin = units.some((o) => o.unit && mergeable.some((u) => isTwin(u, o.unit!)))
-    if (!hasTwin && mergeable.length && assistRoll < TWIN_ASSIST_CHANCE) {
+    // Idea 4 (0.6.1 analysis, owner 2026-12-21): the first run's rounds 1–3 always hold a merge.
+    const chance = a.runIndex === 1 && a.round <= GUARANTEED_TWIN_UNTIL_ROUND ? 1 : TWIN_ASSIST_CHANCE
+    if (!hasTwin && mergeable.length && assistRoll < chance) {
       // Lower ranks first: a rank-1 twin is the merge a player can act on now.
       const weights = mergeable.map((u) => 1 / u.rank)
       let total = 0

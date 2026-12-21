@@ -79,7 +79,8 @@ export const TRAIT_DEFS: Readonly<TraitDefs> = {
     l4: { shieldFrac: 0.6, knockback: 2.5 }
   },
   sky: {
-    l2: { critBonus: 0.1 },
+    // 0.10 → 0.12 with the straight 6-slot rows (2026-12-21): the pair sat at 53 % vs the 55 % floor.
+    l2: { critBonus: 0.12 },
     l4: { critMult: 3 }
   },
   void: {

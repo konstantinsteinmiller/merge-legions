@@ -46,6 +46,8 @@ export const LEGION_PLAY_KEY = 'legion_play_ms'
 export const LEGION_GUIDES_KEY = 'legion_guides'
 // The timed treasure chest: epoch ms of the last collection (0 = never).
 export const LEGION_CHEST_KEY = 'legion_chest_at'
+// One-time teases already shown: string[] ('fusion:frostfire' — the 0.6.1 fusion silhouette medallion).
+export const LEGION_TEASES_KEY = 'legion_teases'
 
 // ─── Merge Idle War legacy (merge grid + wave battler) ──────────────────────
 // The fields below belong to the predecessor game's systems. They are still

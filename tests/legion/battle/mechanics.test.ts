@@ -28,7 +28,7 @@ const run = (init: BattleInit): { b: Battle; events: BattleEvent[]; frames: SimE
   return { b, events, frames }
 }
 const LINE = arrange([fighter('stone', 2), fighter('ember', 2), fighter('frost', 1), fighter('sky', 2), fighter('void', 1)])
-const vs = (enemy: BattleUnitSpec[], player: BattleUnitSpec[] = LINE, extra: Partial<BattleInit> = {}): BattleInit =>
+const vs = (enemy: (BattleUnitSpec | null)[], player: (BattleUnitSpec | null)[] = LINE, extra: Partial<BattleInit> = {}): BattleInit =>
   ({ seed: 3, round: 5, player: side(player), enemy: side(enemy), ...extra })
 const count = (events: BattleEvent[], pred: (e: BattleEvent) => boolean): number => events.filter(pred).length
 
@@ -201,7 +201,9 @@ describe('signatures, traits and relics show up in the fight', () => {
   })
 
   it('front line forms: melee meets in the middle, ranged holds behind', () => {
-    const b = createBattle(vs(arrange([fighter('stone', 3), fighter('void', 3)]), arrange([fighter('stone', 3), fighter('void', 3)])))
+    // tank in the front row's centre, artillery in the back row (straight rows since 2026-12-21)
+    const rows = [fighter('stone', 3), null, null, null, null, fighter('void', 3)]
+    const b = createBattle(vs(rows, rows))
     b.step(0.2)
     for (let i = 0; i < 40; i++) b.step(0.1) // ≈ 4 s in
     const [pTank, pArt, eTank, eArt] = b.entities
@@ -367,7 +369,8 @@ describe('bosses and walkers', () => {
   })
 
   it('dryad heals its friends; walkers render as walkers', () => {
-    const { events, b } = run(vs([{ kind: 'walker', walker: 'ogre', level: 1 }, { kind: 'walker', walker: 'dryad', level: 1 }]))
+    // the dryad in the back row, behind its brute (straight rows since 2026-12-21)
+    const { events, b } = run(vs([{ kind: 'walker', walker: 'ogre', level: 1 }, null, null, { kind: 'walker', walker: 'dryad', level: 1 }]))
     expect(count(events, (e) => e.type === 'nova' && e.element === 'water')).toBeGreaterThan(0)
     expect(b.entities.filter((e) => e.side === 'enemy').every((e) => e.look.kind === 'walker')).toBe(true)
   })

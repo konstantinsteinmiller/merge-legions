@@ -354,11 +354,18 @@ export default {
   'legion': {
     // Roadmap #1 (Phase B/C): HUD labels, rival banner, merge hint, row tags.
     'hud': { 'lives': 'Levens', 'wins': 'Winst {n}/{max}' },
+    // 0.6.1 experiments (owner 2026-12-21): boss countdown, prologue card, fusion medallion. {n} = rounds; {name}/{a}/{b} = unit / family names.
+    'boss': { 'in': 'Baas over {n}', 'now': 'Baasronde!' },
+    'prologue': { 'free': 'Gratis', 'cardAria': 'Gratis {name}: tik om het met zijn tweeling samen te voegen' },
+    'fusionTease': { 'caption': 'Een nieuwe fusie wacht!', 'aria': 'Fusietip: {a} en {b} smelten samen tot een nieuwe eenheid' },
     'rival': { 'unknown': 'Rivaliserend legioen', 'round': 'Ronde {n}', 'aria': 'Volgende tegenstander: {name}, ronde {n}' },
     'hint': { 'merge': 'Twee gelijke worden één sterkere!', 'mergeRankUp': 'Fuseer eenheden om in rang te stijgen!' },
     'rows': { 'front': 'Voor +20% HP', 'back': 'Achter +20% SCHADE' }, 'nudge': { 'benchTitle': 'Bankeenheden vechten niet', 'benchBody': 'Sleep hem naar de linie!', 'emptyTitle': 'Je linie is leeg', 'emptyBody': 'Sleep een eenheid naar de linie!' }, 'drop': { 'gold': 'Niet genoeg goud', 'mismatch': 'Alleen gelijke eenheden versmelten. Zet hem op een vrij plateau of op zijn tweeling.', 'maxRank': 'Hoogste rang: deze versmelten niet verder', 'skillSlot': 'Relikwieën horen in de relikwievakken', 'skillOwned': 'Dit relikwie heb je al', 'skillsFull': 'Alle relikwievakken zijn vol', 'pactTarget': 'Zielenpact heeft een zwakkere eenheid nodig om te offeren', 'sold': 'Al gekocht', 'onPad': 'Zet hem op een plateau in je linie', 'benched': '{name} zit nu op de bank en vecht niet mee' },
     'fight': 'Vecht',
     'recap': {
+      // The next opponent under a round 1–4 victory. {n} = round number.
+      'nextUp': 'Hierna · Ronde {n}',
+      'nextBoss': 'Hierna · Baasronde {n}',
       'win': 'Overwinning!',
       'bossWin': 'Baas verslagen!',
       'loss': 'Nederlaag',
@@ -392,6 +399,8 @@ export default {
   },
   // Battle theatre inside the arena — banners, speed toggle, meteor. Owner: arena.
   'legionArena': {
+    // The padlocked 6th line pad (opens with the first crowned run).
+    'lockedSlot': 'Linievak 6: op slot, win een run om het te openen',
     'vs': 'VS',
     'boss': 'BAAS',
     'trophies': '{n} trofeeën',
@@ -442,7 +451,7 @@ export default {
       'ember': { 'l2': 'Al je treffers steken in brand', 'l4': 'Brandende vijanden ontploffen als ze vallen', 'l5': "Hetere brand, explosies reiken verder" },
       'frost': { 'l2': 'Vijanden beginnen het gevecht vertraagd', 'l4': 'Na 3 sec. raakt een vriesnova de vijandelijke linie', 'l5': "De vriesnova keert elke 6 s terug" },
       'stone': { 'l2': 'Je voorste eenheid begint met een groot schild', 'l4': 'Elke eenheid begint met een schild; melee-treffers stoten terug', 'l5': "Elke eenheid weert 10% meer schade af" },
-      'sky': { 'l2': '+10% kans op kritiek voor je hele linie', 'l4': 'Kritieke treffers raken drie keer zo hard', 'l5': "Nog meer kritieke treffers en 10% snellere aanvallen" },
+      'sky': { 'l2': '+12% kans op kritiek voor je hele linie', 'l4': 'Kritieke treffers raken drie keer zo hard', 'l5': "Nog meer kritieke treffers en 10% snellere aanvallen" },
       'void': { 'l2': 'Een zwart gat bij de start trekt de vijand samen', 'l4': 'Elke 5 sec. een nieuw zwart gat', 'l5': "Elke 3,5 s een zwart gat" },
       'curio': { 'l2': 'Elke 2e treffer vuurt kettingbliksem af', 'l4': 'Ketens springen verder, raken één vijand meer en verdoven', 'l5': "Ketens springen naar één vijand meer en verdoven langer" },
       'tide': { 'l2': 'Treffers van de achterste rij genezen je zwakste eenheid', 'l4': 'Elke treffer vergiftigt', 'l5': "Sterkere heling, dieper gif" },
@@ -600,6 +609,12 @@ export default {
       'aria': 'Bekijk een advertentie om gratis te vernieuwen'
     },
     'runEnd': {
+      // First crown: the 6th pad unlocks. Fusion goals: {name} = fusion, {a}/{b} = parent families.
+      'slotTitle': '6e gevechtsvak ontgrendeld!',
+      'slotBody': 'Je linie past nu 6 eenheden.',
+      'fusionsTitle': 'Familiefusies',
+      'fusionsHint': 'Vanaf ronde 5: voeg de T1\'s van twee families samen tot een nieuwe eenheid!',
+      'fusionAria': '{name}: voeg {a} en {b} samen',
       'crowned': 'Gekroond!',
       'defeat': 'Het Legioen valt',
       'winsAria': '{n} van {total} overwinningen',

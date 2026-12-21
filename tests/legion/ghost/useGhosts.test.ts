@@ -235,7 +235,7 @@ describe('the provider (GET /ghosts/sample)', () => {
     ['an unknown family', async () => reply({ ghost: { ...ROW, units: [{ family: 'plasma', rank: 1 }] } })],
     ['a rank past the family', async () => reply({ ghost: { ...ROW, units: [{ family: 'ember', rank: 11 }] } })],
     ['an empty line', async () => reply({ ghost: { ...ROW, units: [null, null] } })],
-    ['six slots', async () => reply({ ghost: { ...ROW, units: Array.from({ length: 6 }, () => ({ family: 'sky', rank: 1 })) } })],
+    ['seven slots', async () => reply({ ghost: { ...ROW, units: Array.from({ length: 7 }, () => ({ family: 'sky', rank: 1 })) } })],
     ['a malformed ghost id', async () => reply({ ghost: { ...ROW, id: 'x' } })],
     ['a nameless row', async () => reply({ ghost: { ...ROW, name: '​' } })],
     ['a network error', async () => { throw new TypeError('Failed to fetch') }]

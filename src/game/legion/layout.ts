@@ -6,13 +6,13 @@
  * bottom. The player's army stands on the LEFT facing right, the opponent's on
  * the RIGHT facing left (mirrored: `x' = 100 - x`).
  *
- * The line is a front-to-back zig-zag so five 256² portraits fit a phone's
- * half-arena without covering each other: slot 0 is the front, nearest the
- * centre line; odd slots sit high, even slots low. Slots 0–2 are the FRONT
- * row (0 its centre, 1 / 2 its flanks), 3–4 the BACK row (`ROWS`). The rows
- * are rules and pad colours, not new positions: moving the pads re-spaces
- * every splash / chain / nova radius and was measured to wreck the Void,
- * Curio, Ember and Wild traits (void 4-trait 12 %, wild 99 %).
+ * The line is two straight rows of three (owner 2026-12-21; it was a 5-slot
+ * zig-zag): slots 0–2 the FRONT row (0 its centre, 1 above, 2 below), slots
+ * 3–5 the BACK row (3 above, 4 below, 5 the centre — the 6th slot, padlocked
+ * until the profile has won a run). Neighbours stay ~20 apart as in the old
+ * zig-zag (rows 18 apart, front x 39 / back x 17 — picked from a sweep against
+ * the zig-zag's trait table): moving the pads re-spaces every splash / chain /
+ * nova radius, and the balance tests pin the traits that depend on it.
  */
 import { LINE_SIZE } from '@/game/legion/constants'
 
@@ -20,11 +20,12 @@ export interface ArenaPoint { x: number; y: number }
 
 /** Player-side start position per line slot (index 0 = front). */
 export const PLAYER_SLOT_POS: readonly ArenaPoint[] = [
-  { x: 40, y: 54 },
-  { x: 32, y: 34 },
-  { x: 25, y: 70 },
-  { x: 17, y: 40 },
-  { x: 9, y: 64 }
+  { x: 39, y: 53 },
+  { x: 39, y: 35 },
+  { x: 39, y: 71 },
+  { x: 17, y: 35 },
+  { x: 17, y: 71 },
+  { x: 17, y: 53 }
 ]
 
 if (PLAYER_SLOT_POS.length !== LINE_SIZE) throw new Error('layout: PLAYER_SLOT_POS must have LINE_SIZE entries')
@@ -37,3 +38,4 @@ export const ENEMY_SLOT_POS: readonly ArenaPoint[] = PLAYER_SLOT_POS.map(mirror)
 
 /** Where a single boss stands (it fills the whole enemy side). */
 export const BOSS_POS: ArenaPoint = { x: 76, y: 52 }
+

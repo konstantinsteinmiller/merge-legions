@@ -30,13 +30,13 @@
  */
 import { FAMILIES, STARTER_FAMILIES, maxRank, portraitTier, type FamilyId } from '@/game/legion/families'
 import {
-  BENCH_SIZE, LINE_SIZE, MIN_UNIT_COST, RELIC_COST, RELIC_SLOTS, REROLL_COST, goldForRound,
+  BENCH_SIZE, LINE_BASE, MIN_UNIT_COST, RELIC_COST, RELIC_SLOTS, REROLL_COST, goldForRound,
   isBossRound, maxOfferRank, sellValue
 } from '@/game/legion/constants'
 import { createRng, hashSeed, type Rng } from '@/game/legion/rng'
 import { canMergePair, crossMergeResult, rollShop } from '@/game/legion/shop'
 import { lineTraits, unitPower } from '@/game/legion/stats'
-import { ALL_BOSSES, bossLevelForRound, bossNameKey } from '@/game/legion/enemies'
+import { ALL_BOSSES, WALKER_DEFS, bossLevelForRound, bossNameKey } from '@/game/legion/enemies'
 import { tunePower } from '@/game/legion/tuning'
 import { simulateBattle, type BattleInit } from '@/game/legion/battle'
 import type { BattleSideSpec, BattleUnitSpec, BossId, OpponentInfo, RelicId, ShopOffer, UnitRef, WalkerId } from '@/game/legion/types'
@@ -159,7 +159,7 @@ export interface BotArmy {
   relics: RelicId[]
 }
 
-const BOARD_SIZE = BENCH_SIZE + LINE_SIZE
+const BOARD_SIZE = BENCH_SIZE + LINE_BASE
 
 /** From this round a sharp bot spends on relics even with room in its line. */
 const SHARP_RELIC_FROM_ROUND = 5
@@ -223,16 +223,16 @@ const offerValue = (unit: UnitRef, owned: readonly UnitRef[], round = 0): number
   return merged - unitPower(twin) + unitPower(unit) * 0.35
 }
 
-/** Fill the 5-slot line: strongest units, trait-aware with skill, melee in front. */
+/** Fill the bot's 5-slot line: strongest units, trait-aware with skill, melee in front. */
 export const pickLine = (units: readonly UnitRef[], skill: number, rng: Rng): { line: (UnitRef | null)[]; bench: UnitRef[] } => {
   const byPower = units.slice().sort((a, b) => unitPower(b) - unitPower(a))
-  let chosen = byPower.slice(0, LINE_SIZE)
-  let rest = byPower.slice(LINE_SIZE)
+  let chosen = byPower.slice(0, LINE_BASE)
+  let rest = byPower.slice(LINE_BASE)
   // Trait-aware swap (skill ≥ 0.45): a bench unit whose family sits at 1 or 3
   // in the line would lift it to a trait (2 / 4). Swap it in for the weakest
   // line unit whose family loses nothing by it (count 1, 3 or 5) when the raw
   // power given up is small.
-  if (skill >= 0.45 && rest.length && chosen.length === LINE_SIZE) {
+  if (skill >= 0.45 && rest.length && chosen.length === LINE_BASE) {
     for (let pass = 0; pass < 2; pass++) {
       const counts = lineTraits(chosen)
       const countOf = (f: FamilyId): number => counts.find((t) => t.family === f)?.count ?? 0
@@ -263,7 +263,7 @@ export const pickLine = (units: readonly UnitRef[], skill: number, rng: Rng): { 
     ordered[i] = ordered[i + 1]!
     ordered[i + 1] = tmp
   }
-  const line: (UnitRef | null)[] = Array.from({ length: LINE_SIZE }, (_, i) => ordered[i] ?? null)
+  const line: (UnitRef | null)[] = Array.from({ length: LINE_BASE }, (_, i) => ordered[i] ?? null)
   return { line, bench: rest }
 }
 
@@ -309,7 +309,7 @@ export const botArmy = (a: BotArgs): BotArmy => {
     // fights. A sloppy one flips a coin.
     const relicOffer = offers.find((o) => o.kind === 'relic' && o.relic && o.relic !== 'soulPact')
     const wantRelic = rng.chance(0.3 + 0.7 * skill)
-      ? r >= SHARP_RELIC_FROM_ROUND || units.length >= LINE_SIZE
+      ? r >= SHARP_RELIC_FROM_ROUND || units.length >= LINE_BASE
       : rng.chance(0.5)
     if (relicOffer?.relic && wantRelic && relics.length < RELIC_SLOTS && gold >= RELIC_COST) {
       relics.push(relicOffer.relic)
@@ -380,12 +380,34 @@ export const botSide = (a: BotArgs): BattleSideSpec => {
 // ─── First-run script ───────────────────────────────────────────────────────
 
 const walker = (w: WalkerId, level = 1): BattleUnitSpec => ({ kind: 'walker', walker: w, level })
+
+/**
+ * Seat a small hand-made side on the two straight rows (2026-12-21): melee in the front row
+ * (slots 0–2), ranged walkers / fighters in the back row (3–4). With the old zig-zag the index
+ * order alone put a second or third unit a step behind; in straight rows slots 1–2 stand level
+ * with slot 0, so a healer or archer listed second would march out beside the brute.
+ */
+export const seatRows = (units: readonly BattleUnitSpec[]): (BattleUnitSpec | null)[] => {
+  const ranged = (u: BattleUnitSpec): boolean =>
+    u.kind === 'walker' ? !!WALKER_DEFS[u.walker].ranged : u.kind === 'fighter' ? !!FAMILIES[u.family].ranged : false
+  const line: (BattleUnitSpec | null)[] = []
+  const front = units.filter((u) => !ranged(u))
+  const back = units.filter(ranged)
+  front.forEach((u, i) => { line[i < 3 ? i : 3 + (i - 3)] = u })
+  back.forEach((u) => {
+    let i = 3
+    while (line[i]) i++
+    line[i] = u
+  })
+  return Array.from({ length: line.length }, (_, i) => line[i] ?? null)
+}
 const corrupted = (family: FamilyId, rank: number): BattleUnitSpec => ({ kind: 'fighter', family, rank, corrupted: true })
 
 /** The show-off prologue's enemy: TWO T1 walkers (owner, 2026-12-16), a goblin in front and a slime —
  *  enough of a crowd that the meteor salvo has something to hit, still a short fight after tuning. */
 export const showOffSide = (): BattleSideSpec => ({
-  units: [walker('goblin'), walker('slime')],
+  // Idea 2 (0.6.1): a horde out of the rift — six walkers (was two) against the lent legion.
+  units: seatRows([walker('goblin'), walker('slime'), walker('goblin'), walker('caterpillar'), walker('slime'), walker('slime')]),
   relics: [],
   power: 1
 })
@@ -397,7 +419,7 @@ export const showOffSide = (): BattleSideSpec => ({
 export const scriptedSide = (round: number, seed: number, families: readonly FamilyId[]): BattleSideSpec | null => {
   switch (round) {
     case 1: return { units: [walker('slime'), walker('slime')], relics: [], power: 1 }
-    case 2: return { units: [walker('slime'), walker('caterpillar'), walker('goblin')], relics: [], power: 1 }
+    case 2: return { units: seatRows([walker('slime'), walker('caterpillar'), walker('goblin')]), relics: [], power: 1 }
     // Stone r2 in front + a Stone r1 → the Stone trait (front unit starts
     // shielded) — what the recap points at when it explains the near miss.
     case 3: return { units: [corrupted('stone', 2), corrupted('stone', 1), corrupted('sky', 1)], relics: [], power: 1 }
@@ -476,7 +498,8 @@ export const bossSide = (a: { runIndex: number; round: number; leagueIndex: numb
   // front slots (0, 1) so it walks out AHEAD of the boss instead of standing
   // inside its sprite.
   return {
-    units: [...escort.map((w) => walker(w, escortLevel)), { kind: 'boss', boss, level }],
+    // (a ranged escort — the dryad — stands in the back row: `seatRows`)
+    units: [...seatRows(escort.map((w) => walker(w, escortLevel))), { kind: 'boss', boss, level }],
     relics: [],
     power: 1
   }

@@ -26,7 +26,7 @@ import {
 import { canMergePair, crossMergeResult } from '@/game/legion/shop'
 import { FAMILIES } from '@/game/legion/families'
 import { lineTraits, unitPower } from '@/game/legion/stats'
-import { LINE_SIZE, RELIC_SLOTS, REROLL_COST } from '@/game/legion/constants'
+import { RELIC_SLOTS, REROLL_COST } from '@/game/legion/constants'
 import type { FamilyId, LegionUnit, RunState, UnitLoc, UnitRef } from '@/game/legion/types'
 
 /** The tuning knobs. Trained in tests/bot/legionBot.test.ts (BOT_TRAIN=1): the bot crowns
@@ -227,13 +227,14 @@ const rerollMove = (s: RunState, gates: PolicyGates, p: Policy): BotMove | null 
 
 // ─── 4. The line ────────────────────────────────────────────────────────────
 
-/** The five to field, in order: strongest, trait-aware, melee in front. */
+/** The line to field (5, or 6 once a run was won), in order: strongest, trait-aware, melee in front. */
 export const desiredLine = (s: RunState, p: Policy = POLICY): LegionUnit[] => {
+  const lineSize = s.line.length
   const owned = ownedWithLoc(s).map((o) => o.unit)
   const byPower = owned.slice().sort((a, b) => unitPower(b) - unitPower(a) || a.uid - b.uid)
-  let chosen = byPower.slice(0, LINE_SIZE)
-  let rest = byPower.slice(LINE_SIZE)
-  for (let pass = 0; pass < 2 && rest.length && chosen.length === LINE_SIZE; pass++) {
+  let chosen = byPower.slice(0, lineSize)
+  let rest = byPower.slice(lineSize)
+  for (let pass = 0; pass < 2 && rest.length && chosen.length === lineSize; pass++) {
     const counts = lineTraits(chosen)
     const countOf = (f: FamilyId): number => counts.find((t) => t.family === f)?.count ?? 0
     const cand = rest.find((u) => countOf(u.family) === 1 || countOf(u.family) === 3)
@@ -252,7 +253,7 @@ export const desiredLine = (s: RunState, p: Policy = POLICY): LegionUnit[] => {
   // person swaps only what is out of place), newcomers strongest first.
   const slotOf = (u: LegionUnit): number => {
     const i = s.line.findIndex((x) => x?.uid === u.uid)
-    return i >= 0 ? i : LINE_SIZE + 1 / (1 + unitPower(u))
+    return i >= 0 ? i : lineSize + 1 / (1 + unitPower(u))
   }
   return chosen.sort((a, b) => meleeRank(a) - meleeRank(b) || slotOf(a) - slotOf(b) || a.uid - b.uid)
 }

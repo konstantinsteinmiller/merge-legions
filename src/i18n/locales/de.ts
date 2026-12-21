@@ -354,12 +354,19 @@ export default {
   'legion': {
     // Roadmap #1 (Phase B/C): HUD labels, rival banner, merge hint, row tags.
     'hud': { 'lives': 'Leben', 'wins': 'Siege {n}/{max}' },
+    // 0.6.1 experiments (owner 2026-12-21): boss countdown, prologue card, fusion medallion. {n} = rounds; {name}/{a}/{b} = unit / family names.
+    'boss': { 'in': 'Boss in {n}', 'now': 'Bossrunde!' },
+    'prologue': { 'free': 'Gratis', 'cardAria': 'Gratis {name}: tippen, um es mit seinem Zwilling zu verschmelzen' },
+    'fusionTease': { 'caption': 'Eine neue Fusion wartet!', 'aria': 'Fusionshinweis: {a} und {b} verschmelzen zu einer neuen Einheit' },
     'rival': { 'unknown': 'Rivalen-Legion', 'round': 'Runde {n}', 'aria': 'Nächster Gegner: {name}, Runde {n}' },
     'hint': { 'merge': 'Zwei gleiche ergeben einen stärkeren!', 'mergeRankUp': 'Verschmilz Einheiten zum Aufsteigen!' },
     'rows': { 'front': 'Vorne +20% LP', 'back': 'Hinten +20% SCH' }, 'nudge': { 'benchTitle': 'Bankeinheiten kämpfen nicht', 'benchBody': 'Zieh sie in die Reihe!', 'emptyTitle': 'Deine Reihe ist leer', 'emptyBody': 'Zieh eine Einheit in die Reihe!' }, 'drop': { 'gold': 'Nicht genug Gold', 'mismatch': 'Nur gleiche Einheiten verschmelzen. Leg sie auf ein freies Feld oder ihren Zwilling.', 'maxRank': 'Höchster Rang: Diese verschmelzen nicht weiter', 'skillSlot': 'Relikte gehören in die Relikt-Plätze', 'skillOwned': 'Dieses Relikt hast du schon', 'skillsFull': 'Alle Relikt-Plätze sind belegt', 'pactTarget': 'Seelenpakt braucht eine schwächere Einheit als Opfer', 'sold': 'Schon gekauft', 'onPad': 'Leg sie auf ein Feld in deiner Reihe', 'benched': '{name} sitzt jetzt auf der Bank und kämpft nicht mit' },
     // The one word on the thumb-zone button.
     'fight': 'Kämpfen',
     'recap': {
+      // The next opponent under a round 1–4 victory. {n} = round number.
+      'nextUp': 'Als Nächstes · Runde {n}',
+      'nextBoss': 'Als Nächstes · Bossrunde {n}',
       'win': 'Sieg!',
       'bossWin': 'Boss besiegt!',
       'loss': 'Niederlage',
@@ -394,6 +401,8 @@ export default {
   },
   // Battle theatre inside the arena — banners, speed toggle, meteor. Owner: arena.
   'legionArena': {
+    // The padlocked 6th line pad (opens with the first crowned run).
+    'lockedSlot': 'Linienfeld 6: gesperrt, gewinne einen Lauf, um es zu öffnen',
     // "vs" card of the battle intro; the boss tag replaces the trophy count on boss rounds.
     'vs': 'VS',
     'boss': 'BOSS',
@@ -456,7 +465,7 @@ export default {
       'ember': { 'l2': 'Alle deine Treffer setzen in Brand', 'l4': 'Brennende Gegner explodieren, wenn sie fallen', 'l5': "Heißerer Brand, Explosionen reichen weiter" },
       'frost': { 'l2': 'Gegner starten verlangsamt in den Kampf', 'l4': 'Bei 3 s trifft eine Frostnova die feindliche Reihe', 'l5': "Die Frostnova kehrt alle 6 s zurück" },
       'stone': { 'l2': 'Deine vorderste Einheit startet mit großem Schild', 'l4': 'Jede Einheit startet mit Schild; Nahkampftreffer stoßen zurück', 'l5': "Jede Einheit wehrt 10 % mehr Schaden ab" },
-      'sky': { 'l2': '+10% Krit-Chance für deine ganze Reihe', 'l4': 'Krits treffen dreimal so hart', 'l5': "Noch mehr Krits und 10 % schnellere Angriffe" },
+      'sky': { 'l2': '+12% Krit-Chance für deine ganze Reihe', 'l4': 'Krits treffen dreimal so hart', 'l5': "Noch mehr Krits und 10 % schnellere Angriffe" },
       'void': { 'l2': 'Ein Schwarzes Loch zum Start zieht die Gegner zusammen', 'l4': 'Alle 5 s ein neues Schwarzes Loch', 'l5': "Alle 3,5 s ein Schwarzes Loch" },
       'curio': { 'l2': 'Jeder 2. Treffer löst einen Kettenblitz aus', 'l4': 'Ketten springen weiter, treffen einen Gegner mehr und betäuben', 'l5': "Ketten springen auf einen Feind mehr und betäuben länger" },
       'tide': { 'l2': 'Treffer der hinteren Reihe heilen deine schwächste Einheit', 'l4': 'Jeder Treffer vergiftet', 'l5': "Stärkere Heilung, tieferes Gift" },
@@ -621,6 +630,12 @@ export default {
     },
     // Run-end screen. {wins} / {rounds} / {n} / {total} are integers; {name} a family or relic.
     'runEnd': {
+      // First crown: the 6th pad unlocks. Fusion goals: {name} = fusion, {a}/{b} = parent families.
+      'slotTitle': '6. Kampffeld freigeschaltet!',
+      'slotBody': 'Deine Linie fasst jetzt 6 Einheiten.',
+      'fusionsTitle': 'Familien-Fusionen',
+      'fusionsHint': 'Ab Runde 5: Verschmelze die T1 zweier Familien zu einer neuen Einheit!',
+      'fusionAria': '{name}: verschmelze {a} und {b}',
       'crowned': 'Gekrönt!',
       'defeat': 'Die Legion fällt',
       'winsAria': '{n} von {total} Siegen',

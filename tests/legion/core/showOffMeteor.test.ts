@@ -9,10 +9,11 @@ import { defaultProfile } from '@/game/legion/profile'
 import type { BattleInit, RunState } from '@/game/legion/types'
 
 /**
- * The show-off prologue (owner, 2026-12-16): one T1 Mote vs two T1 walkers.
- *  - never tapped, the meteor never fires and the Mote wins with 1–5 % HP — always;
- *  - tapped, whenever in the window, the aimed salvo makes it a ~35 % win;
- *  - either way the fight itself is over within 6 sim seconds (owner, 2026-12-17: max 10 s on screen).
+ * The show-off prologue (owner, 2026-12-16; idea 2 of the 0.6.1 analysis, 2026-12-21: a legion of
+ * a Mote + two lent Stones vs six walkers out of the rift).
+ *  - never tapped, the meteor never fires and the legion wins with 1–5 % HP — always, within 8 sim s;
+ *  - tapped when the coach's hand taps it (the meteor's ready second): a ~35 % win within 6 sim s
+ *    (owner, 2026-12-17: max 10 s on screen); later taps still win, nearer the knife edge.
  */
 const SEEDS = Array.from({ length: 40 }, (_, i) => 1000 + i * 7919)
 const ctx = { families: [...STARTER_FAMILIES], relicPool: [] }
@@ -67,7 +68,7 @@ describe('show-off prologue meteor', () => {
         const { result, cast, inputs } = playTapAt(init, t)
         if (!cast) continue // the fight was already over
         expect(result.outcome).toBe('win')
-        misses.push(Math.abs(result.hpFrac.player - SHOW_OFF_METEOR_HP))
+        if (frac === 0) misses.push(Math.abs(result.hpFrac.player - SHOW_OFF_METEOR_HP))
         // the stored input (with its scale) replays bit-for-bit
         const again = simulateBattle(init, inputs)
         expect(again.outcome).toBe(result.outcome)
@@ -75,20 +76,20 @@ describe('show-off prologue meteor', () => {
       }
     }
     misses.sort((a, b) => a - b)
-    // early and mid taps land within ±10 points; only a very late tap (HP already below the aim) may miss
+    // the coached tap (the moment it is ready) lands within ±10 points; later taps (HP already below the aim) may miss
     expect(misses[Math.floor(misses.length * 0.6)]!).toBeLessThan(0.1)
   })
 
-  it('is short: over within 6 sim seconds, tapped or not (SHOW_OFF_HP_SCALE)', () => {
+  it('is short: the coached tap ends it within 6 sim seconds, the untapped horde within 8 (SHOW_OFF_HP_SCALE)', () => {
     for (const seed of SEEDS) {
       const init = prologueInit(seed)
       expect(init.player.hpScale).toBe(SHOW_OFF_HP_SCALE)
-      expect(simulateBattle(init).duration).toBeLessThanOrEqual(6)
+      expect(simulateBattle(init).duration).toBeLessThanOrEqual(8)
       for (const t of [1, 2.5, 4]) {
         const { result } = playTapAt(init, t)
         expect(result.outcome).toBe('win')
         expect(result.hpFrac.player).toBeGreaterThanOrEqual(0.01)
-        expect(result.duration).toBeLessThanOrEqual(6)
+        expect(result.duration).toBeLessThanOrEqual(t <= RELIC_NUMBERS.meteor.readyAt ? 6 : 8)
       }
     }
   })
@@ -117,18 +118,19 @@ describe('show-off prologue meteor', () => {
     for (const seed of SEEDS) {
       const init = prologueInit(seed, true)
       expect(init.player.units[0]).toMatchObject({ family: 'ember', rank: 2 })
+      expect(init.player.units.filter(Boolean)).toHaveLength(3)
       const free = simulateBattle(init)
       expect(free.outcome).toBe('win')
       expect(free.hpFrac.player).toBeGreaterThanOrEqual(0.01)
       expect(free.hpFrac.player).toBeLessThanOrEqual(0.05)
-      expect(free.duration).toBeLessThanOrEqual(6)
-      for (const t of [1, 2.5]) {
+      expect(free.duration).toBeLessThanOrEqual(8)
+      for (const t of [RELIC_NUMBERS.meteor.readyAt, 2.5]) {
         const { result, cast } = playTapAt(init, t)
         if (!cast) continue
         expect(result.outcome).toBe('win')
         expect(result.hpFrac.player).toBeGreaterThanOrEqual(0.01)
-        expect(result.duration).toBeLessThanOrEqual(6)
-        misses.push(Math.abs(result.hpFrac.player - SHOW_OFF_METEOR_HP))
+        expect(result.duration).toBeLessThanOrEqual(t <= RELIC_NUMBERS.meteor.readyAt ? 6 : 8)
+        if (t <= RELIC_NUMBERS.meteor.readyAt) misses.push(Math.abs(result.hpFrac.player - SHOW_OFF_METEOR_HP))
       }
     }
     misses.sort((a, b) => a - b)

@@ -41,7 +41,7 @@ import { flushPersist, getState, prismState, setState } from '@/use/useEpicState
 import { saveDataVersion } from '@/use/useSaveStatus'
 import { LEGION_PROFILE_KEY, LEGION_RUN_KEY, LEGION_STATS_KEY } from '@/keys'
 import { emitLegionEvent } from '@/game/legion/events'
-import { isBossRound } from '@/game/legion/constants'
+import { isBossRound, lineSlotsFor } from '@/game/legion/constants'
 import * as R from '@/game/legion/run'
 import * as P from '@/game/legion/profile'
 import { resolveOpponent } from '@/game/legion/opponents'
@@ -180,7 +180,7 @@ const persistStats = (): void => setState(LEGION_STATS_KEY, statsRef.value)
 const startRun = (profile: LegionProfile): { run: RunState; profile: LegionProfile } => {
   const p = P.noteRunStarted(profile)
   const seed = freshSeed()
-  const run = R.newRun({ runIndex: p.runsStarted, seed, runId: newRunId(seed), ctx: ctxOf(p) })
+  const run = R.newRun({ runIndex: p.runsStarted, seed, runId: newRunId(seed), ctx: ctxOf(p), lineSlots: lineSlotsFor(p.crowns) })
   // The show-off Ember is a guest: it leaves after its fight and is NOT entered in the
   // codex, so merging up to it later is still a discovery.
   return { run, profile: p }

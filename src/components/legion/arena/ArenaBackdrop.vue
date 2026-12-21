@@ -36,10 +36,15 @@ const props = withDefaults(defineProps<{
   boss?: boolean
   /** A looming boss shape inside the dormant portal. */
   bossSilhouette?: BossId | null
-}>(), { portal: 'dormant', boss: false, bossSilhouette: null })
+  /** Idea 7 (0.6.1): the coming boss, a faint shape in the rift behind a round-1–4 fight. */
+  bossTease?: BossId | null
+  /** …stepping forward for a second (first run, round 3). */
+  teaseStep?: boolean
+}>(), { portal: 'dormant', boss: false, bossSilhouette: null, bossTease: null, teaseStep: false })
 
 const art = computed(() => artSrc(props.artKey))
 const silhouetteArt = computed(() => (props.bossSilhouette ? artSrc(bossArt(props.bossSilhouette)) : null))
+const teaseArt = computed(() => (props.bossTease ? artSrc(bossArt(props.bossTease)) : null))
 const theme = computed(() => props.artKey.replace('legion-arena-', ''))
 const portalStyle = { left: `${PORTAL_POS.x}%`, top: `${PORTAL_POS.y}%` }
 </script>
@@ -68,6 +73,8 @@ const portalStyle = { left: `${PORTAL_POS.x}%`, top: `${PORTAL_POS.y}%` }
       div.ab-silhouette(v-if="bossSilhouette && portal === 'dormant'")
         img(v-if="silhouetteArt" :src="silhouetteArt" alt="" draggable="false")
         div.ab-silhouette-blob(v-else)
+      div.ab-silhouette.ab-tease(v-else-if="bossTease && teaseArt" :class="{ 'is-step': teaseStep }")
+        img(:src="teaseArt" alt="" draggable="false")
     //- A veil of fog drifting IN FRONT of the sleeping rift.
     div.ab-fog.ab-fog-front
     div.ab-vignette
@@ -351,6 +358,22 @@ const portalStyle = { left: `${PORTAL_POS.x}%`, top: `${PORTAL_POS.y}%` }
     scale: -1 1
     filter: brightness(0) drop-shadow(0 0 2px rgba(255, 60, 50, 0.95)) drop-shadow(0 0 10px rgba(255, 20, 20, 0.7))
     opacity: 0.9
+// Idea 7: the coming boss, faint and small inside the rift behind the early fights; on its
+// step it grows out of the rift towards the field for a second.
+.ab-tease
+  width: 62%
+  animation: ab-loom 3.6s ease-in-out infinite
+  transition: width 0.35s cubic-bezier(0.3, 1.5, 0.5, 1), left 0.35s ease, top 0.35s ease
+  img
+    opacity: 0.5
+    transition: opacity 0.25s ease, filter 0.25s ease
+  &.is-step
+    width: 112%
+    left: 30%
+    top: 50%
+    img
+      opacity: 0.95
+      filter: brightness(0.12) drop-shadow(0 0 3px rgba(255, 60, 50, 1)) drop-shadow(0 0 18px rgba(255, 20, 20, 0.85))
 .ab-silhouette-blob
   width: 100%
   height: 100%

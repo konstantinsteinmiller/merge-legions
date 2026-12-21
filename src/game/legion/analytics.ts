@@ -28,6 +28,12 @@
  *   run      / R09 / crowned|out      the run ended in that round
  *   leave    / R03 / <place> · leave_as / idle|active / R03      tab hidden
  *   quit     / R03 / <place> · quit_as / idle|active / R03 · summary / maxlevel|deaths|seconds / …    pagehide, best effort
+ *   0.6.1 "unsure" experiments (owner 2026-12-21; memory `unsure-061-experiments`), once per round each:
+ *   exp_recap   / R02 / auto|tap             a round 1–4 victory screen went on by its 5 s fill, or a tap
+ *   exp_reroll  / R02 / empty|timed|gold|ad  how a first-run round 2–3 reroll was paid (empty = the empty-shop free one)
+ *   exp_slot6   / R03 / used|empty           the 6th pad at FIGHT, once it is unlocked
+ *   exp_boss    / R03 / step                 the boss stepped out of the rift
+ *   exp_fusion  / R06 / <fusion id>          the fusion silhouette medallion showed
  */
 export type Emit = (category: string, what: string, action: string) => void
 export type Place = 'shop' | 'battle' | 'recap'
@@ -166,6 +172,15 @@ export class LegionAnalytics {
     if (this.round < 0) return
     this.send('leave', lv(this.round), this.place)
     this.send('leave_as', this.mood(), lv(this.round))
+  }
+
+  private expSent = new Set<string>()
+  /** A 0.6.1 experiment's signal (`exp_<name> / R03 / <action>`), once per round, name and action. */
+  experiment (name: string, round: number, action: string): void {
+    const key = `${name}:${round}:${action}`
+    if (this.expSent.has(key)) return
+    this.expSent.add(key)
+    this.send(`exp_${name}`, lv(round), action)
   }
 
   /** The page is closing: once. */

@@ -354,11 +354,18 @@ export default {
   'legion': {
     // Roadmap #1 (Phase B/C): HUD labels, rival banner, merge hint, row tags.
     'hud': { 'lives': 'Życia', 'wins': 'Wygrane {n}/{max}' },
+    // 0.6.1 experiments (owner 2026-12-21): boss countdown, prologue card, fusion medallion. {n} = rounds; {name}/{a}/{b} = unit / family names.
+    'boss': { 'in': 'Boss za {n}', 'now': 'Runda bossa!' },
+    'prologue': { 'free': 'Za darmo', 'cardAria': 'Darmowy {name}: dotknij, aby połączyć go z bliźniakiem' },
+    'fusionTease': { 'caption': 'Czeka nowa fuzja!', 'aria': 'Wskazówka fuzji: {a} i {b} łączą się w nową jednostkę' },
     'rival': { 'unknown': 'Wrogi legion', 'round': 'Runda {n}', 'aria': 'Następny rywal: {name}, runda {n}' },
     'hint': { 'merge': 'Dwa takie same dają jednego silniejszego!', 'mergeRankUp': 'Łącz jednostki, by awansować!' },
     'rows': { 'front': 'Przód +20% PŻ', 'back': 'Tył +20% OBR' }, 'nudge': { 'benchTitle': 'Jednostki z ławki nie walczą', 'benchBody': 'Przeciągnij ją na linię!', 'emptyTitle': 'Twoja linia jest pusta', 'emptyBody': 'Przeciągnij jednostkę na linię!' }, 'drop': { 'gold': 'Za mało złota', 'mismatch': 'Łączą się tylko identyczne jednostki. Upuść ją na wolne pole lub na jej bliźniaka.', 'maxRank': 'Maksymalna ranga: tych nie da się już łączyć', 'skillSlot': 'Relikwie trafiają do slotów relikwii', 'skillOwned': 'Masz już tę relikwię', 'skillsFull': 'Wszystkie sloty relikwii są zajęte', 'pactTarget': 'Pakt Dusz wymaga słabszej jednostki do poświęcenia', 'sold': 'Już kupione', 'onPad': 'Upuść ją na polu w swojej linii', 'benched': '{name} trafia na ławkę i nie walczy w tej bitwie' },
     'fight': 'Walcz',
     'recap': {
+      // The next opponent under a round 1–4 victory. {n} = round number.
+      'nextUp': 'Dalej · Runda {n}',
+      'nextBoss': 'Dalej · Boss, runda {n}',
       'win': 'Zwycięstwo!',
       'bossWin': 'Boss pokonany!',
       'loss': 'Porażka',
@@ -392,6 +399,8 @@ export default {
   },
   // Battle theatre inside the arena — banners, speed toggle, meteor. Owner: arena.
   'legionArena': {
+    // The padlocked 6th line pad (opens with the first crowned run).
+    'lockedSlot': 'Pole linii 6: zablokowane, wygraj rozgrywkę, aby je otworzyć',
     'vs': 'VS',
     'boss': 'BOSS',
     'trophies': 'Trofea: {n}',
@@ -442,7 +451,7 @@ export default {
       'ember': { 'l2': 'Wszystkie twoje trafienia podpalają', 'l4': 'Płonący wrogowie wybuchają, gdy padają', 'l5': "Mocniejsze podpalenia, szersze wybuchy" },
       'frost': { 'l2': 'Wrogowie zaczynają walkę spowolnieni', 'l4': 'Po 3 s fala mrozu uderza w linię wroga', 'l5': "Mroźna nova wraca co 6 s" },
       'stone': { 'l2': 'Twoja przednia jednostka zaczyna z dużą tarczą', 'l4': 'Każda jednostka zaczyna z tarczą; ciosy wręcz odrzucają', 'l5': "Każda jednostka odpiera 10% więcej obrażeń" },
-      'sky': { 'l2': '+10% szansy na krytyk dla całej linii', 'l4': 'Krytyki trafiają trzy razy mocniej', 'l5': "Jeszcze więcej trafień krytycznych i ataki szybsze o 10%" },
+      'sky': { 'l2': '+12% szansy na krytyk dla całej linii', 'l4': 'Krytyki trafiają trzy razy mocniej', 'l5': "Jeszcze więcej trafień krytycznych i ataki szybsze o 10%" },
       'void': { 'l2': 'Czarna dziura na starcie ściąga wrogów w jedno miejsce', 'l4': 'Nowa czarna dziura co 5 s', 'l5': "Czarna dziura co 3,5 s" },
       'curio': { 'l2': 'Co 2. trafienie wyzwala łańcuch piorunów', 'l4': 'Łańcuchy skaczą dalej, trafiają jednego wroga więcej i ogłuszają', 'l5': "Łańcuchy skaczą na jeszcze jednego wroga i dłużej ogłuszają" },
       'tide': { 'l2': 'Trafienia z tylnego rzędu leczą twoją najsłabszą jednostkę', 'l4': 'Każde trafienie zatruwa', 'l5': "Silniejsze leczenie, głębsza trucizna" },
@@ -600,6 +609,12 @@ export default {
       'aria': 'Obejrzyj reklamę, aby losować oferty za darmo'
     },
     'runEnd': {
+      // First crown: the 6th pad unlocks. Fusion goals: {name} = fusion, {a}/{b} = parent families.
+      'slotTitle': 'Odblokowano 6. pole bitwy!',
+      'slotBody': 'Twoja linia mieści teraz 6 jednostek.',
+      'fusionsTitle': 'Fuzje rodzin',
+      'fusionsHint': 'Od rundy 5 połącz T1 dwóch rodzin w nową jednostkę!',
+      'fusionAria': '{name}: połącz {a} i {b}',
       'crowned': 'Koronacja!',
       'defeat': 'Legion upada',
       'winsAria': 'Zwycięstwa: {n} z {total}',

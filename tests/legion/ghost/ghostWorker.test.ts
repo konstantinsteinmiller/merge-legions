@@ -207,7 +207,7 @@ describe('POST /ghosts — validation', () => {
     ['rank 0', lineBody({ units: [{ family: 'ember', rank: 0 }] }), 422],
     ['rank past the family', lineBody({ units: [{ family: 'ember', rank: 11 }] }), 422],
     ['fractional rank', lineBody({ units: [{ family: 'curio', rank: 2.5 }] }), 422],
-    ['six slots', lineBody({ units: Array.from({ length: 6 }, () => ({ family: 'sky', rank: 1 })) }), 422],
+    ['seven slots', lineBody({ units: Array.from({ length: 7 }, () => ({ family: 'sky', rank: 1 })) }), 422],
     ['no slots', lineBody({ units: [] }), 422],
     ['an empty line', lineBody({ units: [null, null, null, null, null] }), 422],
     ['a unit that is a string', lineBody({ units: ['ember3'] }), 422],

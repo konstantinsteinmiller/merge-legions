@@ -30,7 +30,7 @@ import {
   SHOW_OFF_HP_SCALE,
   SHOW_OFF_OFFER
 } from '@/game/legion/run'
-import { BENCH_SIZE, goldForRound, unitCost, LINE_SIZE, RELIC_SLOTS, REROLL_COST, START_LIVES, WINS_TO_CROWN } from '@/game/legion/constants'
+import { BENCH_SIZE, goldForRound, unitCost, LINE_BASE, LINE_SIZE, RELIC_SLOTS, REROLL_COST, START_LIVES, WINS_TO_CROWN } from '@/game/legion/constants'
 import { hashSeed } from '@/game/legion/rng'
 import type { OpponentInfo, RunState } from '@/game/legion/types'
 import { STARTER_CTX, deepFreeze, freshRun, relicCard, u, unitCard, withBoard } from './helpers'
@@ -70,7 +70,7 @@ describe('newRun / openShop', () => {
     expect(s.gold).toBe(goldForRound(1))
     expect(s.lives).toBe(START_LIVES)
     expect(s.bench).toHaveLength(BENCH_SIZE)
-    expect(s.line).toHaveLength(LINE_SIZE)
+    expect(s.line).toHaveLength(LINE_BASE) // the 6th slot opens after the first won run
     expect(s.bench.every((x) => x === null)).toBe(true)
     expect(s.shop.offers).toHaveLength(3)
     expect(s.adRerolls).toBe(0)
@@ -89,12 +89,12 @@ describe('newRun / openShop', () => {
       expect(r.state.shop.offers[0]!.sold).toBe(true)
       expect(canFight(r.state)).toBe(true)
     }
-    // an empty line slot is still a legal drop (the fight is then two T1 Motes)
-    const placed = buy(s, 0, { zone: 'line', index: 1 })
+    // an empty line slot is still a legal drop (the fight is then two T1 Motes beside the lent Stones)
+    const placed = buy(s, 0, { zone: 'line', index: 3 })
     expect(placed.ok && placed.merged).toBe(null)
   })
 
-  it('the first run opens on the show-off prologue: one T1 Ember, one free twin card, no gold — then round 1 with the Mote kept as a gift', () => {
+  it('the first run opens on the show-off prologue: a T1 Ember + two lent Stones, one free twin card, no gold — then round 1 with only the Mote kept as a gift', () => {
     const s = newRun({ runIndex: 1, seed: 99, runId: 'r1', ctx: STARTER_CTX })
     expect(s.phase).toBe('shop')
     expect(s.round).toBe(1)
@@ -102,7 +102,7 @@ describe('newRun / openShop', () => {
     expect(s.showOff).toBe(true)
     expect(s.shop.offers).toEqual([SHOW_OFF_OFFER])
     expect(s.line.map((u) => (u ? { family: u.family, rank: u.rank } : null))).toEqual([
-      { family: 'ember', rank: 1 }, null, null, null, null
+      { family: 'ember', rank: 1 }, { family: 'stone', rank: 1 }, { family: 'stone', rank: 2 }, null, null
     ])
     expect(s.bench.every((x) => x === null)).toBe(true)
     expect(isBattleFirst(s)).toBe(true)
@@ -115,9 +115,10 @@ describe('newRun / openShop', () => {
     expect(c.state).toMatchObject({ round: 1, wins: 0, lives: START_LIVES, phase: 'shop', history: [] })
     expect(c.state.showOff).toBeUndefined()
     expect(c.state.shop.offers.map((o) => o.unit)).toEqual([{ family: 'ember', rank: 1 }, { family: 'ember', rank: 1 }, { family: 'frost', rank: 1 }])
-    expect(c.state.line).toEqual(won.ok ? won.state.line : null)
+    // idea 2 (0.6.1): the lent Stones go home, the Mote stays
+    expect(c.state.line).toEqual(won.ok ? [won.state.line[0], null, null, null, null] : null)
     expect(s.line.map((u) => (u ? { family: u.family, rank: u.rank } : null))).toEqual([
-      { family: 'ember', rank: 1 }, null, null, null, null
+      { family: 'ember', rank: 1 }, { family: 'stone', rank: 1 }, { family: 'stone', rank: 2 }, null, null
     ])
     expect(c.state.bench.every((u) => u === null)).toBe(true)
     // The prologue lends its meteor only to itself.
@@ -318,6 +319,22 @@ describe('moveUnit', () => {
     expect(r2).toMatchObject({ ok: true, kind: 'swapped' })
     expect(r2.state.line[0]).toEqual(c)
     expect(r2.state.bench[0]).toEqual(a)
+  })
+
+  it('the 6th line slot: padlocked on a 5-slot run, open once a run was won (lineSlots 6)', () => {
+    const five = withBoard(freshRun(), { bench: [u('ember', 1)] })
+    expect(five.line).toHaveLength(LINE_BASE)
+    expect(moveUnit(five, { zone: 'bench', index: 0 }, { zone: 'line', index: 5 })).toMatchObject({ reason: 'badLoc' })
+    const six = newRun({ runIndex: 3, seed: 7, runId: 'six', ctx: STARTER_CTX, lineSlots: 6 })
+    expect(six.line).toHaveLength(LINE_SIZE)
+    const s6 = withBoard(six, { bench: [u('ember', 1)] })
+    const moved = moveUnit(s6, { zone: 'bench', index: 0 }, { zone: 'line', index: 5 })
+    expect(moved.ok).toBe(true)
+    // a save keeps its 6 slots; an old 5-slot save stays 5
+    expect(sanitizeRun(JSON.parse(JSON.stringify(moved.state)))!.line).toHaveLength(LINE_SIZE)
+    expect(sanitizeRun(JSON.parse(JSON.stringify(five)))!.line).toHaveLength(LINE_BASE)
+    // lineSlots is clamped to 5..6
+    expect(newRun({ runIndex: 3, seed: 7, runId: 'x', ctx: STARTER_CTX, lineSlots: 9 }).line).toHaveLength(LINE_SIZE)
   })
 
   it('refuses empty sources, same-slot drops and out-of-range slots', () => {

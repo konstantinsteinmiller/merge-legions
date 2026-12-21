@@ -356,12 +356,19 @@ export default {
   'legion': {
     // Roadmap #1 (Phase B/C): HUD labels, rival banner, merge hint, row tags.
     'hud': { 'lives': 'ライフ', 'wins': '勝利 {n}/{max}' },
+    // 0.6.1 experiments (owner 2026-12-21): boss countdown, prologue card, fusion medallion. {n} = rounds; {name}/{a}/{b} = unit / family names.
+    'boss': { 'in': 'ボスまで{n}', 'now': 'ボスラウンド!' },
+    'prologue': { 'free': '無料', 'cardAria': '無料の{name}:タップして双子と合成' },
+    'fusionTease': { 'caption': '新しい融合が待っている!', 'aria': '融合のヒント:{a}と{b}が新しいユニットになる' },
     'rival': { 'unknown': 'ライバル軍団', 'round': 'ラウンド {n}', 'aria': '次の相手：{name}、ラウンド {n}' },
     'hint': { 'merge': '同じ2体で1体の強いユニットに！', 'mergeRankUp': 'ユニットをマージしてランクアップ！' },
     'rows': { 'front': '前列 +20% HP', 'back': '後列 +20% 攻撃' }, 'nudge': { 'benchTitle': 'ベンチのユニットは戦わない', 'benchBody': '列にドラッグしよう！', 'emptyTitle': '列が空っぽ', 'emptyBody': 'ユニットを列にドラッグしよう！' }, 'drop': { 'gold': 'ゴールドが足りない', 'mismatch': '合体できるのは同じユニットだけ。空いている台座か、同じユニットの上に置こう。', 'maxRank': '最高ランク：これ以上は合体できない', 'skillSlot': 'レリックはレリック枠に入れよう', 'skillOwned': 'このレリックはもう持っている', 'skillsFull': 'レリック枠がすべて埋まっている', 'pactTarget': '魂の契約には生贄にする弱いユニットが必要', 'sold': '購入済み', 'onPad': '列の台座の上に置こう', 'benched': '{name}はベンチに下がり、この戦いには出ない' },
     // The one word on the thumb-zone button.
     'fight': '戦う',
     'recap': {
+      // The next opponent under a round 1–4 victory. {n} = round number.
+      'nextUp': '次 · ラウンド{n}',
+      'nextBoss': '次 · ボスラウンド{n}',
       'win': '勝利！',
       'bossWin': 'ボス撃破！',
       'loss': '敗北',
@@ -396,6 +403,8 @@ export default {
   },
   // Battle theatre inside the arena — banners, speed toggle, meteor. Owner: arena.
   'legionArena': {
+    // The padlocked 6th line pad (opens with the first crowned run).
+    'lockedSlot': 'ライン枠6:ロック中、ランに勝つと開放',
     // "vs" card of the battle intro; the boss tag replaces the trophy count on boss rounds.
     'vs': 'VS',
     'boss': 'ボス',
@@ -458,7 +467,7 @@ export default {
       'ember': { 'l2': '全攻撃が燃焼を付与', 'l4': '燃える敵は倒れる時に爆発', 'l5': "燃焼が強まり、爆発の範囲が広がる" },
       'frost': { 'l2': '敵は減速状態で戦闘開始', 'l4': '3秒時に氷結ノヴァが敵戦列を襲う', 'l5': "氷結ノヴァが6秒ごとに再発" },
       'stone': { 'l2': '先頭ユニットが大きなシールドで開始', 'l4': '全ユニットがシールド付きで開始、近接攻撃でノックバック', 'l5': "全ユニットの被ダメージが10%減" },
-      'sky': { 'l2': '戦列全体のクリティカル率+10%', 'l4': 'クリティカルのダメージが3倍', 'l5': "さらにクリティカル増加、攻撃速度10%アップ" },
+      'sky': { 'l2': '戦列全体のクリティカル率+12%', 'l4': 'クリティカルのダメージが3倍', 'l5': "さらにクリティカル増加、攻撃速度10%アップ" },
       'void': { 'l2': '開幕のブラックホールが敵を一か所に集める', 'l4': '5秒ごとに新たなブラックホール', 'l5': "3.5秒ごとにブラックホール" },
       'curio': { 'l2': '2回に1回の攻撃で連鎖雷', 'l4': '連鎖がより遠くへ跳び、1体多く命中しスタン', 'l5': "連鎖がもう1体に跳び、スタンが長くなる" },
       'tide': { 'l2': '後列の攻撃で最も弱い味方を回復', 'l4': '全攻撃が毒を与える', 'l5': "回復が強まり、毒が深くなる" },
@@ -623,6 +632,12 @@ export default {
     },
     // Run-end screen. {wins} / {rounds} / {n} / {total} are integers; {name} a family or relic.
     'runEnd': {
+      // First crown: the 6th pad unlocks. Fusion goals: {name} = fusion, {a}/{b} = parent families.
+      'slotTitle': '6つ目のバトル台を開放!',
+      'slotBody': 'ラインに6体置けるようになった。',
+      'fusionsTitle': '種族の融合',
+      'fusionsHint': 'ラウンド5から、2種族のT1を合成して新ユニットに!',
+      'fusionAria': '{name}:{a}と{b}を合成',
       'crowned': '戴冠！',
       'defeat': '軍団、陥落',
       'winsAria': '{total}勝中{n}勝',

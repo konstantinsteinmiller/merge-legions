@@ -356,12 +356,19 @@ export default {
   'legion': {
     // Roadmap #1 (Phase B/C): HUD labels, rival banner, merge hint, row tags.
     'hud': { 'lives': '生命', 'wins': '胜利 {n}/{max}' },
+    // 0.6.1 experiments (owner 2026-12-21): boss countdown, prologue card, fusion medallion. {n} = rounds; {name}/{a}/{b} = unit / family names.
+    'boss': { 'in': '{n}回合后首领', 'now': '首领回合!' },
+    'prologue': { 'free': '免费', 'cardAria': '免费的{name}:点击与它的双胞胎合成' },
+    'fusionTease': { 'caption': '新的融合在等你!', 'aria': '融合提示:{a}和{b}合成新单位' },
     'rival': { 'unknown': '对手军团', 'round': '第 {n} 回合', 'aria': '下一个对手：{name}，第 {n} 回合' },
     'hint': { 'merge': '两个相同的合成一个更强的！', 'mergeRankUp': '合成单位来升阶！' },
     'rows': { 'front': '前排 +20% 生命', 'back': '后排 +20% 伤害' }, 'nudge': { 'benchTitle': '替补单位不会参战', 'benchBody': '把它拖到阵线上！', 'emptyTitle': '你的阵线是空的', 'emptyBody': '把一个单位拖到阵线上！' }, 'drop': { 'gold': '金币不足', 'mismatch': '只有相同的单位才能合成。把它放到空的底座上或它的双胞胎上。', 'maxRank': '最高等级：无法继续合成', 'skillSlot': '遗物要放进遗物栏', 'skillOwned': '你已经拥有这个遗物', 'skillsFull': '遗物栏已满', 'pactTarget': '灵魂契约需要一个更弱的单位作为祭品', 'sold': '已购买', 'onPad': '把它放到阵线的底座上', 'benched': '{name}被换到替补席，这场战斗不出战' },
     // The one word on the thumb-zone button.
     'fight': '战斗',
     'recap': {
+      // The next opponent under a round 1–4 victory. {n} = round number.
+      'nextUp': '下一场 · 第{n}回合',
+      'nextBoss': '下一场 · 首领第{n}回合',
       'win': '胜利！',
       'bossWin': '击败BOSS！',
       'loss': '失败',
@@ -396,6 +403,8 @@ export default {
   },
   // Battle theatre inside the arena — banners, speed toggle, meteor. Owner: arena.
   'legionArena': {
+    // The padlocked 6th line pad (opens with the first crowned run).
+    'lockedSlot': '阵线第6格:已锁定,赢下一局即可开启',
     // "vs" card of the battle intro; the boss tag replaces the trophy count on boss rounds.
     'vs': 'VS',
     'boss': 'BOSS',
@@ -458,7 +467,7 @@ export default {
       'ember': { 'l2': '所有攻击附带灼烧', 'l4': '灼烧中的敌人阵亡时爆炸', 'l5': "灼烧更猛，爆炸范围更大" },
       'frost': { 'l2': '敌人开战时即被减速', 'l4': '第3秒冰霜新星冲击敌方阵线', 'l5': "冰霜新星每6秒再次释放" },
       'stone': { 'l2': '最前方单位开局获得大护盾', 'l4': '所有单位开局带护盾；近战攻击可击退', 'l5': "每个单位多抵挡10%伤害" },
-      'sky': { 'l2': '全阵线暴击率+10%', 'l4': '暴击造成三倍伤害', 'l5': "暴击更多，攻击速度提高10%" },
+      'sky': { 'l2': '全阵线暴击率+12%', 'l4': '暴击造成三倍伤害', 'l5': "暴击更多，攻击速度提高10%" },
       'void': { 'l2': '开局黑洞将敌人聚拢', 'l4': '每5秒生成一个新黑洞', 'l5': "每3.5秒一个黑洞" },
       'curio': { 'l2': '每2次攻击触发一次连锁闪电', 'l4': '连锁跳得更远，多命中一个敌人并眩晕', 'l5': "闪电链多弹跳一个敌人，眩晕更久" },
       'tide': { 'l2': '后排攻击治疗最弱的单位', 'l4': '每次攻击都施加中毒', 'l5': "治疗更强，毒更深" },
@@ -623,6 +632,12 @@ export default {
     },
     // Run-end screen. {wins} / {rounds} / {n} / {total} are integers; {name} a family or relic.
     'runEnd': {
+      // First crown: the 6th pad unlocks. Fusion goals: {name} = fusion, {a}/{b} = parent families.
+      'slotTitle': '第6个战斗台已解锁!',
+      'slotBody': '你的阵线现在可容纳6个单位。',
+      'fusionsTitle': '跨家族融合',
+      'fusionsHint': '从第5回合起,将两个家族的T1合成新单位!',
+      'fusionAria': '{name}:合成{a}和{b}',
       'crowned': '加冕！',
       'defeat': '军团陷落',
       'winsAria': '已胜{n}场，共{total}场',

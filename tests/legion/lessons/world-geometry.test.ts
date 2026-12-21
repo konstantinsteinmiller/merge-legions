@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BENCH_SIZE, LINE_SIZE } from '@/game/legion/constants'
+import { BENCH_SIZE, LINE_BASE, LINE_SIZE } from '@/game/legion/constants'
 import { PLAYER_SLOT_POS } from '@/game/legion/layout'
 import type { RunState, LegionProfile } from '@/game/legion/types'
 import {
@@ -18,7 +18,9 @@ describe('world helpers', () => {
   })
 
   it('rangedBeforeMelee finds a ranged unit standing in front of a melee one', () => {
-    expect(rangedBeforeMelee(world({ line: slots(LINE_SIZE, { 0: u('sky'), 2: u('stone') }) }))).toEqual({ ranged: 0, melee: 2 })
+    // two straight rows: front slots 0–2, back slots 3–5
+    expect(rangedBeforeMelee(world({ line: slots(LINE_SIZE, { 0: u('sky'), 3: u('stone') }) }))).toEqual({ ranged: 0, melee: 3 })
+    expect(rangedBeforeMelee(world({ line: slots(LINE_SIZE, { 0: u('sky'), 2: u('stone') }) }))).toBeNull() // same row
     expect(rangedBeforeMelee(world({ line: slots(LINE_SIZE, { 0: u('stone'), 1: u('sky') }) }))).toBeNull()
   })
 
@@ -45,7 +47,7 @@ describe('world helpers', () => {
     const profile = { v: 1, runsStarted: 2, runsFinished: 1, crowns: 0, trophies: 12, bestTrophies: 12, bestWins: 5, unlockedFamilies: [], unlockedRelics: [], discovered: [1, 10] } as LegionProfile
     const w = worldFromRun(run, profile, 2)!
     expect(w.bench).toHaveLength(BENCH_SIZE)
-    expect(w.line).toHaveLength(LINE_SIZE)
+    expect(w.line).toHaveLength(LINE_BASE) // a 5-slot run (6 once a run was won)
     expect(w.bench[0]).toEqual({ family: 'ember', rank: 2 })
     expect(w.line[1]).toEqual({ family: 'sky', rank: 1 })
     expect(w.speed).toBe(2)

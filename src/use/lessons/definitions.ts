@@ -123,6 +123,9 @@ const mergeDemo = (to: UnitRef): NonNullable<ArcSpec['demo']> => {
  * An owned pair landing in `zone` first; else a shop card dropped on its owned twin.
  */
 const twinVisual = (zone: MergeZone) => (c: LessonCtx): LessonPlan | null => {
+  // Idea 2 (0.6.1): the prologue's card stands in the arena over its twin and presses itself
+  // after 3 s (PrologueCard) — no second, dragging hand on that screen.
+  if (c.w.showOff) return null
   const pair = twinPair(c.w, zone)
   if (!pair) return buyMergeVisual(c, zone)
   const from = locAnchor(pair.from.loc)
@@ -358,6 +361,9 @@ const traitOnDef = (family: FamilyId): LessonDef => ({
   armMs: 12000,
   plan: (c) => {
     if (!c.pending) return null
+    // Idea 5 (0.6.1 analysis): in the first run the trait lesson waits for a second family
+    // on the line — an all-Ember line has nothing to contrast the trait with.
+    if (c.w.runIndex === 1 && familySlots(c.w.line).size < 2) return null
     const slots = familySlots(c.w.line).get(family) ?? []
     const chip = `trait-chip-${family}`
     if (slots.length < 2 || !c.has(chip)) return null
@@ -709,6 +715,10 @@ export const LESSON_DEFS: readonly LessonDef[] = [
       if (!c.visible('reroll') || !c.has('reroll-btn')) return null
       if (c.w.gold < REROLL_COST && !freeRerollRound(c.w.round)) return null
       const cards = c.w.offers.flatMap((o, i) => (!o.sold && !o.frozen && c.has(`shop-card-${i}`) ? [`shop-card-${i}`] : []))
+      // A sold-out first-run shop (idea 4): nothing to turn over — the free button bounces.
+      if (!cards.length && c.w.round <= 3 && c.w.runIndex === 1 && c.w.gold >= 1) {
+        return { beckon: [{ anchor: 'reroll-btn', color: GOLD, mode: 'bounce' }], ripples: [{ anchor: 'reroll-btn', color: GOLD }], requires: ['reroll-btn'] }
+      }
       if (!cards.length) return null
       return {
         beckon: [{ anchor: 'reroll-btn', color: GOLD, mode: 'still' }],

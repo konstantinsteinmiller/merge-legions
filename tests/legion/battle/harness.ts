@@ -34,7 +34,7 @@ export const arrange = (units: BattleUnitSpec[]): BattleUnitSpec[] =>
     return ra - rb
   })
 
-export const side = (units: BattleUnitSpec[], relics: RelicId[] = [], power?: number): BattleSideSpec =>
+export const side = (units: (BattleUnitSpec | null)[], relics: RelicId[] = [], power?: number): BattleSideSpec =>
   power === undefined ? { units, relics } : { units, relics, power }
 
 /** Random distinct families for the given ranks (a line with NO traits). */
@@ -80,8 +80,8 @@ export function fieldReport(matches: number, seed = 1): { rows: FieldRow[]; avgD
     const r = simulateBattle({ seed: hashSeed(seed, m), round: 6, player: side(a), enemy: side(b) })
     durations.push(r.duration)
     const score = r.outcome === 'win' ? 1 : r.outcome === 'draw' ? 0.5 : 0
-    for (const u of a) if (u.kind === 'fighter') { const x = t[u.family]!; x.n++; x.wins += score; x.dur += r.duration }
-    for (const u of b) if (u.kind === 'fighter') { const x = t[u.family]!; x.n++; x.wins += 1 - score; x.dur += r.duration }
+    for (const u of a) if (u?.kind === 'fighter') { const x = t[u.family]!; x.n++; x.wins += score; x.dur += r.duration }
+    for (const u of b) if (u?.kind === 'fighter') { const x = t[u.family]!; x.n++; x.wins += 1 - score; x.dur += r.duration }
   }
   const rows = FAMILY_ORDER.map((family) => {
     const x = t[family]!

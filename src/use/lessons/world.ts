@@ -9,7 +9,7 @@
  * (types.ts) so nothing here depends on how `useLegionRun` stores them.
  */
 import { FAMILIES, maxRank, portraitTier } from '@/game/legion/families'
-import { MIN_UNIT_COST, BENCH_SIZE, LINE_SIZE } from '@/game/legion/constants'
+import { MIN_UNIT_COST, BENCH_SIZE, LINE_BASE, LINE_SIZE, isFrontSlot } from '@/game/legion/constants'
 import type {
   UnitRef, UnitLoc, RunPhase, ShopOffer, RelicId, RunState, LegionProfile, FamilyId
 } from '@/game/legion/types'
@@ -41,6 +41,8 @@ export interface LessonWorld {
   profile: LessonProfile | null
   /** War-chest gold — the PERSISTENT wallet (`epic_coins`), not the round gold. */
   warChest?: number
+  /** The first run's show-off prologue is on (`RunState.showOff`). */
+  showOff?: boolean
 }
 
 export interface Owned { loc: UnitLoc; unit: UnitRef }
@@ -73,8 +75,10 @@ export const worldFromRun = (
     wins: Number(run.wins) || 0,
     lives: Number(run.lives) || 0,
     bench: pad(run.bench, BENCH_SIZE).map(unitOf),
-    line: pad(run.line, LINE_SIZE).map(unitOf),
+    // the run's own line: 5 pads, 6 once a run was won (a padlocked 6th is no target)
+    line: pad(run.line, Array.isArray(run.line) ? Math.max(LINE_BASE, Math.min(LINE_SIZE, run.line.length)) : LINE_BASE).map(unitOf),
     offers: Array.isArray(run.shop?.offers) ? run.shop.offers : [],
+    ...(run.showOff ? { showOff: true } : {}),
     relics: Array.isArray(run.relics) ? run.relics : [],
     speed: speed === 2 ? 2 : 1,
     profile: profile
@@ -182,12 +186,14 @@ export const isRanged = (u: UnitRef): boolean => FAMILIES[u.family]?.ranged ?? f
  * it, and the first such melee unit.
  */
 export const rangedBeforeMelee = (w: LessonWorld): { ranged: number; melee: number } | null => {
+  // Two straight rows since 2026-12-21: a ranged unit in the FRONT row while a melee unit
+  // waits in the BACK row (slots in one row stand level — no order inside a row).
   for (let i = 0; i < w.line.length; i++) {
     const a = w.line[i]
-    if (!a || !isRanged(a)) continue
-    for (let j = i + 1; j < w.line.length; j++) {
+    if (!a || !isRanged(a) || !isFrontSlot(i)) continue
+    for (let j = 0; j < w.line.length; j++) {
       const b = w.line[j]
-      if (b && !isRanged(b)) return { ranged: i, melee: j }
+      if (b && !isRanged(b) && !isFrontSlot(j)) return { ranged: i, melee: j }
     }
   }
   return null

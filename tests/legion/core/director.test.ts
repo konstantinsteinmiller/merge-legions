@@ -109,10 +109,16 @@ describe('on a real fight (battle sim + tuner)', () => {
 
   it('…and outside the rhythm wins, but trimmed below the cap — never a walkover', () => {
     // (one win since the last loss: off the fate rhythm, and not the mercy round right after a loss)
-    const { o, r } = fight(runAt({ round: 7, history: [...wins(4), rec('loss', 5), rec('win', 6)], line: STRONG }))
-    expect(o.director).toBe('trim')
-    expect(r.outcome).toBe('win')
-    expect(r.hpFrac.player).toBeLessThanOrEqual(trimCap(0) + 0.05)
+    // over several seeds: wins everywhere, never above the cap, and the trim does engage
+    // (a seed whose natural win already sits under the cap is left alone)
+    const tags: (string | undefined)[] = []
+    for (let seed = 4242; seed < 4250; seed++) {
+      const { o, r } = fight(runAt({ seed, round: 7, history: [...wins(4), rec('loss', 5), rec('win', 6)], line: STRONG }))
+      tags.push(o.director)
+      expect(r.outcome).toBe('win')
+      expect(r.hpFrac.player).toBeLessThanOrEqual(trimCap(0) + 0.05)
+    }
+    expect(tags).toContain('trim')
   })
 
   it('an outclassed line is beaten closely — unless it left pads empty with units on the bench', () => {

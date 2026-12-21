@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BENCH_SIZE, LINE_SIZE } from '@/game/legion/constants'
+import { BENCH_SIZE, LINE_BASE } from '@/game/legion/constants'
 import type { LessonId } from '@/game/legion/types'
 import { LESSON_DEFS, LESSON_IDS } from '@/use/lessons/definitions'
 import { ALL_FAMILY_ORDER } from '@/game/legion/families'
@@ -212,7 +212,7 @@ describe('merge', () => {
   it('twin-pulses both units and arcs the bench twin onto the line twin', () => {
     const h = harness({
       learned: ['buy'],
-      world: world({ gold: 1, line: slots(LINE_SIZE, { 0: u('ember') }), bench: slots(BENCH_SIZE, { 3: u('ember') }) })
+      world: world({ gold: 1, line: slots(LINE_BASE, { 0: u('ember') }), bench: slots(BENCH_SIZE, { 3: u('ember') }) })
     })
     h.advance(1000)
     const a = h.engine.active.value
@@ -258,7 +258,7 @@ describe('deploy', () => {
   it('arcs the best bench unit to the FRONT-most empty line slot, which glows', () => {
     const h = harness({
       learned: ['buy', 'merge', 'mergeLine'],
-      world: world({ round: 4, gold: 1, bench: slots(BENCH_SIZE, { 0: u('frost'), 2: u('ember', 2) }), line: slots(LINE_SIZE, { 0: u('stone') }) })
+      world: world({ round: 4, gold: 1, bench: slots(BENCH_SIZE, { 0: u('frost'), 2: u('ember', 2) }), line: slots(LINE_BASE, { 0: u('stone') }) })
     })
     h.advance(1000)
     const a = h.engine.active.value
@@ -303,7 +303,7 @@ describe('deploy', () => {
 
 describe('fight', () => {
   it('bounces (no halo, no ripple) once the line holds a unit and shopping is done', () => {
-    const h = harness({ learned: ['buy', 'merge', 'mergeLine', 'deploy'], world: world({ gold: 1, line: slots(LINE_SIZE, { 0: u('ember', 2) }) }) })
+    const h = harness({ learned: ['buy', 'merge', 'mergeLine', 'deploy'], world: world({ gold: 1, line: slots(LINE_BASE, { 0: u('ember', 2) }) }) })
     h.advance(1000)
     const a = h.engine.active.value
     expect(a?.id).toBe('fight')
@@ -316,7 +316,7 @@ describe('fight', () => {
   it('stays quiet while there is still gold and something to buy — unless the player stalls 5 s', () => {
     const h = harness({
       learned: ['buy', 'merge', 'mergeLine', 'deploy'],
-      world: world({ gold: 7, line: slots(LINE_SIZE, { 0: u('ember') }), offers: [unitOffer(1, 'frost')] })
+      world: world({ gold: 7, line: slots(LINE_BASE, { 0: u('ember') }), offers: [unitOffer(1, 'frost')] })
     })
     h.advance(4500)
     expect(h.activeId()).toBeNull()
@@ -332,7 +332,8 @@ describe('fight', () => {
 })
 
 describe('arrange', () => {
-  const rangedFront = world({ gold: 0, line: slots(LINE_SIZE, { 0: u('frost'), 1: u('ember') }) })
+  // a ranged Frost in the front row, a melee Ember waiting in the back row (slot 3)
+  const rangedFront = world({ gold: 0, line: slots(LINE_BASE, { 0: u('frost'), 3: u('ember') }) })
   const basics: LessonId[] = ['buy', 'merge', 'mergeLine', 'deploy', 'fight']
 
   it('shows a soft swap arc between a ranged unit in front and a melee unit behind', () => {
@@ -340,8 +341,8 @@ describe('arrange', () => {
     h.advance(2000)
     const a = h.engine.active.value
     expect(a?.id).toBe('arrange')
-    expect(a?.plan.arcs?.map((x) => [x.from, x.to, !!x.soft])).toEqual([['line-0', 'line-1', true], ['line-1', 'line-0', true]])
-    h.emit({ type: 'move', from: { zone: 'line', index: 0 }, to: { zone: 'line', index: 1 }, swapped: true })
+    expect(a?.plan.arcs?.map((x) => [x.from, x.to, !!x.soft])).toEqual([['line-0', 'line-3', true], ['line-3', 'line-0', true]])
+    h.emit({ type: 'move', from: { zone: 'line', index: 0 }, to: { zone: 'line', index: 3 }, swapped: true })
     expect(h.engine.isLearned('arrange')).toBe(true)
   })
 
@@ -364,7 +365,7 @@ describe('arrange', () => {
   })
 
   it('a melee front line is fine — no hint', () => {
-    const h = harness({ learned: basics, world: world({ gold: 0, line: slots(LINE_SIZE, { 0: u('stone'), 1: u('frost') }) }) })
+    const h = harness({ learned: basics, world: world({ gold: 0, line: slots(LINE_BASE, { 0: u('stone'), 1: u('frost') }) }) })
     h.advance(3000)
     expect(h.activeId()).not.toBe('arrange')
   })
@@ -437,7 +438,7 @@ describe('earned-feature lessons', () => {
     const h = harness({
       learned: basics,
       features: ['relics'],
-      world: world({ gold: 6, line: slots(LINE_SIZE, { 0: u('ember', 3) }), bench: slots(BENCH_SIZE, { 0: u('frost') }), offers: [relicOffer(4, 'soulPact')] })
+      world: world({ gold: 6, line: slots(LINE_BASE, { 0: u('ember', 3) }), bench: slots(BENCH_SIZE, { 0: u('frost') }), offers: [relicOffer(4, 'soulPact')] })
     })
     h.advance(1000)
     const a = h.engine.active.value
@@ -451,7 +452,7 @@ describe('earned-feature lessons', () => {
     const h = harness({
       learned: [...basics, 'arrange'],
       features: ['reroll'],
-      world: world({ round: 4, gold: 2, line: slots(LINE_SIZE, { 0: u('stone') }), offers: [unitOffer(1, 'sky'), unitOffer(1, 'ember')] })
+      world: world({ round: 4, gold: 2, line: slots(LINE_BASE, { 0: u('stone') }), offers: [unitOffer(1, 'sky'), unitOffer(1, 'ember')] })
     })
     h.advance(1750)
     const plan = h.engine.active.value?.plan
@@ -464,10 +465,10 @@ describe('earned-feature lessons', () => {
 
   it('reroll: quiet without gold — unless the shop\'s free rotation is up', () => {
     const offers = [unitOffer(1, 'sky')]
-    const broke = harness({ learned: [...basics, 'arrange'], features: ['reroll'], world: world({ round: 4, gold: 0, line: slots(LINE_SIZE, { 0: u('stone') }), offers }) })
+    const broke = harness({ learned: [...basics, 'arrange'], features: ['reroll'], world: world({ round: 4, gold: 0, line: slots(LINE_BASE, { 0: u('stone') }), offers }) })
     broke.advance(3000)
     expect(broke.activeId()).not.toBe('reroll')
-    const free = harness({ learned: [...basics, 'arrange', 'boss'], features: ['reroll'], world: world({ round: 5, gold: 0, line: slots(LINE_SIZE, { 0: u('stone') }), offers }) })
+    const free = harness({ learned: [...basics, 'arrange', 'boss'], features: ['reroll'], world: world({ round: 5, gold: 0, line: slots(LINE_BASE, { 0: u('stone') }), offers }) })
     free.advance(3000)
     expect(free.activeId()).toBe('reroll')
   })
@@ -475,7 +476,7 @@ describe('earned-feature lessons', () => {
   it('sell: a full bench turns the shop into a coin zone and arcs the weakest unit into it', () => {
     const bench = slots(BENCH_SIZE, Object.fromEntries(Array.from({ length: BENCH_SIZE }, (_, i) => [i, u((['ember', 'frost', 'stone', 'sky'] as const)[i % 4], 2 + (i >> 2))])))
     bench[5] = u('sky', 1)
-    const line = slots(LINE_SIZE, { 0: u('ember', 4), 1: u('frost', 4), 2: u('stone', 4), 3: u('sky', 4), 4: u('void', 3) })
+    const line = slots(LINE_BASE, { 0: u('ember', 4), 1: u('frost', 4), 2: u('stone', 4), 3: u('sky', 4), 4: u('void', 3) })
     // (the ember / frost pair would also cross-merge: that lesson is learned here)
     const h = harness({ learned: [...basics, 'crossMerge'], features: ['sell'], world: world({ round: 8, gold: 5, bench, line }) })
     h.advance(1000)
@@ -492,7 +493,7 @@ describe('earned-feature lessons', () => {
       learned: [...basics, 'arrange', 'reroll', 'rankOffer'],
       features: ['freeze'],
       // 10 gold: the old lesson waited for the gold to be spent and never showed here.
-      world: world({ runIndex: 3, gold: 10, line: slots(LINE_SIZE, { 0: u('stone', 2) }), offers: [unitOffer(1, 'sky', 1), unitOffer(2, 'stone', 2), unitOffer(3, 'ember', 1)] })
+      world: world({ runIndex: 3, gold: 10, line: slots(LINE_BASE, { 0: u('stone', 2) }), offers: [unitOffer(1, 'sky', 1), unitOffer(2, 'stone', 2), unitOffer(3, 'ember', 1)] })
     })
     h.advance(1750)
     const a = h.engine.active.value
@@ -547,7 +548,7 @@ describe('moments', () => {
   })
 
   it('boss: the first boss round looms a silhouette in the portal, then retires', () => {
-    const h = harness({ learned: ['buy', 'merge', 'mergeLine', 'deploy', 'fight'], world: world({ round: 5, gold: 10, line: slots(LINE_SIZE, { 0: u('ember', 3) }) }) })
+    const h = harness({ learned: ['buy', 'merge', 'mergeLine', 'deploy', 'fight'], world: world({ round: 5, gold: 10, line: slots(LINE_BASE, { 0: u('ember', 3) }) }) })
     h.advance(1000)
     expect(h.engine.active.value?.plan.moment).toEqual({ kind: 'boss', boss: 'slime-tower' })
     h.advance(4500)
@@ -556,7 +557,7 @@ describe('moments', () => {
 
   it('benchFull: a blocked buy points at the twins, and a merge clears it', () => {
     const bench = slots(BENCH_SIZE, Object.fromEntries(Array.from({ length: BENCH_SIZE }, (_, i) => [i, u('ember', 1 + (i % 4))])))
-    const line = slots(LINE_SIZE, { 0: u('stone', 3), 1: u('frost', 3), 2: u('sky', 3), 3: u('stone', 2), 4: u('sky', 2) })
+    const line = slots(LINE_BASE, { 0: u('stone', 3), 1: u('frost', 3), 2: u('sky', 3), 3: u('stone', 2), 4: u('sky', 2) })
     const h = harness({ learned: ['buy', 'merge', 'mergeLine', 'deploy', 'fight'], world: world({ gold: 5, bench, line }) })
     h.advance(1000)
     expect(h.activeId()).not.toBe('benchFull')
@@ -621,7 +622,7 @@ describe('the first run: buy → merge → deploy → fight inside ~15 s (GDD §
     h.emit({ type: 'place', unit: u('ember', 2), to: { zone: 'line', index: 0 } })
     offers[2] = { ...offers[2]!, sold: true }
     h.emit({ type: 'buy', unit: u('ember'), to: { zone: 'bench', index: 0 }, offerIndex: 2 })
-    h.setWorld(world({ gold: 1, offers: [...offers], line: slots(LINE_SIZE, { 0: u('ember', 2) }), bench: slots(BENCH_SIZE, { 0: u('ember') }) }))
+    h.setWorld(world({ gold: 1, offers: [...offers], line: slots(LINE_BASE, { 0: u('ember', 2) }), bench: slots(BENCH_SIZE, { 0: u('ember') }) }))
     watchFor(1500)
     expect(seen.fight).toBeLessThanOrEqual(15500)
     expect(Object.keys(seen)).toEqual(['buy', 'merge', 'deploy', 'fight'])
@@ -696,7 +697,7 @@ describe('the shop hints keep coming back through round 3 of the first run (owne
     // Owns the prologue's rank-2 unit only — no pair, empty bench: buy / merge /
     // deploy used to have nothing to show (playtest 2026-12-19).
     const shop = (round: number) => world({
-      round, gold: 10, line: slots(LINE_SIZE, { 0: u('ember', 2) }),
+      round, gold: 10, line: slots(LINE_BASE, { 0: u('ember', 2) }),
       offers: [unitOffer(1, 'frost'), unitOffer(2, 'ember'), unitOffer(3, 'ember')]
     })
     const h = harness({ world: shop(1) })
@@ -714,5 +715,42 @@ describe('the shop hints keep coming back through round 3 of the first run (owne
     const h = harness({ learned: ['buy'], world: twins({ runIndex: 2, profile: { runsStarted: 2, runsFinished: 1, trophies: 0, discovered: [] } }) })
     h.emit({ type: 'merge', result: u('ember', 2), at: { zone: 'bench', index: 0 }, discovered: false })
     expect(h.engine.isLearned('merge')).toBe(true)
+  })
+})
+
+describe('the first-run lesson diet (0.6.1 analysis, idea 5)', () => {
+  const basics: LessonId[] = ['buy', 'merge', 'mergeLine', 'fight']
+  it('round 1 teaches the core loop only: no deploy hint, no arrange', () => {
+    const r1 = world({ round: 1, gold: 0, line: slots(LINE_BASE, { 0: u('frost') }), bench: slots(BENCH_SIZE, { 0: u('stone') }) })
+    const h = harness({ diet: true, learned: basics, world: r1 })
+    h.advance(6000)
+    expect(h.activeId()).toBeNull()
+    // the same shop in round 2 does teach the deploy
+    h.setWorld({ ...r1, round: 2 })
+    h.advance(6000)
+    expect(h.activeId()).toBe('deploy')
+  })
+  it('round 2: one new lesson per shop; the next shop may bring the next', () => {
+    const w2 = world({ round: 2, gold: 0, line: slots(LINE_BASE, { 0: u('frost'), 3: u('ember') }), bench: slots(BENCH_SIZE, { 0: u('stone') }) })
+    const h = harness({ diet: true, learned: basics, world: w2 })
+    h.advance(6000)
+    const first = h.activeId()
+    expect(first).not.toBeNull()
+    h.emit(first === 'deploy' ? { type: 'place', to: { zone: 'line', index: 1 } } as never : { type: 'move', from: { zone: 'line', index: 0 }, to: { zone: 'line', index: 3 }, swapped: true })
+    h.touch()
+    h.advance(6000)
+    // the other one waits for the next shop
+    expect([null, first]).toContain(h.activeId())
+    h.setWorld({ ...w2, round: 3 })
+    h.touch()
+    h.advance(6000)
+    expect(h.activeId()).not.toBeNull()
+  })
+  it('nothing during the first run\'s round-1 fight', () => {
+    const fight1 = world({ phase: 'battle', round: 1, line: slots(LINE_BASE, { 0: u('ember', 2), 1: u('frost') }) })
+    const h = harness({ diet: true, learned: basics, features: ['speed'], world: fight1 })
+    h.emit({ type: 'fight' } as never)
+    h.advance(8000)
+    expect(h.activeId()).toBeNull()
   })
 })

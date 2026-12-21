@@ -261,12 +261,19 @@ export default {
   'legion': {
     // Roadmap #1 (Phase B/C): HUD labels, rival banner, merge hint, row tags.
     'hud': { 'lives': 'ชีวิต', 'wins': 'ชนะ {n}/{max}' },
+    // 0.6.1 experiments (owner 2026-12-21): boss countdown, prologue card, fusion medallion. {n} = rounds; {name}/{a}/{b} = unit / family names.
+    'boss': { 'in': 'บอสในอีก {n}', 'now': 'รอบบอส!' },
+    'prologue': { 'free': 'ฟรี', 'cardAria': '{name} ฟรี: แตะเพื่อรวมกับตัวแฝด' },
+    'fusionTease': { 'caption': 'ฟิวชันใหม่รออยู่!', 'aria': 'คำใบ้ฟิวชัน: {a} และ {b} รวมเป็นยูนิตใหม่' },
     'rival': { 'unknown': 'กองทัพคู่แข่ง', 'round': 'รอบ {n}', 'aria': 'คู่แข่งถัดไป: {name} รอบ {n}' },
     'hint': { 'merge': 'สองตัวเหมือนกันรวมเป็นตัวที่แกร่งกว่า!', 'mergeRankUp': 'รวมยูนิตเพื่อเลื่อนแรงก์!' },
     'rows': { 'front': 'แถวหน้า +20% HP', 'back': 'แถวหลัง +20% ดาเมจ' }, 'nudge': { 'benchTitle': 'ยูนิตบนม้านั่งไม่ต่อสู้', 'benchBody': 'ลากไปไว้ในแนวรบ!', 'emptyTitle': 'แนวรบของคุณว่างเปล่า', 'emptyBody': 'ลากยูนิตไปไว้ในแนวรบ!' }, 'drop': { 'gold': 'ทองไม่พอ', 'mismatch': 'รวมได้เฉพาะยูนิตที่เหมือนกัน วางบนแท่นว่างหรือบนยูนิตคู่แฝดของมัน', 'maxRank': 'แรงก์สูงสุด: รวมต่อไม่ได้แล้ว', 'skillSlot': 'วัตถุโบราณต้องใส่ในช่องวัตถุโบราณ', 'skillOwned': 'คุณมีวัตถุโบราณนี้แล้ว', 'skillsFull': 'ช่องวัตถุโบราณเต็มหมดแล้ว', 'pactTarget': 'พันธสัญญาวิญญาณต้องมียูนิตที่อ่อนกว่าเพื่อสังเวย', 'sold': 'ซื้อแล้ว', 'onPad': 'วางบนแท่นในแนวรบของคุณ', 'benched': '{name} ย้ายไปนั่งม้านั่งและไม่ได้สู้ศึกนี้' },
     // The one word on the thumb-zone button.
     'fight': 'ต่อสู้',
     'recap': {
+      // The next opponent under a round 1–4 victory. {n} = round number.
+      'nextUp': 'ถัดไป · รอบ {n}',
+      'nextBoss': 'ถัดไป · บอสรอบ {n}',
       'win': 'ชัยชนะ!',
       'bossWin': 'ล้มบอสแล้ว!',
       'loss': 'พ่ายแพ้',
@@ -301,6 +308,8 @@ export default {
   },
   // Battle theatre inside the arena — banners, speed toggle, meteor. Owner: arena.
   'legionArena': {
+    // The padlocked 6th line pad (opens with the first crowned run).
+    'lockedSlot': 'ช่องแนวรบ 6: ล็อกอยู่ ชนะหนึ่งรอบเล่นเพื่อปลดล็อก',
     // "vs" card of the battle intro; the boss tag replaces the trophy count on boss rounds.
     'vs': 'VS',
     'boss': 'บอส',
@@ -363,7 +372,7 @@ export default {
       'ember': { 'l2': 'ทุกการโจมตีติดไฟ', 'l4': 'ศัตรูที่ติดไฟระเบิดเมื่อล้ม', 'l5': "เผาร้อนขึ้น ระเบิดกว้างขึ้น" },
       'frost': { 'l2': 'ศัตรูเริ่มการต่อสู้โดยถูกทำให้ช้า', 'l4': 'โนวาเยือกแข็งถล่มแนวศัตรูที่ 3 วิ', 'l5': "โนวาน้ำแข็งกลับมาทุก 6 วิ" },
       'stone': { 'l2': 'ยูนิตแถวหน้าเริ่มพร้อมโล่ใหญ่', 'l4': 'ทุกยูนิตเริ่มพร้อมโล่ การโจมตีประชิดผลักถอย', 'l5': "ทุกยูนิตลดความเสียหายเพิ่ม 10%" },
-      'sky': { 'l2': 'โอกาสคริติคอล +10% ทั้งแนวรบ', 'l4': 'คริติคอลแรงขึ้นสามเท่า', 'l5': "คริติคอลมากขึ้นอีกและโจมตีเร็วขึ้น 10%" },
+      'sky': { 'l2': 'โอกาสคริติคอล +12% ทั้งแนวรบ', 'l4': 'คริติคอลแรงขึ้นสามเท่า', 'l5': "คริติคอลมากขึ้นอีกและโจมตีเร็วขึ้น 10%" },
       'void': { 'l2': 'หลุมดำเปิดเกมดูดศัตรูมารวมกัน', 'l4': 'หลุมดำใหม่ทุก 5 วิ', 'l5': "หลุมดำทุก 3.5 วิ" },
       'curio': { 'l2': 'ทุกการโจมตีครั้งที่ 2 ปล่อยสายฟ้าลูกโซ่', 'l4': 'ลูกโซ่กระโดดไกลขึ้น โดนเพิ่มอีกตัวและทำให้มึนงง', 'l5': "สายฟ้าโซ่กระโดดเพิ่มอีกหนึ่งตัวและสตันนานขึ้น" },
       'tide': { 'l2': 'การโจมตีจากแถวหลังฮีลยูนิตที่อ่อนแอที่สุด', 'l4': 'ทุกการโจมตีติดพิษ', 'l5': "ฮีลแรงขึ้น พิษลึกขึ้น" },
@@ -528,6 +537,12 @@ export default {
     },
     // Run-end screen. {wins} / {rounds} / {n} / {total} are integers; {name} a family or relic.
     'runEnd': {
+      // First crown: the 6th pad unlocks. Fusion goals: {name} = fusion, {a}/{b} = parent families.
+      'slotTitle': 'ปลดล็อกแท่นรบที่ 6 แล้ว!',
+      'slotBody': 'แนวรบของคุณใส่ได้ 6 ยูนิตแล้ว',
+      'fusionsTitle': 'ฟิวชันข้ามตระกูล',
+      'fusionsHint': 'ตั้งแต่รอบ 5 รวม T1 ของสองตระกูลเป็นยูนิตใหม่!',
+      'fusionAria': '{name}: รวม {a} และ {b}',
       'crowned': 'สวมมงกุฎ!',
       'defeat': 'กองทัพล่มสลาย',
       'winsAria': 'ชนะ {n} จาก {total} ครั้ง',

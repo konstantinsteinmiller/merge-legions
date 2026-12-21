@@ -36,7 +36,9 @@ import { lineTraits } from '@/game/legion/stats'
 import {
   BENCH_SIZE,
   goldForRound,
+  LINE_BASE,
   LINE_SIZE,
+  MIN_UNIT_COST,
   RELIC_SLOTS,
   REROLL_COST,
   freeRerollRound,
@@ -118,11 +120,13 @@ const blocked = (state: RunState, reason: BlockReason): Blocked => ({ ok: false,
 
 // ─── Locations ──────────────────────────────────────────────────────────────
 
-export const zoneSize = (zone: UnitLoc['zone']): number => (zone === 'bench' ? BENCH_SIZE : LINE_SIZE)
+/** Slots of a zone: the bench's 8; the line's `s.line.length` (5, or 6 once a run was won), LINE_SIZE without a run. */
+export const zoneSize = (zone: UnitLoc['zone'], s?: Pick<RunState, 'line'>): number =>
+  (zone === 'bench' ? BENCH_SIZE : Math.min(LINE_SIZE, s?.line.length ?? LINE_SIZE))
 
-export const isValidLoc = (loc: UnitLoc | null | undefined): loc is UnitLoc =>
+export const isValidLoc = (loc: UnitLoc | null | undefined, s?: Pick<RunState, 'line'>): loc is UnitLoc =>
   !!loc && (loc.zone === 'bench' || loc.zone === 'line') &&
-  Number.isInteger(loc.index) && loc.index >= 0 && loc.index < zoneSize(loc.zone)
+  Number.isInteger(loc.index) && loc.index >= 0 && loc.index < zoneSize(loc.zone, s)
 
 export const sameLoc = (a: UnitLoc, b: UnitLoc): boolean => a.zone === b.zone && a.index === b.index
 
@@ -138,7 +142,7 @@ export const parseLocKey = (key: string): UnitLoc | null => {
 }
 
 export const unitAt = (s: RunState, loc: UnitLoc): LegionUnit | null =>
-  isValidLoc(loc) ? ((loc.zone === 'bench' ? s.bench : s.line)[loc.index] ?? null) : null
+  isValidLoc(loc, s) ? ((loc.zone === 'bench' ? s.bench : s.line)[loc.index] ?? null) : null
 
 /** Every owned unit with its location: bench first (index order), then line. */
 export const ownedWithLoc = (s: RunState): { unit: LegionUnit; loc: UnitLoc }[] => {
@@ -230,6 +234,8 @@ export interface NewRunArgs {
   seed: number
   runId: string
   ctx: ShopContext
+  /** Line slots (`lineSlotsFor(profile.crowns)`): 5, or 6 once a run was won. Default 5. */
+  lineSlots?: number
 }
 
 /**
@@ -244,9 +250,17 @@ export interface NewRunArgs {
  * (0.2.6 handed over a merged Ember + a Sky that stayed and the early rounds were won
  * without the shop; a single T1 is one card's worth, and the rounds are tuned.)
  */
-export const SHOW_OFF_LINE: readonly { slot: number; unit: UnitRef }[] = [
-  { slot: 0, unit: { family: 'ember', rank: 1 } }
+export const SHOW_OFF_LINE: readonly { slot: number; unit: UnitRef; lent?: true }[] = [
+  { slot: 0, unit: { family: 'ember', rank: 1 } },
+  // Idea 2 (0.6.1 analysis, owner 2026-12-21, an "unsure" experiment): "a prologue that is a
+  // legion, not a lesson" — two Stones fight beside the Mote (their trait shields the front),
+  // against a horde from the rift. They are LENT: closing the prologue keeps only the Mote's
+  // family on the line, so round 1 is balanced exactly as before.
+  { slot: 1, unit: { family: 'stone', rank: 1 }, lent: true },
+  { slot: 2, unit: { family: 'stone', rank: 2 }, lent: true }
 ]
+/** Families the prologue lends (dropped when it closes). */
+const SHOW_OFF_LENT: ReadonlySet<string> = new Set(SHOW_OFF_LINE.filter((e) => e.lent).map((e) => e.unit.family))
 
 /**
  * #16 (owner, 2026-12-17; event analysis 0.4.6 hook 1): the prologue's first input is the core
@@ -265,8 +279,11 @@ export const SHOW_OFF_METEOR_HP = 0.35
  * swings). Owner, 2026-12-18: keep the normal pace and lower the stats instead — every unit on
  * both sides starts with this fraction of its HP, so blows, damage numbers and animations are
  * the ordinary ones and the tuned knife-edge win (and the aimed meteor) still lands in ~6 sim s.
+ * Idea 2 (0.6.1, 2026-12-21): 0.3 → 0.12 for the 3-unit legion against six walkers — the coached
+ * meteor tap (at its ready second) wins at ~35 % in 3–5 sim s; never tapped, the horde's knife-edge
+ * fight runs up to ~8 sim s (a fallback: the painted hand taps the meteor the moment it is ready).
  */
-export const SHOW_OFF_HP_SCALE = 0.3
+export const SHOW_OFF_HP_SCALE = 0.12
 
 /** The show-off fight is waiting for its tap (the prologue's shop phase: no shop, only the fight). */
 export const isBattleFirst = (s: Pick<RunState, 'phase' | 'showOff'>): boolean =>
@@ -286,7 +303,7 @@ export const newRun = (a: NewRunArgs): RunState => {
     gold: 0,
     phase: 'shop',
     bench: Array.from({ length: BENCH_SIZE }, () => null),
-    line: Array.from({ length: LINE_SIZE }, () => null),
+    line: Array.from({ length: Math.max(LINE_BASE, Math.min(LINE_SIZE, Math.floor(a.lineSlots ?? LINE_BASE))) }, () => null),
     relics: [],
     shop: { offers: [], rerolls: 0, adRerollUsed: false },
     opponent: null,
@@ -366,7 +383,7 @@ export const buy = (s: RunState, offerIndex: number, to?: UnitLoc): BuyResult =>
   }
   let mergedRef: UnitRef | null = null
   if (to !== undefined) {
-    if (!isValidLoc(to) || !slotOpen(s, to)) return blocked(s, 'badLoc')
+    if (!isValidLoc(to, s) || !slotOpen(s, to)) return blocked(s, 'badLoc')
     target = to
     occupant = unitAt(s, to)
     if (occupant) {
@@ -440,7 +457,7 @@ export const soulPact = (s: RunState, offerIndex: number, target: UnitLoc): Soul
   const offer = offerAt(s, offerIndex)
   if (!offer || offer.kind !== 'relic' || offer.relic !== 'soulPact') return blocked(s, 'badOffer')
   if (offer.sold) return blocked(s, 'sold')
-  if (!isValidLoc(target)) return blocked(s, 'badLoc')
+  if (!isValidLoc(target, s)) return blocked(s, 'badLoc')
   const t = unitAt(s, target)
   if (!t) return blocked(s, 'badLoc')
   if (s.gold < offer.cost) return blocked(s, 'gold')
@@ -460,7 +477,7 @@ export const soulPact = (s: RunState, offerIndex: number, target: UnitLoc): Soul
  */
 export const moveUnit = (s: RunState, from: UnitLoc, to: UnitLoc): MoveResult => {
   if (s.phase !== 'shop') return blocked(s, 'phase')
-  if (!isValidLoc(from) || !isValidLoc(to) || sameLoc(from, to) || !slotOpen(s, to)) return blocked(s, 'badLoc')
+  if (!isValidLoc(from, s) || !isValidLoc(to, s) || sameLoc(from, to) || !slotOpen(s, to)) return blocked(s, 'badLoc')
   const unit = unitAt(s, from)
   if (!unit) return blocked(s, 'badLoc')
   const other = unitAt(s, to)
@@ -488,7 +505,7 @@ export const moveUnit = (s: RunState, from: UnitLoc, to: UnitLoc): MoveResult =>
 /** Sell an owned unit for `sellValue(rank)` gold. */
 export const sell = (s: RunState, from: UnitLoc): SellResult => {
   if (s.phase !== 'shop') return blocked(s, 'phase')
-  if (!isValidLoc(from)) return blocked(s, 'badLoc')
+  if (!isValidLoc(from, s)) return blocked(s, 'badLoc')
   const unit = unitAt(s, from)
   if (!unit) return blocked(s, 'badLoc')
   const d = draft(s)
@@ -503,9 +520,22 @@ export const sell = (s: RunState, from: UnitLoc): SellResult => {
 export const adRerollEligible = (s: RunState): boolean =>
   s.phase === 'shop' && s.gold < REROLL_COST && !s.shop.adRerollUsed && (s.adRerolls ?? 0) < AD_REROLLS_PER_RUN && !freeRerollReady(s)
 
-/** This shop's free reroll (every FREE_REROLL_EVERY rounds) is still unused. */
-export const freeRerollReady = (s: Pick<RunState, 'phase' | 'round' | 'shop'>): boolean =>
-  s.phase === 'shop' && freeRerollRound(s.round) && !s.shop.freeRerollUsed
+/**
+ * Idea 4 of the 0.6.1 event analysis (owner 2026-12-21, an "unsure" experiment): no dead shop in
+ * the first run. In rounds EMPTY_SHOP_FREE_ROUNDS, once a shop's unit cards are all sold and gold
+ * is left (≥ 1, a card's price), its next reroll is free — the button turns "Free" and glows.
+ * (R02: 24 % of the players spent nothing, 63 % about a fifth of their gold.)
+ */
+export const EMPTY_SHOP_FREE_ROUNDS: readonly [number, number] = [2, 3]
+export const emptyShopFreeReroll = (s: Pick<RunState, 'phase' | 'round' | 'shop'> & Partial<Pick<RunState, 'runIndex' | 'gold' | 'showOff'>>): boolean =>
+  s.phase === 'shop' && s.runIndex === 1 && !s.showOff &&
+  s.round >= EMPTY_SHOP_FREE_ROUNDS[0] && s.round <= EMPTY_SHOP_FREE_ROUNDS[1] &&
+  (s.gold ?? 0) >= MIN_UNIT_COST &&
+  s.shop.offers.some((o) => o.kind === 'unit') && s.shop.offers.every((o) => o.kind !== 'unit' || o.sold)
+
+/** This shop's free reroll (every FREE_REROLL_EVERY rounds, or a first-run empty shop) is still unused. */
+export const freeRerollReady = (s: Pick<RunState, 'phase' | 'round' | 'shop'> & Partial<Pick<RunState, 'runIndex' | 'gold' | 'showOff'>>): boolean =>
+  s.phase === 'shop' && !s.shop.freeRerollUsed && (freeRerollRound(s.round) || emptyShopFreeReroll(s))
 
 /** Reroll every non-frozen card: free on an every-5th-round shop's first reroll,
  *  else `REROLL_COST` gold, or `ad: true` (the rewarded free reroll — once per
@@ -688,7 +718,7 @@ export const closeRecap = (s: RunState, ctx: ShopContext): RecapClosed => {
       wins: 0,
       lives: s.maxLives,
       bench: s.bench.map(() => null),
-      line: s.line.slice(),
+      line: s.line.map((u) => (u && SHOW_OFF_LENT.has(u.family) ? null : u)),
       history: [],
       opponent: null,
       battleInputs: []
@@ -773,7 +803,8 @@ export const sanitizeRun = (raw: unknown): RunState | null => {
   const r = raw as Record<string, unknown>
   if (r.v !== 1 || typeof r.runId !== 'string' || !PHASES.includes(r.phase as RunPhase)) return null
   const bench = sanitizeSlots(r.bench, BENCH_SIZE)
-  const line = sanitizeSlots(r.line, LINE_SIZE)
+  // 5 or 6 slots, as the run was opened (older saves: 5)
+  const line = sanitizeSlots(r.line, Array.isArray(r.line) && r.line.length >= LINE_SIZE ? LINE_SIZE : LINE_BASE)
   // Duplicate uids (a corrupt merge of two snapshots) would confuse keyed
   // rendering — re-number the later copies.
   const seen = new Set<number>()

@@ -56,6 +56,8 @@ export interface LessonEngineDeps {
   revealGapMs?: number
   /** A feature reveal is about to pop — it goes first (optional). */
   revealPending?: () => boolean
+  /** The first-run lesson diet (`DIET_CORE`; default on — unit tests of single lessons turn it off). */
+  diet?: boolean
   /** Breath after a blocker (modal, discovery reveal, drag) clears, ms (default 700) —
    *  the reveal queue pops first, and the player gets a beat to look again. */
   settleAfterBlockMs?: number
@@ -103,6 +105,17 @@ export interface LessonEngine {
 }
 
 export const DEFAULT_IDLE_MS = 900
+
+/**
+ * The lesson diet — idea 5 of the 0.6.1 event analysis (owner 2026-12-21, an "unsure"
+ * experiment; 3.2 new lessons per player in R01's 25-second shop, the worst shop step):
+ *   - the first run's round-1 shop teaches the core loop only (`DIET_CORE`);
+ *   - its shops through `DIET_UNTIL_ROUND` show at most ONE never-seen lesson besides it;
+ *   - nothing during the first run's round-1 fight (the prologue keeps its meteor lesson).
+ * Deferred lessons simply come up from round 2 on (rank, deploy, trait chips, rankBattle …).
+ */
+export const DIET_CORE: ReadonlySet<LessonId> = new Set<LessonId>(['buy', 'merge', 'mergeLine', 'fight'])
+export const DIET_UNTIL_ROUND = 2
 const EXPOSURE_MIN_MS = 1200
 
 export const createLessonEngine = (deps: LessonEngineDeps, defs: readonly LessonDef[] = LESSON_DEFS): LessonEngine => {
@@ -114,6 +127,8 @@ export const createLessonEngine = (deps: LessonEngineDeps, defs: readonly Lesson
   const pending = new Map<LessonId, PendingTrigger>()
   const stats = new Map<LessonId, LessonStat>()
   const startedAt = deps.now()
+  /** The diet's one new lesson of the current shop (`DIET_UNTIL_ROUND`). */
+  let dietShop: { round: number; id: LessonId } | null = null
   let lastTick = startedAt
   let battleClock = 0
   let lastRevealAt = Number.NEGATIVE_INFINITY
@@ -194,10 +209,25 @@ export const createLessonEngine = (deps: LessonEngineDeps, defs: readonly Lesson
     showing: active.value?.id === def.id
   })
 
+  const seenBefore = (id: LessonId): boolean => {
+    const s = stats.get(id)
+    return !!s && (s.exposures > 0 || s.counted || s.visibleMs > 0)
+  }
+  const dietOn = deps.diet ?? true
+  const dietBlocks = (def: LessonDef, w: LessonWorld): boolean => {
+    if (!dietOn || w.runIndex !== 1 || w.showOff) return false
+    if (w.round === 1 && w.phase === 'battle') return true
+    if (w.phase !== 'shop' || w.round > DIET_UNTIL_ROUND || DIET_CORE.has(def.id)) return false
+    if (w.round === 1) return true
+    if (seenBefore(def.id)) return false
+    return !!dietShop && dietShop.round === w.round && dietShop.id !== def.id
+  }
+
   const candidate = (w: LessonWorld, now: number): { def: LessonDef; plan: LessonPlan; ctx: LessonCtx } | null => {
     const known = deps.firstTimerKnown()
     for (const def of defs) {
       if (learned.value.has(def.id)) continue
+      if (dietBlocks(def, w)) continue
       if (!def.phases.includes(w.phase)) continue
       if (def.core && !known) continue
       const pend = pending.get(def.id) ?? null
@@ -290,6 +320,9 @@ export const createLessonEngine = (deps: LessonEngineDeps, defs: readonly Lesson
       return
     }
     if (a) endExposure()
+    if (w.runIndex === 1 && w.phase === 'shop' && w.round <= DIET_UNTIL_ROUND && !DIET_CORE.has(cand.def.id) && !seenBefore(cand.def.id)) {
+      dietShop = { round: w.round, id: cand.def.id }
+    }
     active.value = { id: cand.def.id, plan: cand.plan, key, since: now }
   }
 

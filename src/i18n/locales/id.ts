@@ -259,11 +259,18 @@ export default {
   'legion': {
     // Roadmap #1 (Phase B/C): HUD labels, rival banner, merge hint, row tags.
     'hud': { 'lives': 'Nyawa', 'wins': 'Menang {n}/{max}' },
+    // 0.6.1 experiments (owner 2026-12-21): boss countdown, prologue card, fusion medallion. {n} = rounds; {name}/{a}/{b} = unit / family names.
+    'boss': { 'in': 'Bos dalam {n}', 'now': 'Ronde bos!' },
+    'prologue': { 'free': 'Gratis', 'cardAria': '{name} gratis: ketuk untuk menggabungkannya dengan kembarannya' },
+    'fusionTease': { 'caption': 'Fusi baru menantimu!', 'aria': 'Petunjuk fusi: {a} dan {b} bergabung menjadi unit baru' },
     'rival': { 'unknown': 'Legiun saingan', 'round': 'Ronde {n}', 'aria': 'Lawan berikutnya: {name}, ronde {n}' },
     'hint': { 'merge': 'Dua yang sama jadi satu yang lebih kuat!', 'mergeRankUp': 'Gabungkan unit untuk naik peringkat!' },
     'rows': { 'front': 'Depan +20% HP', 'back': 'Belakang +20% DMG' }, 'nudge': { 'benchTitle': 'Unit di bangku tidak bertarung', 'benchBody': 'Seret ke barisan!', 'emptyTitle': 'Barisanmu kosong', 'emptyBody': 'Seret satu unit ke barisan!' }, 'drop': { 'gold': 'Emas tidak cukup', 'mismatch': 'Hanya unit identik yang bisa digabung. Lepaskan di landasan kosong atau di kembarannya.', 'maxRank': 'Peringkat maksimum: tidak bisa digabung lagi', 'skillSlot': 'Relik ditaruh di slot relik', 'skillOwned': 'Kamu sudah punya relik ini', 'skillsFull': 'Semua slot relik sudah penuh', 'pactTarget': 'Pakta Jiwa butuh unit yang lebih lemah untuk dikorbankan', 'sold': 'Sudah dibeli', 'onPad': 'Lepaskan di landasan di barisanmu', 'benched': '{name} pindah ke bangku dan tidak ikut bertarung kali ini' },
     'fight': 'Tempur',
     'recap': {
+      // The next opponent under a round 1–4 victory. {n} = round number.
+      'nextUp': 'Berikutnya · Ronde {n}',
+      'nextBoss': 'Berikutnya · Bos ronde {n}',
       'win': 'Menang!',
       'bossWin': 'Bos tumbang!',
       'loss': 'Kalah',
@@ -296,6 +303,8 @@ export default {
   },
   // Battle theatre inside the arena — banners, speed toggle, meteor.
   'legionArena': {
+    // The padlocked 6th line pad (opens with the first crowned run).
+    'lockedSlot': 'Slot barisan 6: terkunci, menangkan satu run untuk membukanya',
     'vs': 'VS',
     'boss': 'BOS',
     'trophies': '{n} trofi',
@@ -345,7 +354,7 @@ export default {
       'ember': { 'l2': 'Semua seranganmu membakar', 'l4': 'Musuh yang terbakar meledak saat tumbang', 'l5': "Bakaran lebih panas, ledakan lebih luas" },
       'frost': { 'l2': 'Musuh memulai pertarungan dalam keadaan lambat', 'l4': 'Nova beku menghantam barisan musuh pada 3 dtk', 'l5': "Nova beku kembali tiap 6 dtk" },
       'stone': { 'l2': 'Unit terdepanmu mulai dengan perisai besar', 'l4': 'Semua unit mulai berperisai; serangan jarak dekat memukul mundur', 'l5': "Tiap unit menahan 10% kerusakan lebih banyak" },
-      'sky': { 'l2': '+10% peluang kritis untuk seluruh barisanmu', 'l4': 'Serangan kritis tiga kali lebih kuat', 'l5': "Lebih banyak kritis dan serangan 10% lebih cepat" },
+      'sky': { 'l2': '+12% peluang kritis untuk seluruh barisanmu', 'l4': 'Serangan kritis tiga kali lebih kuat', 'l5': "Lebih banyak kritis dan serangan 10% lebih cepat" },
       'void': { 'l2': 'Lubang hitam pembuka menyedot musuh ke satu titik', 'l4': 'Lubang hitam baru setiap 5 dtk', 'l5': "Lubang hitam tiap 3,5 dtk" },
       'curio': { 'l2': 'Setiap serangan ke-2 memicu petir berantai', 'l4': 'Petir melompat lebih jauh, kena satu musuh lagi, dan membuat pingsan', 'l5': "Rantai melompat ke satu musuh lagi dan membius lebih lama" },
       'tide': { 'l2': 'Serangan barisan belakang menyembuhkan unit terlemahmu', 'l4': 'Setiap serangan meracuni', 'l5': "Penyembuhan lebih kuat, racun lebih dalam" },
@@ -502,6 +511,12 @@ export default {
       'aria': 'Tonton iklan untuk acak ulang gratis'
     },
     'runEnd': {
+      // First crown: the 6th pad unlocks. Fusion goals: {name} = fusion, {a}/{b} = parent families.
+      'slotTitle': 'Panggung tempur ke-6 terbuka!',
+      'slotBody': 'Barisanmu kini memuat 6 unit.',
+      'fusionsTitle': 'Fusi antar-keluarga',
+      'fusionsHint': 'Mulai ronde 5, gabungkan T1 dari dua keluarga menjadi unit baru!',
+      'fusionAria': '{name}: gabungkan {a} dan {b}',
       'crowned': 'Bermahkota!',
       'defeat': 'Legiun Tumbang',
       'winsAria': '{n} dari {total} kemenangan',

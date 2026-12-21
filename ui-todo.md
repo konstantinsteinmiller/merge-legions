@@ -36,6 +36,24 @@ component (method section in the report).
 
 (nothing open)
 
+## 0.6.1 experiments (2026-12-21, owner: all "unsure" — keep or drop after the next event analysis)
+
+Egg Snap parts copied into `public/images/legion/ui/snap/` (sign-plank, turn-badge-npc, boss-marker,
+bar-well, bar-liquid, counter-plate, number-pill, node-disc-boss) and Egg Snap's `FProgressBar`
+(`src/components/atoms/FProgressBar.vue`) — owner: "use F-Component and UI in Egg Snap".
+
+- [x] Recap next-opponent strip (`RecapCard` `.recap-next`): Egg Snap sign plank (boss: brick badge + skull marker), cream ink-outlined title, enemy portraits.
+- [x] Recap auto-continue fill (`RecapCard` `.recap-continue__fill`): Egg Snap `FProgressBar` (bar-well + bar-liquid) at the Continue button's foot.
+- [x] HUD boss countdown (`LegionHud` `.hud-boss`): Egg Snap brick badge + skull marker, cream ink-outlined text. Drawn brick pill only as the fallback.
+- [x] Fusion silhouette medallion (`FusionTease`): Egg Snap sign plank + number pill disc, family medals; the fusion is its own portrait blacked out with a family-colour rim.
+- [x] Prologue arena card (`PrologueCard`): Rune Forge `card` + `ribbon`, the painted TapFinger.
+- [ ] Prologue card's down arrow (`PrologueCard` `.pc-arrow`): CSS triangle — paint: a small gold arrow glyph (or reuse the kit `arrow` rotated).
+- [x] 6th line pad, locked (`LineView` `.lv-locked`): the painted pad dimmed + the bench's painted padlock.
+- [x] Run-end "6th pad unlocked" card (`RunEndModal` `.re-slot`): the painted pad-front art on the kit chip.
+- [ ] Run-end fusion goals row (`RunEndModal` `.re-fusions`): portraits + family medals on the kit; the "+" / "=" are text glyphs — paint: wire the kit `plus` / an `=` glyph.
+- [ ] HUD coin "−N" float (`LegionHud` `.hud-gold__minus`): text with an ink outline, no plate — keep procedural unless it reads weak on the painted HUD.
+- [-] Boss shape in the rift behind round 1–4 fights (`ArenaBackdrop` `.ab-tease`): the boss's own painted portrait, blacked out with a red rim — a light/tint effect.
+
 ## Done — kit 26 (2026-12-20, `reports/smash-b/kit26-fusion-medals.mjs`, fusion synergy icons)
 
 - [x] **Fusion synergy medallions** (`TraitChips.vue` `.trait-chip__medal`, `TraitEffectGlyph.vue` (trait-on /

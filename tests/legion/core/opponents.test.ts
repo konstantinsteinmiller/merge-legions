@@ -205,7 +205,8 @@ describe('ghosts', () => {
     expect(g.source).toBe('ghost')
     expect(g.name).toBe('Mallory')
     expect(g.trophies).toBe(0)
-    expect(g.side.units).toEqual([{ kind: 'fighter', family: 'sky', rank: 2 }, null, null, null, { kind: 'fighter', family: 'void', rank: 3 }])
+    // six slots since 2026-12-21 (a crowned player's line): the 6th unit stays
+    expect(g.side.units).toEqual([{ kind: 'fighter', family: 'sky', rank: 2 }, null, null, null, { kind: 'fighter', family: 'void', rank: 3 }, { kind: 'fighter', family: 'frost', rank: 1 }])
     expect(g.side.relics).toEqual(['meteor', 'heal', 'warcry'])
     expect(g.side.power).toBe(1)
     expect(g.banner).toEqual({ kind: 'fighter', tier: 173 })

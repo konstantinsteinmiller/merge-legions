@@ -352,11 +352,18 @@ export default {
   'legion': {
     // Roadmap #1 (Phase B/C): HUD labels, rival banner, merge hint, row tags.
     'hud': { 'lives': 'Jonlar', 'wins': 'G‘alaba {n}/{max}' },
+    // 0.6.1 experiments (owner 2026-12-21): boss countdown, prologue card, fusion medallion. {n} = rounds; {name}/{a}/{b} = unit / family names.
+    'boss': { 'in': 'Boss {n} raunddan keyin', 'now': 'Boss raundi!' },
+    'prologue': { 'free': 'Bepul', 'cardAria': 'Bepul {name}: egizi bilan birlashtirish uchun bosing' },
+    'fusionTease': { 'caption': 'Yangi birlashma kutmoqda!', 'aria': 'Birlashma maslahati: {a} va {b} yangi qismga birlashadi' },
     'rival': { 'unknown': 'Raqib legioni', 'round': '{n}-raund', 'aria': 'Keyingi raqib: {name}, {n}-raund' },
     'hint': { 'merge': 'Ikki bir xil bitta kuchliroqqa aylanadi!', 'mergeRankUp': 'Darajani oshirish uchun birliklarni birlashtiring!' },
     'rows': { 'front': 'Old +20% HP', 'back': 'Orqa +20% ZARAR' }, 'nudge': { 'benchTitle': 'Zaxiradagi birliklar jang qilmaydi', 'benchBody': 'Uni safga torting!', 'emptyTitle': 'Safingiz bo\'sh', 'emptyBody': 'Bir birlikni safga torting!' }, 'drop': { 'gold': 'Oltin yetarli emas', 'mismatch': 'Faqat bir xil birliklar birlashadi. Uni bo\'sh supaga yoki egizagiga tashlang.', 'maxRank': 'Eng yuqori daraja: endi birlashmaydi', 'skillSlot': 'Yodgorliklar yodgorlik uyalariga qo\'yiladi', 'skillOwned': 'Bu yodgorlik sizda allaqachon bor', 'skillsFull': 'Barcha yodgorlik uyalari to\'la', 'pactTarget': 'Jonlar Ahdi qurbon qilish uchun kuchsizroq birlik talab qiladi', 'sold': 'Allaqachon sotib olingan', 'onPad': 'Uni safingizdagi supaga tashlang', 'benched': '{name} zaxiraga o\'tdi va bu jangda qatnashmaydi' },
     'fight': 'Jang',
     'recap': {
+      // The next opponent under a round 1–4 victory. {n} = round number.
+      'nextUp': 'Keyingi · {n}-raund',
+      'nextBoss': 'Keyingi · Boss, {n}-raund',
       'win': 'Gʻalaba!',
       'bossWin': 'Boss yengildi!',
       'loss': 'Magʻlubiyat',
@@ -389,6 +396,8 @@ export default {
   },
   // Battle theatre inside the arena — banners, speed toggle, meteor.
   'legionArena': {
+    // The padlocked 6th line pad (opens with the first crowned run).
+    'lockedSlot': 'Saf 6-joyi: yopiq, ochish uchun bir o‘yinda g‘alaba qozoning',
     'vs': 'VS',
     'boss': 'BOSS',
     'trophies': '{n} kubok',
@@ -438,7 +447,7 @@ export default {
       'ember': { 'l2': 'Barcha zarbalaringiz kuydiradi', 'l4': 'Yonayotgan dushmanlar yiqilganda portlaydi', 'l5': "Kuchliroq kuyish, kengroq portlashlar" },
       'frost': { 'l2': 'Dushmanlar jangni sekinlashgan holda boshlaydi', 'l4': '3 soniyada muz portlashi dushman safiga uriladi', 'l5': "Muz novasi har 6 s qaytadi" },
       'stone': { 'l2': 'Oldingi birligingiz katta qalqon bilan boshlaydi', 'l4': 'Har bir birlik qalqon bilan boshlaydi; yaqin zarbalar orqaga uloqtiradi', 'l5': "Har bir birlik 10% ko‘proq zararni qaytaradi" },
-      'sky': { 'l2': 'Butun safingizga +10% krit ehtimoli', 'l4': 'Kritlar uch barobar kuchli uradi', 'l5': "Yana ko‘proq krit va hujumlar 10% tezroq" },
+      'sky': { 'l2': 'Butun safingizga +12% krit ehtimoli', 'l4': 'Kritlar uch barobar kuchli uradi', 'l5': "Yana ko‘proq krit va hujumlar 10% tezroq" },
       'void': { 'l2': 'Boshlangʻich qora tuynuk dushmanni bir joyga tortadi', 'l4': 'Har 5 soniyada yangi qora tuynuk', 'l5': "Har 3,5 s qora tuynuk" },
       'curio': { 'l2': 'Har 2-zarba zanjirli chaqmoq chiqaradi', 'l4': 'Zanjir uzoqroq sakraydi, yana bir dushmanga tegib, karaxt qiladi', 'l5': "Zanjir yana bir dushmanga sakraydi va uzoqroq hushdan ketkazadi" },
       'tide': { 'l2': 'Orqa qator zarbalari eng zaif birligingizni davolaydi', 'l4': 'Har bir zarba zaharlaydi', 'l5': "Kuchliroq davolash, chuqurroq zahar" },
@@ -595,6 +604,12 @@ export default {
       'aria': 'Bepul yangilash uchun reklama koʻring'
     },
     'runEnd': {
+      // First crown: the 6th pad unlocks. Fusion goals: {name} = fusion, {a}/{b} = parent families.
+      'slotTitle': '6-jang maydoni ochildi!',
+      'slotBody': 'Endi safingizga 6 ta qism sig‘adi.',
+      'fusionsTitle': 'Oilalar birlashmasi',
+      'fusionsHint': '5-raunddan boshlab ikki oilaning T1 larini yangi qismga birlashtiring!',
+      'fusionAria': '{name}: {a} va {b} ni birlashtiring',
       'crowned': 'Toj sizniki!',
       'defeat': 'Legion quladi',
       'winsAria': 'Gʻalaba: {n} / {total}',

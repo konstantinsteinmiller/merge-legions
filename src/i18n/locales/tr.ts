@@ -354,11 +354,18 @@ export default {
   'legion': {
     // Roadmap #1 (Phase B/C): HUD labels, rival banner, merge hint, row tags.
     'hud': { 'lives': 'Can', 'wins': 'Galibiyet {n}/{max}' },
+    // 0.6.1 experiments (owner 2026-12-21): boss countdown, prologue card, fusion medallion. {n} = rounds; {name}/{a}/{b} = unit / family names.
+    'boss': { 'in': 'Boss\'a {n}', 'now': 'Boss turu!' },
+    'prologue': { 'free': 'Bedava', 'cardAria': 'Bedava {name}: ikiziyle birleştirmek için dokun' },
+    'fusionTease': { 'caption': 'Yeni bir füzyon seni bekliyor!', 'aria': 'Füzyon ipucu: {a} ve {b} yeni bir birlikte birleşir' },
     'rival': { 'unknown': 'Rakip lejyon', 'round': 'Tur {n}', 'aria': 'Sıradaki rakip: {name}, tur {n}' },
     'hint': { 'merge': 'İki aynısı daha güçlü bir tane yapar!', 'mergeRankUp': 'Rütbe atlamak için birimleri birleştir!' },
     'rows': { 'front': 'Ön +%20 CAN', 'back': 'Arka +%20 HASAR' }, 'nudge': { 'benchTitle': 'Yedekteki birimler savaşmaz', 'benchBody': 'Onu hatta sürükle!', 'emptyTitle': 'Hattın boş', 'emptyBody': 'Bir birimi hatta sürükle!' }, 'drop': { 'gold': 'Yeterli altın yok', 'mismatch': 'Yalnızca aynı birimler birleşir. Onu boş bir platforma ya da ikizine bırak.', 'maxRank': 'En yüksek rütbe: bunlar daha fazla birleşemez', 'skillSlot': 'Kalıntılar kalıntı yuvalarına gider', 'skillOwned': 'Bu kalıntı zaten sende', 'skillsFull': 'Tüm kalıntı yuvaları dolu', 'pactTarget': 'Ruh Paktı feda edilecek daha zayıf bir birim ister', 'sold': 'Zaten satın alındı', 'onPad': 'Onu hattındaki bir platforma bırak', 'benched': '{name} yedeğe geçti ve bu savaşta yok' },
     'fight': 'Savaş',
     'recap': {
+      // The next opponent under a round 1–4 victory. {n} = round number.
+      'nextUp': 'Sıradaki · Tur {n}',
+      'nextBoss': 'Sıradaki · Boss turu {n}',
       'win': 'Zafer!',
       'bossWin': 'Boss yenildi!',
       'loss': 'Yenilgi',
@@ -392,6 +399,8 @@ export default {
   },
   // Battle theatre inside the arena — banners, speed toggle, meteor. Owner: arena.
   'legionArena': {
+    // The padlocked 6th line pad (opens with the first crowned run).
+    'lockedSlot': 'Hat yuvası 6: kilitli, açmak için bir oyun kazan',
     'vs': 'VS',
     'boss': 'BOSS',
     'trophies': '{n} kupa',
@@ -442,7 +451,7 @@ export default {
       'ember': { 'l2': 'Tüm vuruşların yakar', 'l4': 'Yanan düşmanlar düşünce patlar', 'l5': "Daha sıcak yanık, daha geniş patlamalar" },
       'frost': { 'l2': 'Düşmanlar savaşa yavaşlamış başlar', 'l4': '3 sn sonra bir buz dalgası düşman hattını vurur', 'l5': "Buz novası her 6 sn’de döner" },
       'stone': { 'l2': 'Ön birimin büyük bir kalkanla başlar', 'l4': 'Her birim kalkanla başlar; yakın dövüş vuruşları geri iter', 'l5': "Her birim %10 daha fazla hasarı savuşturur" },
-      'sky': { 'l2': 'Tüm hattına +%10 kritik şansı', 'l4': 'Kritik vuruşlar üç kat sert vurur', 'l5': "Daha da fazla kritik ve %10 daha hızlı saldırılar" },
+      'sky': { 'l2': 'Tüm hattına +%12 kritik şansı', 'l4': 'Kritik vuruşlar üç kat sert vurur', 'l5': "Daha da fazla kritik ve %10 daha hızlı saldırılar" },
       'void': { 'l2': 'Açılıştaki kara delik düşmanı bir araya çeker', 'l4': '5 sn arayla yeni bir kara delik', 'l5': "Her 3,5 sn’de bir kara delik" },
       'curio': { 'l2': 'Her 2. vuruş zincirleme şimşek yayar', 'l4': 'Zincirler daha uzağa sıçrar, bir düşmana daha çarpar ve sersemletir', 'l5': "Zincirler bir düşmana daha sıçrar ve daha uzun sersemletir" },
       'tide': { 'l2': 'Arka sıra vuruşları en zayıf birimini iyileştirir', 'l4': 'Her vuruş zehirler', 'l5': "Daha güçlü iyileşme, daha derin zehir" },
@@ -600,6 +609,12 @@ export default {
       'aria': 'Ücretsiz yenileme için reklam izle'
     },
     'runEnd': {
+      // First crown: the 6th pad unlocks. Fusion goals: {name} = fusion, {a}/{b} = parent families.
+      'slotTitle': '6. savaş alanı açıldı!',
+      'slotBody': 'Hattın artık 6 birlik alıyor.',
+      'fusionsTitle': 'Aileler arası füzyonlar',
+      'fusionsHint': '5. turdan itibaren iki ailenin T1\'lerini yeni bir birlikte birleştir!',
+      'fusionAria': '{name}: {a} ve {b} birleştir',
       'crowned': 'Taç senin!',
       'defeat': 'Lejyon düştü',
       'winsAria': '{n} galibiyet (hedef {total})',

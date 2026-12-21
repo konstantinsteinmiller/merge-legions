@@ -73,7 +73,9 @@ export interface IntentBoard {
 
 /** Bench slots locked this round take no drop (run.ts `slotOpen`). */
 const slotLocked = (board: IntentBoard, zone: string, index: number): boolean =>
-  zone === 'bench' && board.round !== undefined && index >= benchCapFor(board.round) && !board.bench[index]
+  (zone === 'bench' && board.round !== undefined && index >= benchCapFor(board.round) && !board.bench[index]) ||
+  // the padlocked 6th line slot (until a run is won): past the run's own line
+  (zone === 'line' && index >= board.line.length)
 
 /** What merging these two would make (twins, or a fusion pair from round 5), null for none. */
 const mergeOf = (board: IntentBoard, a: UnitRef, b: UnitRef): UnitRef | null => mergeResult(a, b, board.round ?? 0)

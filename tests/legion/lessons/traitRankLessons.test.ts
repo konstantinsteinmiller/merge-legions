@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BENCH_SIZE, LINE_SIZE } from '@/game/legion/constants'
+import { BENCH_SIZE, LINE_BASE } from '@/game/legion/constants'
 import type { LessonId } from '@/game/legion/types'
 import { harness, slots, u, unitOffer, world } from './helpers'
 
@@ -23,7 +23,7 @@ describe('traitHint — anticipation in the shop', () => {
   const round2 = () => world({
     round: 2,
     gold: 10,
-    line: slots(LINE_SIZE, { 0: u('ember', 2) }),
+    line: slots(LINE_BASE, { 0: u('ember', 2) }),
     offers: [unitOffer(1, 'frost'), unitOffer(2, 'frost'), unitOffer(3, 'ember')]
   })
 
@@ -42,17 +42,17 @@ describe('traitHint — anticipation in the shop', () => {
   })
 
   it('never in round 1 of the first run (buy → merge → deploy → FIGHT own it)', () => {
-    const h = harness({ learned: basics, world: world({ gold: 4, line: slots(LINE_SIZE, { 0: u('ember', 2) }), offers: [unitOffer(1, 'ember')] }) })
+    const h = harness({ learned: basics, world: world({ gold: 4, line: slots(LINE_BASE, { 0: u('ember', 2) }), offers: [unitOffer(1, 'ember')] }) })
     h.advance(3000)
     expect(h.activeId()).not.toBe('traitHint')
   })
 
   it('only for a card the player can pay for, with a free line slot and the chip on screen', () => {
-    const full = slots(LINE_SIZE, { 0: u('ember', 2), 1: u('frost'), 2: u('stone'), 3: u('sky'), 4: u('stone', 2) })
+    const full = slots(LINE_BASE, { 0: u('ember', 2), 1: u('frost'), 2: u('stone'), 3: u('sky'), 4: u('stone', 2) })
     const h = harness({ learned: basics, world: world({ round: 2, gold: 10, line: full, offers: [unitOffer(1, 'ember')] }) })
     h.advance(2000)
     expect(h.activeId()).not.toBe('traitHint')
-    h.setWorld(world({ round: 2, gold: 2, line: slots(LINE_SIZE, { 0: u('ember', 2) }), offers: [unitOffer(1, 'ember')] }))
+    h.setWorld(world({ round: 2, gold: 2, line: slots(LINE_BASE, { 0: u('ember', 2) }), offers: [unitOffer(1, 'ember')] }))
     h.advance(2000)
     expect(h.activeId()).not.toBe('traitHint')
     h.setWorld(round2())
@@ -67,7 +67,7 @@ describe('traitHint — anticipation in the shop', () => {
   it('prefers a card that would not merge on arrival (it reads as "one more of these")', () => {
     const h = harness({
       learned: basics,
-      world: world({ round: 3, gold: 10, line: slots(LINE_SIZE, { 0: u('frost') }), offers: [unitOffer(1, 'frost'), unitOffer(2, 'frost', 2)] })
+      world: world({ round: 3, gold: 10, line: slots(LINE_BASE, { 0: u('frost') }), offers: [unitOffer(1, 'frost'), unitOffer(2, 'frost', 2)] })
     })
     h.advance(1500)
     expect(h.engine.active.value?.plan.arcs?.[0]?.from).toBe('shop-card-1')
@@ -84,7 +84,7 @@ describe('traitHint — anticipation in the shop', () => {
   it('traitHint4: three of a family + a fourth on offer → the 3/4 anticipation, with the stronger glow', () => {
     const h = harness({
       learned: [...basics, 'traitHint'],
-      world: world({ round: 7, gold: 10, line: slots(LINE_SIZE, { 0: u('stone', 2), 1: u('stone'), 3: u('stone', 3) }), offers: [unitOffer(1, 'sky'), unitOffer(2, 'stone')] })
+      world: world({ round: 7, gold: 10, line: slots(LINE_BASE, { 0: u('stone', 2), 1: u('stone'), 3: u('stone', 3) }), offers: [unitOffer(1, 'sky'), unitOffer(2, 'stone')] })
     })
     h.advance(1500)
     const a = h.engine.active.value
@@ -100,7 +100,15 @@ describe('traitHint — anticipation in the shop', () => {
 })
 
 describe('traitOn-<family> — activation', () => {
-  const twoFrost = () => world({ round: 2, gold: 1, line: slots(LINE_SIZE, { 1: u('frost'), 3: u('frost') }) })
+  // (with an Ember beside them: the first run teaches a trait only once a second family stands on the line)
+  const twoFrost = () => world({ round: 2, gold: 1, line: slots(LINE_BASE, { 0: u('ember', 2), 1: u('frost'), 3: u('frost') }) })
+
+  it('first run: waits while the line holds one family only', () => {
+    const h = harness({ learned: [...basics, 'traitHint'], world: world({ round: 2, gold: 1, line: slots(LINE_BASE, { 1: u('frost'), 3: u('frost') }) }) })
+    h.emit({ type: 'traitActive', family: 'frost', level: 2 })
+    h.advance(800)
+    expect(h.activeId()).not.toBe('traitOn-frost')
+  })
 
   it('the switch-on arms it: the chip breathes, a thread ties the units to it, its effect glyph rises big', () => {
     const h = harness({ learned: [...basics, 'traitHint'], world: twoFrost() })
@@ -117,7 +125,7 @@ describe('traitOn-<family> — activation', () => {
   })
 
   it('is learned per family — Frost learned leaves Ember still to teach', () => {
-    const h = harness({ learned: [...basics, 'traitHint', 'traitOn-frost'], world: world({ round: 3, gold: 1, line: slots(LINE_SIZE, { 0: u('ember', 2), 1: u('ember'), 2: u('frost'), 3: u('frost') }) }) })
+    const h = harness({ learned: [...basics, 'traitHint', 'traitOn-frost'], world: world({ round: 3, gold: 1, line: slots(LINE_BASE, { 0: u('ember', 2), 1: u('ember'), 2: u('frost'), 3: u('frost') }) }) })
     h.emit({ type: 'traitActive', family: 'frost', level: 2 })
     h.advance(1000)
     expect(h.activeId()).toBeNull()
@@ -128,7 +136,7 @@ describe('traitOn-<family> — activation', () => {
 })
 
 describe('traitFx-<family> — the payoff in battle', () => {
-  const battle = () => world({ phase: 'battle', round: 2, line: slots(LINE_SIZE, { 0: u('ember', 2), 1: u('ember') }) })
+  const battle = () => world({ phase: 'battle', round: 2, line: slots(LINE_BASE, { 0: u('ember', 2), 1: u('ember') }) })
 
   it('the battle tap arms it: the glyph over the unit it hit, a thread back to the chip', () => {
     const h = harness({ learned: [...basics, 'speed'], world: battle() })
@@ -214,7 +222,7 @@ describe('rankOffer — the first card that is already a step up', () => {
   it('its diamonds pulse in step with an owned lower-rank unit of its family; the card glints', () => {
     const h = harness({
       learned: [...basics, 'traitHint'],
-      world: world({ round: 3, gold: 1, line: slots(LINE_SIZE, { 0: u('frost') }), offers: [unitOffer(1, 'sky'), unitOffer(2, 'frost', 2)] })
+      world: world({ round: 3, gold: 1, line: slots(LINE_BASE, { 0: u('frost') }), offers: [unitOffer(1, 'sky'), unitOffer(2, 'frost', 2)] })
     })
     h.advance(1500)
     const a = h.engine.active.value
@@ -233,7 +241,7 @@ describe('rankOffer — the first card that is already a step up', () => {
 
 describe('rankBattle — the strongest unit\'s diamonds at the bell', () => {
   it('lights the highest-rank unit once the fight starts, only for a mixed-rank line', () => {
-    const h = harness({ learned: [...basics, 'speed'], world: world({ phase: 'battle', round: 2, line: slots(LINE_SIZE, { 0: u('ember', 2), 1: u('frost') }) }) })
+    const h = harness({ learned: [...basics, 'speed'], world: world({ phase: 'battle', round: 2, line: slots(LINE_BASE, { 0: u('ember', 2), 1: u('frost') }) }) })
     h.emit({ type: 'fight', round: 2, opponent: 'bot' })
     h.advance(1500) // the portal intro / FIGHT! banner own the first moments
     expect(h.activeId()).toBeNull()
@@ -246,7 +254,7 @@ describe('rankBattle — the strongest unit\'s diamonds at the bell', () => {
   })
 
   it('an all-equal line has nothing to compare', () => {
-    const h = harness({ learned: [...basics, 'speed'], world: world({ phase: 'battle', round: 2, line: slots(LINE_SIZE, { 0: u('ember'), 1: u('frost') }) }) })
+    const h = harness({ learned: [...basics, 'speed'], world: world({ phase: 'battle', round: 2, line: slots(LINE_BASE, { 0: u('ember'), 1: u('frost') }) }) })
     h.emit({ type: 'fight', round: 2, opponent: 'bot' })
     h.advance(3000)
     expect(h.activeId()).toBeNull()
@@ -255,10 +263,10 @@ describe('rankBattle — the strongest unit\'s diamonds at the bell', () => {
 
 describe('armory — the first war-chest gold', () => {
   it('beckons the Armory button once the war chest holds gold and the Armory is revealed', () => {
-    const h = harness({ learned: [...basics, 'traitHint'], features: ['armory'], world: world({ round: 2, gold: 0, warChest: 0, line: slots(LINE_SIZE, { 0: u('ember', 2) }) }) })
+    const h = harness({ learned: [...basics, 'traitHint'], features: ['armory'], world: world({ round: 2, gold: 0, warChest: 0, line: slots(LINE_BASE, { 0: u('ember', 2) }) }) })
     h.advance(2000)
     expect(h.activeId()).not.toBe('armory')
-    h.setWorld(world({ round: 2, gold: 0, warChest: 40, line: slots(LINE_SIZE, { 0: u('ember', 2) }) }))
+    h.setWorld(world({ round: 2, gold: 0, warChest: 40, line: slots(LINE_BASE, { 0: u('ember', 2) }) }))
     h.advance(1500)
     const a = h.engine.active.value
     expect(a?.id).toBe('armory')
@@ -268,7 +276,7 @@ describe('armory — the first war-chest gold', () => {
   })
 
   it('beckons once: an ignored showing retires it', () => {
-    const h = harness({ learned: [...basics, 'traitHint'], features: ['armory'], world: world({ round: 2, gold: 0, warChest: 40, line: slots(LINE_SIZE, { 0: u('ember', 2) }) }) })
+    const h = harness({ learned: [...basics, 'traitHint'], features: ['armory'], world: world({ round: 2, gold: 0, warChest: 40, line: slots(LINE_BASE, { 0: u('ember', 2) }) }) })
     h.advance(1500)
     expect(h.activeId()).toBe('armory')
     h.advance(6500)

@@ -9,8 +9,8 @@ import { simulateBattle, type BattleInit } from '@/game/legion/battle'
 import { sidePower, specPower, tunePower, TUNE_MAX_POWER, TUNE_MIN_POWER } from '@/game/legion/tuning'
 import { arrange, fighter, side } from './harness'
 
-const corrupt = (units: BattleUnitSpec[]): BattleUnitSpec[] =>
-  units.map((u) => (u.kind === 'fighter' ? { ...u, corrupted: true } : u))
+const corrupt = (units: (BattleUnitSpec | null)[]): (BattleUnitSpec | null)[] =>
+  units.map((u) => (u?.kind === 'fighter' ? { ...u, corrupted: true } : u))
 
 const PLAYER = arrange([fighter('ember', 2), fighter('frost', 1), fighter('frost', 1), fighter('sky', 1)])
 const STONE_BOT = corrupt(arrange([fighter('stone', 2), fighter('stone', 1), fighter('sky', 1), fighter('ember', 1)]))

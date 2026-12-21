@@ -18,7 +18,8 @@ const bounce: { seen: number | null } = { seen: null }
  *   • a win fills the next pip with a spark that flies in from the arena
  *     (`[data-legion-arena]`) — the pip stays empty until the spark lands;
  *   • gold counts to its new value; spending throws a few coin chips off the
- *     counter, gaining glints it.
+ *     counter, floats a "−N" up off it and dips the coin (owner 2026-12-21),
+ *     gaining glints it.
  * Pips of wins earned in boss rounds carry a gem; while the CURRENT round is a
  * boss round the next pip smoulders crimson.
  *
@@ -102,6 +103,20 @@ const bossWinIdx = computed(() => {
 const bossNext = computed(() => isBossRound(legion.round.value) && (legion.phase.value === 'shop' || legion.phase.value === 'battle'))
 const crowned = computed(() => shownWins.value >= WINS_TO_CROWN)
 
+// Idea 7 (0.6.1 analysis, owner 2026-12-21, an "unsure" experiment): from round 1 the HUD counts
+// down to the next boss — Egg Snap's painted skull sign on its brick badge, cream ink-outlined
+// text. In the shop only (the battle owns the arena's attention); "Boss!" on the boss round.
+const BOSS_EVERY = 5
+const bossIn = computed(() => {
+  const r = legion.round.value
+  return Math.ceil(r / BOSS_EVERY) * BOSS_EVERY - r
+})
+const showBossIn = computed(() => legion.phase.value === 'shop' && !legion.battleFirst.value && !legion.run.value.showOff && !crowned.value)
+const bossMarkerArt = shippedSrc('images/legion/ui/snap/boss-marker.webp')
+const bossBadgeArt = shippedSrc('images/legion/ui/snap/turn-badge-npc.webp')
+const bossBadgeStyle = bossBadgeArt ? { backgroundImage: `url("${bossBadgeArt}")` } : undefined
+const bossLabel = computed(() => (bossIn.value === 0 ? t('legion.boss.now') : t('legion.boss.in', { n: bossIn.value })))
+
 const fillPip = (i: number): void => {
   shownWins.value = Math.max(shownWins.value, i + 1)
   popPip.value = i
@@ -154,6 +169,12 @@ const goldEl = ref<HTMLElement | null>(null)
 const goldGlint = ref(0)
 interface Chip { id: number; dx: number; rot: number; delay: number }
 const chips = ref<Chip[]>([])
+/** The "−N" that rises off the counter on every spend (several quick buys stack upward). */
+interface Minus { id: number; n: number; lift: number }
+const minuses = ref<Minus[]>([])
+/** The counter's last juice: the win bounce or the spend dip (re-keyed per play). */
+const goldFx = ref<'bounce' | 'spend' | null>(null)
+const goldFxKey = ref(0)
 let chipSeq = 0
 let goldRaf = 0
 
@@ -180,6 +201,11 @@ watch(gold, (now, before) => {
     chips.value = [...chips.value, ...add]
     const ids = new Set(add.map((c) => c.id))
     window.setTimeout(() => { chips.value = chips.value.filter((c) => !ids.has(c.id)) }, 900)
+    const m: Minus = { id: ++chipSeq, n: before - now, lift: Math.min(2, minuses.value.length) }
+    minuses.value = [...minuses.value, m]
+    goldFx.value = 'spend'
+    goldFxKey.value++
+    window.setTimeout(() => { minuses.value = minuses.value.filter((x) => x.id !== m.id) }, 1100)
   } else if (now > before) {
     goldGlint.value++
     bounceAfterWin()
@@ -192,7 +218,6 @@ watch(gold, (now, before) => {
 // The HUD is re-created between battle and shop, so which win already bounced
 // lives on the module (`bounce` below): seeded once per PAGE LOAD with the
 // save's last win, so a reload mid-shop never bounces for an old win.
-const goldBounce = ref(0)
 const lastWinIdx = (): number => {
   const h = legion.run.value.history ?? []
   return h.length && h[h.length - 1]!.outcome === 'win' ? h.length : -1
@@ -202,7 +227,8 @@ const bounceAfterWin = (): void => {
   const idx = lastWinIdx()
   if (idx < 0 || idx === bounce.seen) return
   bounce.seen = idx
-  goldBounce.value++
+  goldFx.value = 'bounce'
+  goldFxKey.value++
 }
 watch(() => legion.phase.value, (p) => { if (p === 'shop') window.setTimeout(bounceAfterWin, 450) })
 onMounted(() => { if (legion.phase.value === 'shop') window.setTimeout(bounceAfterWin, 450) })
@@ -395,6 +421,11 @@ defineExpose({ goldEl })
               circle(cx="12" cy="2.5" r="1.6")
         span.hud-tag.hud-tag--word.game-text {{ t('legion.hud.wins', { n: Math.min(wins, WINS_TO_CROWN), max: WINS_TO_CROWN }) }}
         span.hud-tag.hud-tag--num.game-text(aria-hidden="true") {{ Math.min(wins, WINS_TO_CROWN) }}/{{ WINS_TO_CROWN }}
+        //- Idea 7: the boss countdown (Egg Snap's skull sign on its brick badge).
+        span.hud-boss(v-if="showBossIn" :class="{ 'is-now': bossIn === 0, 'is-painted': !!bossBadgeArt }" :style="bossBadgeStyle" role="img" :aria-label="bossLabel" data-lesson="boss-countdown")
+          img.hud-boss__skull(v-if="bossMarkerArt" :src="bossMarkerArt" alt="" draggable="false")
+          span.hud-boss__text.hud-tag--word.game-text(aria-hidden="true") {{ bossLabel }}
+          span.hud-boss__text.hud-tag--num.game-text(aria-hidden="true") {{ bossIn === 0 ? '!' : bossIn }}
     //- ── Right: rank · league · gold · mute · settings ──
     div.hud-right(ref="rightEl")
       div.hud-rank(
@@ -410,8 +441,15 @@ defineExpose({ goldEl })
       LeagueBadge.hud-league
       div.hud-gold(ref="goldEl" data-lesson="gold" data-legion-gold role="img" :aria-label="t('legion.aria.gold', { n: gold })")
         span.hud-gold__glint(:key="goldGlint" v-if="goldGlint")
-        IconCoin.hud-gold__coin(:key="'c' + goldBounce" :class="{ 'is-bounce': goldBounce > 0 }")
-        span.hud-gold__num.game-text(:key="'n' + goldBounce" :class="{ 'is-bounce': goldBounce > 0 }") {{ shownGold }}
+        IconCoin.hud-gold__coin(:key="'c' + goldFxKey" :class="{ 'is-bounce': goldFx === 'bounce', 'is-spend': goldFx === 'spend' }")
+        span.hud-gold__num.game-text(:key="'n' + goldFxKey" :class="{ 'is-bounce': goldFx === 'bounce', 'is-spend': goldFx === 'spend' }") {{ shownGold }}
+        //- The spend: "−N" rises off the counter (a number, no words).
+        span.hud-gold__minus.game-text(
+          v-for="m in minuses"
+          :key="m.id"
+          :style="{ '--lift': m.lift }"
+          aria-hidden="true"
+        ) −{{ m.n }}
         span.hud-gold__chip(
           v-for="c in chips"
           :key="c.id"
@@ -511,6 +549,46 @@ defineExpose({ goldEl })
 // goes and "Wins 1/10" shortens to "1/10" (no clipped words).
 .hud-tag--num
   display: none
+
+// ── Idea 7: the boss countdown ──
+.hud-boss
+  display: inline-flex
+  align-items: center
+  gap: 3px
+  margin-left: 4px
+  height: calc(var(--heart) * 1.25)
+  padding: 0 calc(var(--heart) * 0.5) 0 calc(var(--heart) * 0.2)
+  border-radius: 999px
+  // Egg Snap's painted brick badge, stretched; a drawn brick pill without it
+  background: linear-gradient(180deg, #c4502e, #8a2a1a) center / 100% 100% no-repeat
+  box-shadow: inset 0 0 0 1.5px #e0a050
+  white-space: nowrap
+  &.is-painted
+    background-color: transparent
+    box-shadow: none
+  &.is-now .hud-boss__skull
+    animation: hud-boss-pulse 0.9s ease-in-out infinite
+.hud-boss__skull
+  height: calc(var(--heart) * 1.15)
+  width: auto
+  margin-top: -1px
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6))
+  animation: hud-boss-pulse 2.4s ease-in-out infinite
+// cream on brick with a thick ink outline (≥ 4.5:1 against the badge and anything behind)
+.hud-boss__text
+  font-size: clamp(9px, calc(var(--heart) * 0.55), 13px)
+  font-weight: 900
+  letter-spacing: 0.04em
+  text-transform: uppercase
+  color: #fff1c8
+  text-shadow: 1.5px 0 0 #1a0d05, -1.5px 0 0 #1a0d05, 0 1.5px 0 #1a0d05, 0 -1.5px 0 #1a0d05, 1px 1px 0 #1a0d05, -1px 1px 0 #1a0d05, 1px -1px 0 #1a0d05, -1px -1px 0 #1a0d05
+.hud-boss__text.hud-tag--num
+  display: none
+@keyframes hud-boss-pulse
+  0%, 100%
+    transform: scale(1)
+  50%
+    transform: scale(1.14)
 
 // ── Hearts ──
 .hud-hearts
@@ -829,6 +907,56 @@ img.heart__half, .heart__img
   animation: gold-bounce 0.62s cubic-bezier(0.3, 1.6, 0.5, 1) both
 .hud-gold__num.is-bounce
   animation-delay: 0.06s
+// A spend: the coin dips and the number flashes red-gold, while "−N" rises off it.
+.hud-gold__coin.is-spend
+  animation: gold-spend-coin 0.42s cubic-bezier(0.3, 1.5, 0.5, 1) both
+.hud-gold__num.is-spend
+  animation: gold-spend-num 0.5s ease-out both
+@keyframes gold-spend-coin
+  0%
+    transform: none
+  35%
+    transform: translateY(14%) scale(0.82, 0.76) rotate(-10deg)
+  100%
+    transform: none
+@keyframes gold-spend-num
+  0%
+    color: #ff9f8a
+    transform: scale(1.18)
+  100%
+    color: #ffe9a0
+    transform: none
+.hud-gold__minus
+  position: absolute
+  right: 4px
+  top: calc(var(--gold-h) * -0.1 - var(--lift, 0) * var(--gold-h) * 0.45)
+  pointer-events: none
+  z-index: 3
+  font-weight: 900
+  font-size: calc(var(--gold-h) * 0.56)
+  line-height: 1
+  white-space: nowrap
+  // light warm-red numeral with a thick dark ink outline: readable over any backdrop
+  color: #ffd2c2
+  -webkit-text-stroke: 0
+  text-shadow: 2px 0 0 #1a0d05, -2px 0 0 #1a0d05, 0 2px 0 #1a0d05, 0 -2px 0 #1a0d05, 1.5px 1.5px 0 #1a0d05, -1.5px 1.5px 0 #1a0d05, 1.5px -1.5px 0 #1a0d05, -1.5px -1.5px 0 #1a0d05, 0 3px 4px rgba(0, 0, 0, 0.5)
+  animation: gold-minus 1.05s cubic-bezier(0.2, 0.8, 0.3, 1) both
+@keyframes gold-minus
+  0%
+    opacity: 0
+    transform: translateY(20%) scale(0.6)
+  18%
+    opacity: 1
+    transform: translateY(-10%) scale(1.15)
+  70%
+    opacity: 1
+    transform: translateY(-90%) scale(1)
+  100%
+    opacity: 0
+    transform: translateY(-150%) scale(0.95)
+@media (prefers-reduced-motion: reduce)
+  .hud-gold__minus
+    animation-duration: 1.4s
 @keyframes gold-bounce
   0%
     transform: translateY(0) scale(1)

@@ -354,12 +354,19 @@ export default {
   'legion': {
     // Roadmap #1 (Phase B/C): HUD labels, rival banner, merge hint, row tags.
     'hud': { 'lives': 'Vite', 'wins': 'Vittorie {n}/{max}' },
+    // 0.6.1 experiments (owner 2026-12-21): boss countdown, prologue card, fusion medallion. {n} = rounds; {name}/{a}/{b} = unit / family names.
+    'boss': { 'in': 'Boss tra {n}', 'now': 'Round del boss!' },
+    'prologue': { 'free': 'Gratis', 'cardAria': '{name} gratis: tocca per fonderlo con il suo gemello' },
+    'fusionTease': { 'caption': 'Ti aspetta una nuova fusione!', 'aria': 'Indizio di fusione: {a} e {b} si fondono in una nuova unità' },
     'rival': { 'unknown': 'Legione rivale', 'round': 'Round {n}', 'aria': 'Prossimo avversario: {name}, round {n}' },
     'hint': { 'merge': 'Due uguali ne fanno uno più forte!', 'mergeRankUp': 'Fondi le unità per salire di rango!' },
     'rows': { 'front': 'Avanti +20% PS', 'back': 'Dietro +20% DAN' }, 'nudge': { 'benchTitle': 'Le unità in panchina non combattono', 'benchBody': 'Trascinala nella linea!', 'emptyTitle': 'La tua linea è vuota', 'emptyBody': 'Trascina un\'unità nella linea!' }, 'drop': { 'gold': 'Oro insufficiente', 'mismatch': 'Si fondono solo unità identiche. Lasciala su una piattaforma libera o sulla sua gemella.', 'maxRank': 'Rango massimo: non possono fondersi oltre', 'skillSlot': 'Le reliquie vanno negli slot reliquia', 'skillOwned': 'Hai già questa reliquia', 'skillsFull': 'Tutti gli slot reliquia sono pieni', 'pactTarget': 'Il Patto delle Anime richiede un\'unità più debole da sacrificare', 'sold': 'Già acquistato', 'onPad': 'Lasciala su una piattaforma della tua linea', 'benched': '{name} è finito in panchina e salta questo scontro' },
     // The one word on the thumb-zone button.
     'fight': 'Combatti',
     'recap': {
+      // The next opponent under a round 1–4 victory. {n} = round number.
+      'nextUp': 'Prossimo · Round {n}',
+      'nextBoss': 'Prossimo · Boss round {n}',
       'win': 'Vittoria!',
       'bossWin': 'Boss sconfitto!',
       'loss': 'Sconfitta',
@@ -394,6 +401,8 @@ export default {
   },
   // Battle theatre inside the arena — banners, speed toggle, meteor. Owner: arena.
   'legionArena': {
+    // The padlocked 6th line pad (opens with the first crowned run).
+    'lockedSlot': 'Casella 6 della linea: bloccata, vinci una partita per aprirla',
     // "vs" card of the battle intro; the boss tag replaces the trophy count on boss rounds.
     'vs': 'VS',
     'boss': 'BOSS',
@@ -456,7 +465,7 @@ export default {
       'ember': { 'l2': 'Tutti i tuoi colpi bruciano', 'l4': 'I nemici in fiamme esplodono quando cadono', 'l5': "Ustioni più forti, esplosioni più ampie" },
       'frost': { 'l2': 'I nemici iniziano lo scontro rallentati', 'l4': 'Una nova di gelo colpisce la linea nemica a 3 s', 'l5': "La nova di gelo torna ogni 6 s" },
       'stone': { 'l2': 'La tua unità in prima fila parte con un grande scudo', 'l4': 'Ogni unità parte con uno scudo; i colpi in mischia respingono', 'l5': "Ogni unità para il 10% di danni in più" },
-      'sky': { 'l2': '+10% di probabilità di critico per tutta la linea', 'l4': 'I critici colpiscono tre volte più forte', 'l5': "Ancora più critici e attacchi più rapidi del 10%" },
+      'sky': { 'l2': '+12% di probabilità di critico per tutta la linea', 'l4': 'I critici colpiscono tre volte più forte', 'l5': "Ancora più critici e attacchi più rapidi del 10%" },
       'void': { 'l2': 'Un buco nero iniziale raggruppa i nemici', 'l4': 'Un nuovo buco nero ogni 5 s', 'l5': "Un buco nero ogni 3,5 s" },
       'curio': { 'l2': 'Ogni 2° colpo scatena un fulmine a catena', 'l4': 'Le catene arrivano più lontano, colpiscono un nemico in più e stordiscono', 'l5': "Le catene colpiscono un nemico in più e stordiscono più a lungo" },
       'tide': { 'l2': 'I colpi delle retrovie curano la tua unità più debole', 'l4': 'Ogni colpo avvelena', 'l5': "Cure più forti, veleno più profondo" },
@@ -621,6 +630,12 @@ export default {
     },
     // Run-end screen. {wins} / {rounds} / {n} / {total} are integers; {name} a family or relic.
     'runEnd': {
+      // First crown: the 6th pad unlocks. Fusion goals: {name} = fusion, {a}/{b} = parent families.
+      'slotTitle': '6ª piattaforma sbloccata!',
+      'slotBody': 'La tua linea ora contiene 6 unità.',
+      'fusionsTitle': 'Fusioni tra famiglie',
+      'fusionsHint': 'Dal round 5, fondi i T1 di due famiglie in una nuova unità!',
+      'fusionAria': '{name}: fondi {a} e {b}',
       'crowned': 'Incoronato!',
       'defeat': 'La Legione cade',
       'winsAria': '{n} vittorie su {total}',

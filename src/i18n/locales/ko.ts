@@ -356,12 +356,19 @@ export default {
   'legion': {
     // Roadmap #1 (Phase B/C): HUD labels, rival banner, merge hint, row tags.
     'hud': { 'lives': '생명', 'wins': '승리 {n}/{max}' },
+    // 0.6.1 experiments (owner 2026-12-21): boss countdown, prologue card, fusion medallion. {n} = rounds; {name}/{a}/{b} = unit / family names.
+    'boss': { 'in': '보스까지 {n}', 'now': '보스 라운드!' },
+    'prologue': { 'free': '무료', 'cardAria': '무료 {name}: 탭해서 쌍둥이와 합치기' },
+    'fusionTease': { 'caption': '새로운 융합이 기다려요!', 'aria': '융합 힌트: {a}와 {b}가 새 유닛으로 합쳐져요' },
     'rival': { 'unknown': '라이벌 군단', 'round': '라운드 {n}', 'aria': '다음 상대: {name}, 라운드 {n}' },
     'hint': { 'merge': '같은 둘이 더 강한 하나로!', 'mergeRankUp': '유닛을 합체해 랭크 업!' },
     'rows': { 'front': '전열 +20% HP', 'back': '후열 +20% 피해' }, 'nudge': { 'benchTitle': '벤치 유닛은 싸우지 않아요', 'benchBody': '전열로 끌어다 놓으세요!', 'emptyTitle': '전열이 비어 있어요', 'emptyBody': '유닛을 전열로 끌어다 놓으세요!' }, 'drop': { 'gold': '골드가 부족해요', 'mismatch': '같은 유닛끼리만 합쳐져요. 빈 받침대나 같은 유닛 위에 놓으세요.', 'maxRank': '최대 랭크: 더 이상 합칠 수 없어요', 'skillSlot': '유물은 유물 칸에 넣으세요', 'skillOwned': '이미 가진 유물이에요', 'skillsFull': '유물 칸이 모두 찼어요', 'pactTarget': '영혼의 계약에는 희생할 더 약한 유닛이 필요해요', 'sold': '이미 구매함', 'onPad': '전열의 받침대 위에 놓으세요', 'benched': '{name}이(가) 벤치로 이동해 이번 전투에 나가지 않아요' },
     // The one word on the thumb-zone button.
     'fight': '전투',
     'recap': {
+      // The next opponent under a round 1–4 victory. {n} = round number.
+      'nextUp': '다음 · {n}라운드',
+      'nextBoss': '다음 · 보스 {n}라운드',
       'win': '승리!',
       'bossWin': '보스 처치!',
       'loss': '패배',
@@ -396,6 +403,8 @@ export default {
   },
   // Battle theatre inside the arena — banners, speed toggle, meteor. Owner: arena.
   'legionArena': {
+    // The padlocked 6th line pad (opens with the first crowned run).
+    'lockedSlot': '전열 칸 6: 잠김, 런에서 승리하면 열려요',
     // "vs" card of the battle intro; the boss tag replaces the trophy count on boss rounds.
     'vs': 'VS',
     'boss': '보스',
@@ -458,7 +467,7 @@ export default {
       'ember': { 'l2': '모든 공격에 화상 부여', 'l4': '화상 입은 적이 쓰러지면 폭발', 'l5': "화상이 더 뜨겁고 폭발이 더 넓어짐" },
       'frost': { 'l2': '적이 둔화된 채로 전투 시작', 'l4': '3초에 냉기 파동이 적 전열을 강타', 'l5': "얼음 노바가 6초마다 다시 발동" },
       'stone': { 'l2': '맨 앞 유닛이 큰 보호막을 두르고 시작', 'l4': '모든 유닛이 보호막을 두르고 시작, 근접 공격은 넉백', 'l5': "모든 유닛이 피해를 10% 더 막아냄" },
-      'sky': { 'l2': '전열 전체 치명타 확률 +10%', 'l4': '치명타 피해 3배', 'l5': "치명타가 더 늘고 공격 속도 10% 증가" },
+      'sky': { 'l2': '전열 전체 치명타 확률 +12%', 'l4': '치명타 피해 3배', 'l5': "치명타가 더 늘고 공격 속도 10% 증가" },
       'void': { 'l2': '개전 블랙홀이 적을 한데 끌어모음', 'l4': '5초마다 새 블랙홀 생성', 'l5': "3.5초마다 블랙홀" },
       'curio': { 'l2': '2번째 공격마다 연쇄 번개', 'l4': '연쇄가 더 멀리 튀고, 적 하나를 더 맞히며 기절', 'l5': "연쇄가 적 하나를 더 맞히고 기절이 길어짐" },
       'tide': { 'l2': '후열의 공격이 가장 약한 아군을 치유', 'l4': '모든 공격에 중독 부여', 'l5': "치유가 강해지고 독이 깊어짐" },
@@ -623,6 +632,12 @@ export default {
     },
     // Run-end screen. {wins} / {rounds} / {n} / {total} are integers; {name} a family or relic.
     'runEnd': {
+      // First crown: the 6th pad unlocks. Fusion goals: {name} = fusion, {a}/{b} = parent families.
+      'slotTitle': '6번째 전투 발판 해제!',
+      'slotBody': '이제 전열에 유닛 6개를 둘 수 있어요.',
+      'fusionsTitle': '가문 간 융합',
+      'fusionsHint': '5라운드부터 두 가문의 T1을 합쳐 새 유닛을 만드세요!',
+      'fusionAria': '{name}: {a}와 {b} 합치기',
       'crowned': '왕관 획득!',
       'defeat': '군단이 무너졌다',
       'winsAria': '{total}승 중 {n}승',

@@ -27,9 +27,11 @@ import type { LegionUnit } from '@/game/legion/types'
 import { dragActive, dragUnit, dragRelic, dragFrom, hoverDrop, hoverIntent } from '@/use/useLegionDragState'
 import { incomingKeys, landedKeys } from '@/use/useLegionFx'
 import { fighterLook, familyColor } from '@/components/legion/arena/arenaLook'
-import { isFrontSlot } from '@/game/legion/constants'
+import { isFrontSlot, LINE_BASE } from '@/game/legion/constants'
 import { runeKitSrc } from '@/use/useRuneKit'
+import { artSrc } from '@/use/useArtOverrides'
 import useLegionRun from '@/use/useLegionRun'
+import PrologueCard from '@/components/legion/arena/PrologueCard.vue'
 import { SHOP_HINTS_UNTIL_ROUND } from '@/use/lessons/definitions'
 
 const props = withDefaults(defineProps<{
@@ -50,7 +52,22 @@ const legion = useLegionRun()
 const showDragPlates = computed(() => legion.phase.value === 'shop' && legion.isFirstRun.value
   && legion.round.value <= SHOP_HINTS_UNTIL_ROUND && !legion.battleFirst.value && !dragActive.value)
 
-const slots = computed(() => PLAYER_SLOT_POS.map((pos, i) => ({ pos, i, key: `line-${i}`, unit: props.line[i] ?? null })))
+/** Every pad of the 6-slot layout; the ones past the run's own line (`line.length` 5 until the
+ *  profile has won a run, owner 2026-12-21) stand padlocked: no drop target, no unit. */
+/** Idea 2 (0.6.1): the prologue's free card hovers over its twin on the line. */
+const prologueTwinPos = computed(() => {
+  if (!legion.battleFirst.value || !legion.prologueCard.value) return null
+  const o = legion.offers.value.find((x) => x.kind === 'unit' && !!x.unit && !x.sold)?.unit
+  if (!o) return null
+  const i = props.line.findIndex((u) => !!u && u.family === o.family && u.rank === o.rank)
+  const twin = i >= 0 ? PLAYER_SLOT_POS[i] : undefined
+  // beside the twin, on the back pad of its row (the open ground), pointing at it
+  return twin ? { x: PLAYER_SLOT_POS[LINE_BASE]?.x ?? 17, y: twin.y } : null
+})
+const slots = computed(() => PLAYER_SLOT_POS.map((pos, i) => ({ pos, i, key: `line-${i}`, unit: props.line[i] ?? null, locked: i >= props.line.length })))
+const lockedSlots = computed(() => slots.value.filter((x) => x.locked && !(prologueTwinPos.value && x.pos.y === prologueTwinPos.value.y)))
+const openSlots = computed(() => slots.value.filter((x) => !x.locked))
+const padlockArt = computed(() => artSrc('icon-padlock'))
 
 /** Colour the carried thing paints its targets with. */
 const dragColor = computed(() => {
@@ -186,8 +203,19 @@ onUnmounted(() => {
 <template lang="pug">
   //- `data-drop-area`: the ground the drag pipeline's pad magnet reaches over.
   div.lv(data-drop-area="line")
+    //- The 6th pad, padlocked until a run is won (owner 2026-12-21): the painted pad, dim, with the bench's padlock.
+    div.lv-slot.lv-locked(
+      v-for="s in lockedSlots" :key="s.key"
+      :style="slotStyle(s.pos)"
+      role="img"
+      :aria-label="t('legionArena.lockedSlot')"
+    )
+      div.lv-anchor
+        img.lv-pad.is-empty(v-if="padFor(s.i)" :src="padFor(s.i)" alt="" draggable="false")
+        img.lv-lock(v-if="padlockArt" :src="padlockArt" alt="" draggable="false")
+    PrologueCard(v-if="prologueTwinPos" :style="slotStyle(prologueTwinPos)")
     div.lv-slot(
-      v-for="s in slots" :key="s.key"
+      v-for="s in openSlots" :key="s.key"
       :class="slotClass(s.key, s.unit)"
       :style="slotStyle(s.pos)"
       :data-drop="s.key"
@@ -293,6 +321,21 @@ onUnmounted(() => {
   // (no animated filter: it repaints every frame — the beam carries the pulse)
   &.is-empty
     filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45))
+// The padlocked 6th pad: dim stone, the bench's painted padlock standing on it.
+.lv-locked
+  pointer-events: none
+  .lv-pad
+    filter: brightness(0.45) saturate(0.5) drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45))
+.lv-lock
+  position: absolute
+  left: 0
+  top: 0
+  width: calc(var(--u, 56px) * 0.42)
+  max-width: none
+  height: auto
+  transform: translate(-50%, -78%)
+  opacity: 0.9
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.6))
 // On a pad the drawn ellipses step aside (the pad has its own rune circle).
 .lv-sigil.on-pad svg
   display: none

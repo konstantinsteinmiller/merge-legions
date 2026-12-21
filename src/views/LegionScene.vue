@@ -76,6 +76,7 @@ import RerollButton from '@/components/legion/RerollButton.vue'
 import PadCounter from '@/components/legion/PadCounter.vue'
 const RecapCard = lateComponent(loadRecapCard)
 import ResumeBanner from '@/components/legion/ResumeBanner.vue'
+import FusionTease from '@/components/legion/FusionTease.vue'
 import LegionFxLayer from '@/components/legion/LegionFxLayer.vue'
 import LessonLayer from '@/components/legion/LessonLayer.vue'
 import IntroOverlay from '@/components/legion/IntroOverlay.vue'
@@ -123,7 +124,12 @@ const onSceneTap = (e: MouseEvent): void => {
 }
 /** The battle layout (a tall arena, no shop row): every battle, and the battle-first round, whose
  *  folded shop would otherwise leave an empty strip — the show-off fight gets the room instead. */
-const bigArena = computed(() => inBattle.value || (battleFirst.value && !prologueCard.value))
+// Idea 2 (0.6.1, owner 2026-12-21): the prologue's free card now stands in the arena over its twin
+// (PrologueCard), so the shop row stays folded for the whole prologue.
+const bigArena = computed(() => inBattle.value || battleFirst.value)
+/** Idea 1 + 2 (0.6.1): the whole stage — the console slides away in battle and for the prologue
+ *  (its free card stands in the arena; nothing on the console is needed there). */
+const stage = computed(() => inBattle.value || battleFirst.value)
 // #16: the prologue's merge starts its fight by itself, once the line's rank-up has had its beat
 // (the drag was the player's gesture; FIGHT_REQUEST runs the same press as the button).
 const PROLOGUE_FIGHT_AFTER_MERGE_MS = 900
@@ -339,9 +345,11 @@ const dims = computed(() => {
       // the arena takes that back; in the recap it is full height again, so
       // closing the recap moves nothing.
       const arenaShop = H - rowH - gap
+      // Idea 1 (event analysis 0.6.1, owner 2026-12-21): in battle the console slides off and
+      // the row under the arena fades — the fight gets the whole stage.
       return {
         sbs: true, compact: true, sized: true, gap, benchGap, shopH: shopHeight(cardW, 3), fightH: rowH, cellMax, cardMax, cw,
-        arenaH: bigArena.value ? H - rowH * 0.72 - gap : arenaShop, arenaW: W - cw - gap, arenaShop,
+        arenaH: stage.value ? H : bigArena.value ? H - rowH * 0.72 - gap : arenaShop, arenaW: stage.value ? W : W - cw - gap, arenaShop,
         rows: 3, cols: 2, cardW, cardGap, benchCols: 2, benchColW: benchColW(), shopColW: shopColW(), metaW, padX, seam
       }
     }
@@ -349,7 +357,7 @@ const dims = computed(() => {
     const cell = Math.min(cellMax, (benchBox - benchGap) / 2)
     // The console is as wide as its 2×4 needs (+ breathing room), within a band.
     const cw = clamp(Math.max(cell * 4 + benchGap * 3 + 24, W * 0.36), 280, Math.min(W * 0.46, 780))
-    const flat = { sbs: true, compact: false, sized: false, gap, benchGap, shopH, fightH, cellMax, cardMax, cw, arenaH: H, arenaW: W - cw - gap, arenaShop: H, rows: 1, cols: 0, cardW: 0, cardGap: 0, benchCols: 4, benchColW: 0, shopColW: 0 }
+    const flat = { sbs: true, compact: false, sized: false, gap, benchGap, shopH, fightH, cellMax, cardMax, cw, arenaH: H, arenaW: stage.value ? W : W - cw - gap, arenaShop: H, rows: 1, cols: 0, cardW: 0, cardGap: 0, benchCols: 4, benchColW: 0, shopColW: 0 }
     // A squarer screen (a tablet on its side, 4:3) leaves the console tall and
     // narrow: one shop row of six would shrink the cards to ~70 px under a
     // band of empty panel. When the height left over below the bench holds
@@ -738,7 +746,7 @@ onBeforeUnmount(() => {
   div.legion-scene.relative.w-screen.overflow-hidden(
     ref="rootEl"
     class="h-screen h-dvh"
-    :class="['phase-' + phase, sideBySide ? 'is-sbs' : 'is-stacked', { 'is-sbs-compact': dims.compact, 'has-art': !!bgStyle.backgroundImage, 'is-lowfx': lowFx && inBattle, 'is-dressing': dressing, 'has-meta-side': metaSide }]"
+    :class="['phase-' + phase, sideBySide ? 'is-sbs' : 'is-stacked', { 'is-stage': stage, 'is-sbs-compact': dims.compact, 'has-art': !!bgStyle.backgroundImage, 'is-lowfx': lowFx && inBattle, 'is-dressing': dressing, 'has-meta-side': metaSide }]"
     :style="[shakeStyle, bgStyle]"
     @contextmenu.prevent
     @click="onSceneTap"
@@ -763,6 +771,9 @@ onBeforeUnmount(() => {
               MetaButtons(:max-rows="metaRows")
           div.arena-banner
             ResumeBanner
+          //- Idea 8 (0.6.1): the fusion silhouette medallion over the player's half.
+          div.arena-tease
+            FusionTease
 
         //- ── Controls ──
         div.controls
@@ -772,7 +783,7 @@ onBeforeUnmount(() => {
           div.bench-box
             div.bench-fit
               BenchGrid(:cols="dims.benchCols")
-          div.shop-box(:class="{ 'is-folded': inBattle || (battleFirst && !prologueCard), 'has-head': rerollInShop }")
+          div.shop-box(:class="{ 'is-folded': inBattle || battleFirst, 'has-head': rerollInShop }")
             div.shop-head(v-if="rerollInShop")
               div.shop-head__row
                 RerollButton(pill)
@@ -936,6 +947,15 @@ onBeforeUnmount(() => {
   right: calc(clamp(14px, 3.6vmin, 24px) + 2px)
   top: calc(clamp(14px, 3.6vmin, 24px) + 46px)
   z-index: 6
+.arena-tease
+  position: absolute
+  left: 0
+  width: 50%
+  top: calc(clamp(14px, 3.6vmin, 24px) + 44px)
+  display: flex
+  justify-content: center
+  z-index: 7
+  pointer-events: none
 .arena-banner
   position: absolute
   left: 0
@@ -978,6 +998,19 @@ onBeforeUnmount(() => {
   border-radius: clamp(12px, 3vmin, 22px)
   background: linear-gradient(180deg, rgba(20, 28, 54, 0.55), rgba(8, 12, 26, 0.65))
   box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.07)
+// Idea 1 (event analysis 0.6.1, owner 2026-12-21): the fight gets the whole stage. In battle the
+// console slides out past the stage's right edge (a negative margin, so its bench and shop keep
+// their size instead of reflowing on the way) and the arena (flex 1) grows into the room; the
+// recap brings it back. BattleView sizes the units from the wider box.
+.is-sbs .controls
+  transition: margin-right 0.55s cubic-bezier(0.22, 0.9, 0.24, 1), opacity 0.35s ease
+.is-sbs.is-stage .controls
+  margin-right: calc(-1 * (var(--cw) + var(--gap)))
+  opacity: 0
+  pointer-events: none
+.is-sbs-compact.is-stage .bottom-row
+  opacity: 0
+  pointer-events: none
 // Over the painted plaza the console is a light glass: the dusk sky and the
 // banners show through at the top, the controls sit on a darker floor.
 .has-art.is-sbs .controls
@@ -1145,7 +1178,7 @@ onBeforeUnmount(() => {
   opacity: 0
 
 @media (prefers-reduced-motion: reduce)
-  .arena-wrap, .shop-box, .bottom-row
+  .arena-wrap, .shop-box, .bottom-row, .controls
     transition: none
 </style>
 

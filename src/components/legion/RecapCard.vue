@@ -32,15 +32,24 @@ import UnitToken from '@/components/legion/UnitToken.vue'
 import RelicIcon from '@/components/legion/RelicIcon.vue'
 import FamilyGlyph from '@/components/legion/FamilyGlyph.vue'
 import SecondChanceOffer from '@/components/legion/meta/SecondChanceOffer.vue'
-import { FAMILIES, familyOfTier } from '@/game/legion/families'
-import { WINS_TO_CROWN } from '@/game/legion/constants'
+import ArenaUnit from '@/components/legion/arena/ArenaUnit.vue'
+import FProgressBar from '@/components/atoms/FProgressBar.vue'
+import { previewOpponent } from '@/game/legion/opponents'
+import { isRunOver } from '@/game/legion/run'
+import { isAnyModalOpen } from '@/use/useModalState'
+import { activeReveal } from '@/use/useTierReveal'
+import { isGamePaused } from '@/use/useGamePause'
+import { featureFresh, featureVisible } from '@/use/useFeatureReveal'
+import { emitLegionEvent } from '@/game/legion/events'
+import { FAMILIES, familyOfTier, portraitTier } from '@/game/legion/families'
+import { WINS_TO_CROWN, isBossRound } from '@/game/legion/constants'
 import { emitConfetti, emitSparkle } from '@/use/usePrismParticles'
 import { elRect, centerOf, reducedMotion } from '@/use/useLegionFx'
 import { haptic } from '@/use/useHaptics'
 import { prependBaseUrl } from '@/utils/function'
 import { artSrc, shippedSrc } from '@/use/useArtOverrides'
 import { runeIconSrc } from '@/use/useRuneKit'
-import type { FamilyId, RelicId, Side } from '@/game/legion/types'
+import type { BattleUnitSpec, FamilyId, RelicId, Side, UnitLook } from '@/game/legion/types'
 // The painted family medallions (kit sheet 9) the trait chips wear: the "why"
 // row shows the same medal, not a drawn disc in a white ring.
 const medalFor = (f: FamilyId): string | null => shippedSrc(`images/legion/ui/families/${f}.webp`)
@@ -59,8 +68,55 @@ const brief = computed(() => legion.run.value.runIndex === 1 && outcome.value ==
 const BRIEF_TAP_MS = 700
 let mountedAt = 0
 const onBriefTap = (): void => {
-  if (!brief.value || performance.now() - mountedAt < BRIEF_TAP_MS) return
+  if (!(brief.value || autoAdvance.value) || performance.now() - mountedAt < BRIEF_TAP_MS) return
   onContinue()
+}
+
+// ─── Idea 6 (0.6.1 analysis, owner 2026-12-21, an "unsure" experiment) ──────
+// A round-1–4 victory is a cliff-hanger: the next opponent stands under the crown, and the
+// Continue button fills for AUTO_CONTINUE_MS and goes on by itself (a tap skips it). Boss
+// rounds, losses, a boss relic, the run's end and the first relic reveal still wait for a tap.
+const AUTO_CONTINUE_MS = 5000
+const AUTO_START_MS = 600
+const AUTO_UNTIL_ROUND = 4
+const runOver = computed(() => isRunOver(legion.run.value))
+const autoAdvance = computed(() =>
+  outcome.value === 'win' && !boss.value && !relicReward.value && !runOver.value && (record.value?.round ?? 99) <= AUTO_UNTIL_ROUND)
+/** The next round's opponent (the untuned side), for the cliff-hanger strip. */
+const nextUp = computed(() => {
+  if (!autoAdvance.value) return null
+  const run = legion.run.value
+  const round = run.round + 1
+  try {
+    const p = previewOpponent({ ...run, phase: 'shop', round }, legion.profile.value)
+    const units = (p.units ?? []).flatMap((u, i) => (u ? [{ u, key: `${i}-${u.kind}` }] : []))
+    return { round, boss: isBossRound(round), units, unknown: !p.units }
+  } catch {
+    return null
+  }
+})
+const lookOf = (u: BattleUnitSpec): UnitLook =>
+  u.kind === 'fighter' ? { kind: 'fighter', tier: portraitTier(u.family, u.rank), corrupted: !!u.corrupted }
+    : u.kind === 'walker' ? { kind: 'walker', walker: u.walker } : { kind: 'boss', boss: u.boss }
+const plankArt = shippedSrc('images/legion/ui/snap/sign-plank.webp')
+const bossBadgeArt = shippedSrc('images/legion/ui/snap/turn-badge-npc.webp')
+const bossMarkerArt = shippedSrc('images/legion/ui/snap/boss-marker.webp')
+const fill = ref(0)
+let fillRaf = 0
+let fillLast = 0
+/** Hold the fill while something else owns the moment: a modal, a discovery, a pause, the first relic's reveal. */
+const held = (): boolean => isAnyModalOpen.value || !!activeReveal.value || isGamePaused.value || (featureVisible('relics') && featureFresh('relics'))
+const stepFill = (now: number): void => {
+  const dt = fillLast ? Math.min(100, now - fillLast) : 0
+  fillLast = now
+  if (closing.value) return
+  if (!held()) fill.value = Math.min(1, fill.value + dt / AUTO_CONTINUE_MS)
+  if (fill.value >= 1) {
+    emitLegionEvent({ type: 'recapAuto', round: record.value?.round ?? 0, how: 'auto' })
+    onContinue()
+    return
+  }
+  fillRaf = requestAnimationFrame(stepFill)
 }
 const forgiven = computed(() => outcome.value === 'loss' && !record.value?.lifeLost && !boss.value)
 
@@ -207,13 +263,16 @@ onMounted(async () => {
     const rr = elRect(rootEl.value?.querySelector('.recap-reward__icon'))
     if (rr) { const cc = centerOf(rr); emitSparkle(cc.x, cc.y, '#ffd23a', 16) }
   })
+  if (autoAdvance.value) later(AUTO_START_MS, () => { fillLast = 0; fillRaf = requestAnimationFrame(stepFill) })
 })
-onBeforeUnmount(() => { timers.forEach((id) => window.clearTimeout(id)); cancelAnimationFrame(raf) })
+onBeforeUnmount(() => { timers.forEach((id) => window.clearTimeout(id)); cancelAnimationFrame(raf); cancelAnimationFrame(fillRaf) })
 
 const closing = ref(false)
 const onContinue = (): void => {
   if (closing.value) return
+  if (autoAdvance.value && fill.value < 1) emitLegionEvent({ type: 'recapAuto', round: record.value?.round ?? 0, how: 'tap' })
   closing.value = true
+  cancelAnimationFrame(fillRaf)
   playSound('reward-continue', 0.04)
   haptic('tick')
   legion.closeRecap()
@@ -302,6 +361,18 @@ const onContinue = (): void => {
             span.stat__of /{{ WINS_TO_CROWN }}
             span.stat__delta.stat__delta--good(v-if="outcome === 'win'") +1
 
+        //- ── 3b. Next up (idea 6): the next opponent under the crown, on the painted plank ──
+        div.recap-next(v-if="nextUp" :class="{ 'is-boss': nextUp.boss }")
+          div.recap-next__plate(:style="nextUp.boss ? (bossBadgeArt ? { backgroundImage: `url(${bossBadgeArt})` } : undefined) : (plankArt ? { backgroundImage: `url(${plankArt})` } : undefined)")
+            img.recap-next__skull(v-if="nextUp.boss && bossMarkerArt" :src="bossMarkerArt" alt="" draggable="false")
+            span.recap-next__title.game-text {{ nextUp.boss ? t('legion.recap.nextBoss', { n: nextUp.round }) : t('legion.recap.nextUp', { n: nextUp.round }) }}
+          div.recap-next__units(v-if="!nextUp.unknown" aria-hidden="true")
+            span.recap-next__unit(v-for="x in nextUp.units" :key="x.key" :class="{ 'is-boss': x.u.kind === 'boss' }")
+              span.recap-next__feet
+                ArenaUnit(:look="lookOf(x.u)" side="enemy" :facing="-1" :ring="false")
+          div.recap-next__units(v-else aria-hidden="true")
+            span.recap-next__unknown.game-text ?
+
         //- ── 4. MVP + why ──
         div.recap-why(v-if="!brief && (mvp || why.length)")
           div.mvp(v-if="mvp" role="img" :aria-label="t('legion.aria.mvp', { n: mvp.damage })")
@@ -357,6 +428,8 @@ const onContinue = (): void => {
           span.recap-continue__base
           span.recap-continue__face
             span.game-text {{ t('continue') }}
+            //- idea 6: the button fills and goes on by itself (Egg Snap's painted bar)
+            FProgressBar.recap-continue__fill(v-if="autoAdvance" :value="fill" aria-hidden="true")
             img.recap-continue__play(v-if="playArt" :src="playArt" alt="" draggable="false")
             svg(v-else viewBox="0 0 24 24" aria-hidden="true")
               path(d="M8 4 L18 12 L8 20 Z" fill="#fff" stroke="#0f1a30" stroke-width="2" stroke-linejoin="round")
@@ -1037,6 +1110,80 @@ img.stat__icon, img.mvp__star, img.why-icon
     filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6))
 .recap-continue:active .recap-continue__face
   transform: translateY(4px)
+// Idea 6: the auto-continue fill — Egg Snap's painted bar along the button's foot.
+.recap-continue__fill
+  --bar-h: clamp(9px, 2.6cqh, 13px)
+  position: absolute
+  left: 12%
+  right: 12%
+  bottom: calc(var(--bar-h) * -0.15)
+  pointer-events: none
+
+// ── Idea 6: the next opponent, under the crown ──
+.recap-next
+  display: flex
+  align-items: center
+  gap: clamp(6px, 2cqh, 10px)
+  max-width: 100%
+  animation: title-in 0.4s ease-out 0.35s both
+.recap-next__plate
+  position: relative
+  flex: none
+  display: flex
+  align-items: center
+  gap: 4px
+  padding: clamp(5px, 1.6cqh, 8px) clamp(14px, 4cqh, 20px)
+  // the painted plank (Egg Snap kit); a dark wood pill without the art
+  background: #4a2c14 center / 100% 100% no-repeat
+  border-radius: 10px
+  .is-boss &
+    background-color: #8a2a1a
+    padding-left: clamp(8px, 2.4cqh, 12px)
+.recap-next__plate[style*='background-image']
+  background-color: transparent
+.recap-next__skull
+  width: clamp(20px, 6cqh, 28px)
+  height: auto
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6))
+  animation: next-skull 1.3s ease-in-out infinite
+@keyframes next-skull
+  0%, 100%
+    transform: scale(1)
+  50%
+    transform: scale(1.12)
+// cream on the dark plank, thick ink outline (≥ 4.5:1 on wood or brick)
+.recap-next__title
+  color: #fff1c8
+  font-weight: 900
+  font-size: clamp(11px, 3.6cqh, 15px)
+  letter-spacing: 0.03em
+  white-space: nowrap
+  text-shadow: 1.5px 0 0 #1a0d05, -1.5px 0 0 #1a0d05, 0 1.5px 0 #1a0d05, 0 -1.5px 0 #1a0d05, 1px 1px 0 #1a0d05, -1px 1px 0 #1a0d05, 1px -1px 0 #1a0d05, -1px -1px 0 #1a0d05
+  .is-boss &
+    color: #ffd84a
+.recap-next__units
+  display: flex
+  align-items: flex-end
+  gap: 2px
+  min-width: 0
+.recap-next__unit
+  --u: clamp(30px, 9.5cqh, 44px)
+  position: relative
+  flex: none
+  width: calc(var(--u) * 0.78)
+  height: calc(var(--u) * 0.95)
+  &.is-boss
+    --u: clamp(40px, 13cqh, 60px)
+.recap-next__feet
+  position: absolute
+  left: 50%
+  top: 92%
+  width: 0
+  height: 0
+.recap-next__unknown
+  color: #fff1c8
+  font-weight: 900
+  font-size: clamp(16px, 5cqh, 22px)
 
 // ── Rune Forge kit (roadmap #1, Phase B): the painted frame is the shell's
 // ::after (above); the card keeps a transparent rim-wide border so its content

@@ -20,7 +20,7 @@ import {
 } from '@/game/legion/bots'
 import { STARTER_FAMILIES, FAMILY_ORDER, FAMILIES } from '@/game/legion/families'
 import { CROSS_MERGE_FROM_ROUND } from '@/game/legion/shop'
-import { LINE_SIZE, RELIC_SLOTS } from '@/game/legion/constants'
+import { LINE_BASE, RELIC_SLOTS } from '@/game/legion/constants'
 import { lineTraits, unitPower } from '@/game/legion/stats'
 import { ALL_BOSSES, bossLevelForRound } from '@/game/legion/enemies'
 import { ALL_RELICS } from '@/game/legion/relics'
@@ -58,7 +58,7 @@ describe('the virtual player (botArmy / botSide)', () => {
     for (let seed = 0; seed < 40; seed++) {
       for (const round of [1, 4, 9, 14]) {
         const army = botArmy({ seed, round, skill: (seed % 5) / 4, families: STARTER_FAMILIES, relicPool: [...STARTER_RELICS, 'soulPact'] })
-        expect(army.line).toHaveLength(LINE_SIZE)
+        expect(army.line).toHaveLength(LINE_BASE) // bots keep the 5-slot line
         expect(army.line.filter(Boolean).length).toBeGreaterThan(0)
         // its own families, or (round 5+) a fusion of two of them
         const fusionOk = (f: FamilyId): boolean => !!FAMILIES[f].parents && FAMILIES[f].parents!.every((q) => STARTER_FAMILIES.includes(q)) && round >= CROSS_MERGE_FROM_ROUND

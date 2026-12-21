@@ -25,7 +25,8 @@ export default function useRivalPreview() {
     const run = legion.run.value
     const profile = legion.profile.value
     if (run.phase !== 'shop') return null
-    const key = `${run.runId}:${run.round}:${run.history.length}:${profile.trophies}`
+    // showOff: the prologue and round 1 share run, round and history (idea 2 made their foes differ)
+    const key = `${run.runId}:${run.round}:${run.history.length}:${profile.trophies}:${run.showOff ? 1 : 0}`
     if (key !== memoKey) {
       memoKey = key
       try {

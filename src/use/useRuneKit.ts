@@ -141,7 +141,9 @@ export const preloadLateKit = (): void => {
  */
 export const PROLOGUE_GATE_KIT: readonly RuneKitPart[] = [
   'panel-frame', 'pad-front', 'pad-back', 'ring', 'rank-gem', 'rank-gem-ring', 'rank-capsule',
-  'card', 'nameplate', 'btn-buy', 'panel', 'plus', 'arrow'
+  'card', 'nameplate', 'btn-buy', 'panel', 'plus', 'arrow',
+  // idea 2 (0.6.1): the prologue's free card stands in the arena wearing the kit ribbon
+  'ribbon'
 ]
 
 const decodePart = (part: RuneKitPart): Promise<void> => {
