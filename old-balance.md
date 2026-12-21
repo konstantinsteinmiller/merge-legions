@@ -218,3 +218,22 @@ losses from round 6 on. The values it replaced are below. Every file was unmodif
 
 Restore: `git show f81b972:<file> > <file>` for director.ts, bots.ts, opponents.ts, tuning.ts and constants.ts. `atkBias` on
 `BattleSideSpec` can stay: absent, it is 1.
+
+## The chevron retune (2026-12-21, after `5fb8df7`)
+
+The owner asked for both middle pads forward (a chevron). The front centre moved 39 → 43, which lifted ember (pair
+87 %, four 98 %), dropped frost's four to 48 % and left a lone stone rank 5 beating two rank 4s on just 6 of 10 seeds.
+Restore with `git show 5fb8df7:<file> > <file>` for layout.ts, stats.ts and traits.ts.
+
+| Where | Before | After |
+| --- | --- | --- |
+| `layout.ts` front centre (slot 0) | x 39 | x 43 |
+| `stats.ts` ember burn | 0.2 + 0.03·rank | 0.17 + 0.03·rank |
+| `stats.ts` stone shield | 0.1 + 0.07·rank | the same, + 0.2 at rank 5 |
+| `traits.ts` ember l2 burnFrac | 0.13 | 0.08 |
+| `traits.ts` ember l4 explodeFrac | 0.28 | 0.14 |
+| `traits.ts` TRAIT5 ember burnFrac | 0.2 | 0.13 |
+| `traits.ts` frost l4 dmgFrac | 0.95 | 1.1 |
+
+Measured after: ember pair 76 % · four 91 % · field 51 %; frost four 55 %; stone rank 5 vs 2× rank 4 70 %;
+every family inside every band of battle/balance.test.ts.

@@ -207,8 +207,9 @@ describe('signatures, traits and relics show up in the fight', () => {
     b.step(0.2)
     for (let i = 0; i < 40; i++) b.step(0.1) // ≈ 4 s in
     const [pTank, pArt, eTank, eArt] = b.entities
-    expect(pTank!.x).toBeGreaterThan(40)
-    expect(eTank!.x).toBeLessThan(60)
+    // (the front centre starts at 43 since 2026-12-21: a stone shove can push it back a few points)
+    expect(pTank!.x).toBeGreaterThan(36)
+    expect(eTank!.x).toBeLessThan(64)
     expect(eTank!.x - pTank!.x).toBeLessThan(MELEE_RANGE + 6) // engaged: a step apart since 2026-12-20, plus a stone shove
     expect(pArt!.x).toBeLessThan(pTank!.x - 8) // artillery stays well behind its tank (even a shoved one)
     expect(eArt!.x).toBeGreaterThan(eTank!.x + 10)

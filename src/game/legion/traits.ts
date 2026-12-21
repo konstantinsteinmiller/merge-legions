@@ -64,13 +64,16 @@ export const TRAIT_DEFS: Readonly<TraitDefs> = {
   ember: {
     // Every ally's hits burn for burnFrac of the hit per second (3 s); an
     // Ember's own burn is raised by the same amount.
-    l2: { burnFrac: 0.13, burnSecs: 3 },
-    // A burning enemy bursts for 22 % of ITS max HP onto its own neighbours.
-    l4: { explodeFrac: 0.28, explodeRadius: 17 }
+    // 0.13 → 0.08 and the burst 0.28 → 0.14 (2026-12-21): the forward front centre (layout.ts) lifted the
+    // pair to 87 % and the four to 98 % (bands ≤ 82 / ≤ 93 %); a burst chains through a burning cluster
+    l2: { burnFrac: 0.08, burnSecs: 3 },
+    // A burning enemy bursts for 14 % of ITS max HP onto its own neighbours.
+    l4: { explodeFrac: 0.14, explodeRadius: 17 }
   },
   frost: {
     l2: { slowSecs: 12 },
-    l4: { at: 3, radius: 30, freezeSecs: 2.2, dmgFrac: 0.95 }
+    // dmgFrac 0.95 → 1.1 (2026-12-21): the forward front centre dropped the four to 48 % (floor 50 %)
+    l4: { at: 3, radius: 30, freezeSecs: 2.2, dmgFrac: 1.1 }
   },
   stone: {
     // The line lends its front its strength: a full line's front gets far more
@@ -152,7 +155,7 @@ export interface TraitMods {
  */
 export const TRAIT5: Readonly<Record<BaseFamilyId, TraitMods>> = {
   // hotter burns, explosions reach further
-  ember: { burnFrac: 0.2, explodeRadiusMul: 1.3 },
+  ember: { burnFrac: 0.13, explodeRadiusMul: 1.3 }, // 0.2 → 0.13 with the level-2 burn (2026-12-21)
   // the freeze nova comes back every 6 s
   frost: { nova: { at: 3, every: 6 } },
   // every unit shrugs off a tenth more

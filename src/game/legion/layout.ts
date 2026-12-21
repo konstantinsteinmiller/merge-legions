@@ -19,11 +19,11 @@ import { LINE_SIZE } from '@/game/legion/constants'
 export interface ArenaPoint { x: number; y: number }
 
 /** Player-side start position per line slot (index 0 = front). */
-// The back row's middle pad (the 6th, padlocked) stands 5 forward (owner 2026-12-21): a slight chevron, so it
-// no longer sits on the units above and below it. The front centre stays at 39: 4 forward pushed the ember
-// 2-trait win rate to 87 % (band ≤ 82 %, battle/balance.test.ts) and 3 forward knocked stone r5 out of its band.
+// Both middle pads stand forward (owner 2026-12-21): a slight chevron, so the centre units no longer sit on
+// their neighbours — front centre 39 → 43, the back row's (the 6th, padlocked) 17 → 22. Ember, frost and stone
+// were retuned for it (stats.ts, traits.ts; the battle/balance.test.ts bands).
 export const PLAYER_SLOT_POS: readonly ArenaPoint[] = [
-  { x: 39, y: 53 },
+  { x: 43, y: 53 },
   { x: 39, y: 35 },
   { x: 39, y: 71 },
   { x: 17, y: 35 },

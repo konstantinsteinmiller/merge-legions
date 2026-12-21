@@ -228,7 +228,8 @@ export function unitAbility(u: UnitRef): UnitAbility {
   const a: UnitAbility = { ...NO_ABILITY, critChance: ROLE_BASE[FAMILIES[u.family].role].critChance }
   switch (u.family) {
     case 'ember':
-      a.burnFrac = 0.2 + 0.03 * r
+      // 0.2 → 0.17 base (2026-12-21): the front centre stepped forward and ember's burn chains rose with it
+      a.burnFrac = 0.17 + 0.03 * r
       a.burnSecs = 3
       if (r >= 3) {
         // Eruption: each blow splashes molten rock round the target.
@@ -248,7 +249,9 @@ export function unitAbility(u: UnitRef): UnitAbility {
       }
       break
     case 'stone':
-      a.shieldFrac = r === 1 ? 0.12 : 0.1 + 0.07 * r
+      // + 0.2 at rank 5 (2026-12-21): with the forward front centre a lone rank 5 met both rank 4s at once and
+      // beat the pair on only 6 of 10 seeds; the shield is its own (pairs and fours are unchanged)
+      a.shieldFrac = r === 1 ? 0.12 : 0.1 + 0.07 * r + (r >= 5 ? 0.2 : 0)
       a.knockback = 1.6 + 0.2 * r
       if (r >= 4) a.stunOnHit = 0.2
       break
