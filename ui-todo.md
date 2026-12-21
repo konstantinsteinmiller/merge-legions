@@ -47,11 +47,11 @@ bar-well, bar-liquid, counter-plate, number-pill, node-disc-boss) and Egg Snap's
 - [x] HUD boss countdown (`LegionHud` `.hud-boss`): Egg Snap brick badge + skull marker, cream ink-outlined text. Drawn brick pill only as the fallback.
 - [x] Fusion silhouette medallion (`FusionTease`): Egg Snap sign plank + number pill disc, family medals; the fusion is its own portrait blacked out with a family-colour rim.
 - [x] Prologue arena card (`PrologueCard`): Rune Forge `card` + `ribbon`, the painted TapFinger.
-- [ ] Prologue card's down arrow (`PrologueCard` `.pc-arrow`): CSS triangle — paint: a small gold arrow glyph (or reuse the kit `arrow` rotated).
+- [x] Prologue card's arrow (`PrologueCard` `.pc-arrow--art`): the kit's painted `arrow`, pointing at the twin (the CSS triangle only as the fallback).
 - [x] 6th line pad, locked (`LineView` `.lv-locked`): the painted pad dimmed + the bench's painted padlock.
 - [x] Run-end "6th pad unlocked" card (`RunEndModal` `.re-slot`): the painted pad-front art on the kit chip.
-- [ ] Run-end fusion goals row (`RunEndModal` `.re-fusions`): portraits + family medals on the kit; the "+" / "=" are text glyphs — paint: wire the kit `plus` / an `=` glyph.
-- [ ] HUD coin "−N" float (`LegionHud` `.hud-gold__minus`): text with an ink outline, no plate — keep procedural unless it reads weak on the painted HUD.
+- [x] Run-end fusion goals row (`RunEndModal` `.re-fusions`): reads top-down — parent + parent (the kit's painted `plus`), the kit `arrow` turned down, the fusion; family medals under the parents.
+- [-] HUD coin "−N" float (`LegionHud` `.hud-gold__minus`): a transient number like the battle's damage numbers — cream-red text with a thick ink outline, no plate (decided 2026-12-21).
 - [-] Boss shape in the rift behind round 1–4 fights (`ArenaBackdrop` `.ab-tease`): the boss's own painted portrait, blacked out with a red rim — a light/tint effect.
 
 ## Done — kit 26 (2026-12-20, `reports/smash-b/kit26-fusion-medals.mjs`, fusion synergy icons)

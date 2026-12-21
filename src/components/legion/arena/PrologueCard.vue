@@ -27,6 +27,7 @@ const { t } = i18n
 const legion = useLegionRun()
 const cardArt = runeKitSrc('card')
 const ribbonArt = runeKitSrc('ribbon')
+const arrowArt = runeKitSrc('arrow')
 
 const offer = computed(() => {
   const i = legion.offers.value.findIndex((o) => o.kind === 'unit' && !!o.unit && !o.sold)
@@ -70,8 +71,9 @@ onBeforeUnmount(() => {
           IngredientUnit(:tier="offer.tier" :still="true" :bare="true")
         span.pc-ribbon(:style="ribbonArt ? { backgroundImage: `url(${ribbonArt})` } : undefined")
           span.game-text {{ t('legion.prologue.free') }}
-      //- the way to its twin
-      div.pc-arrow(aria-hidden="true")
+      //- the way to its twin: the kit's painted arrow (a drawn triangle without it)
+      img.pc-arrow.pc-arrow--art(v-if="arrowArt" :src="arrowArt" alt="" aria-hidden="true" draggable="false")
+      div.pc-arrow(v-else aria-hidden="true")
     Transition(name="pc-hand")
       div.pc-hand(v-if="nudge && !dragActive" aria-hidden="true")
         TapFinger
@@ -151,6 +153,13 @@ onBeforeUnmount(() => {
   border-left: calc(var(--u, 56px) * 0.2) solid #ffd84a
   filter: drop-shadow(0 0 1.5px #1a0d05) drop-shadow(0 0 1.5px #1a0d05)
   animation: pc-arrow 1.6s ease-in-out infinite
+.pc-arrow--art
+  width: calc(var(--u, 56px) * 0.42)
+  height: auto
+  margin: 0 0 0 4px
+  border: 0
+  translate: 0 -50%
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.55))
 .is-nudge .pc-card
   animation: pc-pulse 1.2s ease-in-out infinite
 // the hand presses the card's centre in TapFinger's own 1.2 s beat
@@ -172,9 +181,9 @@ onBeforeUnmount(() => {
     translate: 0 -6%
 @keyframes pc-arrow
   0%, 100%
-    translate: 0 0
+    transform: translateX(0)
   50%
-    translate: 4px 0
+    transform: translateX(4px)
 @keyframes pc-pulse
   0%, 30%, 100%
     scale: 1

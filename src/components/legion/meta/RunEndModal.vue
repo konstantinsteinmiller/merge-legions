@@ -273,6 +273,9 @@ const teaser = computed(() => {
 /** The first crowned run opens the 6th line slot for every run after it. */
 const slotUnlocked = computed(() => crowned.value && legion.profile.value.crowns === 1)
 const padArt = runeKitSrc('pad-front')
+/** The fusion recipes' glyphs: the kit's painted plus and arrow (ui-todo, 0.6.1). */
+const plusArt = runeKitSrc('plus')
+const arrowArt = runeKitSrc('arrow')
 
 // ─── Fusions to find (owner 2026-12-21) ─────────────────────────────────────
 // Most players end their first runs before they find a cross-family merge: every fusion's
@@ -553,18 +556,21 @@ onUnmounted(() => {
                       role="img"
                       :aria-label="t('legionMeta.runEnd.fusionAria', { name: g.name, a: g.parents[0].name, b: g.parents[1].name })"
                     )
+                      //- the recipe reads top-down: parent + parent, the kit's painted arrow, the fusion
+                      span.re-fusion__parents(aria-hidden="true")
+                        template(v-for="(p, k) in g.parents" :key="p.id")
+                          img.re-fusion__plus.re-fusion__plus--art(v-if="k === 1 && plusArt" :src="plusArt" alt="" draggable="false")
+                          span.re-fusion__plus.game-text(v-else-if="k === 1") +
+                          span.re-fusion__parent
+                            IngredientUnit(:tier="p.tier" :still="true" :bare="true")
+                            img.re-fusion__medal(v-if="p.medal" :src="p.medal" alt="" draggable="false")
+                      img.re-fusion__arrow(v-if="arrowArt" :src="arrowArt" alt="" aria-hidden="true" draggable="false")
+                      span.re-fusion__eq(v-else aria-hidden="true") ↓
                       span.re-fusion__top
                         IngredientUnit(:tier="g.tier" :still="true" :bare="true")
                         svg.re-fusion__tick(v-if="g.found" viewBox="0 0 24 24" aria-hidden="true")
                           circle(cx="12" cy="12" r="11" fill="#10a35a" stroke="#b6ffd9" stroke-width="1.5")
                           path(d="M6.5 12.5 l3.5 3.5 l7.5 -8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round")
-                      span.re-fusion__eq(aria-hidden="true") =
-                      span.re-fusion__parents(aria-hidden="true")
-                        template(v-for="(p, k) in g.parents" :key="p.id")
-                          span.re-fusion__plus.game-text(v-if="k === 1") +
-                          span.re-fusion__parent
-                            IngredientUnit(:tier="p.tier" :still="true" :bare="true")
-                            img.re-fusion__medal(v-if="p.medal" :src="p.medal" alt="" draggable="false")
                   span.re-fusions__hint.game-text {{ t('legionMeta.runEnd.fusionsHint') }}
 
                 //- Early unlocks (war-chest gold) — only what the wallet affords.
@@ -1227,6 +1233,17 @@ img.re-league__trophy
   align-items: flex-start
   justify-content: center
   width: 100%
+.re-fusion__arrow
+  width: 0.9rem
+  height: auto
+  margin: 0.05rem 0
+  rotate: 90deg
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6))
+.re-fusion__plus--art
+  width: 0.6rem
+  height: auto
+  flex: none
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6))
 .re-fusion__plus
   align-self: center
   font-size: 0.7rem

@@ -61,6 +61,7 @@ import { createArenaSfx, impactKindFor } from '@/components/legion/arena/arenaSf
 import { FOURTH_DOWN, FOURTH_UP } from '@/use/legionSfxPitch'
 import { publishBattleEvents } from '@/use/lessons/battleTap'
 import TapFinger from '@/components/atoms/TapFinger.vue'
+import { arenaCamera, pushInOn, cameraTransform, resetArenaCamera } from '@/use/useArenaCamera'
 import { adChordAvailable, registerArmyBarChordTap } from '@/use/useAdDebugChord'
 import type { ArenaBattle, ArenaOpponent, CreateBattleFn, PortalState } from '@/components/legion/arena/arenaTypes'
 import {
@@ -1510,6 +1511,8 @@ const onSlowmo = (win: boolean): void => {
   if (win) {
     const f = lastFoe()
     zoomOrigin.value = { x: Math.max(15, Math.min(85, f.x)), y: Math.max(20, Math.min(80, f.y)) }
+    // 0.6.1: the camera pushes in on the killing blow — the world AND the backdrop (useArenaCamera)
+    if (!reduced) arenaCamera.value = pushInOn(f.x, f.y)
     // Effect time runs at the bullet-time rate, i.e. with the sim: the blow
     // lands SLOWMO_LEAD_SECS (0.13 s) in — a gold ring and a white flash on the
     // foe, then a wide shockwave as the world catches its breath.
@@ -1526,6 +1529,7 @@ const onSlowmo = (win: boolean): void => {
   slowmoTimer = window.setTimeout(() => {
     slowmo.value = false
     slowmoWin.value = false
+    resetArenaCamera()
     setAnimRate(1)
   }, secs * 1000 + 40)
 }
@@ -1880,6 +1884,7 @@ onMounted(() => {
   raf = requestAnimationFrame(frame)
 })
 onUnmounted(() => {
+  resetArenaCamera()
   window.clearTimeout(heroTimer)
   cancelAnimationFrame(raf)
   window.clearTimeout(slowmoTimer)
@@ -1951,7 +1956,7 @@ const boostClock = computed(() => {
     :class="{ 'bv-sd': suddenDeath, 'bv-slowmo': slowmo, 'bv-slowmo-win': slowmoWin, 'bv-returning': returning, 'bv-warcry-p': warcrySide.player, 'bv-warcry-e': warcrySide.enemy, 'bv-reduced': reduced }"
     :style="rootStyle"
   )
-    div.bv-zoom(:style="{ '--zo-x': zoomOrigin.x + '%', '--zo-y': zoomOrigin.y + '%' }")
+    div.bv-zoom(:style="{ '--zo-x': zoomOrigin.x + '%', '--zo-y': zoomOrigin.y + '%', '--cam': cameraTransform(arenaCamera) || 'none' }")
       div.bv-world(ref="worldEl")
         div.bv-decals(ref="decalEl")
         //- ── Entities (direct-DOM hot path; Vue only mounts them) ──
@@ -2115,14 +2120,17 @@ const boostClock = computed(() => {
   inset: 0
 .bv-zoom
   transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.3, 1)
-  transform-origin: 50% 55%
+  // the camera scales about the box centre, like the backdrop (useArenaCamera): no origin jump on the way out
+  transform-origin: 50% 50%
 .bv-slowmo .bv-zoom
   transform: scale(1.045)
-// A win's push-in: deeper, centred on the last foe, eased in fast and out slow.
+// A win's push-in (0.6.1): the camera pans the killing blow toward the middle and zooms in
+// (useArenaCamera); the backdrop takes the same transform, so the ground moves with the world.
+// Eased in fast, out slow (the base .bv-zoom transition).
 .bv-slowmo-win .bv-zoom
-  transform-origin: var(--zo-x, 50%) var(--zo-y, 55%)
-  transform: scale(1.16)
-  transition: transform 0.28s cubic-bezier(0.2, 0.9, 0.3, 1)
+  transform-origin: 50% 50%
+  transform: var(--cam, scale(1.16))
+  transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1)
 .bv-reduced.bv-slowmo .bv-zoom
   transform: none
 .bv-world
