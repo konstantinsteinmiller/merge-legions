@@ -422,8 +422,11 @@ const onContinue = (): void => {
             RelicIcon(:relic="relicReward")
           span.recap-reward__plus.game-text +1
 
-        //- ── 6. Second chance + continue ──
+        //- ── 6. Second chance ──
         SecondChanceOffer
+      //- ── 7. Continue ── docked on the frame's bottom edge, outside the scrolling card: a long recap scrolls
+      //- under it, never pushes it out of view (owner, 2026-12-22).
+      div.recap-dock
         button.recap-continue(type="button" :disabled="closing" @click.stop="onContinue")
           span.recap-continue__base
           span.recap-continue__face
@@ -456,12 +459,17 @@ const onContinue = (): void => {
 // does not, so the frame never scrolls with it.
 .recap-shell
   --rim: clamp(12px, 3.2cqmin, 20px)
+  // Continue's height: it is docked half over the frame's bottom edge (see .recap-dock)
+  --cta-h: clamp(44px, 12cqh, 58px)
   --recap-fill: radial-gradient(120% 60% at 50% 0%, rgba(90, 110, 190, 0.45) 0%, rgba(14, 20, 42, 0.97) 60%), #0b1024
   pointer-events: auto
   position: relative
   display: flex
   width: min(100%, 460px)
-  max-height: 100%
+  // the docked Continue hangs half its height below the frame: keep that half on screen. A margin, not only a
+  // smaller max-height: the recap centres the shell, which would split the reserve between top and bottom.
+  margin-bottom: calc(var(--cta-h) * 0.5 + 4px)
+  max-height: calc(100% - var(--cta-h) * 0.5 - 4px)
   animation: recap-in 0.45s cubic-bezier(0.25, 1.3, 0.45, 1) both
   filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55))
   // the fill: half a rim in from the outer edge, so it ends under the frame
@@ -499,7 +507,8 @@ const onContinue = (): void => {
   flex-direction: column
   align-items: center
   gap: clamp(4px, 1.6cqh, 12px)
-  padding: clamp(8px, 2.4cqh, 18px) clamp(10px, 3cqw, 18px) clamp(8px, 2cqh, 14px)
+  // the bottom keeps the last line clear of the docked Continue's upper half
+  padding: clamp(8px, 2.4cqh, 18px) clamp(10px, 3cqw, 18px) calc(clamp(8px, 2cqh, 14px) + var(--cta-h) * 0.5)
   &::-webkit-scrollbar
     display: none
 .recap--win .recap-shell
@@ -534,8 +543,13 @@ const onContinue = (): void => {
 .hero-art
   object-fit: contain
   -webkit-user-drag: none
+// The painted crown fills its square's lower 80 % (kit 27, 512 px): the 48:36 centred crop cut its band off. A 6:5
+// box cropped from the top keeps it whole, grown upward from the 4:3 so nothing under it moves.
 img.hero-crown
   object-fit: cover
+  object-position: 50% 100%
+  aspect-ratio: 6 / 5
+  margin-top: calc(clamp(44px, 15cqh, 92px) * -0.0833)
 .hero-heart__over
   position: absolute
   inset: 0
@@ -543,13 +557,8 @@ img.hero-crown
   aspect-ratio: 48 / 36
   animation: crown-slam 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) 0.1s both
   filter: drop-shadow(0 0 12px rgba(255, 210, 60, 0.85))
-// The painted crown fills its square's lower 80 % (kit 27, 512 px): the 48:36 centred crop cut its band off. A 6:5
-// box cropped from the top keeps it whole, grown upward from the 4:3 so nothing under it moves.
 @keyframes crown-slam
   0%
-  object-position: 50% 100%
-  aspect-ratio: 6 / 5
-  margin-top: calc(clamp(44px, 15cqh, 92px) * -0.0833)
     transform: translateY(-60%) scale(2.2) rotate(-12deg)
     opacity: 0
   55%
@@ -1062,10 +1071,22 @@ img.stat__icon, img.mvp__star, img.why-icon
   animation: title-in 0.4s ease-out 1.3s both
 
 // ── Continue ──
+// Docked on the shell's bottom edge, centred on the painted frame's band and drawn over it (the frame is the
+// shell's ::after, z 2). Outside the scrolling card, so however much the recap shows, Continue stays in view.
+.recap-dock
+  position: absolute
+  z-index: 3
+  left: 50%
+  bottom: 0
+  width: min(calc(100% - var(--rim) * 4), 300px)
+  height: var(--cta-h)
+  translate: -50% 50%
+  display: flex
+  justify-content: center
 .recap-continue
   position: relative
-  width: min(100%, 300px)
-  height: clamp(44px, 12cqh, 58px)
+  width: 100%
+  height: var(--cta-h)
   flex-shrink: 0
   padding: 0
   border: 0
