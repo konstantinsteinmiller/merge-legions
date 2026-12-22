@@ -84,11 +84,14 @@ const WORD: Record<BattleOutcome, string> = { win: 'legionArena.victory', loss: 
   aspect-ratio: 1
   object-fit: contain
   -webkit-user-drag: none
-// The crown's box keeps the SVG's 4:3, so the word below does not move;
-// `cover` crops only the square file's empty top and bottom.
+// The painted crown fills its square's lower 80 % (kit 27, 512 px): a centred 4:3 crop cut its band off. A 6:5
+// box cropped from the top keeps it whole; the negative margin grows that box upward from the SVG's 4:3, so the
+// word below does not move.
 .rb-art--crown
-  aspect-ratio: 4 / 3
+  aspect-ratio: 6 / 5
   object-fit: cover
+  object-position: 50% 100%
+  margin-top: -8.33%
 .rb-art--split
   position: relative
   img

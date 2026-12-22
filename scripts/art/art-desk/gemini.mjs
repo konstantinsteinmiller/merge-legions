@@ -75,6 +75,10 @@ const SEL = {
   responseDone: 'message-actions',
   image: 'generated-image img, single-image img, .generated-image img',
   download: 'download-generated-image-button button, button[data-test-id*="download"], button[aria-label*="ownload" i], button[aria-label*="erunterladen" i]',
+  // the image's own "more options" menu, which now holds the download
+  imageMenu: 'generated-image-overflow-menu button',
+  menuItem: '.mat-mdc-menu-panel button, [role="menuitem"]',
+  downloadText: 'download|herunterladen',
   signIn: 'a[href*="accounts.google.com/ServiceLogin"], a[href*="accounts.google.com/v3/signin"], a[href*="accounts.google.com/signin"]',
   account: 'a[href*="accounts.google.com/SignOutOptions"], a[aria-label*="Google Account" i], a[aria-label*="Google-Konto" i]'
 }
@@ -474,8 +478,17 @@ export class Gemini {
     try {
       const img = turn.locator(SEL.image).first()
       await ((await img.count()) ? img : turn.locator('img').last()).hover()
-      const btn = turn.locator(SEL.download).first()
-      await btn.waitFor({ state: 'visible', timeout: 6000 })
+      let btn = turn.locator(SEL.download).first()
+      try {
+        await btn.waitFor({ state: 'visible', timeout: 6000 })
+      } catch {
+        // Since 2026-12 the download sits in the image's "more options" menu
+        // (generated-image-overflow-menu → "Download" / "Herunterladen"), and the
+        // image is a blob: URL the fallbacks below cannot always read.
+        await turn.locator(SEL.imageMenu).first().click({ timeout: 6000 })
+        btn = page.locator(SEL.menuItem).filter({ hasText: new RegExp(SEL.downloadText, 'i') }).first()
+        await btn.waitFor({ state: 'visible', timeout: 6000 })
+      }
       const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 120_000 }), btn.click()])
       const dir = mkdtempSync(join(tmpdir(), 'art-desk-'))
       try {

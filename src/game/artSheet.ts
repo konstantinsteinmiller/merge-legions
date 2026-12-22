@@ -44,6 +44,10 @@ export interface ArtPanel {
   name: string
   /** What the reference panel DRAWS (never what the thing "is" besides). */
   what: string
+  /** The file is painted and cut by another job now (a kit sheet in reports/smash-b/), at its own size: this
+   *  sheet keeps the panel in its reference and prompt, but a re-slice never writes over that file, and the
+   *  lattice test does not hold it to this sheet's panel size. */
+  keptBy?: string
 }
 
 /**
@@ -1190,7 +1194,7 @@ const SETS: ArtDrawable[] = [
     refScale: 2,
     output: SET_1x1_OUT,
     panels: [
-      { key: 'icon-crown', name: 'Crown', what: 'a gold crown (#fff6b0 to #ffd23a to #b8740a) with three points each tipped with a pale pearl, a band across its base, a big red gem in the middle and a teal and a pale-blue gem either side of it' },
+      { key: 'icon-crown', name: 'Crown', what: 'a gold crown (#fff6b0 to #ffd23a to #b8740a) with three points each tipped with a pale pearl, a band across its base, a big red gem in the middle and a teal and a pale-blue gem either side of it', keptBy: 'reports/smash-b/kit27-crown-hd.mjs (512 px, 2026-12-22)' },
       { key: 'icon-crossed-swords', name: 'Crossed swords', what: 'two straight swords crossed in an X, pale steel blades (#dce8f5) pointing up, short brown hilts (#8a6a3a) at the bottom' },
       { key: 'icon-shield-cracked', name: 'Cracked shield', what: 'a dark crimson shield (#6a1a22 and #541019) split down its middle by a jagged crack into two halves, a lighter red rim line along its left half' },
       { key: 'icon-banner-broken', name: 'Broken banner', what: 'a torn crimson war banner (#b3202f to #5a0a14) hanging from a snapped wooden pole (#5c4a38) whose right end is bent down, the cloth in two ragged tongues, a small gold shield emblem (#d8b04a) on the left tongue with a crack through it' }
@@ -1409,7 +1413,8 @@ export const buildIndex = (fits: Record<string, Fit> = {}, panelFits: Record<str
       // Not for a set: `icon-heart.png` is one panel's name, never the sheet's.
       aliases: d.panels ? [] : [...d.keys],
       target: targetOf(d),
-      ...(d.panels ? { targets: targetsOf(d), names: d.panels.map((p) => p.name) } : {}),
+      // a panel another job owns (`keptBy`) gets no target: the slicer skips it
+      ...(d.panels ? { targets: d.panels.map((p, i) => (p.keptBy ? null : targetsOf(d)[i])), names: d.panels.map((p) => p.name) } : {}),
       width: ref.w,
       height: ref.h,
       panel: { w: d.panel.w * d.refScale, h: d.panel.h * d.refScale },

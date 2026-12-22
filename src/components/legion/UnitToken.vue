@@ -178,9 +178,12 @@ const style = computed(() => ({
   width: 30cqw
   translate: -50% 0
   filter: drop-shadow(0 0 4px rgba(255, 210, 60, 0.9))
-// The SVG's 3:2 box; `cover` crops only the square file's empty top/bottom.
+// The painted crown fills its square's lower 80 % (kit 27, 512 px): a centred 3:2 crop cut its tip and band. A 6:5
+// box cropped from the top keeps it whole; lifted by its extra height so its base stays where the SVG's 3:2 sits.
 .ut-crown--art
-  aspect-ratio: 3 / 2
+  aspect-ratio: 6 / 5
   object-fit: cover
+  object-position: 50% 100%
+  translate: -50% -20%
   -webkit-user-drag: none
 </style>

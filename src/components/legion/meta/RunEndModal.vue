@@ -768,7 +768,7 @@ onUnmounted(() => {
   // the moment's hero is this much bigger than the panel's (was a width change, which re-flowed the screen)
   --hero-s: 1.45
   width: clamp(72px, 22vw, 120px)
-  aspect-ratio: 1.25
+  aspect-ratio: 1.2
   display: flex
   align-items: center
   justify-content: center
@@ -785,16 +785,17 @@ onUnmounted(() => {
   animation: re-crown 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) both, re-bob 3.2s ease-in-out 0.9s infinite
 
 // A painted hero is a square file with its subject centred. The crown keeps
-// the SVG's 5:4 box (`cover` crops only the file's empty top and bottom).
+// a 6:5 box, near the SVG's 5:4 (`cover` crops only the file's empty top).
 .run-end__art
   aspect-ratio: 1
   object-fit: contain
   -webkit-user-drag: none
 img.run-end__crown
-  aspect-ratio: 1.25
+  aspect-ratio: 1.2
   object-fit: cover
-  // The painted crown sits low in its square (22 % empty above, under 3 % below): a centred 5:4 crop took 10 % off
-  // the bottom and cut the crown's band flat (owner, 2026-12-17). Crop from the top only.
+  // The painted crown sits low in its square (the 512 px repaint, kit 27: 19.5 % empty above, 2 % below): a centred
+  // crop took the bottom off and cut the band flat (owner, 2026-12-17). Crop from the top only, and 6:5 rather than
+  // 5:4, which clipped the repaint's taller centre spike.
   object-position: 50% 100%
 .run-end__banner
   width: 90%

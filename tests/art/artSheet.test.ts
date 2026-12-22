@@ -63,7 +63,9 @@ describe('the lattice is the contract', () => {
     for (const d of ART_DRAWABLES) {
       // A set's files are one PANEL each; everything else is its whole lattice.
       const [w, h] = d.panels ? [d.panel.w, d.panel.h] : [d.panel.w * d.cols, d.panel.h * d.rows]
-      for (const target of targetsOf(d)) {
+      // a panel another job owns ships at that job's size (`keptBy`), and no re-slice of this sheet writes it
+      for (const [i, target] of targetsOf(d).entries()) {
+        if (d.panels?.[i]?.keptBy) continue
         const file = resolve(PUBLIC, target)
         if (!existsSync(file)) continue
         const size = imageSize(readFileSync(file))

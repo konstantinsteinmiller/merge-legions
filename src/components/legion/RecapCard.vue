@@ -543,8 +543,13 @@ img.hero-crown
   aspect-ratio: 48 / 36
   animation: crown-slam 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) 0.1s both
   filter: drop-shadow(0 0 12px rgba(255, 210, 60, 0.85))
+// The painted crown fills its square's lower 80 % (kit 27, 512 px): the 48:36 centred crop cut its band off. A 6:5
+// box cropped from the top keeps it whole, grown upward from the 4:3 so nothing under it moves.
 @keyframes crown-slam
   0%
+  object-position: 50% 100%
+  aspect-ratio: 6 / 5
+  margin-top: calc(clamp(44px, 15cqh, 92px) * -0.0833)
     transform: translateY(-60%) scale(2.2) rotate(-12deg)
     opacity: 0
   55%
