@@ -397,6 +397,12 @@ const bgArt = computed(() => artSrc('legion-crown-bg'))
 const crownArt = computed(() => artSrc('icon-crown'))
 const bannerArt = computed(() => artSrc('icon-banner-broken'))
 const trophyArt = shippedSrc(SHIPPED_ICON.trophy)
+/** "Promoted!" wears the kit's amber ribbon (the recap's close-call banner), not a drawn pill (owner, 2026-12-22).
+ *  Absolute URL: a custom property's relative url() would resolve against the stylesheet that uses it. */
+const promoRibbon = shippedSrc('images/legion/ui/ribbon-amber.webp')
+const promoRibbonStyle = promoRibbon && typeof document !== 'undefined'
+  ? { '--ribbon': `url("${new URL(promoRibbon, document.baseURI).href}")` }
+  : undefined
 const showRank = computed(() => leaderboardEnabled && featureVisible('leaderboard') && rankedTrophies.value > 0)
 const confetti = Array.from({ length: 26 }, (_, i) => ({
   left: (i * 37) % 100,
@@ -510,7 +516,7 @@ onUnmounted(() => {
                 div.re-league__body
                   div.re-league__row
                     span.re-league__name.game-text {{ t(`legionMeta.leagues.${displayStanding.league.id}`) }}
-                    span.re-league__promo.game-text(v-if="promoted") {{ t('legionMeta.runEnd.promoted') }}
+                    span.re-league__promo.game-text(v-if="promoted" :class="{ 'is-ribbon': !!promoRibbon }" :style="promoRibbonStyle") {{ t('legionMeta.runEnd.promoted') }}
                   div.re-league__row
                     img.re-league__trophy(v-if="trophyArt" :src="trophyArt" alt="" draggable="false")
                     svg.re-league__trophy(v-else viewBox="0 0 24 24" aria-hidden="true")
@@ -947,6 +953,33 @@ img.run-end__crown
   font-weight: 900
   text-shadow: none
   animation: re-title 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both
+
+// The painted amber ribbon (kit, the recap's close-call banner): tails kept whole, band stretched. A light
+// plate, so dark ink letters with a pale lip (≥ 4.5:1); the drawn pill above stays only as the no-art fallback.
+.re-league__promo.is-ribbon
+  position: relative
+  isolation: isolate
+  // the art's tails (24 % of 768 px) are ~1.5 × its 124 px height: 2.3 em tails on a ~1.55 em tall ribbon keep
+  // them unsquashed. Taller than the row, so the negative margin keeps the row's height (no shift on pop-in).
+  font-size: 0.8rem
+  line-height: 1.1
+  padding: 0.4em 2.3em 0.44em
+  margin-block: -0.5rem
+  border-radius: 0
+  background: none
+  box-shadow: none
+  color: #2e1602
+  text-shadow: 0 1px 0 rgba(255, 236, 180, 0.6)
+  white-space: nowrap
+  &::before
+    content: ''
+    position: absolute
+    inset: 0
+    z-index: -1
+    border-style: solid
+    border-color: transparent
+    border-image: var(--ribbon) 0 24% fill / 0 2.3em stretch
+    filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.5))
 
 .re-league__trophy
   width: 1.2rem
