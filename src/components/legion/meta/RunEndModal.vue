@@ -23,7 +23,7 @@ import { runeIconSrc } from '@/use/useRuneKit'
  *      2× are optional (Next claims the plain chest). A run that unlocked
  *      nothing shows the next unlock on its way instead.
  */
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CoinBadge from '@/components/organisms/CoinBadge.vue'
 import IconWarChest from '@/components/icons/IconWarChest.vue'
@@ -124,10 +124,36 @@ const begin = async (): Promise<void> => {
   reveal()
 }
 
+// ─── No layout shift: the moment is placed by a transform ──────────────────
+// The panel is laid out (invisible) from the first frame of the moment, so nothing ever re-flows when it shows:
+// the moment sits in its final slot and is only MOVED to the screen centre (and its hero scaled up) by a
+// transform, measured here before the first paint, which then glides back to none. Mounting the panel with v-if
+// and shrinking the hero's width made the whole screen jump ~330 px and then wobble twice (owner, 2026-12-22).
+const momentRef = ref<HTMLElement | null>(null)
+const heroRef = ref<HTMLElement | null>(null)
+const momentShift = ref({ x: 0, y: 0 })
+const placeMoment = (): void => {
+  const m = momentRef.value
+  const root = m?.closest('.run-end')
+  if (!m || !root) return
+  const r = m.getBoundingClientRect()
+  const box = root.getBoundingClientRect()
+  const hero = heroRef.value
+  // The hero is scaled from its bottom edge during the moment: it grows upward by (s - 1) × its height.
+  const s = hero ? parseFloat(getComputedStyle(hero).getPropertyValue('--hero-s')) || 1 : 1
+  const grow = hero ? hero.offsetHeight * (s - 1) : 0
+  momentShift.value = {
+    x: Math.round(box.left + box.width / 2 - (r.left + r.width / 2)),
+    y: Math.round(box.top + box.height / 2 - (r.top + r.height / 2 - grow / 2))
+  }
+}
+
 const reveal = (): void => {
   const v = view.value
   if (!v) return
+  momentShift.value = { x: 0, y: 0 }
   stage.value = 'moment'
+  void nextTick(placeMoment)
   pipsShown.value = 0
   displayTrophies.value = v.trophiesBefore
   promoted.value = false
@@ -151,9 +177,23 @@ const reveal = (): void => {
 /** On a short landscape screen the chest's Claim sits just under the sticky "Next run": once the trophy count-up has
  *  played, scroll the panel so Claim is in view (owner, 2026-12-17: "elements off-screen"). */
 const actionsRef = ref<HTMLElement | null>(null)
+/** The actions row's height. Claiming keeps the row in layout (invisible) so the chest keeps its height and
+ *  nothing under it jumps (owner, 2026-12-22); the claimed amount slides down by half of it, into the middle. */
+const actionsH = ref(0)
+let actionsRo: ResizeObserver | null = null
+watch(actionsRef, (el) => {
+  actionsRo?.disconnect()
+  actionsRo = null
+  if (!el) return
+  actionsH.value = el.offsetHeight
+  if (typeof ResizeObserver === 'undefined') return
+  actionsRo = new ResizeObserver(() => { actionsH.value = el.offsetHeight })
+  actionsRo.observe(el)
+})
+onUnmounted(() => actionsRo?.disconnect())
 const revealClaim = (): void => {
   const el = actionsRef.value
-  if (!el || !shortLandscape.value) return
+  if (!el || !shortLandscape.value || claimed.value) return
   // the panel's own scroller only (scrollIntoView would also shift the overflow-hidden layout around it)
   const sc = el.closest('.run-end__scroll')
   if (!sc) return
@@ -413,10 +453,10 @@ onUnmounted(() => {
         div.run-end__embers(v-else aria-hidden="true")
           i(v-for="(e, k) in embers" :key="k" :style="{ left: e.left + '%', animationDelay: e.delay + 's', animationDuration: e.dur + 's' }")
 
-        div.run-end__layout
+        div.run-end__layout(@click="skipMoment")
           //- ── The moment ──
-          section.run-end__moment(@click="skipMoment")
-            div.run-end__hero(aria-hidden="true")
+          section.run-end__moment(ref="momentRef" :style="{ '--mx': momentShift.x + 'px', '--my': momentShift.y + 'px' }")
+            div.run-end__hero(ref="heroRef" aria-hidden="true")
               img.run-end__crown.run-end__art(v-if="crowned && crownArt" :src="crownArt" alt="" draggable="false")
               svg.run-end__crown(v-else-if="crowned" viewBox="0 0 120 96")
                 defs
@@ -458,144 +498,145 @@ onUnmounted(() => {
               )
             div.run-end__sub.game-text {{ t('legionMeta.runEnd.summary', { wins: view.wins, rounds: view.rounds }) }}
 
-          //- ── The panel ──
-          Transition(name="re-panel")
-            section.run-end__panel(v-if="stage === 'panel'")
-              div.run-end__scroll
-                //- League + trophies
-                div.re-league(:class="{ 'is-promoted': promoted }" :style="{ '--lg': displayStanding.league.color }")
-                  div.re-league__emblem
-                    LeagueEmblem(:league="displayStanding.index")
-                    span.re-league__burst(v-if="promoted" aria-hidden="true")
-                  div.re-league__body
-                    div.re-league__row
-                      span.re-league__name.game-text {{ t(`legionMeta.leagues.${displayStanding.league.id}`) }}
-                      span.re-league__promo.game-text(v-if="promoted") {{ t('legionMeta.runEnd.promoted') }}
-                    div.re-league__row
-                      img.re-league__trophy(v-if="trophyArt" :src="trophyArt" alt="" draggable="false")
-                      svg.re-league__trophy(v-else viewBox="0 0 24 24" aria-hidden="true")
-                        path(d="M6 3h12v2h3v3a5 5 0 0 1-4.6 5A6 6 0 0 1 13 16.9V19h3.5v2h-9v-2H11v-2.1a6 6 0 0 1-3.4-3.9A5 5 0 0 1 3 8V5h3V3Zm0 4H5v1a3 3 0 0 0 1.6 2.7A8 8 0 0 1 6 8V7Zm12 0v1a8 8 0 0 1-.6 2.7A3 3 0 0 0 19 8V7h-1Z" fill="currentColor")
-                      span.re-league__count.game-text {{ displayTrophies }}
-                      span.re-league__delta.game-text(:class="{ 'is-neg': delta < 0 }") {{ delta >= 0 ? '+' + delta : delta }}
-                    div.re-league__bar
-                      div.re-league__fill(:style="{ width: displayStanding.progress * 100 + '%' }")
-                    div.re-league__next.game-text(v-if="nextLeague") {{ t('legionMeta.leagueBadge.toNext', { n: toNext, league: t(`legionMeta.leagues.${nextLeague.id}`) }) }}
-                    div.re-league__next.game-text(v-else) {{ t('legionMeta.leagueBadge.top') }}
+          //- ── The panel ── laid out from the moment's first frame (hidden until the panel stage), so it never
+          //- pushes the moment around when it shows.
+          section.run-end__panel(:aria-hidden="stage !== 'panel'")
+            div.run-end__scroll
+              //- League + trophies
+              div.re-league(:class="{ 'is-promoted': promoted }" :style="{ '--lg': displayStanding.league.color }")
+                div.re-league__emblem
+                  LeagueEmblem(:league="displayStanding.index")
+                  span.re-league__burst(v-if="promoted" aria-hidden="true")
+                div.re-league__body
+                  div.re-league__row
+                    span.re-league__name.game-text {{ t(`legionMeta.leagues.${displayStanding.league.id}`) }}
+                    span.re-league__promo.game-text(v-if="promoted") {{ t('legionMeta.runEnd.promoted') }}
+                  div.re-league__row
+                    img.re-league__trophy(v-if="trophyArt" :src="trophyArt" alt="" draggable="false")
+                    svg.re-league__trophy(v-else viewBox="0 0 24 24" aria-hidden="true")
+                      path(d="M6 3h12v2h3v3a5 5 0 0 1-4.6 5A6 6 0 0 1 13 16.9V19h3.5v2h-9v-2H11v-2.1a6 6 0 0 1-3.4-3.9A5 5 0 0 1 3 8V5h3V3Zm0 4H5v1a3 3 0 0 0 1.6 2.7A8 8 0 0 1 6 8V7Zm12 0v1a8 8 0 0 1-.6 2.7A3 3 0 0 0 19 8V7h-1Z" fill="currentColor")
+                    span.re-league__count.game-text {{ displayTrophies }}
+                    span.re-league__delta.game-text(:class="{ 'is-neg': delta < 0 }") {{ delta >= 0 ? '+' + delta : delta }}
+                  div.re-league__bar
+                    div.re-league__fill(:style="{ width: displayStanding.progress * 100 + '%' }")
+                  div.re-league__next.game-text(v-if="nextLeague") {{ t('legionMeta.leagueBadge.toNext', { n: toNext, league: t(`legionMeta.leagues.${nextLeague.id}`) }) }}
+                  div.re-league__next.game-text(v-else) {{ t('legionMeta.leagueBadge.top') }}
 
-                //- War chest
-                div.re-gold
-                  div.re-gold__head
-                    span.re-gold__label.game-text {{ t('legionMeta.runEnd.warChest') }}
-                    CoinBadge(ref="walletRef" variant="chest")
-                  div.re-gold__amount(ref="goldRef" :class="{ 'is-claimed': !!claimed }")
-                    IconWarChest.re-gold__coin
-                    span.game-text +{{ claimed ? claimed.gold : view.gold }}
-                    span.re-gold__x2.game-text(v-if="claimed && claimed.doubled") ×2
-                    svg.re-gold__check(v-if="claimed" viewBox="0 0 24 24" aria-hidden="true")
-                      circle(cx="12" cy="12" r="11" fill="#10a35a" stroke="#b6ffd9" stroke-width="1.5")
-                      path(d="M6.5 12.5 l3.5 3.5 l7.5 -8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round")
-                  div.re-gold__actions(v-if="!claimed" ref="actionsRef")
-                    RewardButton(
-                      :label="t('legionMeta.runEnd.double')"
-                      :cost="doubleCost"
-                      :busy="busy"
-                      :stacked="shortLandscape"
-                      size="md"
-                      @redeem="onDouble"
-                    )
-                      //- stacked (landscape) shows a glyph over the price instead of the label: the doubling mark
-                      template(#glyph)
-                        span.re-gold__x2glyph.game-text ×2
-                    button.re-btn.re-btn--claim(type="button" :disabled="busy" @click="onClaim")
-                      span.game-text {{ t('achievements.claim') }}
-
-                //- Unlocks earned this run
-                div.re-cards(v-if="cards.length")
-                  div.re-card(
-                    v-for="(c, k) in cards"
-                    :key="c.key"
-                    :class="[`re-card--${c.kind}`, { 'is-shown': k < cardsShown }]"
-                    :style="{ '--cc': c.color }"
+              //- War chest
+              div.re-gold(:style="{ '--act-h': actionsH + 'px' }")
+                div.re-gold__head
+                  span.re-gold__label.game-text {{ t('legionMeta.runEnd.warChest') }}
+                  CoinBadge(ref="walletRef" variant="chest")
+                div.re-gold__amount(ref="goldRef" :class="{ 'is-claimed': !!claimed }")
+                  IconWarChest.re-gold__coin
+                  span.game-text +{{ claimed ? claimed.gold : view.gold }}
+                  span.re-gold__x2.game-text(v-if="claimed && claimed.doubled") ×2
+                  svg.re-gold__check(v-if="claimed" viewBox="0 0 24 24" aria-hidden="true")
+                    circle(cx="12" cy="12" r="11" fill="#10a35a" stroke="#b6ffd9" stroke-width="1.5")
+                    path(d="M6.5 12.5 l3.5 3.5 l7.5 -8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round")
+                //- stays in layout once claimed (invisible): the chest keeps its height
+                div.re-gold__actions(ref="actionsRef" :class="{ 'is-claimed': !!claimed }" :aria-hidden="!!claimed")
+                  RewardButton(
+                    :label="t('legionMeta.runEnd.double')"
+                    :cost="doubleCost"
+                    :busy="busy"
+                    :stacked="shortLandscape"
+                    size="md"
+                    @redeem="onDouble"
                   )
-                    span.re-card__art
-                      IngredientUnit(v-if="c.tier" :tier="c.tier" :still="true" :bare="true")
-                      img(v-else-if="c.art" :src="c.art" alt="" draggable="false")
-                      FeatureGlyph(v-else-if="c.feature" :feature="c.feature")
-                      svg(v-else viewBox="0 0 24 24" aria-hidden="true")
-                        path(d="M12 2 L19 8 L12 22 L5 8 Z" fill="currentColor")
-                    span.re-card__title.game-text {{ c.title }}
-                    span.re-card__label.game-text {{ c.label }}
+                    //- stacked (landscape) shows a glyph over the price instead of the label: the doubling mark
+                    template(#glyph)
+                      span.re-gold__x2glyph.game-text ×2
+                  button.re-btn.re-btn--claim(type="button" :disabled="busy" @click="onClaim")
+                    span.game-text {{ t('achievements.claim') }}
 
-                //- Nothing unlocked this run: the next unlock, and how close it is.
-                div.re-teaser(v-else-if="teaser" :style="{ '--cc': teaser.color }")
-                  span.re-teaser__art
-                    IngredientUnit(v-if="teaser.tier" :tier="teaser.tier" :still="true" :bare="true")
-                    img(v-else-if="teaser.art" :src="teaser.art" alt="" draggable="false")
-                  div.re-teaser__body
-                    span.re-teaser__name.game-text {{ t('legionMeta.runEnd.nextUnlock', { name: teaser.name }) }}
-                    div.re-teaser__bar
-                      div.re-teaser__fill(:style="{ width: Math.round(teaser.progress * 100) + '%' }")
+              //- Unlocks earned this run
+              div.re-cards(v-if="cards.length")
+                div.re-card(
+                  v-for="(c, k) in cards"
+                  :key="c.key"
+                  :class="[`re-card--${c.kind}`, { 'is-shown': k < cardsShown }]"
+                  :style="{ '--cc': c.color }"
+                )
+                  span.re-card__art
+                    IngredientUnit(v-if="c.tier" :tier="c.tier" :still="true" :bare="true")
+                    img(v-else-if="c.art" :src="c.art" alt="" draggable="false")
+                    FeatureGlyph(v-else-if="c.feature" :feature="c.feature")
+                    svg(v-else viewBox="0 0 24 24" aria-hidden="true")
+                      path(d="M12 2 L19 8 L12 22 L5 8 Z" fill="currentColor")
+                  span.re-card__title.game-text {{ c.title }}
+                  span.re-card__label.game-text {{ c.label }}
 
-                //- The first crown opens the 6th line slot.
-                div.re-slot(v-if="slotUnlocked")
-                  span.re-slot__art
-                    img(v-if="padArt" :src="padArt" alt="" draggable="false")
-                    span.re-slot__plus.game-text +1
-                  div.re-slot__body
-                    span.re-slot__title.game-text {{ t('legionMeta.runEnd.slotTitle') }}
-                    span.re-slot__text.game-text {{ t('legionMeta.runEnd.slotBody') }}
+              //- Nothing unlocked this run: the next unlock, and how close it is.
+              div.re-teaser(v-else-if="teaser" :style="{ '--cc': teaser.color }")
+                span.re-teaser__art
+                  IngredientUnit(v-if="teaser.tier" :tier="teaser.tier" :still="true" :bare="true")
+                  img(v-else-if="teaser.art" :src="teaser.art" alt="" draggable="false")
+                div.re-teaser__body
+                  span.re-teaser__name.game-text {{ t('legionMeta.runEnd.nextUnlock', { name: teaser.name }) }}
+                  div.re-teaser__bar
+                    div.re-teaser__fill(:style="{ width: Math.round(teaser.progress * 100) + '%' }")
 
-                //- Fusions to find: each fusion's first form over the two T1 parents that make it.
-                div.re-fusions(v-if="showFusionGoals")
-                  span.re-fusions__title.game-text {{ t('legionMeta.runEnd.fusionsTitle') }}
-                  div.re-fusions__row
-                    div.re-fusion(
-                      v-for="g in fusionGoals" :key="g.id"
-                      :class="{ 'is-found': g.found }"
-                      :style="{ '--cc': g.color }"
-                      role="img"
-                      :aria-label="t('legionMeta.runEnd.fusionAria', { name: g.name, a: g.parents[0].name, b: g.parents[1].name })"
-                    )
-                      //- the recipe reads top-down: parent + parent, the kit's painted arrow, the fusion
-                      span.re-fusion__parents(aria-hidden="true")
-                        template(v-for="(p, k) in g.parents" :key="p.id")
-                          img.re-fusion__plus.re-fusion__plus--art(v-if="k === 1 && plusArt" :src="plusArt" alt="" draggable="false")
-                          span.re-fusion__plus.game-text(v-else-if="k === 1") +
-                          span.re-fusion__parent
-                            IngredientUnit(:tier="p.tier" :still="true" :bare="true")
-                            img.re-fusion__medal(v-if="p.medal" :src="p.medal" alt="" draggable="false")
-                      img.re-fusion__arrow(v-if="arrowArt" :src="arrowArt" alt="" aria-hidden="true" draggable="false")
-                      span.re-fusion__eq(v-else aria-hidden="true") ↓
-                      span.re-fusion__top
-                        IngredientUnit(:tier="g.tier" :still="true" :bare="true")
-                        svg.re-fusion__tick(v-if="g.found" viewBox="0 0 24 24" aria-hidden="true")
-                          circle(cx="12" cy="12" r="11" fill="#10a35a" stroke="#b6ffd9" stroke-width="1.5")
-                          path(d="M6.5 12.5 l3.5 3.5 l7.5 -8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round")
-                  span.re-fusions__hint.game-text {{ t('legionMeta.runEnd.fusionsHint') }}
+              //- The first crown opens the 6th line slot.
+              div.re-slot(v-if="slotUnlocked")
+                span.re-slot__art
+                  img(v-if="padArt" :src="padArt" alt="" draggable="false")
+                  span.re-slot__plus.game-text +1
+                div.re-slot__body
+                  span.re-slot__title.game-text {{ t('legionMeta.runEnd.slotTitle') }}
+                  span.re-slot__text.game-text {{ t('legionMeta.runEnd.slotBody') }}
 
-                //- Early unlocks (war-chest gold) — only what the wallet affords.
-                div.re-offers(v-if="offers.length")
-                  div.re-offer(v-for="o in offers" :key="o.key" :style="{ '--cc': o.color }" :class="{ 'is-bought': bought.has(o.key) }")
-                    span.re-offer__art
-                      IngredientUnit(v-if="o.tier" :tier="o.tier" :still="true" :bare="true")
-                      img(v-else-if="o.art" :src="o.art" alt="" draggable="false")
-                      svg(v-else viewBox="0 0 24 24" aria-hidden="true")
-                        path(d="M12 2 L19 8 L12 22 L5 8 Z" fill="currentColor")
-                    span.re-offer__text.game-text {{ bought.has(o.key) ? t('legionMeta.runEnd.unlocked', { name: o.name }) : t('legionMeta.runEnd.unlockNow', { name: o.name }) }}
-                    button.re-btn.re-btn--buy(v-if="!bought.has(o.key)" type="button" @click="onBuyUnlock(o, $event)")
-                      IconWarChest.re-btn__coin
-                      span.game-text {{ o.price }}
+              //- Fusions to find: each fusion's first form over the two T1 parents that make it.
+              div.re-fusions(v-if="showFusionGoals")
+                span.re-fusions__title.game-text {{ t('legionMeta.runEnd.fusionsTitle') }}
+                div.re-fusions__row
+                  div.re-fusion(
+                    v-for="g in fusionGoals" :key="g.id"
+                    :class="{ 'is-found': g.found }"
+                    :style="{ '--cc': g.color }"
+                    role="img"
+                    :aria-label="t('legionMeta.runEnd.fusionAria', { name: g.name, a: g.parents[0].name, b: g.parents[1].name })"
+                  )
+                    //- the recipe reads top-down: parent + parent, the kit's painted arrow, the fusion
+                    span.re-fusion__parents(aria-hidden="true")
+                      template(v-for="(p, k) in g.parents" :key="p.id")
+                        img.re-fusion__plus.re-fusion__plus--art(v-if="k === 1 && plusArt" :src="plusArt" alt="" draggable="false")
+                        span.re-fusion__plus.game-text(v-else-if="k === 1") +
+                        span.re-fusion__parent
+                          IngredientUnit(:tier="p.tier" :still="true" :bare="true")
+                          img.re-fusion__medal(v-if="p.medal" :src="p.medal" alt="" draggable="false")
+                    img.re-fusion__arrow(v-if="arrowArt" :src="arrowArt" alt="" aria-hidden="true" draggable="false")
+                    span.re-fusion__eq(v-else aria-hidden="true") ↓
+                    span.re-fusion__top
+                      IngredientUnit(:tier="g.tier" :still="true" :bare="true")
+                      svg.re-fusion__tick(v-if="g.found" viewBox="0 0 24 24" aria-hidden="true")
+                        circle(cx="12" cy="12" r="11" fill="#10a35a" stroke="#b6ffd9" stroke-width="1.5")
+                        path(d="M6.5 12.5 l3.5 3.5 l7.5 -8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round")
+                span.re-fusions__hint.game-text {{ t('legionMeta.runEnd.fusionsHint') }}
 
-                div.re-rank(v-if="showRank && claimed")
-                  RankBadge(:score="rankedTrophies")
+              //- Early unlocks (war-chest gold) — only what the wallet affords.
+              div.re-offers(v-if="offers.length")
+                div.re-offer(v-for="o in offers" :key="o.key" :style="{ '--cc': o.color }" :class="{ 'is-bought': bought.has(o.key) }")
+                  span.re-offer__art
+                    IngredientUnit(v-if="o.tier" :tier="o.tier" :still="true" :bare="true")
+                    img(v-else-if="o.art" :src="o.art" alt="" draggable="false")
+                    svg(v-else viewBox="0 0 24 24" aria-hidden="true")
+                      path(d="M12 2 L19 8 L12 22 L5 8 Z" fill="currentColor")
+                  span.re-offer__text.game-text {{ bought.has(o.key) ? t('legionMeta.runEnd.unlocked', { name: o.name }) : t('legionMeta.runEnd.unlockNow', { name: o.name }) }}
+                  button.re-btn.re-btn--buy(v-if="!bought.has(o.key)" type="button" @click="onBuyUnlock(o, $event)")
+                    IconWarChest.re-btn__coin
+                    span.game-text {{ o.price }}
 
-              //- Primary CTA
-              div.run-end__cta
-                button.re-btn.re-btn--next(type="button" @click="onNext")
-                  span.game-text {{ t('legionMeta.runEnd.next') }}
-                  img.re-btn__play(v-if="playArt" :src="playArt" alt="" draggable="false")
-                  svg(v-else viewBox="0 0 24 24" aria-hidden="true")
-                    path(d="M8 5 L19 12 L8 19 Z" fill="currentColor")
+              div.re-rank(v-if="showRank && claimed")
+                RankBadge(:score="rankedTrophies")
+
+            //- Primary CTA
+            div.run-end__cta
+              button.re-btn.re-btn--next(type="button" @click="onNext")
+                span.game-text {{ t('legionMeta.runEnd.next') }}
+                img.re-btn__play(v-if="playArt" :src="playArt" alt="" draggable="false")
+                svg(v-else viewBox="0 0 24 24" aria-hidden="true")
+                  path(d="M8 5 L19 12 L8 19 Z" fill="currentColor")
 </template>
 
 <style scoped lang="sass">
@@ -708,18 +749,29 @@ onUnmounted(() => {
   flex-direction: column
   align-items: center
   gap: 0.4rem
-  transition: transform 0.5s cubic-bezier(0.34, 1.3, 0.64, 1)
+
+// Layout never changes between the moment and the panel: during the moment the block is only translated to the
+// screen centre (--mx / --my, measured by placeMoment) and its hero scaled up; both glide back to none — no
+// overshoot, so nothing bounces.
+.run-end:not(.is-panel) .run-end__moment
+  transform: translate(var(--mx, 0px), var(--my, 0px))
+.run-end.is-panel .run-end__moment
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1)
 
 .run-end__hero
-  width: clamp(96px, 34vw, 170px)
+  // the moment's hero is this much bigger than the panel's (was a width change, which re-flowed the screen)
+  --hero-s: 1.45
+  width: clamp(72px, 22vw, 120px)
   aspect-ratio: 1.25
   display: flex
   align-items: center
   justify-content: center
-  transition: width 0.5s ease
+  transform-origin: 50% 100%
 
+.run-end:not(.is-panel) .run-end__hero
+  transform: scale(var(--hero-s))
 .run-end.is-panel .run-end__hero
-  width: clamp(72px, 22vw, 120px)
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1)
 
 .run-end__crown
   width: 100%
@@ -817,6 +869,14 @@ img.run-end__crown
   flex-direction: column
   +rk-window
   overflow: hidden
+  transition: opacity 0.3s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s
+
+// Hidden but laid out during the moment (see placeMoment), so its arrival moves nothing else.
+.run-end:not(.is-panel) .run-end__panel
+  visibility: hidden
+  opacity: 0
+  transform: translateY(28px)
+  transition: none
 
 .run-end.is-defeat .run-end__panel
   filter: saturate(0.85)
@@ -877,6 +937,9 @@ img.run-end__crown
 .re-league__promo
   font-size: 0.7rem
   padding: 0.12rem 0.5rem
+  // it pops in mid count-up: it must not grow the row (it did by 2 px and nudged everything under it)
+  line-height: 1.1
+  margin-block: -0.3rem
   border-radius: 999px
   background: var(--rk-grad-gold)
   box-shadow: inset 0 0 0 1px var(--rk-bronze-deep), 0 0 0 1px var(--rk-ink)
@@ -923,9 +986,10 @@ img.re-league__trophy
 // War chest — royal violet, the persistent wallet (art-style §4), never the
 // round-gold yellow.
 .re-gold
+  --gold-gap: 0.45rem
   display: flex
   flex-direction: column
-  gap: 0.45rem
+  gap: var(--gold-gap)
   padding: 0.6rem 0.7rem
   +rk-panel(0.9rem)
   // the war chest's violet as a wash under the slate
@@ -950,10 +1014,12 @@ img.re-league__trophy
   gap: 0.4rem
   +rk-display(clamp(1.6rem, 7.5vw, 2.2rem))
   color: #f6ecff
-  transition: opacity 0.3s ease
+  transition: opacity 0.3s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)
 
+  // the claimed amount moves into the middle of the space the (now invisible) actions keep
   &.is-claimed
     color: #d8f5e4
+    transform: translateY(calc((var(--act-h, 0px) + var(--gold-gap)) / 2))
 
 .re-gold__check
   width: 0.8em
@@ -982,6 +1048,9 @@ img.re-league__trophy
   gap: 0.5rem
   justify-content: center
   flex-wrap: wrap
+
+  &.is-claimed
+    visibility: hidden
 
 // Buttons
 .re-btn
@@ -1326,9 +1395,7 @@ img.re-league__trophy
     justify-content: center
 
   .run-end__hero
-    width: clamp(80px, 18vh + 6vw, 150px)
-
-  .run-end.is-panel .run-end__hero
+    --hero-s: 1.25
     width: clamp(70px, 16vh + 4vw, 120px)
 
   .run-end__title
@@ -1357,7 +1424,7 @@ img.re-league__trophy
     height: 40px
 
   .re-gold
-    gap: 0.3rem
+    --gold-gap: 0.3rem
     padding: 0.4rem 0.55rem
 
   .re-gold__amount
@@ -1417,12 +1484,6 @@ img.re-league__trophy
 .re-fade-leave-active
   transition: opacity 0.25s ease
 .re-fade-enter-from, .re-fade-leave-to
-  opacity: 0
-
-.re-panel-enter-active
-  transition: transform 0.55s cubic-bezier(0.34, 1.3, 0.64, 1), opacity 0.3s ease
-.re-panel-enter-from
-  transform: translateY(40px)
   opacity: 0
 
 // ── Keyframes ──
@@ -1517,6 +1578,8 @@ img.re-league__trophy
 @media (prefers-reduced-motion: reduce)
   .run-end__rays, .run-end__confetti i, .run-end__embers i, .run-end__crown, .run-end__cloth2, .re-btn--next
     animation: none !important
+  .run-end__moment, .run-end__hero, .run-end__panel, .re-gold__amount
+    transition: none !important
 .re-btn__play
   width: 1.1em
   height: 1.1em
