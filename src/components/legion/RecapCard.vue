@@ -29,6 +29,7 @@ import useLegionRun from '@/use/useLegionRun'
 import useLegionText from '@/use/useLegionText'
 import useSounds from '@/use/useSound'
 import UnitToken from '@/components/legion/UnitToken.vue'
+import KitFrame from '@/components/legion/KitFrame.vue'
 import RelicIcon from '@/components/legion/RelicIcon.vue'
 import FamilyGlyph from '@/components/legion/FamilyGlyph.vue'
 import SecondChanceOffer from '@/components/legion/meta/SecondChanceOffer.vue'
@@ -283,6 +284,7 @@ const onContinue = (): void => {
   div.recap(ref="rootEl" :class="['recap--' + outcome, { 'recap--boss': boss, 'recap--forgiven': forgiven, 'recap--brief': brief }]" @click="onBriefTap")
     //- the shell holds the fill and the frame and never scrolls; the card inside scrolls
     div.recap-shell
+      KitFrame.recap-rim-art
       div.recap-card
         //- ── 1. The moment ──
         div.recap-hero(ref="heroEl")
@@ -482,19 +484,11 @@ const onContinue = (): void => {
     border-radius: var(--rim)
     background: var(--recap-fill)
     box-shadow: var(--rk-panel-frame-clear, inset 0 0 0 2px rgba(255, 255, 255, 0.14))
-  // the painted frame over everything at the edge
-  &::after
-    content: ''
-    position: absolute
-    inset: 0
-    z-index: 2
-    pointer-events: none
-    // The arena's cut (LegionScene .arena-wrap::after, owner 2026-12-14): 21 % keeps
-    // each corner gem AND the bevel beside it whole. The old 12.4 % cut sliced
-    // through the gems, threw the inner halves away, and the fill showed in all
-    // four corners where the bevel belongs (owner, five times, 2026-12-16).
-    // Drawn at rim × 21 / 12.4 so the straight band keeps the --rim thickness.
-    border-image: var(--rk-panel-frame) 21% fill / calc(var(--rim) * 1.694) stretch
+// The painted frame over everything at the edge (KitFrame, the arena's cut), at
+// rim × 21 / 12.4 so the straight band keeps the --rim thickness.
+.recap-rim-art
+  --kf: calc(var(--rim) * 1.694)
+  --kf-z: 2
 .recap-card
   position: relative
   z-index: 1

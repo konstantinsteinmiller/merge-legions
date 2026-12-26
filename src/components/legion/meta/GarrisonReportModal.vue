@@ -20,6 +20,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import FModal from '@/components/molecules/FModal.vue'
+import KitFrame from '@/components/legion/KitFrame.vue'
 import CoinBadge from '@/components/organisms/CoinBadge.vue'
 import IconWarChest from '@/components/icons/IconWarChest.vue'
 import IngredientUnit from '@/components/organisms/IngredientUnit.vue'
@@ -193,6 +194,7 @@ onUnmounted(() => {
         //- With the painted fortress the line stands guard on the grass in front
         //- of its wall; without it, on a drawn rampart.
         div.garrison__scene(:class="{ 'has-art': !!bgArt }" :style="bgArt ? { backgroundImage: `url(${bgArt})` } : undefined")
+          KitFrame.garrison__rim-art
           div.garrison__line
             span.garrison__slot(v-for="(u, k) in line" :key="k" :style="u ? { '--fc': u.color } : undefined")
               IngredientUnit(v-if="u" :tier="u.tier" :still="false" :bare="true")
@@ -265,15 +267,10 @@ onUnmounted(() => {
   padding: calc(var(--gf) * 0.4)
   border-radius: 0
   border: 2px solid var(--rk-panel-frame-clear, rgba(255, 255, 255, 0.15))
-  // the painted arena frame over the picture (ui-todo UI-11), as on the arena
-  &::after
-    content: ''
-    position: absolute
-    inset: 0
-    z-index: 3
-    pointer-events: none
-    // 21 % as the arena frame: a 12.4 % cut splits the corner gems and drops the bevel
-    border-image: var(--rk-panel-frame) 21% fill / var(--gf) stretch
+// the painted arena frame over the picture (ui-todo UI-11), as on the arena
+.garrison__rim-art
+  --kf: var(--gf)
+  --kf-z: 3
 
 .garrison__scene.has-art
   height: auto

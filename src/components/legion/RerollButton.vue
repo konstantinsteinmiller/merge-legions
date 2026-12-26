@@ -9,6 +9,9 @@
  *
  * `pill`: the horizontal shape for the phone shop's header strip (owner
  * 2026-12-19: left of FIGHT nobody saw it — now it sits right over the cards).
+ *
+ * `card`: a shop card of its own, in the row's next free place (owner 2026-12-26, a phone on
+ * its side): the kit's blank card, the rune where a unit stands, the price on the BUY gem.
  */
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -22,7 +25,7 @@ import { REROLL_COST } from '@/game/legion/constants'
 import { freeRerollReady } from '@/game/legion/run'
 import { runeKitSrc } from '@/use/useRuneKit'
 
-withDefaults(defineProps<{ pill?: boolean }>(), { pill: false })
+withDefaults(defineProps<{ pill?: boolean; card?: boolean }>(), { pill: false, card: false })
 
 const { t } = useI18n()
 const legion = useLegionRun()
@@ -57,7 +60,7 @@ const onReroll = (): void => {
     type="button"
     data-lesson="reroll-btn"
     :aria-label="free ? t('legion.aria.rerollFree') : t('legion.aria.reroll', { cost: REROLL_COST })"
-    :class="{ 'is-poor': !canPay, 'is-free': free, 'is-pill': pill, 'reveal-pop reveal-fresh': featureFresh('reroll') }"
+    :class="{ 'is-poor': !canPay, 'is-free': free, 'is-pill': pill, 'is-card': card, 'reveal-pop reveal-fresh': featureFresh('reroll') }"
     @click="onReroll"
   )
     span.reroll-btn__base
@@ -168,6 +171,61 @@ img.reroll-btn__icon
     width: min(70cqh, 26px)
   .reroll-btn__cost
     font-size: clamp(11px, 46cqh, 15px)
+// A card in the shop row, the size and price tag of the offers beside it (OfferCard).
+.reroll-btn.is-card
+  --cw: var(--card-w, 64px)
+  --bh: clamp(20px, calc(var(--cw) * 0.32), 36px)
+  flex: 0 0 auto
+  width: var(--cw)
+  height: var(--card-h, 80px)
+  max-width: none
+  .reroll-btn__base
+    display: none
+  .reroll-btn__face
+    // over the free glow's ring, which ran across the price tag
+    z-index: 1
+    inset: 0
+    border: 0
+    border-image: none
+    border-radius: 9%/7%
+    container-type: normal
+    background: var(--rk-card, linear-gradient(180deg, #2f5fae, #17305f)) center / 100% 100% no-repeat
+    box-shadow: none
+  .reroll-btn__icon
+    width: calc(var(--cw) * 0.62)
+    margin-bottom: calc(var(--bh) * 0.2)
+    filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.5))
+  .reroll-btn__cost
+    position: absolute
+    left: 50%
+    bottom: calc(var(--bh) * -0.62)
+    translate: -50% 0
+    box-sizing: border-box
+    width: calc(var(--bh) * 2.6)
+    height: var(--bh)
+    padding: 0 0 calc(var(--bh) * 0.04)
+    justify-content: center
+    gap: 4%
+    font-size: clamp(11px, calc(var(--cw) * 0.2), 17px)
+    background: var(--rk-btn-buy, linear-gradient(180deg, #3ccb6c, #1f9a4e)) center / 100% 100% no-repeat
+    filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.55))
+  .reroll-btn__cost.game-text, .reroll-btn__cost .game-text
+    text-shadow: 0 1px 0 #05381a, 0 0 4px rgba(4, 50, 20, 0.85), 0 0 1px #05381a
+  // white on the emerald gem: the gold word did not stand out from the green
+  .reroll-btn__free
+    color: #fff
+    font-size: clamp(9px, calc(var(--cw) * 0.16), 14px)
+    letter-spacing: 0
+  .reroll-btn__coin
+    width: clamp(12px, calc(var(--cw) * 0.22), 20px)
+    height: clamp(12px, calc(var(--cw) * 0.22), 20px)
+  &.is-poor .reroll-btn__cost
+    color: #ffc0c0
+    background-image: var(--rk-btn-buy-off, linear-gradient(180deg, #8a96a8, #424a58))
+    .game-text
+      text-shadow: 0 1px 0 #2a0c0c, 0 0 4px rgba(30, 8, 8, 0.9)
+  &.is-free::after
+    border-radius: 12%/10%
 @media (prefers-reduced-motion: reduce)
   .reroll-btn__icon, .is-free::after
     animation: none

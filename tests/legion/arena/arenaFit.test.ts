@@ -74,16 +74,6 @@ describe('a phone arena (owner 2026-12-26: "everything overlaps everything")', (
   })
 })
 
-describe('kit frames on an iPhone', () => {
-  it('every panel-frame / unitbar-frame border-image carries `fill`', () => {
-    for (const f of ['views/LegionScene.vue', 'components/legion/RecapCard.vue', 'components/legion/meta/GarrisonReportModal.vue', 'components/legion/arena/ArenaUnit.vue']) {
-      const rules = read(f).split('\n').filter((l) => /border-image:.*--rk-(panel|unitbar)-frame/.test(l))
-      expect(rules.length, f).toBeGreaterThan(0)
-      for (const l of rules) expect(l, f).toMatch(/% fill \//)
-    }
-  })
-})
-
 describe('the ground under a unit', () => {
   it('a fusion stands on both parents\' painted sigils, never on the drawn ellipse', () => {
     for (const family of FUSION_ORDER) {

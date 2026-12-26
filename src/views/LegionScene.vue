@@ -73,6 +73,7 @@ import FightButton, { nudgeFight, requestFight } from '@/components/legion/Fight
 import { onLegionEvent } from '@/game/legion/events'
 import { isAnyModalOpen } from '@/use/useModalState'
 import RerollButton from '@/components/legion/RerollButton.vue'
+import KitFrame from '@/components/legion/KitFrame.vue'
 import PadCounter from '@/components/legion/PadCounter.vue'
 const RecapCard = lateComponent(loadRecapCard)
 import ResumeBanner from '@/components/legion/ResumeBanner.vue'
@@ -224,8 +225,22 @@ useLegionDrag(rootEl, {
 // ─── Layout ─────────────────────────────────────────────────────────────────
 /** Arena | console side by side whenever the viewport is clearly landscape. */
 const sideBySide = computed(() => windowWidth.value > windowHeight.value * 1.15)
-/** Portrait shops carry the reroll button in a header strip over the cards. */
-const rerollInShop = computed(() => !sideBySide.value && featureVisible('reroll'))
+/**
+ * Where the reroll button stands (owner 2026-12-26: beside FIGHT nobody looking at the shop
+ * saw it on a phone on its side either):
+ *   `head`  a strip over the cards — portrait; the compact console when its six places are full
+ *   `card`  a card of its own in the shop's next free place — the compact console
+ *   `row`   beside FIGHT — the roomy landscape console, where the two are neighbours
+ */
+const rerollPlace = computed<'head' | 'card' | 'row'>(() => {
+  if (!featureVisible('reroll')) return 'row' // (the button hides itself)
+  if (!sideBySide.value) return 'head'
+  if (!dims.value.compact) return 'row'
+  return shopFull.value ? 'head' : 'card'
+})
+/** The compact console's 2 × 3 places all hold an offer (five units and a relic). */
+const shopFull = computed(() => legion.offers.value.length >= COMPACT_PLACES)
+const COMPACT_PLACES = 6
 /**
  * Phone portrait (owner, 2026-12-13): the meta buttons covered most of the
  * arena there. They move to a right sidebar beside the bench and the shop,
@@ -267,6 +282,8 @@ const SHOP_PAD_X = 8
 /** Portrait: the strip over the cards that holds the reroll button (owner 2026-12-19:
  *  left of FIGHT a first-timer never saw it; over the cards it reads as "new cards"). */
 const SHOP_HEAD = 36
+/** The same strip in the compact console, where the cards pay for it. */
+const SHOP_HEAD_COMPACT = 30
 const shopHeight = (cw: number, rows: number): number =>
   SHOP_BADGE_TOP + rows * cw * CARD_ASPECT + (rows - 1) * (cw * CHIP_HANG + SHOP_BADGE_TOP + 1) + cw * CHIP_HANG + 2
 
@@ -345,6 +362,11 @@ const dims = computed(() => {
         }
       }
       const cw = consoleW()
+      const colW = shopColW()
+      // All six places taken: the reroll strip goes over the cards, which give up its height.
+      // The columns keep their width, so the arena never changes size between two shops.
+      const head = shopFull.value && featureVisible('reroll') ? SHOP_HEAD_COMPACT : 0
+      if (head) cardW = Math.min(cardW, (inner - head - shopHeight(0, 3)) / perCardW)
       // The row under the arena shrinks to 72 % in battle (as in portrait) and
       // the arena takes that back; in the recap it is full height again, so
       // closing the recap moves nothing.
@@ -352,9 +374,10 @@ const dims = computed(() => {
       // Idea 1 (event analysis 0.6.1, owner 2026-12-21): in battle the console slides off and
       // the row under the arena fades — the fight gets the whole stage.
       return {
-        sbs: true, compact: true, sized: true, gap, benchGap, shopH: shopHeight(cardW, 3), fightH: rowH, cellMax, cardMax, cw,
+        sbs: true, compact: true, sized: true, gap, benchGap, shopH: shopHeight(cardW, 3) + head, fightH: rowH, cellMax, cardMax, cw,
+        head, blockW: cardW * 2 + cardGap,
         arenaH: stage.value ? H : bigArena.value ? H - rowH * 0.72 - gap : arenaShop, arenaW: stage.value ? W : W - cw - gap, arenaShop,
-        rows: 3, cols: 2, cardW, cardGap, benchCols: 2, benchColW: benchColW(), shopColW: shopColW(), metaW, padX, seam
+        rows: 3, cols: 2, cardW, cardGap, benchCols: 2, benchColW: benchColW(), shopColW: colW, metaW, padX, seam
       }
     }
     const benchBox = H - shopH - fightH - gap * 2
@@ -425,7 +448,7 @@ const dims = computed(() => {
   const lowW = Math.min(wantW, floorW)
   const perCardW = shopHeight(1, rows) - shopHeight(0, rows)
 
-  const head = rerollInShop.value ? SHOP_HEAD : 0
+  const head = featureVisible('reroll') ? SHOP_HEAD : 0
   const avail = H - fightH - gap * 3 - head
   const arenaMin = H * 0.29
   const arenaMax = H * 0.46
@@ -764,6 +787,7 @@ onBeforeUnmount(() => {
         div.arena-wrap(data-legion-arena :class="{ 'is-battle-first': battleFirst }")
           div.arena-frame
             LegionArena.arena-comp
+          KitFrame.arena-rim-art
           //- Overlays riding the arena's top edge.
           div.arena-top
             div.arena-top-left
@@ -792,15 +816,15 @@ onBeforeUnmount(() => {
           div.bench-box
             div.bench-fit
               BenchGrid(:cols="dims.benchCols")
-          div.shop-box(:class="{ 'is-folded': inBattle || battleFirst, 'has-head': rerollInShop }")
-            div.shop-head(v-if="rerollInShop")
+          div.shop-box(:class="{ 'is-folded': inBattle || battleFirst, 'has-head': rerollPlace === 'head' }")
+            div.shop-head(v-if="rerollPlace === 'head'")
               div.shop-head__row
                 RerollButton(pill)
             div.shop-inner
-              ShopBar(:rows="dims.rows" :cols="dims.cols" :sized="dims.sized")
+              ShopBar(:rows="dims.rows" :cols="dims.cols" :sized="dims.sized" :reroll="rerollPlace === 'card'")
           div.bottom-row
             div.bottom-side.bottom-side--l
-              RerollButton(v-if="!rerollInShop")
+              RerollButton(v-if="rerollPlace === 'row'")
             div.fight-cell
               FightButton
             div.bottom-side.bottom-side--r
@@ -894,7 +918,7 @@ onBeforeUnmount(() => {
   border-radius: 18px
   overflow: hidden
   // Its own stacking context: the battle's layers (z 1200+) stay INSIDE it,
-  // under the painted frame (.arena-wrap::after, z 4) — they painted over the
+  // under the painted frame (.arena-rim-art, z 4) — they painted over the
   // frame's inner rim and its corners looked cut out.
   isolation: isolate
   z-index: 0
@@ -903,29 +927,12 @@ onBeforeUnmount(() => {
 .arena-comp
   width: 100%
   height: 100%
-// Rune Forge frame over the arena edge (roadmap #1, Phase B): bronze rim, gem
-// corners, cyan runes. Drawn over the picture, never catching a tap.
-.arena-wrap::after
-  content: ''
-  position: absolute
-  inset: -3px
-  z-index: 4
-  pointer-events: none
-  // A real border width and `fill` (the cut-out middle is fully clear, so it draws nothing):
-  // at `border: 0` without `fill` an iPhone left the whole frame out (owner 2026-12-26) — every
-  // kit frame that did show there carries `fill`.
-  box-sizing: border-box
-  border: clamp(23.7px, 6.1vmin, 40.6px) solid transparent
-  // Sliced exactly where the painting's slate face begins (measured on
-  // panel.webp: left 11.9 %, right 12.6 %, top/bottom 12.5 %). A flat 13 % cut
-  // stretched a 1-3 px band of the dark face along every inner edge — a black
-  // strip between the bronze rim and the arena, and a dark L in each corner.
-  // The frame-only copy (face cut out): its corner slices reach past the bevel
-  // beside each gem (measured: the bevel runs to 18.5 % along each edge). The
-  // 12.4 % cut above stopped short of it and the arena's square corner showed
-  // where the bevel belongs (owner 2026-12-14). The rim keeps its thickness:
-  // width × 21 / 12.4.
-  border-image: var(--rk-panel-frame) 21% fill / clamp(23.7px, 6.1vmin, 40.6px) stretch
+// Rune Forge frame over the arena edge (roadmap #1, Phase B): bronze rim, gem corners, cyan
+// runes. Drawn over the picture (KitFrame), never catching a tap. Width × 21 / 12.4 of the rim.
+.arena-rim-art
+  --kf: clamp(23.7px, 6.1vmin, 40.6px)
+  --kf-z: 4
+  --kf-inset: -3px
 .arena-top
   // inside the painted frame's rim, never on its corner gems
   --arena-rim: clamp(14px, 3.6vmin, 24px)
@@ -1128,7 +1135,7 @@ onBeforeUnmount(() => {
   left: 0
   bottom: 0
   width: var(--arena-w)
-  // Over the arena's painted frame (.arena-wrap::after, z 4): the eager FIGHT
+  // Over the arena's painted frame (.arena-rim-art, z 4): the eager FIGHT
   // hop jumps into the arena, and under the frame its rim cut the slab in two
   // (CG check at 800×450). Still under the recap (z 25).
   z-index: 5
@@ -1150,7 +1157,7 @@ onBeforeUnmount(() => {
   top: 0
   height: var(--shop-h-full)
   transition: transform 0.45s ease
-// Portrait: the reroll strip over the cards; the pill sits flush with the cards' right edge.
+// The reroll strip over the cards (portrait; a full compact console); the pill sits flush with the cards' right edge.
 .shop-head
   position: absolute
   left: 0

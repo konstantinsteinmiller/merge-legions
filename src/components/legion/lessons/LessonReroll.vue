@@ -33,6 +33,8 @@ const T = { onBtn: 420, press: 520, release: 700, handOut: 900, flipStart: 900, 
 const btnC = computed(() => ({ x: props.button.x + props.button.w / 2, y: props.button.y + props.button.h / 2 }))
 const handSize = computed(() => Math.max(30, Math.min(56, props.button.h * 1.25)))
 const runeSize = computed(() => Math.max(40, Math.min(90, props.button.h * 2)))
+/** (Capped: the button is a whole shop card on a phone on its side.) */
+const ringSize = computed(() => Math.min(90, props.button.h * 1.6))
 const runeArt = runeKitSrc('reroll')
 
 const hand = ref<HTMLElement | null>(null)
@@ -137,7 +139,7 @@ const boxStyle = (b: Box): Record<string, string> => ({ left: b.x + 'px', top: b
       div.lsr-glint(:ref="setGlint(i)")
   div.lsr-flip(v-for="(b, i) in cards" :key="'f' + i" :ref="setFlip(i)" :style="boxStyle(b)")
     div.lsr-flash(:ref="setFlash(i)")
-  div.lsr-ring(ref="ring" :style="{ left: btnC.x + 'px', top: btnC.y + 'px', width: button.h * 1.6 + 'px', height: button.h * 1.6 + 'px' }")
+  div.lsr-ring(ref="ring" :style="{ left: btnC.x + 'px', top: btnC.y + 'px', width: ringSize + 'px', height: ringSize + 'px' }")
   div.lsr-rune(ref="rune" :style="{ width: runeSize + 'px', height: runeSize + 'px' }")
     img(v-if="runeArt" :src="runeArt" alt="" draggable="false")
     svg(v-else viewBox="0 0 24 24")

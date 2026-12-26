@@ -28,6 +28,7 @@ import useLegionRun from '@/use/useLegionRun'
 import useSounds from '@/use/useSound'
 import { FOURTH_DOWN } from '@/use/legionSfxPitch'
 import OfferCard from '@/components/legion/OfferCard.vue'
+import RerollButton from '@/components/legion/RerollButton.vue'
 import IconCoin from '@/components/icons/IconCoin.vue'
 import { haptic } from '@/use/useHaptics'
 import { denyShake, srcElFor } from '@/use/useLegionFx'
@@ -44,7 +45,9 @@ const props = withDefaults(defineProps<{
   cols?: number
   /** The scene sizes the cards (`--shop-card-w`, `--shop-gap`) — see header. */
   sized?: boolean
-}>(), { rows: 1, cols: 3, sized: false })
+  /** The reroll button stands behind the offers as a card of its own (the compact console). */
+  reroll?: boolean
+}>(), { rows: 1, cols: 3, sized: false, reroll: false })
 
 const legion = useLegionRun()
 const { playSound } = useSounds()
@@ -54,7 +57,7 @@ const offers = computed(() => legion.offers.value)
  *  evenly as possible, the short row last: with 3 columns 4 → 2 + 2,
  *  5 → 3 + 2, 6 → 3 + 3; with 2 columns 3 → 2 + 1, 5 → 2 + 2 + 1. */
 const breaks = computed(() => {
-  const n = offers.value.length
+  const n = offers.value.length + (props.reroll ? 1 : 0)
   const out = new Set<number>()
   if (props.rows < 2 || n <= props.cols) return out
   const perRow = Math.ceil(n / Math.ceil(n / props.cols))
@@ -109,6 +112,7 @@ const onFreeze = (i: number): void => {
           @freeze="onFreeze"
         )
         div.shop-break(v-if="breaks.has(i)" aria-hidden="true")
+      RerollButton(v-if="reroll" card)
     //- The sell zone: only while an owned unit is in the hand.
     Transition(name="sell-morph")
       div.sell-zone(
