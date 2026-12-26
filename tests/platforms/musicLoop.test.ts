@@ -171,6 +171,27 @@ describe('in-game music level', () => {
     expect(musicLevel(0, 'legions')).toBe(0)
   })
 
+  it('a save from the 0.06-default days keeps its level; a hand-picked 0.06 stays quiet', async () => {
+    const boot = async () => {
+      vi.resetModules()
+      const state = await import('@/use/useEpicState')
+      const user = await import('@/use/useUser')
+      const { musicLevel } = await import('@/use/useSound')
+      return { state, user, level: () => lufs(user.MUSIC_TRACK_LUFS.legions, musicLevel(user.default().userMusicVolume.value, 'legions')) }
+    }
+    localStorage.clear()
+    localStorage.setItem('merge-legions_state', JSON.stringify({ spinner_user_music_volume: 0.06 }))
+    const old = await boot()
+    expect(old.state.getState(old.user.MUSIC_KEY)).toBe(0.06) // really read from the save
+    expect(old.level()).toBeCloseTo(-47, 1)
+    old.user.default().setSettingValue('music', 0.06)
+    expect(old.level()).toBeLessThan(-60)
+    old.state.flushPersist()
+    expect((await boot()).level()).toBeLessThan(-60)
+    localStorage.clear()
+    vi.resetModules()
+  })
+
   it('loudness-matches every track, so switching tracks never jumps the level', async () => {
     const { musicLevel } = await import('@/use/useSound')
     const { MUSIC_TRACK_LUFS, MUSIC_TRACK_FILES } = await import('@/use/useUser')

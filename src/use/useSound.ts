@@ -64,8 +64,12 @@ const resolveSfx = (effect: string): string => {
 // mastered to −16 LUFS / −1.5 dBTP); only this factor places them in the mix.
 const MUSIC_REFERENCE_LUFS = -16
 const MUSIC_BED_LUFS_AT_DEFAULT = -47
+// The slider position the bed is mixed at. Fixed, NOT the default itself: divided by the
+// default, a lower default left new players' music as loud as before and pushed the rest of the
+// slider up instead (0.6 → 0.06 put its top 20 dB over the stingers, 2026-12-16 to 2026-12-26).
+const MUSIC_MIX_SLIDER = 0.6
 const MUSIC_VOLUME_SCALE =
-  Math.pow(10, (MUSIC_BED_LUFS_AT_DEFAULT - MUSIC_REFERENCE_LUFS) / 20) / DEFAULT_MUSIC_VOLUME // ≈ 0.047
+  Math.pow(10, (MUSIC_BED_LUFS_AT_DEFAULT - MUSIC_REFERENCE_LUFS) / 20) / MUSIC_MIX_SLIDER // ≈ 0.047
 /** Element volume (0..1) for a slider value and track. Exported for tests. */
 export const musicLevel = (slider: number | null | undefined, track: MusicTrack): number => {
   const s = Number.isFinite(slider as number) ? (slider as number) : DEFAULT_MUSIC_VOLUME

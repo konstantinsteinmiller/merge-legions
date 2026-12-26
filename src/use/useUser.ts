@@ -208,10 +208,18 @@ const readString = <T extends string>(key: string, fallback: T): T => {
  *  (`useCrazyMuteSync`) can restore to the same levels when a user unmutes
  *  but there's no pre-mute snapshot to fall back to. */
 export const DEFAULT_SOUND_VOLUME = 0.35
-export const DEFAULT_MUSIC_VOLUME = 0.06
+export const DEFAULT_MUSIC_VOLUME = 0.6
+/** The default of 2026-12-16 to 2026-12-26. It sounded exactly like 0.6 does (see
+ *  `MUSIC_MIX_SLIDER` in useSound) and was written to every new save, so a stored one
+ *  reads as today's default: those players keep the level they had. */
+const RETIRED_MUSIC_DEFAULT = 0.06
+const readMusicVolume = (fallback: number): number => {
+  const v = readNumber(MUSIC_KEY, fallback)
+  return v === RETIRED_MUSIC_DEFAULT ? DEFAULT_MUSIC_VOLUME : v
+}
 
 const userSoundVolume: Ref<number> = ref(readNumber(SOUND_KEY, DEFAULT_SOUND_VOLUME))
-const userMusicVolume: Ref<number> = ref(readNumber(MUSIC_KEY, DEFAULT_MUSIC_VOLUME))
+const userMusicVolume: Ref<number> = ref(readMusicVolume(DEFAULT_MUSIC_VOLUME))
 const userLanguage: Ref<string> = ref(readString(LANGUAGE_KEY, 'en'))
 // Difficulty defaults to MEDIUM; Easy slows travel speed −20%, Hard +10%
 // (applied in useEpicGame's per-frame speed calc via `difficultySpeedFactor`).
@@ -241,7 +249,7 @@ const userMusicTrack: Ref<MusicTrack> = ref(normalizeMusicTrack(readString<strin
 // never apply the portal locale to a fresh player.
 watch(saveDataVersion, () => {
   userSoundVolume.value = readNumber(SOUND_KEY, userSoundVolume.value)
-  userMusicVolume.value = readNumber(MUSIC_KEY, userMusicVolume.value)
+  userMusicVolume.value = readMusicVolume(userMusicVolume.value)
   userLanguage.value = readString(LANGUAGE_KEY, userLanguage.value)
   userDifficulty.value = readString<Difficulties>(DIFFICULTY_KEY, userDifficulty.value)
   userMusicTrack.value = normalizeMusicTrack(readString<string>(MUSIC_TRACK_KEY, userMusicTrack.value))
@@ -318,6 +326,8 @@ const useUser = () => {
         break
       case 'music':
         userMusicVolume.value = +(value as number)
+        // picked by hand it must stay: a hair off the retired default
+        if (userMusicVolume.value === RETIRED_MUSIC_DEFAULT) userMusicVolume.value += 0.0001
         setState(MUSIC_KEY, userMusicVolume.value)
         break
       case 'language':
