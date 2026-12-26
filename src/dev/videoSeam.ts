@@ -114,12 +114,13 @@ const fight = (plan: OpponentPlan): boolean => {
   if (!canFight(cur)) return false
   const units = plan.units.map(specOf)
   const lead = units.find((u) => u?.kind === 'fighter') as Extract<BattleUnitSpec, { kind: 'fighter' }> | undefined
+  const boss = units.find((u) => u?.kind === 'boss') as Extract<BattleUnitSpec, { kind: 'boss' }> | undefined
   const opponent: OpponentInfo = {
     source: 'bot',
     name: plan.name ?? 'Raider',
     trophies: plan.trophies ?? 0,
     side: { units, relics: plan.relics ?? [], power: plan.power ?? 1 },
-    banner: { kind: 'fighter', tier: lead ? portraitTier(lead.family, lead.rank) : 1 }
+    banner: boss ? { kind: 'boss', boss: boss.boss } : { kind: 'fighter', tier: lead ? portraitTier(lead.family, lead.rank) : 1 }
   }
   const r = beginBattle(cur, opponent)
   if (!r.ok) return false

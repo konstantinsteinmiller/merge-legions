@@ -1,79 +1,87 @@
-// The DEV seam the gameplay-video pipeline (tools/preview-video) drives the
-// game through, and the two small engine hooks it stands on: an authored spawn
-// keeps the portal it names and is exactly one monster.
+// The DEV seam the gameplay-video pipeline (tools/preview-video) drives Merge
+// Legions through: a scenario stages a run at an exact state and fights a
+// scripted opponent. Also the hook the dormant wave engine keeps for authored spawns.
 
 import { describe, expect, it, vi } from 'vitest'
-import { GRID_KEY, PRISM_MAX_TIER_KEY } from '@/keys'
+import { LEGION_RUN_KEY } from '@/keys'
+import type { BattleSideSpec, RunState } from '@/game/legion/types'
 
 type Video = {
   stage: (plan: Record<string, unknown>) => void
-  freeze: (on: boolean) => void
-  state: () => { grid: number[]; maxTier: number; frozen: boolean }
+  fight: (plan: Record<string, unknown>) => boolean
+  state: () => { phase: string; round: number; wins: number; lives: number; gold: number; bench: (string | null)[]; line: (string | null)[] }
 }
 
 const load = async () => {
   vi.resetModules()
   window.localStorage.clear()
-  const battle = await import('@/use/useBattle')
   const state = await import('@/use/useEpicState')
+  const legion = (await import('@/use/useLegionRun')).default()
   await import('@/dev/videoSeam')
   const video = (window as unknown as { __video: Video }).__video
-  return { battle, state, video }
+  return { state, legion, video }
+}
+
+const PLAN = {
+  round: 7, wins: 4, lives: 3, gold: 9, relics: ['meteor'],
+  line: [['sky', 3], null, ['frost', 2]],
+  bench: [['stone', 2]],
+  offers: [{ unit: ['tide', 1], frozen: true }, { relic: 'heal' }]
 }
 
 describe('the gameplay-video seam', () => {
-  it('stages a frozen fight whose arrivals are one monster each, out of the portal they name', async () => {
-    const { battle, video } = await load()
-    video.stage({
-      wave: 20,
-      army: [{ tier: 10, x: 30, y: 50 }],
-      spawns: [
-        { kind: 'slime', at: 0.1, portal: 2 },
-        { kind: 'runner', at: 0.2, portal: 2 },
-        { kind: 'slime', at: 0.3, portal: 0 }
-      ]
-    })
-    expect(battle.timescale.value).toBe(0)
-    expect(battle.wavePhase.value).toBe('fighting')
-    expect(battle.wave.value).toBe(20)
-    battle.advanceBattle(0.5)
-    // No 1-3 cluster roll: exactly the three that were authored…
-    expect(battle.enemies.value.map((e) => e.kind)).toEqual(['slime', 'runner', 'slime'])
-    // …out of the bottom-right portal (y 84), then the top-right one (y 16).
-    const [a, b, c] = battle.enemies.value
-    expect(a!.y).toBeGreaterThan(70)
-    expect(b!.y).toBeGreaterThan(70)
-    expect(c!.y).toBeLessThan(30)
+  it('stages a shop at exactly the planned state', async () => {
+    const { legion, video } = await load()
+    video.stage(PLAN)
+    const s = video.state()
+    expect(s).toMatchObject({ phase: 'shop', round: 7, wins: 4, lives: 3, gold: 9 })
+    expect(s.line.slice(0, 3)).toEqual(['sky3', null, 'frost2'])
+    expect(s.line.slice(3).every((u) => u === null)).toBe(true)
+    expect(s.bench[0]).toBe('stone2')
+    expect(s.bench.slice(1).every((u) => u === null)).toBe(true)
+    const run = legion.run.value as RunState
+    expect(run.relics).toEqual(['meteor'])
+    expect(run.shop.offers.map((o) => [o.kind, o.frozen])).toEqual([['unit', true], ['relic', false]])
+    // a believable past: one round per round played, as many won as the plan says
+    expect(run.history.map((h) => h.outcome)).toEqual(['win', 'win', 'win', 'win', 'loss', 'loss'])
+    // every unit is its own: no two share a uid, and the next one is free
+    const uids = [...run.line, ...run.bench].flatMap((u) => (u ? [u.uid] : []))
+    expect(new Set(uids).size).toBe(3)
+    expect(run.nextUid).toBeGreaterThan(Math.max(...uids))
   })
 
-  it('shapes staged foes and arrivals by their HP and attack multipliers', async () => {
-    const { battle, video } = await load()
-    video.stage({ wave: 20, foes: [{ kind: 'slime', x: 70, y: 50 }] })
-    const plain = { ...battle.enemies.value[0]! }
-    video.stage({
-      wave: 20,
-      foes: [{ kind: 'slime', x: 70, y: 50, hp: 3, atk: 0.5 }],
-      spawns: [{ kind: 'slime', at: 0.1, portal: 1, hp: 2, atk: 4 }]
+  it('fights the scripted opponent: its units, its power, and a boss on the VS card', async () => {
+    const { legion, video } = await load()
+    video.stage({ ...PLAN, line: [] })
+    expect(video.fight({ units: [['stone', 1]] })).toBe(false) // nobody to fight with
+    expect(video.state().phase).toBe('shop')
+
+    video.stage(PLAN)
+    expect(video.fight({ name: 'Talon', trophies: 40, power: 1.6, units: [['stone', 3], null, { walker: 'slime', level: 2 }] })).toBe(true)
+    expect(video.state().phase).toBe('battle')
+    const foe = (legion.run.value as RunState).opponent!
+    expect(foe).toMatchObject({ name: 'Talon', trophies: 40, banner: { kind: 'fighter' } })
+    expect(foe.side as BattleSideSpec).toMatchObject({
+      power: 1.6,
+      units: [{ kind: 'fighter', family: 'stone', rank: 3 }, null, { kind: 'walker', walker: 'slime', level: 2 }]
     })
-    const staged = battle.enemies.value[0]!
-    expect(staged.maxHp).toBe(plain.maxHp * 3)
-    expect(staged.hp).toBe(staged.maxHp)
-    expect(staged.atk).toBe(Math.round(plain.atk * 0.5))
-    battle.advanceBattle(0.3)
-    const arrived = battle.enemies.value[1]!
-    expect(arrived.maxHp).toBe(plain.maxHp * 2)
-    expect(arrived.atk).toBe(plain.atk * 4)
+
+    video.stage(PLAN)
+    expect(video.fight({ units: [{ boss: 'silver-dragon', level: 5 }] })).toBe(true)
+    expect((legion.run.value as RunState).opponent!.banner).toEqual({ kind: 'boss', boss: 'silver-dragon' })
   })
 
-  it('writes the staged grid and watermark to the save, so the next save write cannot revert them', async () => {
+  it('writes the staged run to the save, so the next save write cannot revert it', async () => {
     const { state, video } = await load()
-    const grid = [0, 18, 18, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12]
-    video.stage({ wave: 30, grid, maxTier: 18 })
-    expect(state.getState(GRID_KEY)).toEqual(grid)
-    expect(state.getState(PRISM_MAX_TIER_KEY)).toBe(18)
-    state.setState('epic_coins', 5) // any write re-reads the blob into the grid
-    expect(video.state().grid).toEqual(grid)
-    expect(video.state().maxTier).toBe(18)
+    video.stage(PLAN)
+    expect(state.getState<RunState>(LEGION_RUN_KEY)).toMatchObject({ round: 7, wins: 4, gold: 9 })
+    const staged = video.state()
+    state.setState('epic_coins', 5)
+    // a cloud hydrate re-reads the run from the save
+    const { saveDataVersion } = await import('@/use/useSaveStatus')
+    saveDataVersion.value += 1
+    await (await import('vue')).nextTick()
+    expect(video.state()).toEqual(staged)
   })
 
   it('leaves a composed wave to the engine: no portal is pre-assigned there', async () => {
