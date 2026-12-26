@@ -2,7 +2,7 @@
 /**
  * The merge chain, shown BEFORE the first merge (roadmap #1, Phase C: "the
  * core verb is never shown"): two of the unit on offer → the bigger form they
- * become. A Rune Forge plate at the bottom of the arena during the shop, until
+ * become. A Rune Forge plate on the arena frame's bottom edge during the shop, until
  * the `merge` lesson is learned. Since 2026-12-16 (owner) it is a banner: the headline
  * "Merge Units to rank up!" on the Rune Forge plate, the chain under it. It must fit every
  * viewport and orientation: the plate never exceeds the arena's width and the headline
@@ -168,17 +168,17 @@ const show = computed(() => legion.phase.value === 'shop' && legion.round.value 
 // A narrow arena (phone portrait, the compact console): one row — the headline beside
 // the chain — so the plate stays low on the arena's foot, under the back-row pads
 // instead of over them (playtest 2026-12-19, 390 × 844).
-@container (max-width: 500px)
+@container (max-width: 500px) or (max-height: 400px)
   .mh
-    --s: clamp(18px, 6.4cqmin, 28px)
+    --s: clamp(18px, 5.6cqmin, 24px)
     flex-direction: row
     gap: 8px
-    padding: 3px 10px 4px
+    padding: 2px 12px 3px
   .mh-title
     flex: 1 1 auto
     min-width: 0
-    max-width: 50cqw
-    font-size: clamp(10px, 3.5cqw, 15px)
+    max-width: 58cqw
+    font-size: clamp(10px, 3.1cqw, 14px)
     text-align: start
   .mh-row
     flex: none

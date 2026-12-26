@@ -494,7 +494,7 @@ const onContinue = (): void => {
     // through the gems, threw the inner halves away, and the fill showed in all
     // four corners where the bevel belongs (owner, five times, 2026-12-16).
     // Drawn at rim × 21 / 12.4 so the straight band keeps the --rim thickness.
-    border-image: var(--rk-panel-frame) 21% / calc(var(--rim) * 1.694) stretch
+    border-image: var(--rk-panel-frame) 21% fill / calc(var(--rim) * 1.694) stretch
 .recap-card
   position: relative
   z-index: 1

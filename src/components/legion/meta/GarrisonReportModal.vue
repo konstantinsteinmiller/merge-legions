@@ -273,7 +273,7 @@ onUnmounted(() => {
     z-index: 3
     pointer-events: none
     // 21 % as the arena frame: a 12.4 % cut splits the corner gems and drops the bevel
-    border-image: var(--rk-panel-frame) 21% / var(--gf) stretch
+    border-image: var(--rk-panel-frame) 21% fill / var(--gf) stretch
 
 .garrison__scene.has-art
   height: auto

@@ -77,6 +77,7 @@ import PadCounter from '@/components/legion/PadCounter.vue'
 const RecapCard = lateComponent(loadRecapCard)
 import ResumeBanner from '@/components/legion/ResumeBanner.vue'
 import FusionTease from '@/components/legion/FusionTease.vue'
+import MergeHint from '@/components/legion/MergeHint.vue'
 import LegionFxLayer from '@/components/legion/LegionFxLayer.vue'
 import LessonLayer from '@/components/legion/LessonLayer.vue'
 import IntroOverlay from '@/components/legion/IntroOverlay.vue'
@@ -768,7 +769,12 @@ onBeforeUnmount(() => {
             div.arena-top-left
               PadCounter
               TraitChips
+            //- the battle puts the enemy's name and trait chips here (BattleView teleport)
+            div.arena-top-foe(data-arena-foe)
             RelicStrip
+          //- the merge chain, on the frame's bottom edge (outside the arena's own clip)
+          div.arena-hint(v-if="phase === 'shop'")
+            MergeHint
           Transition(name="fade")
             div.arena-meta(v-if="!metaSide && !dims.compact" v-show="phase === 'shop'")
               MetaButtons(:max-rows="metaRows")
@@ -866,6 +872,8 @@ onBeforeUnmount(() => {
 
 // ── Arena ──
 .arena-wrap
+  // the army bars' row in battle (BattleView `.bv-face`): the overlays below hang under it
+  --army-h: clamp(22px, 6.4vmin, 40px)
   position: relative
   flex: 0 0 auto
   height: var(--arena-h)
@@ -903,7 +911,11 @@ onBeforeUnmount(() => {
   inset: -3px
   z-index: 4
   pointer-events: none
-  border: 0 solid transparent
+  // A real border width and `fill` (the cut-out middle is fully clear, so it draws nothing):
+  // at `border: 0` without `fill` an iPhone left the whole frame out (owner 2026-12-26) — every
+  // kit frame that did show there carries `fill`.
+  box-sizing: border-box
+  border: clamp(23.7px, 6.1vmin, 40.6px) solid transparent
   // Sliced exactly where the painting's slate face begins (measured on
   // panel.webp: left 11.9 %, right 12.6 %, top/bottom 12.5 %). A flat 13 % cut
   // stretched a 1-3 px band of the dark face along every inner edge — a black
@@ -913,7 +925,7 @@ onBeforeUnmount(() => {
   // 12.4 % cut above stopped short of it and the arena's square corner showed
   // where the bevel belongs (owner 2026-12-14). The rim keeps its thickness:
   // width × 21 / 12.4.
-  border-image: var(--rk-panel-frame) 21% / clamp(23.7px, 6.1vmin, 40.6px) stretch
+  border-image: var(--rk-panel-frame) 21% fill / clamp(23.7px, 6.1vmin, 40.6px) stretch
 .arena-top
   // inside the painted frame's rim, never on its corner gems
   --arena-rim: clamp(14px, 3.6vmin, 24px)
@@ -921,6 +933,7 @@ onBeforeUnmount(() => {
   left: calc(var(--arena-rim) + 2px)
   right: calc(var(--arena-rim) + 2px)
   top: calc(var(--arena-rim) + 2px)
+  transition: top 0.4s cubic-bezier(0.22, 0.9, 0.24, 1)
   display: flex
   align-items: flex-start
   justify-content: space-between
@@ -929,22 +942,52 @@ onBeforeUnmount(() => {
   pointer-events: none
   :deep(.relic-strip)
     pointer-events: auto
-    margin-left: auto
-    transform-origin: top right
-    transition: transform 0.45s cubic-bezier(0.22, 0.9, 0.24, 1)
-  :deep(.trait-chips)
-    transform-origin: top left
-    transition: transform 0.45s cubic-bezier(0.22, 0.9, 0.24, 1)
-// In battle the arena's own HUD (HP bars) needs the top band: the overlays
-// tuck themselves smaller into the corners.
+    flex: none
+// A phone, either way up: medallions sized from the arena's width, so six traits, the pad counter
+// and the relic strip fit one row, and the row ends above the line's heads.
+.has-meta-side .arena-top, .is-sbs-compact .arena-top
+  --chip: clamp(18px, calc(var(--arena-w) * 0.062), 28px)
+  --relic: clamp(20px, calc(var(--arena-w) * 0.066), 30px)
+  gap: 3px
+  .arena-top-left, :deep(.trait-chips), :deep(.relic-strip)
+    gap: 3px
+.arena-top-foe
+  flex: 1 1 0
+  min-width: 0
+  display: flex
+  justify-content: flex-end
+// The merge hint rides the frame's bottom rim, over it (owner 2026-12-26). A size container of
+// the arena's own box, so the hint's measures stay relative to the arena; it is never clipped.
+.arena-hint
+  position: absolute
+  inset: 0 0 -9px
+  container-type: size
+  z-index: 7
+  display: flex
+  align-items: flex-end
+  justify-content: center
+  pointer-events: none
+// While it shows, the rival's banner steps up (or, on a very short arena, aside): LegionArena `.arena-rival`.
+// the prologue's stage reaches the screen's foot: less room under the frame
+.is-stage .arena-hint
+  bottom: -3px
+.arena-wrap:has(> .arena-hint > .mh)
+  --rival-lift: 26px
+  --rival-tight: hidden
+// In battle the army bars take the top rim (owner 2026-12-26): the overlays hang under them in the
+// corners, smaller. Real sizes, not a scale: the enemy's name gets the room they give up.
 .arena-top-left
   display: flex
   align-items: flex-start
   gap: clamp(3px, 1vw, 6px)
   pointer-events: none
-.phase-battle .arena-top, .phase-recap .arena-top
-  :deep(.trait-chips), :deep(.relic-strip)
-    transform: scale(0.78)
+.legion-scene.phase-battle .arena-top.arena-top, .legion-scene.phase-recap .arena-top.arena-top
+  --chip: clamp(18px, calc(var(--arena-w) * 0.055), 22px)
+  --relic: clamp(19px, calc(var(--arena-w) * 0.057), 23px)
+  top: calc(var(--arena-rim) + var(--army-h) + 4px)
+// a phone upright: the recap leaves the arena a strip, which belongs to the survivors
+.legion-scene.is-stacked.has-meta-side.phase-recap .arena-top.arena-top
+  visibility: hidden
 .arena-meta
   position: absolute
   right: calc(clamp(14px, 3.6vmin, 24px) + 2px)

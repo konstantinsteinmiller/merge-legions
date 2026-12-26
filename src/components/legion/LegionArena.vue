@@ -25,7 +25,6 @@ import ArenaBackdrop from '@/components/legion/arena/ArenaBackdrop.vue'
 import LineView from '@/components/legion/arena/LineView.vue'
 import EnemyPreview from '@/components/legion/arena/EnemyPreview.vue'
 import RivalBanner from '@/components/legion/RivalBanner.vue'
-import MergeHint from '@/components/legion/MergeHint.vue'
 import BattleView from '@/components/legion/arena/BattleView.vue'
 import { createBattleFn, useLegionRunFn } from '@/components/legion/arena/arenaSources'
 import { heroSlot } from '@/use/evolutionPath'
@@ -221,8 +220,6 @@ defineExpose({ rootEl })
       LineView(:line="line" :merge-targets="mergeTargets")
       div.arena-rival(v-if="showPreview")
         RivalBanner(:key="'rb-' + round")
-      div.arena-hint(v-if="showPreview")
-        MergeHint
     BattleView(
       v-else-if="battle"
       ref="battleView"
@@ -266,18 +263,6 @@ defineExpose({ rootEl })
   background: #070a14
   // One unit's box edge (the battle view mirrors it in JS).
   --u: clamp(36px, min(17.5cqw, 21cqh), 120px)
-.arena-hint
-  position: absolute
-  // Clear of the scene's painted arena frame (clamp(14px, 3.6vmin, 24px)).
-  bottom: calc(clamp(14px, 3.6vmin, 24px) + 4px)
-  // full width, centred by flex: `left: 50%` + translate would shrink-wrap the
-  // banner into HALF the arena and break its headline over three lines
-  left: 0
-  right: 0
-  display: flex
-  justify-content: center
-  z-index: 5
-  pointer-events: none
 .arena-rival
   position: absolute
   top: calc(clamp(14px, 3.6vmin, 24px) + 2px)
@@ -290,23 +275,21 @@ defineExpose({ rootEl })
 // for trait chips · banner · relic strip in one band: they overlapped (owner
 // 2026-12-14). Under the chips it covered the back row, so the banner moves
 // to the empty ground at the arena's foot — above the merge hint while that
-// first-run card is up.
+// first-run card is up (the hint rides the frame's bottom edge: LegionScene `.arena-hint`
+// sets `--rival-lift` / `--rival-tight` while it shows).
 // On the enemy's half (owner 2026-12-21): centred, it sat on the front pads' rank pips and the row tags.
 @container (max-width: 500px)
   .arena-rival
     top: auto
-    bottom: calc(clamp(14px, 3.6vmin, 24px) + 4px)
+    bottom: calc(clamp(14px, 3.6vmin, 24px) + 4px + var(--rival-lift, 0px))
     left: auto
     right: calc(clamp(14px, 3.6vmin, 24px) + 2px)
     transform: none
     max-width: 58cqw
-  // the merge banner (MergeHint) is one row here, up to ~44px tall
-  .legion-arena:has(.arena-hint:not(:empty)) .arena-rival
-    bottom: calc(clamp(14px, 3.6vmin, 24px) + 52px)
 // A short narrow arena (360×640 phones) has no ground left above the banner: the
 // raised plate would sit on the line — on the very unit the banner says to merge.
 // The rival steps aside until the first merge is learned and the banner goes.
 @container (max-width: 500px) and (max-height: 420px)
-  .legion-arena:has(.arena-hint:not(:empty)) .arena-rival
-    visibility: hidden
+  .arena-rival
+    visibility: var(--rival-tight, visible)
 </style>

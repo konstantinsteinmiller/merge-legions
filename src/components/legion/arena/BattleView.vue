@@ -42,7 +42,7 @@ import type { ElementKind } from '@/game/ingredients'
 import type { ArtKey } from '@/game/artCatalogue'
 import { isVfxSprite, paintVfxSheet, paintVfxSprite } from '@/game/vfxPainters'
 import type { BattleEntity, BattleEvent, BattleInput, BattleResult, BattleOutcome, FamilyId, RelicId, Side } from '@/game/legion/types'
-import { PLAYER_SLOT_POS } from '@/game/legion/layout'
+import { battleUnitPx, isSmallArena, shopSlotPos, battleDropPx, battleHudPx, SMALL_ARENA_H } from '@/components/legion/arena/arenaFit'
 import { BLACK_HOLE_SECS, METEOR_FALL_SECS, BODY_RISE } from '@/game/legion/battle'
 import { RELIC_NUMBERS } from '@/game/legion/relics'
 import { BOSS_DEFS, type BossSpecial } from '@/game/legion/enemies'
@@ -67,7 +67,7 @@ import type { ArenaBattle, ArenaOpponent, CreateBattleFn, PortalState } from '@/
 import {
   PORTAL_POS, SLOWMO_SECS, SLOWMO_RATE, SLOWMO_WIN_SECS, SLOWMO_WIN_RATE, WALK_BACK_SECS, RELIC_ART, RELIC_ACCENT,
   ELEMENT_GLOW, familyColor, projectileArt, impactArt, ownProjectileArt, ownImpactArt, hitVariant, fmtAmount, introProgress,
-  easeOutCubic, easeOutBack, easeInOutCubic, clamp01, bossArt, type NumVariant,
+  easeOutCubic, easeOutBack, easeInOutCubic, clamp01, INTRO_SECS, bossArt, type NumVariant,
   lookArtKey, isMirrored, lookVariant, familyColorDeep
 } from '@/components/legion/arena/arenaLook'
 
@@ -330,18 +330,20 @@ const cacheRect = (): void => {
   if (!el) return
   boxW = el.clientWidth
   boxH = el.clientHeight
-  // Idea 1 (owner 2026-12-21): the fight gets the whole stage. On a wide arena (the console slid
-  // off) the units may use more of the height — the rows stand 18 % apart, so a quarter of the
-  // height still reads as two clean rows — and the cap rises: they grow with the stage.
-  const wide = boxH > 0 && boxW / boxH >= 1.55
-  uPx = Math.max(36, Math.min(wide ? 150 : 120, Math.min(boxW * 0.175, boxH * (wide ? 0.25 : 0.21))))
+  uPx = battleUnitPx(boxW, boxH)
+  const viewMin = Math.min(window.innerWidth, window.innerHeight)
+  const drop = battleDropPx(boxH, uPx, battleHudPx(viewMin, true))
+  dropY = boxH ? drop / boxH * 100 : 0
+  el.style.setProperty('--bv-drop', `${drop}px`)
+  // on a short arena the row's height is the units' own: numbers there only clear the bars
+  clearPx = battleHudPx(viewMin, boxH > SMALL_ARENA_H) + 20
   // A back-row slot near the arena's left edge: on a narrow arena half a unit can
   // be wider than its x %, so it would start half under the painted frame (playtest
   // 2026-12-19). The VIEW squeezes x a little instead, to where the shop's pad is
   // clamped to (LineView: 3.5cqw + 0.45u), both armies mirrored alike.
   xInset = Math.max(0, (boxW * 0.035 + uPx * 0.45 - boxW * 0.09) / 0.82)
   el.style.setProperty('--bx-inset', xInset.toFixed(1) + 'px')
-  // the CSS `--u` mirrors this (the wide-arena rule above has no clean cq form)
+  // the CSS `--u` mirrors this (the rules in arenaFit.ts have no clean cq form)
   el.style.setProperty('--u', uPx.toFixed(1) + 'px')
   const c = canvasEl.value
   if (c && boxW && boxH) {
@@ -358,6 +360,10 @@ const cacheRect = (): void => {
   if (uc && boxW && boxH) layer.attach(uc, boxW, boxH, lowRes.value)
   dirty = true
 }
+/** Arena-units the world layer is drawn lower by (`--bv-drop`): a shop spot is that much higher in it. */
+let dropY = 0
+/** Px below the arena's top that numbers and pops stay clear of. */
+let clearPx = 70
 /** Px the view squeezes x by at each side (see `cacheRect`); 0 on a roomy arena. */
 let xInset = 0
 const X = (x: number): number => xInset + (x / 100) * (boxW - 2 * xInset)
@@ -538,8 +544,8 @@ const numEls: (HTMLElement | null)[] = Array.from({ length: NUM_POOL }, () => nu
 const numFree: boolean[] = Array.from({ length: NUM_POOL }, () => true)
 const numRefs = Array.from({ length: NUM_POOL }, (_, i) => (el: unknown) => { numEls[i] = el instanceof HTMLElement ? el : null })
 
-/** Arena-y just below the army bars — numbers and pops stay clear of the HUD. */
-const topClear = (): number => (boxH ? (Math.max(40, Math.min(60, boxH * 0.105)) + 22) / boxH * 100 : 15)
+/** Arena-y just below the HUD — numbers and pops stay clear of it. */
+const topClear = (): number => (boxH ? clearPx / boxH * 100 - dropY : 15)
 
 const popNumber = (x: number, rawY: number, amount: number, variant: NumVariant): HTMLElement | null => {
   if (!(amount >= 0.5)) return null
@@ -1602,8 +1608,9 @@ const walkBack = (): Promise<void> => {
       continue
     }
     if (e.side === 'player') {
-      const slot = PLAYER_SLOT_POS[e.slot]
-      if (!slot) continue
+      const spot = shopSlotPos(e.slot, isSmallArena(boxW, boxH))
+      if (!spot) continue
+      const slot = { x: spot.x, y: spot.y - dropY }
       if (v.hidden) {
         show(v)
         v.cu.burrowed = false
@@ -1710,6 +1717,15 @@ const render = (dt: number, stepped: boolean): void => {
     let y = v.py + (v.cy - v.py) * alpha
     let s = 1
     let o = 1
+    // A phone's shop draws the line on its own spots (arenaFit.ts): glide from there to the sim's.
+    if (intro && fromSmallShop && e.side === 'player' && !e.summoned) {
+      const from = shopSlotPos(e.slot, true)
+      const k = easeInOutCubic(clamp01(it / (INTRO_SECS * 0.8)))
+      if (from) {
+        x = from.x + (x - from.x) * k
+        y = from.y - dropY + (y - from.y + dropY) * k
+      }
+    }
     if (intro && e.side === 'enemy') {
       const boss = e.look.kind === 'boss'
       const k = introProgress(it, e.slot, boss)
@@ -1858,11 +1874,18 @@ const stepOnce = (): void => {
   }
 }
 
+/** The fight began on a phone's shop arena (read once: the box grows as the console slides off). */
+let fromSmallShop = false
+/** The scene's second HUD row, beside the relic strip: the enemy's name and trait chips stand there
+ *  (owner 2026-12-26). Without it (the lab) they stay under the enemy's bar. */
+const foeSlot = shallowRef<Element | null>(null)
 let resizeObs: ResizeObserver | null = null
 onMounted(() => {
+  foeSlot.value = document.querySelector('[data-arena-foe]')
   layer.reduced = reduced || lowFx.value
   refreshLayerArt()
   cacheRect()
+  fromSmallShop = isSmallArena(boxW, boxH)
   if (typeof ResizeObserver !== 'undefined' && rootEl.value) {
     resizeObs = new ResizeObserver(() => {
       cacheRect()
@@ -2027,14 +2050,16 @@ const boostClock = computed(() => {
               span.bv-bar-marks
           span.bv-face.bv-face--boss(aria-hidden="true" :class="{ 'is-portrait': bossFace }")
             img(v-if="bossIconArt" :src="bossIconArt" alt="" draggable="false")
-        //- Under the bar: above it the name sat behind the scene's relic strip.
-        span.bv-boss-name.game-text(v-if="bossName") {{ bossName }}
-        div.bv-chips
-          TransitionGroup(name="chip")
-            div.bv-chip(v-for="c in chipsFor('enemy')" :key="c.id" :style="{ '--fc': familyColor(c.family) }" :class="{ 'has-medal': !!medalFor(c.family) }")
-              img.bv-chip-medal(v-if="medalFor(c.family)" :src="medalFor(c.family) ?? undefined" alt="" draggable="false")
-              FamilyGlyph.bv-chip-glyph(v-else :family="c.family")
-              span.bv-chip-n {{ c.level }}
+        //- In the scene: left of the relic strip, in the row under the bars.
+        Teleport(:to="foeSlot ?? 'body'" :disabled="!foeSlot")
+          div.bv-foe(:class="{ 'is-leaving': returning }")
+            div.bv-chips
+              TransitionGroup(name="chip")
+                div.bv-chip(v-for="c in chipsFor('enemy')" :key="c.id" :style="{ '--fc': familyColor(c.family) }" :class="{ 'has-medal': !!medalFor(c.family) }")
+                  img.bv-chip-medal(v-if="medalFor(c.family)" :src="medalFor(c.family) ?? undefined" alt="" draggable="false")
+                  FamilyGlyph.bv-chip-glyph(v-else :family="c.family")
+                  span.bv-chip-n {{ c.level }}
+            span.bv-boss-name.game-text(v-if="bossName") {{ bossName }}
 
     //- Banners
     Transition(name="bv-fade")
@@ -2118,6 +2143,9 @@ const boostClock = computed(() => {
 .bv-zoom, .bv-world
   position: absolute
   inset: 0
+.bv-world
+  top: var(--bv-drop, 0px)
+  bottom: calc(var(--bv-drop, 0px) * -1)
 .bv-zoom
   transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.3, 1)
   // the camera scales about the box centre, like the backdrop (useArenaCamera): no origin jump on the way out
@@ -2461,18 +2489,29 @@ const boostClock = computed(() => {
     opacity: 1
 
 // ── Top: side HP bars ──
-// The scene rides its own trait chips + relic strip on the arena's top edge,
-// so the army bars sit one chip-row below it.
+// The army bars run along the painted frame's top rim (owner 2026-12-26: a row lower they
+// crossed the view of the fight); the scene's trait chips, the enemy's name and the relic strip
+// hang under them in the corners (LegionScene `.arena-top`, which shares `--army-h`).
 .bv-top
+  --rim: clamp(14px, 3.6vmin, 24px)
   position: absolute
-  left: 3%
-  right: 3%
-  top: var(--bv-top, clamp(40px, 10.5cqh, 60px))
+  left: calc(var(--rim) + 3px)
+  right: calc(var(--rim) + 3px)
+  top: calc(var(--rim) + 1px)
+  animation: bv-top-in 0.3s 0.12s ease-out both
   display: flex
   align-items: flex-start
   gap: 1.5%
   z-index: 1200
   pointer-events: none
+@keyframes bv-top-in
+  from
+    opacity: 0
+// back to the shop: the chips take this row again
+.bv-returning .bv-top
+  animation: none
+  opacity: 0
+  transition: opacity 0.2s ease
 .bv-side
   flex: 1
   min-width: 0
@@ -2499,7 +2538,7 @@ const boostClock = computed(() => {
 // Commander portraits: the painted hero / boss frames, or a drawn bronze /
 // spiked-iron ring; they overlap the bar's end cap a little.
 .bv-face
-  --face: clamp(22px, 7.2cqmin, 40px)
+  --face: var(--army-h, clamp(22px, 6.4vmin, 40px))
   position: relative
   flex: none
   width: var(--face)
@@ -2589,8 +2628,8 @@ const boostClock = computed(() => {
     filter: brightness(1.5) saturate(1.3)
 .bv-top-mid
   flex: none
+  align-self: center
   width: clamp(14px, 4.5cqmin, 26px)
-  margin-top: -2px
   svg, img
     width: 100%
     height: auto
@@ -2599,18 +2638,32 @@ const boostClock = computed(() => {
     display: block
     aspect-ratio: 1
     object-fit: contain
+.bv-foe
+  display: flex
+  align-items: center
+  justify-content: flex-end
+  gap: 5px
+  min-width: 0
+  max-width: 100%
+  transition: opacity 0.2s ease
+  &.is-leaving
+    opacity: 0
+// The boss's name on the relic strip's own painted plate; a long one takes two lines.
 .bv-boss-name
-  // in the flow, right under the enemy bar, clear of the boss frame
-  margin-right: calc(clamp(22px, 7.2cqmin, 40px) * 0.9)
+  min-width: 0
+  padding: 3px 8px 4px
+  border: 0 solid transparent
+  border-image: var(--rk-hud-plate) 30% 10% fill / 3px 7px stretch
+  background: var(--rk-hud-plate-clear, linear-gradient(180deg, #2f4262, #1a2436))
   font-weight: 900
-  font-size: clamp(9px, 2.8cqmin, 14px)
-  color: #ffb0a0
-  letter-spacing: 0.04em
-  line-height: 1
-  white-space: nowrap
-  overflow: hidden
-  text-overflow: ellipsis
-  max-width: calc(100% - clamp(22px, 7.2cqmin, 40px) * 0.9)
+  font-size: clamp(10px, 2.7vmin, 15px)
+  color: #ffe2c8
+  text-shadow: 1px 0 0 #1a0d05, -1px 0 0 #1a0d05, 0 1px 0 #1a0d05, 0 -1px 0 #1a0d05
+  letter-spacing: 0.03em
+  line-height: 1.1
+  text-align: center
+  text-wrap: balance
+  overflow-wrap: anywhere
 
 // Trait chips under each bar.
 .bv-chips
@@ -2725,6 +2778,9 @@ const boostClock = computed(() => {
 // the movie icon while it still costs a rewarded video. --b is its height.
 .bv-speed
   --b: clamp(38px, 11cqmin, 50px)
+  // 10 % smaller on a touch screen (owner 2026-12-26)
+  @media (pointer: coarse)
+    --b: clamp(34px, 9.9cqmin, 45px)
   position: absolute
   left: 2.5%
   bottom: 3%

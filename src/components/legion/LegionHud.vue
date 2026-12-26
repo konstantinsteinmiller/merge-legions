@@ -46,7 +46,7 @@ import { WINS_TO_CROWN, isBossRound } from '@/game/legion/constants'
 import { emitSparkle, emitConfetti } from '@/use/usePrismParticles'
 import { flyToken, elRect, centerOf, reducedMotion } from '@/use/useLegionFx'
 import { haptic } from '@/use/useHaptics'
-import { isCrazyWeb, isCompactHud, isRoomyHud } from '@/use/useUser'
+import { isCrazyWeb, isCompactHud, isRoomyHud, windowWidth, windowHeight } from '@/use/useUser'
 import { artSrc, shippedSrc } from '@/use/useArtOverrides'
 import { SHIPPED_ICON } from '@/game/legionArtKeys'
 import { adChordAvailable, registerRankChordTap } from '@/use/useAdDebugChord'
@@ -111,7 +111,10 @@ const bossIn = computed(() => {
   const r = legion.round.value
   return Math.ceil(r / BOSS_EVERY) * BOSS_EVERY - r
 })
-const showBossIn = computed(() => legion.phase.value === 'shop' && !legion.battleFirst.value && !legion.run.value.showOff && !crowned.value)
+// Not on a phone, either way up (owner 2026-12-26): it never fitted the plate, and in portrait it slid
+// under the league chip.
+const phoneHud = computed(() => windowWidth.value < 600 || windowHeight.value <= 500)
+const showBossIn = computed(() => !phoneHud.value && legion.phase.value === 'shop' && !legion.battleFirst.value && !legion.run.value.showOff && !crowned.value)
 const bossMarkerArt = shippedSrc('images/legion/ui/snap/boss-marker.webp')
 const bossBadgeArt = shippedSrc('images/legion/ui/snap/turn-badge-npc.webp')
 const bossBadgeStyle = bossBadgeArt ? { backgroundImage: `url("${bossBadgeArt}")` } : undefined

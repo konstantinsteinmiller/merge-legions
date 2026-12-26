@@ -27,6 +27,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import IngredientUnit from '@/components/organisms/IngredientUnit.vue'
 import EnemyUnit from '@/components/organisms/EnemyUnit.vue'
 import { artSrc, shippedSrc } from '@/use/useArtOverrides'
+import { FAMILIES } from '@/game/legion/families'
 import type { FamilyId, Side, UnitLook } from '@/game/legion/types'
 import {
   lookArtKey, isMirrored, lookVariant, familyColor, familyColorDeep, WALKER_FALLBACK, bossWave
@@ -101,15 +102,18 @@ const rootStyle = computed<Record<string, string>>(() => ({
 // The painted ground sigil: the family's (kit sheet 10), or for a summon, a
 // family-less monster or a boss its own (kit sheet 14, 2026-12-15); the drawn
 // ring stays as the fallback when the file is absent.
-const sigil = computed(() => {
-  const name = props.summoned ? 'summon' : props.family ?? (props.look.kind === 'boss' ? 'boss' : 'monster')
-  return shippedSrc(`images/legion/ui/ground/${name}.webp`)
+// A fusion has no sigil of its own: it stands on BOTH parents' sigils, the second inside the first and
+// turning the other way, as the battle canvas draws it (owner 2026-12-26: the shop still drew an ellipse).
+const sigils = computed<string[]>(() => {
+  const parents = props.family && !props.summoned ? FAMILIES[props.family].parents : undefined
+  const names = parents ?? [props.summoned ? 'summon' : props.family ?? (props.look.kind === 'boss' ? 'boss' : 'monster')]
+  return names.flatMap((n) => shippedSrc(`images/legion/ui/ground/${n}.webp`) ?? [])
 })
 // Built HERE, not in the template: a template wrote `url(&quot;…&quot;)` inside a JS
 // string, where entities are not decoded — the build shipped the literal `&quot;`
 // and the browser fetched `…/&quot;./images/legion/ui/ground/ember.webp&quot;`
 // (CrazyGames QA: "Missing resource detected", 2026-12-16).
-const sigilStyle = computed(() => (sigil.value ? { '--sigil': cssUrl(sigil.value) } : undefined))
+const sigilStyle = (src: string): Record<string, string> => ({ '--sigil': cssUrl(src) })
 const pipCount = computed(() => (props.pips && props.family ? Math.max(0, Math.min(8, Math.floor(props.rank))) : 0))
 
 // ── Rank-up (owner 2026-12-16): a merge on the line raised this unit's rank. The old
@@ -145,7 +149,8 @@ const RANKUP_STARS = [[-72, 0.16, 0.22], [-32, 0.22, 0.18], [32, 0.19, 0.2], [72
 <template lang="pug">
   div.au(:class="rootClass" :style="rootStyle")
     div.au-shadow
-    div.au-sigil(v-if="ring && sigil" :style="sigilStyle")
+    template(v-if="ring && sigils.length")
+      div.au-sigil(v-for="(src, i) in sigils" :key="src" :class="{ 'is-inner': i > 0 }" :style="sigilStyle(src)")
     div.au-ring(v-else-if="ring")
     template(v-if="battle")
       div.au-slow-ring
@@ -274,8 +279,16 @@ const RANKUP_STARS = [[-72, 0.16, 0.22], [-32, 0.22, 0.18], [32, 0.19, 0.2], [72
     inset: 0
     background: var(--sigil) center / contain no-repeat
     animation: au-sigil-turn 24s linear infinite
+// a fusion's second sigil: inside the first, turning against it
+.au-sigil.is-inner
+  width: 74%
+  &::before
+    animation-duration: 18s
+    animation-direction: reverse
 .au-side-enemy .au-sigil::before
   animation-direction: reverse
+.au-side-enemy .au-sigil.is-inner::before
+  animation-direction: normal
 .au-walker .au-sigil, .au-boss .au-sigil
   opacity: 0.5
 @keyframes au-sigil-turn
@@ -349,23 +362,25 @@ const RANKUP_STARS = [[-72, 0.16, 0.22], [-32, 0.22, 0.18], [32, 0.19, 0.2], [72
 // On a dark plate with a family-colour rim, like the bench token's: the painted
 // arena ground behind them is busy and bright in places (ember, stone).
 .au-pips
+  // every measure of the plate and its gems carries --pk, the touch-screen size (below)
+  --pk: 1
   position: absolute
   left: 50%
   top: 97%
   transform: translateX(-50%)
   display: flex
   align-items: center
-  gap: max(2.5px, calc(var(--u, 56px) * 0.042))
-  padding: max(2px, calc(var(--u, 56px) * 0.028)) max(3px, calc(var(--u, 56px) * 0.05))
+  gap: calc(max(2.5px, var(--u, 56px) * 0.042) * var(--pk))
+  padding: calc(max(2px, var(--u, 56px) * 0.028) * var(--pk)) calc(max(3px, var(--u, 56px) * 0.05) * var(--pk))
   border-radius: 999px
   background: var(--rk-rank-capsule-clear, rgba(6, 9, 20, 0.86))
   box-shadow: var(--rk-rank-capsule-clear, 0 0 0 1px color-mix(in srgb, var(--fc) 70%, transparent), 0 1px 3px rgba(0, 0, 0, 0.5))
   // the painted bronze rank capsule (kit 17, ui-todo UI-03), else the drawn dark pill
-  border-image: var(--rk-rank-capsule) 50% 24% fill / 50% max(5px, calc(var(--u, 56px) * 0.08)) stretch
+  border-image: var(--rk-rank-capsule) 50% 24% fill / 50% calc(max(5px, var(--u, 56px) * 0.08) * var(--pk)) stretch
   z-index: 3
 .au-pip
-  width: calc(max(4.5px, calc(var(--u, 56px) * 0.08)) * var(--rk-rank-gem-w, 1))
-  height: calc(max(4.5px, calc(var(--u, 56px) * 0.08)) * var(--rk-rank-gem-h, 1))
+  width: calc(max(4.5px, var(--u, 56px) * 0.08) * var(--pk) * var(--rk-rank-gem-w, 1))
+  height: calc(max(4.5px, var(--u, 56px) * 0.08) * var(--pk) * var(--rk-rank-gem-h, 1))
   rotate: var(--rk-rank-gem-rot, 45deg)
   // the painted rank gem (ui-todo UI-03, the HUD pip's art): a grey gem tinted by a
   // `color` layer, its bronze setting on top, both as the mask; else the drawn diamond
@@ -379,14 +394,14 @@ const RANKUP_STARS = [[-72, 0.16, 0.22], [-32, 0.22, 0.18], [32, 0.19, 0.2], [72
   box-shadow: 0 0 3px color-mix(in srgb, var(--fc) 80%, transparent)
 // On a touch screen the diamonds were too small to read (owner 2026-12-19): the
 // plate and its gems grow by 80 % up to rank 5 and by 20 % from rank 6 (six to
-// eight diamonds are already a wide row). `scale` composes with the transform
-// the rank-up keyframes animate; grown from the plate's top edge, under the feet.
+// eight diamonds are already a wide row). Real sizes, not `scale`: that property
+// applies outside `transform`, so it also grew the centring translateX(-50%) and
+// the plate stood 40 % of its width left of the unit (owner 2026-12-26).
 @media (pointer: coarse)
   .au-pips
-    scale: 1.8
-    transform-origin: 50% 0
+    --pk: 1.8
   .au-pips.is-high
-    scale: 1.2
+    --pk: 1.2
 // ── Rank-up ── (owner 2026-12-16, reworked after a frame-by-frame look: one thing at a time,
 // nothing drawn across the unit). 0-0.25 s the old diamonds drop off to the sides below the plate;
 // from 0.2 s the plate swells in and the new diamonds pop one by one (no spin, a small overshoot,
@@ -538,9 +553,9 @@ const RANKUP_STARS = [[-72, 0.16, 0.22], [-32, 0.22, 0.18], [32, 0.19, 0.2], [72
     inset: 0
     z-index: 2
     pointer-events: none
-    border-image: var(--rk-unitbar-frame-hero, var(--rk-unitbar-frame)) 36% 9.2% 37% / 3px 4.4px stretch
+    border-image: var(--rk-unitbar-frame-hero, var(--rk-unitbar-frame)) 36% 9.2% 37% fill / 3px 4.4px stretch
 .au-side-enemy .au-hp::after
-  border-image: var(--rk-unitbar-frame-foe, var(--rk-unitbar-frame)) 36% 9.2% 37% / 3px 4.4px stretch
+  border-image: var(--rk-unitbar-frame-foe, var(--rk-unitbar-frame)) 36% 9.2% 37% fill / 3px 4.4px stretch
 .au-hp-groove
   position: absolute
   // just under the painted rim's inner edge (3 px / 4.4 px drawn)

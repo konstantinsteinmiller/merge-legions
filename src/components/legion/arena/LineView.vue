@@ -20,6 +20,7 @@ import { computed, onMounted, onUnmounted, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ArenaUnit from '@/components/legion/arena/ArenaUnit.vue'
 import { PLAYER_SLOT_POS } from '@/game/legion/layout'
+import { SMALL_SLOT_POS } from '@/components/legion/arena/arenaFit'
 import { maxRank, portraitTier } from '@/game/legion/families'
 import { unitScale } from '@/game/legion/stats'
 import { onLegionEvent } from '@/game/legion/events'
@@ -55,22 +56,23 @@ const showDragPlates = computed(() => legion.phase.value === 'shop' && legion.is
 /** Every pad of the 6-slot layout; the ones past the run's own line (`line.length` 5 until the
  *  profile has won a run, owner 2026-12-21) stand padlocked: no drop target, no unit. */
 /** Idea 2 (0.6.1): the prologue's free card hovers over its twin on the line. */
-const prologueTwinPos = computed(() => {
+const prologueSlot = computed<number | null>(() => {
   if (!legion.battleFirst.value || !legion.prologueCard.value) return null
   const o = legion.offers.value.find((x) => x.kind === 'unit' && !!x.unit && !x.sold)?.unit
   if (!o) return null
   const i = props.line.findIndex((u) => !!u && u.family === o.family && u.rank === o.rank)
-  const twin = i >= 0 ? PLAYER_SLOT_POS[i] : undefined
+  const twin = PLAYER_SLOT_POS[i]
   // beside the twin, on the back pad of its row (the open ground), pointing at it
   // (the back pad that shares the twin's y — the rows are a chevron, so not every back pad has the same x)
-  const back = twin ? PLAYER_SLOT_POS.slice(LINE_BASE).find((p) => p.y === twin.y) : undefined
-  return twin ? { x: back?.x ?? PLAYER_SLOT_POS[LINE_BASE]?.x ?? 17, y: twin.y } : null
+  if (!twin) return null
+  const back = PLAYER_SLOT_POS.findIndex((p, k) => !isFrontSlot(k) && p.y === twin.y)
+  return back >= 0 ? back : LINE_BASE
 })
-const slots = computed(() => PLAYER_SLOT_POS.map((pos, i) => ({ pos, i, key: `line-${i}`, unit: props.line[i] ?? null, locked: i >= props.line.length })))
-const lockedSlots = computed(() => slots.value.filter((x) => x.locked && !(prologueTwinPos.value && x.pos.y === prologueTwinPos.value.y)))
+const slots = computed(() => PLAYER_SLOT_POS.map((_, i) => ({ i, key: `line-${i}`, unit: props.line[i] ?? null, locked: i >= props.line.length })))
+const lockedSlots = computed(() => slots.value.filter((x) => x.locked && x.i !== prologueSlot.value))
 const openSlots = computed(() => slots.value.filter((x) => !x.locked))
 /** The occupied slots, unit typed non-null (the pip layer). */
-const unitSlots = computed(() => openSlots.value.flatMap((x) => (x.unit ? [{ key: x.key, pos: x.pos, unit: x.unit }] : [])))
+const unitSlots = computed(() => openSlots.value.flatMap((x) => (x.unit ? [{ key: x.key, i: x.i, unit: x.unit }] : [])))
 const padlockArt = computed(() => artSrc('icon-padlock'))
 
 /** Colour the carried thing paints its targets with. */
@@ -139,14 +141,20 @@ const slotClass = (key: string, u: LegionUnit | null): Record<string, boolean> =
 // steps in just far enough (≈ 3.5 % rim + half a unit body). The sim's positions
 // never move (layout.ts); the battle view squeezes its x mapping to the same spot
 // (BattleView `X`), so the unit does not jump at FIGHT.
-const slotStyle = (pos: { x: number; y: number }): Record<string, string> => ({
-  left: `max(${pos.x}%, calc(3.5cqw + var(--u, 56px) * 0.45))`,
-  top: `${pos.y}%`,
-  zIndex: String(100 + Math.round(pos.y * 10)),
-  '--dc': dragColor.value,
-  // room from the slot to the arena's left edge, so an edge pad stays inside the frame
-  '--edge': String(pos.x)
-})
+// A phone's arena has its own spots (arenaFit.ts): both go to the CSS, the
+// container query in `.lv-at` picks one.
+const slotStyle = (slot: number): Record<string, string> => {
+  const pos = PLAYER_SLOT_POS[slot]!
+  const small = SMALL_SLOT_POS[slot]!
+  return {
+    zIndex: String(100 + Math.round(pos.y * 10)),
+    '--dc': dragColor.value,
+    '--x': String(pos.x),
+    '--y': String(pos.y),
+    '--xs': String(small.x),
+    '--ys': String(small.y)
+  }
+}
 
 /** The slot states that move or hide the unit — the pip copy (`.lv-pipslot`) follows them. */
 const PIP_STATES = ['hl-merge', 'hl-pact', 'is-incoming', 'is-drag-src', 'fx-land', 'fx-merge', 'has-rankup'] as const
@@ -218,20 +226,20 @@ onUnmounted(() => {
   //- `data-drop-area`: the ground the drag pipeline's pad magnet reaches over.
   div.lv(data-drop-area="line")
     //- The 6th pad, padlocked until a run is won (owner 2026-12-21): the painted pad, dim, with the bench's padlock.
-    div.lv-slot.lv-locked(
+    div.lv-slot.lv-at.lv-locked(
       v-for="s in lockedSlots" :key="s.key"
-      :style="slotStyle(s.pos)"
+      :style="slotStyle(s.i)"
       role="img"
       :aria-label="t('legionArena.lockedSlot')"
     )
       div.lv-anchor
         img.lv-pad.is-empty(v-if="padFor(s.i)" :src="padFor(s.i)" alt="" draggable="false")
         img.lv-lock(v-if="padlockArt" :src="padlockArt" alt="" draggable="false")
-    PrologueCard(v-if="prologueTwinPos" :style="slotStyle(prologueTwinPos)")
-    div.lv-slot(
+    PrologueCard.lv-at(v-if="prologueSlot !== null" :style="slotStyle(prologueSlot)")
+    div.lv-slot.lv-at(
       v-for="s in openSlots" :key="s.key"
       :class="slotClass(s.key, s.unit)"
-      :style="slotStyle(s.pos)"
+      :style="slotStyle(s.i)"
       :data-drop="s.key"
       :data-drag-src="s.unit ? s.key : undefined"
       :data-lesson="s.key"
@@ -281,10 +289,10 @@ onUnmounted(() => {
     //- covered the pips of the one above on phones). Same box, same slot state classes as the slot, so they
     //- land, lift, fade with a carried unit and play the rank-up exactly with it.
     div.lv-pips-layer(aria-hidden="true")
-      div.lv-pipslot(
+      div.lv-pipslot.lv-at(
         v-for="s in unitSlots" :key="'p-' + s.key"
         :class="pipSlotClass(s.key, s.unit)"
-        :style="slotStyle(s.pos)"
+        :style="slotStyle(s.i)"
       )
         div.lv-anchor
           ArenaUnit.lv-unit(
@@ -317,6 +325,20 @@ onUnmounted(() => {
   pointer-events: none
   --u: clamp(36px, min(17.5cqw, 21cqh), 120px)
 
+// Where a slot stands: the sim's spot, stepped in off the left frame; on a phone's arena its own spot.
+.lv-at
+  --px: var(--x)
+  --py: var(--y)
+  left: max(calc(var(--px) * 1%), calc(3.5cqw + var(--u, 56px) * 0.45))
+  top: calc(var(--py) * 1%)
+// Mirrors arenaFit.ts (`isSmallArena`, `shopUnitPx`).
+@container (max-width: 500px) or (max-height: 400px)
+  .lv
+    --u: clamp(36px, min(15cqw, 18.5cqh), 120px)
+  .lv-at
+    --px: var(--xs)
+    --py: var(--ys)
+
 // The slot is the drop / drag hit box: a little larger than the unit, feet at 85%.
 .lv-slot
   position: absolute
@@ -346,7 +368,7 @@ onUnmounted(() => {
   left: 0
   top: 0
   // never wider than twice the room to the arena's left frame (≈ 3.5 % rim)
-  width: min(calc(var(--u, 56px) * 1.12), calc((max(var(--edge, 50) * 1cqw, 3.5cqw + var(--u, 56px) * 0.45) - 3.5cqw) * 2))
+  width: min(calc(var(--u, 56px) * 1.12), calc((max(var(--px, 50) * 1cqw, 3.5cqw + var(--u, 56px) * 0.45) - 3.5cqw) * 2))
   // the anchor is 0 px wide: the global img max-width would clamp it to 0
   max-width: none
   height: auto
@@ -462,6 +484,18 @@ onUnmounted(() => {
   // half a plate-height — so the cap is drawn 0.55 × the tag's height wide.
   border: 0 solid transparent
   border-image: var(--rk-chip) 0 25% fill / 0 1.05em stretch
+// A phone's lower pads stand where the two staggered tags would hang: they share one line on the arena's foot.
+@container (max-width: 500px) or (max-height: 400px)
+  .lv-tags
+    display: flex
+    flex-direction: row-reverse
+    align-items: flex-end
+    justify-content: flex-end
+    gap: 4px
+    padding: 0 0 calc(clamp(14px, 3.6vmin, 24px) + 1px) calc(clamp(14px, 3.6vmin, 24px) + 4px)
+  .lv-tag
+    position: static
+    transform: none
 .lv-tag__icon
   height: 1.5em
   width: auto

@@ -17,6 +17,7 @@
  * `transform` instead of fighting it.
  */
 import { arenaFrameFromSlots, arenaPoint, portalPoint, type Box, type Pt } from '@/use/lessons/geometry'
+import { isSmallArena, SMALL_SLOT_POS } from '@/components/legion/arena/arenaFit'
 import type { BeckonMode } from '@/use/lessons/plan'
 
 export const BECKON_ATTR = 'data-lesson-beckon'
@@ -151,7 +152,8 @@ export const arenaFrame = (root: ParentNode = document): Box | null => {
     const b = baseBox(el)
     slots.push({ index: i, center: { x: b.x + b.w / 2, y: b.y + b.h / 2 } })
   }
-  return arenaFrameFromSlots(slots)
+  const arena = root.querySelector<HTMLElement>('.legion-arena')
+  return arenaFrameFromSlots(slots, arena && isSmallArena(arena.clientWidth, arena.clientHeight) ? SMALL_SLOT_POS : undefined)
 }
 
 /** Resolve any anchor name — real, child (`x#i`) or virtual (`@arena`, `@portal`) — to a box. */

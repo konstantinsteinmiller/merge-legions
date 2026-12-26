@@ -23,6 +23,7 @@ import { runeKitSrc } from '@/use/useRuneKit'
 import useRivalPreview from '@/use/useRivalPreview'
 import { BOSS_POS, ENEMY_SLOT_POS } from '@/game/legion/layout'
 import { PORTAL_POS } from '@/components/legion/arena/arenaLook'
+import { SMALL_ENEMY_POS } from '@/components/legion/arena/arenaFit'
 import { portraitTier } from '@/game/legion/families'
 import { unitScale } from '@/game/legion/stats'
 import type { FamilyId, UnitLook } from '@/game/legion/types'
@@ -31,26 +32,28 @@ const { preview } = useRivalPreview()
 /** The painted hooded smoke wraith (kit 23, a 3-frame sheet) for an unknown rival; the drawn blob without it. */
 const wraithPainted = !!runeKitSrc('rival-wraith')
 
-interface Shown { key: string; x: number; y: number; look: UnitLook | null; family: FamilyId | null; rank: number; scale: number; delay: number }
+interface Shown { key: string; x: number; y: number; /** its spot on a phone's arena */ xs: number; ys: number; look: UnitLook | null; family: FamilyId | null; rank: number; scale: number; delay: number }
 
 const shown = computed<Shown[]>(() => {
   const p = preview.value
   if (!p) return []
   if (!p.units) {
     // Unknown rival (a ghost may answer): three shadows in the front row.
-    return [0, 1, 2].map((i) => ({ key: `shadow-${i}`, x: ENEMY_SLOT_POS[i]!.x, y: ENEMY_SLOT_POS[i]!.y, look: null, family: null, rank: 1, scale: 1, delay: i * 0.22 }))
+    return [0, 1, 2].map((i) => ({ key: `shadow-${i}`, x: ENEMY_SLOT_POS[i]!.x, y: ENEMY_SLOT_POS[i]!.y, xs: SMALL_ENEMY_POS[i]!.x, ys: SMALL_ENEMY_POS[i]!.y, look: null, family: null, rank: 1, scale: 1, delay: i * 0.22 }))
   }
   const out: Shown[] = []
   p.units.forEach((u, slot) => {
     if (!u) return
     const pos = u.kind === 'boss' ? BOSS_POS : ENEMY_SLOT_POS[slot % ENEMY_SLOT_POS.length]!
+    const small = u.kind === 'boss' ? BOSS_POS : SMALL_ENEMY_POS[slot % SMALL_ENEMY_POS.length]!
+    const at = { x: pos.x, y: pos.y, xs: small.x, ys: small.y }
     const delay = out.length * 0.22
     if (u.kind === 'fighter') {
-      out.push({ key: `f-${slot}`, x: pos.x, y: pos.y, look: { kind: 'fighter', tier: portraitTier(u.family, u.rank), corrupted: !!u.corrupted }, family: u.family, rank: u.rank, scale: unitScale(u), delay })
+      out.push({ key: `f-${slot}`, ...at, look: { kind: 'fighter', tier: portraitTier(u.family, u.rank), corrupted: !!u.corrupted }, family: u.family, rank: u.rank, scale: unitScale(u), delay })
     } else if (u.kind === 'walker') {
-      out.push({ key: `w-${slot}`, x: pos.x, y: pos.y, look: { kind: 'walker', walker: u.walker }, family: null, rank: 1, scale: 1, delay })
+      out.push({ key: `w-${slot}`, ...at, look: { kind: 'walker', walker: u.walker }, family: null, rank: 1, scale: 1, delay })
     } else {
-      out.push({ key: `b-${slot}`, x: pos.x, y: pos.y, look: { kind: 'boss', boss: u.boss }, family: null, rank: 1, scale: 2, delay })
+      out.push({ key: `b-${slot}`, ...at, look: { kind: 'boss', boss: u.boss }, family: null, rank: 1, scale: 2, delay })
     }
   })
   return out
@@ -73,12 +76,15 @@ const portalStyle = computed<Record<string, string>>(() => {
 // (playtest 2026-12-19, 1100 × 620: the tornado). Mirror of LineView's clamp: the
 // unit steps in just far enough for its body (scaled) to clear the rim.
 const style = (s: Shown): Record<string, string> => ({
-  left: `min(${s.x}%, calc(96.5cqw - var(--u, 56px) * ${(0.45 * s.scale).toFixed(3)}))`,
-  top: `${s.y}%`,
+  '--x': String(s.x),
+  '--y': String(s.y),
+  '--xs': String(s.xs),
+  '--ys': String(s.ys),
+  '--body': (0.45 * s.scale).toFixed(3),
   zIndex: String(100 + Math.round(s.y * 10)),
   // March from the portal mouth to the slot.
-  '--from-x': `${(PORTAL_POS.x - s.x).toFixed(1)}cqw`,
-  '--from-y': `${(PORTAL_POS.y - s.y).toFixed(1)}cqh`,
+  '--portal-x': String(PORTAL_POS.x),
+  '--portal-y': String(PORTAL_POS.y),
   animationDelay: `${(0.35 + s.delay).toFixed(2)}s`,
   '--land': `${(0.35 + s.delay + 0.8).toFixed(2)}s`
 })
@@ -113,6 +119,10 @@ const style = (s: Shown): Record<string, string> => ({
   z-index: 1
   pointer-events: none
   --u: clamp(36px, min(17.5cqw, 21cqh), 120px)
+// Mirrors arenaFit.ts (`isSmallArena`, `shopUnitPx`): the same unit size as the player's line.
+@container (max-width: 500px) or (max-height: 400px)
+  .ep
+    --u: clamp(36px, min(15cqw, 18.5cqh), 120px)
 // ── The portal's vortex (the backdrop's `.ab-portal` geometry) ──
 .ep-portal
   position: absolute
@@ -174,12 +184,22 @@ const style = (s: Shown): Record<string, string> => ({
     rotate: 360deg
 
 .ep-unit
+  --px: var(--x)
+  --py: var(--y)
+  --from-x: calc((var(--portal-x) - var(--px)) * 1cqw)
+  --from-y: calc((var(--portal-y) - var(--py)) * 1cqh)
   position: absolute
+  left: min(calc(var(--px) * 1%), calc(96.5cqw - var(--u, 56px) * var(--body, 0.45)))
+  top: calc(var(--py) * 1%)
   width: 0
   height: 0
   animation: ep-march 0.9s cubic-bezier(0.3, 0.9, 0.35, 1) both
   // Waiting, not fighting: a touch darker than in battle.
   filter: saturate(0.92) brightness(0.92)
+@container (max-width: 500px) or (max-height: 400px)
+  .ep-unit
+    --px: var(--xs)
+    --py: var(--ys)
 // Touchdown (Phase D juice): a dust ring at the feet as the march ends.
 .ep-unit::after
   content: ''

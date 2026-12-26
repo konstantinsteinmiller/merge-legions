@@ -211,18 +211,18 @@ export const threadPath = (pts: readonly Pt[], lift = 18): string => {
 
 /**
  * Recover the arena's on-screen frame from the line slots' centres. The arena
- * draws slot `i` at `PLAYER_SLOT_POS[i]` (percent of its box), so any two slots
+ * draws slot `i` at `spots[i]` (percent of its box; a phone's arena has its own), so any two slots
  * with different x (and two with different y) pin the frame. Null when the
  * slots on screen don't span both axes.
  */
-export const arenaFrameFromSlots = (slots: readonly { index: number; center: Pt }[]): Box | null => {
-  const known = slots.filter((s) => PLAYER_SLOT_POS[s.index])
+export const arenaFrameFromSlots = (slots: readonly { index: number; center: Pt }[], spots: readonly Pt[] = PLAYER_SLOT_POS): Box | null => {
+  const known = slots.filter((s) => spots[s.index])
   let bestX: [number, number, number] | null = null // [i, j, |Δpct|]
   let bestY: [number, number, number] | null = null
   for (let i = 0; i < known.length; i++) {
     for (let j = i + 1; j < known.length; j++) {
-      const a = PLAYER_SLOT_POS[known[i]!.index]!
-      const b = PLAYER_SLOT_POS[known[j]!.index]!
+      const a = spots[known[i]!.index]!
+      const b = spots[known[j]!.index]!
       const ddx = Math.abs(a.x - b.x)
       const ddy = Math.abs(a.y - b.y)
       if (ddx > 0 && (!bestX || ddx > bestX[2])) bestX = [i, j, ddx]
@@ -233,16 +233,16 @@ export const arenaFrameFromSlots = (slots: readonly { index: number; center: Pt 
   const sx = (() => {
     const a = known[bestX[0]]!
     const b = known[bestX[1]]!
-    const pa = PLAYER_SLOT_POS[a.index]!
-    const pb = PLAYER_SLOT_POS[b.index]!
+    const pa = spots[a.index]!
+    const pb = spots[b.index]!
     const w = (b.center.x - a.center.x) / ((pb.x - pa.x) / 100)
     return { w, x: a.center.x - (pa.x / 100) * w }
   })()
   const sy = (() => {
     const a = known[bestY[0]]!
     const b = known[bestY[1]]!
-    const pa = PLAYER_SLOT_POS[a.index]!
-    const pb = PLAYER_SLOT_POS[b.index]!
+    const pa = spots[a.index]!
+    const pb = spots[b.index]!
     const h = (b.center.y - a.center.y) / ((pb.y - pa.y) / 100)
     return { h, y: a.center.y - (pa.y / 100) * h }
   })()

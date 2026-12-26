@@ -62,9 +62,9 @@ const showVsArt = computed(() => !!vsArt && vsWord.value.trim().toUpperCase() ==
 .vs
   position: absolute
   left: 50%
-  // below the army HP bars and their portraits (the bars sit at --bv-top), so
+  // below the army HP bars on the frame's top rim and the chip row under them, so
   // the VS card never covers them
-  top: max(22%, calc(var(--bv-top, clamp(40px, 10.5cqh, 60px)) + clamp(34px, 10cqmin, 56px)))
+  top: max(24%, calc(clamp(14px, 3.6vmin, 24px) + var(--army-h, clamp(22px, 6.4vmin, 40px)) + 42px))
   display: flex
   align-items: center
   gap: clamp(6px, 2cqw, 14px)
