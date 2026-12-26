@@ -17,10 +17,11 @@
  */
 import { computed } from 'vue'
 import { shippedSrc } from '@/use/useArtOverrides'
+import { cssUrl } from '@/utils/function'
 
 const snapUiUrl = (name: string): string | undefined => {
   const src = shippedSrc(`images/legion/ui/snap/${name}.webp`)
-  return src ? `url("${src}")` : undefined
+  return src ? cssUrl(src) : undefined
 }
 
 const props = withDefaults(defineProps<{
