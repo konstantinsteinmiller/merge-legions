@@ -238,7 +238,7 @@ const beat = async (): Promise<boolean> => {
 
 const tick = async (): Promise<void> => {
   if (busy || !botActive.value) return
-  if (document.hidden || isGamePaused.value) return
+  if (isGamePaused.value) return // a hidden tab counts as paused
   if (performance.now() < nextAt) return
   busy = true
   try {

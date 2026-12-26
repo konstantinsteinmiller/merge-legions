@@ -150,7 +150,7 @@ const tickEager = (): void => {
   const now = performance.now()
   const dt = Math.min(500, now - lastTick)
   lastTick = now
-  if (isGamePaused.value || isAnyModalOpen.value || document.hidden) return
+  if (isGamePaused.value || isAnyModalOpen.value) return
   if (held.value) { heldMs.value += dt; return }
   if (!eager.value) return
   if (eagerLevel.value < EAGER_MAX_LEVEL) eagerMs.value += dt
