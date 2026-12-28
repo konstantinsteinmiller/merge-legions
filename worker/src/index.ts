@@ -19,7 +19,8 @@
  * (`battle_best_wave`, the "Best N" on the HUD). It only ever grows: an overrun
  * pushes the CURRENT wave back, never the best. The client only posts once the
  * player has cleared at least one wave, so the lowest score on the board is 2.
- * `flair` is the tie-break column: the highest unit tier they have ever merged.
+ * `flair` is the "Units" column: how many unit forms they have discovered. It
+ * only grows, and may grow without a new score.
  *
  * Design rules, in the order they matter:
  *
@@ -358,17 +359,17 @@ export default {
 
       const now = Date.now()
       const existing = await env.DB
-        .prepare('SELECT name, score, updated_at FROM scores WHERE id = ?')
+        .prepare('SELECT name, score, flair, updated_at FROM scores WHERE id = ?')
         .bind(id)
-        .first<{ name: string; score: number; updated_at: number }>()
+        .first<{ name: string; score: number; flair: number; updated_at: number }>()
 
       if (existing && now - existing.updated_at < WRITE_COOLDOWN_MS) {
         return json({ error: 'too fast' }, 429, cors)
       }
 
       // Three outcomes, deliberately not one `ON CONFLICT`: a new player, a new
-      // record, and "same score, different name" are different writes, and the
-      // third must not touch the score or its timestamp (which would jump the
+      // record, and "same score, different name or more units" are different
+      // writes, and the third must not touch the score or its timestamp (which would jump the
       // player ahead of everyone they were tied with).
       let best = existing?.score ?? 0
       let changed = false
@@ -381,13 +382,16 @@ export default {
         changed = true
       } else if (score > existing.score) {
         await env.DB
-          .prepare('UPDATE scores SET name = ?, score = ?, flair = ?, updated_at = ? WHERE id = ?')
+          .prepare('UPDATE scores SET name = ?, score = ?, flair = MAX(flair, ?), updated_at = ? WHERE id = ?')
           .bind(name, score, flair, now, id)
           .run()
         best = score
         changed = true
-      } else if (existing.name !== name) {
-        await env.DB.prepare('UPDATE scores SET name = ? WHERE id = ?').bind(name, id).run()
+      } else if (existing.name !== name || flair > existing.flair) {
+        await env.DB
+          .prepare('UPDATE scores SET name = ?, flair = MAX(flair, ?) WHERE id = ?')
+          .bind(name, flair, id)
+          .run()
         changed = true
       }
 

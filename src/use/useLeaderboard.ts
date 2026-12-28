@@ -1,7 +1,7 @@
 import { computed, ref, type ComputedRef, type Ref } from 'vue'
 import { botUsed } from '@/game/bot/state'
 import { getState, setState } from '@/use/useEpicState'
-import { POSTED_NAME_KEY, SUBMITTED_SCORE_KEY } from '@/keys'
+import { POSTED_NAME_KEY, SUBMITTED_FLAIR_KEY, SUBMITTED_SCORE_KEY } from '@/keys'
 import { resolveIdentity, type PlayerIdentity } from '@/use/usePlayerIdentity'
 import { boardSnapshot, rankFromDist } from '@/use/leaderboardSnapshot'
 
@@ -15,8 +15,8 @@ import { boardSnapshot, rankFromDist } from '@/use/leaderboardSnapshot'
  * (`useWaveLeaderboard`) only hands it over once at least one wave has been
  * cleared, so a first-second player is not ranked and not posted.
  *
- * `flair` is the second column: the highest unit tier the player has ever
- * merged. Not what the board is ordered by — it tells two tied players apart.
+ * `flair` is the second column ("Units"): how many unit forms the player has
+ * discovered, fusions included. Shown only; the board is not ordered by it.
  *
  * ONE RULE ABOVE ALL: NOTHING IN HERE MAY EVER THROW, BLOCK OR DELAY A RUN.
  * Every network call is wrapped, every failure is swallowed, every entry point
@@ -451,6 +451,10 @@ let lastWriteAt = 0
  *   • RENAMED SINCE THE LAST POST → one POST of the SAME score, purely to
  *     relabel the row. The worker special-cases this and touches only the name,
  *     so the player does not jump ahead of everyone they were tied with.
+ *   • MORE UNITS THAN LAST POSTED, and the run ended (`force`) → one POST of
+ *     the SAME score. Units are often found in runs that beat no record; without
+ *     this the "Units" column lags until the next one. The worker raises the
+ *     count only, so the place among tied players stays.
  *   • NEITHER → no write at all, and at most one read for the whole session
  *     (`ensureBoard` no-ops once the board is in hand).
  *
@@ -472,7 +476,10 @@ export const reportRun = async (
     const score = Math.max(0, Math.trunc(Number(bestScore) || 0))
     const flair = Math.max(0, Math.trunc(Number(bestFlair) || 0))
     const posted = Math.max(0, Math.trunc(Number(getState(SUBMITTED_SCORE_KEY, 0)) || 0))
+    const postedFlair = Math.max(0, Math.trunc(Number(getState(SUBMITTED_FLAIR_KEY, 0)) || 0))
     const { name } = await identity()
+    const renamed = getState<string>(POSTED_NAME_KEY, '') !== name
+    const moreUnits = o.force === true && flair > postedFlair
 
     // The first record of a session goes straight out; the rest wait their turn
     // unless this is the end of the run.
@@ -483,11 +490,15 @@ export const reportRun = async (
       lastWriteAt = Date.now()
       if (await submitScore(score, flair)) {
         setState(SUBMITTED_SCORE_KEY, score)
+        setState(SUBMITTED_FLAIR_KEY, flair)
         setState(POSTED_NAME_KEY, name)
       }
-    } else if (posted > 0 && due && getState<string>(POSTED_NAME_KEY, '') !== name) {
+    } else if (posted > 0 && due && (renamed || moreUnits)) {
       lastWriteAt = Date.now()
-      if (await submitScore(posted, flair)) setState(POSTED_NAME_KEY, name)
+      if (await submitScore(posted, flair)) {
+        setState(SUBMITTED_FLAIR_KEY, Math.max(postedFlair, flair))
+        setState(POSTED_NAME_KEY, name)
+      }
     }
 
     // HOWEVER the run was reported, end with a board to rank against.

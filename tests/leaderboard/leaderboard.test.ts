@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { POSTED_NAME_KEY, PLAYER_NAME_KEY, SUBMITTED_SCORE_KEY } from '@/keys'
+import { POSTED_NAME_KEY, PLAYER_NAME_KEY, SUBMITTED_FLAIR_KEY, SUBMITTED_SCORE_KEY } from '@/keys'
 
 /**
  * ─── The board's quota contract ─────────────────────────────────────────────
@@ -197,6 +197,53 @@ describe('a run that beat nothing costs one read and no write', () => {
 
     // …and never again once the row is labelled.
     await lb.reportRun(12, 400)
+    expect(posts()).toHaveLength(1)
+  })
+})
+
+describe('units found without a record still reach the board', () => {
+  const seeded = async (handler?: () => Promise<Response>, flair?: number) => {
+    const lb = await load(ENDPOINT, handler ?? (async () => reply({ rank: 7, best: 42, total: 250, board: BOARD })))
+    lb.state.setState(PLAYER_NAME_KEY, 'Tester')
+    lb.state.setState(POSTED_NAME_KEY, 'Tester')
+    lb.state.setState(SUBMITTED_SCORE_KEY, 42)
+    if (flair !== undefined) lb.state.setState(SUBMITTED_FLAIR_KEY, flair)
+    return lb
+  }
+
+  it('posts the higher count with the SAME score at the end of a run, once', async () => {
+    const lb = await seeded(undefined, 60)
+    await lb.reportRun(42, 63) // mid-run: waits for the end
+    expect(posts()).toHaveLength(0)
+
+    await lb.reportRun(42, 63, { force: true })
+    expect(posts()).toHaveLength(1)
+    expect(posts()[0]!.body).toMatchObject({ score: 42, flair: 63 })
+    expect(lb.state.getState(SUBMITTED_FLAIR_KEY, 0)).toBe(63)
+
+    await lb.reportRun(42, 63, { force: true })
+    expect(posts()).toHaveLength(1)
+  })
+
+  it('corrects the row of a save that never remembered a count', async () => {
+    const lb = await seeded()
+    await lb.reportRun(42, 87, { force: true })
+    expect(posts()).toHaveLength(1)
+    expect(posts()[0]!.body).toMatchObject({ score: 42, flair: 87 })
+  })
+
+  it('retries after a refused write', async () => {
+    const lb = await seeded(async () => reply({ error: 'unavailable' }, false), 60)
+    await lb.reportRun(42, 63, { force: true })
+    expect(lb.state.getState(SUBMITTED_FLAIR_KEY, 0)).toBe(60)
+    await lb.reportRun(42, 63, { force: true })
+    expect(posts()).toHaveLength(2)
+  })
+
+  it('a record remembers its count, so the same run end costs no second write', async () => {
+    const lb = await seeded(undefined, 60)
+    await lb.reportRun(50, 63)
+    await lb.reportRun(50, 63, { force: true })
     expect(posts()).toHaveLength(1)
   })
 })

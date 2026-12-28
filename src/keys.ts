@@ -145,6 +145,10 @@ export const POSTED_NAME_KEY = 'lb_posted_name'
 // The best wave the server has ACCEPTED. The whole write rule is `best > this`,
 // so it may only be set after a confirmed 200.
 export const SUBMITTED_SCORE_KEY = 'lb_submitted_score'
+// The unit count (`flair`) that went out with the last accepted post. A higher
+// count at the end of a run is posted even without a new record. Missing on
+// saves from before 2026-12-28, so those correct their row once.
+export const SUBMITTED_FLAIR_KEY = 'lb_submitted_flair'
 // (Retired alchemy fields — `prism_upgrades`, `prism_index`, `prism_onboarded`,
 // `prism_page_rewards`, `prism_discount` — may still sit orphaned inside old
 // players' blobs; they are simply ignored.)
