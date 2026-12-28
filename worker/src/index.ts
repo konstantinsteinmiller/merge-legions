@@ -359,9 +359,12 @@ export default {
 
       const now = Date.now()
       const existing = await env.DB
-        .prepare('SELECT name, score, flair, updated_at FROM scores WHERE id = ?')
+        .prepare(
+          'SELECT name, score, flair, updated_at, ' +
+          'EXISTS (SELECT 1 FROM score_locks l WHERE l.id = scores.id) AS locked FROM scores WHERE id = ?'
+        )
         .bind(id)
-        .first<{ name: string; score: number; flair: number; updated_at: number }>()
+        .first<{ name: string; score: number; flair: number; updated_at: number; locked: number }>()
 
       if (existing && now - existing.updated_at < WRITE_COOLDOWN_MS) {
         return json({ error: 'too fast' }, 429, cors)
@@ -371,6 +374,9 @@ export default {
       // record, and "same score, different name or more units" are different
       // writes, and the third must not touch the score or its timestamp (which would jump the
       // player ahead of everyone they were tied with).
+      //
+      // A LOCKED row (`score_locks`) was set by hand: only its name may change.
+      const locked = !!existing?.locked
       let best = existing?.score ?? 0
       let changed = false
       if (!existing) {
@@ -380,17 +386,17 @@ export default {
           .run()
         best = score
         changed = true
-      } else if (score > existing.score) {
+      } else if (!locked && score > existing.score) {
         await env.DB
           .prepare('UPDATE scores SET name = ?, score = ?, flair = MAX(flair, ?), updated_at = ? WHERE id = ?')
           .bind(name, score, flair, now, id)
           .run()
         best = score
         changed = true
-      } else if (existing.name !== name || flair > existing.flair) {
+      } else if (existing.name !== name || (!locked && flair > existing.flair)) {
         await env.DB
           .prepare('UPDATE scores SET name = ?, flair = MAX(flair, ?) WHERE id = ?')
-          .bind(name, flair, id)
+          .bind(name, locked ? existing.flair : flair, id)
           .run()
         changed = true
       }

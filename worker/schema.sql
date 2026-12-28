@@ -25,6 +25,13 @@ CREATE TABLE IF NOT EXISTS board_cache (
   updated_at INTEGER NOT NULL
 );
 
+-- Rows whose score and unit count were set by hand; `POST /score` leaves both
+-- alone. Identical to migrations/0002_score_locks.sql.
+CREATE TABLE IF NOT EXISTS score_locks (
+  id         TEXT PRIMARY KEY,
+  created_at INTEGER NOT NULL
+) WITHOUT ROWID;
+
 -- ─── Ghost service (Merge Legions async PvP) ───────────────────────────────
 -- Identical to migrations/0001_ghosts.sql (a test pins the two together). An
 -- EXISTING database gets these via `npm run db:migrate`; a fresh one via

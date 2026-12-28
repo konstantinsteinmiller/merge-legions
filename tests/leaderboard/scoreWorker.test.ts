@@ -54,6 +54,18 @@ describe('POST /score: the unit count', () => {
     expect(row(ME)).toEqual({ name: 'Me', score: 100, flair: 61, updated_at: 1_800_000_000_000 })
   })
 
+  it('a locked row keeps its score and count, whatever its device sends', async () => {
+    d1.raw.exec(`INSERT INTO score_locks (id, created_at) VALUES ('${ME}', 0)`)
+    const res = await post(ME, 'Me', 1400, 99)
+    expect(res.status).toBe(200)
+    expect(res.body.best).toBe(100)
+    expect(row(ME)).toEqual({ name: 'Me', score: 100, flair: 50, updated_at: 1_800_000_000_000 })
+    await post(ME, 'Renamed', 1400, 99)
+    expect(row(ME)).toMatchObject({ name: 'Renamed', score: 100, flair: 50 })
+    await post(TIED, 'Tied', 130, 41) // everyone else is untouched by it
+    expect(row(TIED)).toMatchObject({ score: 130, flair: 41 })
+  })
+
   it('a repost with nothing new writes nothing', async () => {
     d1.log.length = 0
     await post(ME, 'Me', 100, 50)
