@@ -127,7 +127,8 @@ const WORD: Record<BattleOutcome, string> = { win: 'legionArena.victory', loss: 
   top: 32%
   width: clamp(160px, 70cqmin, 420px)
   aspect-ratio: 1
-  transform: translate(-50%, -50%)
+  // the `translate` property, not a transform: that one sits inside the spin (`rotate`), and the rays circled the crown
+  translate: -50% -50%
   border-radius: 50%
   background: repeating-conic-gradient(from 0deg, rgba(255, 220, 90, 0.5) 0deg 9deg, rgba(255, 220, 90, 0) 9deg 22.5deg)
   mask-image: radial-gradient(circle, #000 0%, rgba(0, 0, 0, 0.6) 35%, transparent 68%)
