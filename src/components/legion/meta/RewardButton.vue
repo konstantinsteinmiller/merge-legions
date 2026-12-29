@@ -33,7 +33,11 @@ const props = withDefaults(defineProps<{
    *  two short rows instead of one long one — the movie over the label in ad
    *  mode, the `glyph` slot over the war-chest price in coin mode. */
   stacked?: boolean
-}>(), { busy: false, size: 'md', ariaLabel: undefined, stacked: false })
+  /** A payout offer beside Claim ("×2"): one wide slab, the mark big in gold and
+   *  the price in its own well. Emerald (the shop's "buy" gem) when it costs gems,
+   *  the cyan rewarded slab with the film when it is a video. */
+  mark?: string
+}>(), { busy: false, size: 'md', ariaLabel: undefined, stacked: false, mark: '' })
 
 const emit = defineEmits<{ (e: 'redeem', ev: MouseEvent): void }>()
 
@@ -51,7 +55,7 @@ const onClick = (ev: MouseEvent): void => {
   button.reward-btn(
     v-if="rewardAvailable"
     type="button"
-    :class="[`reward-btn--${size}`, { 'is-busy': busy, 'is-poor': !affordable, 'reward-btn--stacked': stacked }]"
+    :class="[`reward-btn--${size}`, { 'is-busy': busy, 'is-poor': !affordable, 'reward-btn--stacked': stacked, 'reward-btn--offer': mark, 'is-paid': mark && buffsCostCoins }]"
     :disabled="disabled"
     :aria-label="ariaLabel || label"
     @click="onClick"
@@ -64,7 +68,10 @@ const onClick = (ev: MouseEvent): void => {
     IconMovie.reward-btn__icon(v-else-if="!buffsCostCoins")
     span.reward-btn__glyph(v-else-if="stacked && $slots.glyph" aria-hidden="true")
       slot(name="glyph")
-    span.reward-btn__label.game-text(v-if="!buffsCostCoins || !stacked") {{ label }}
+    span.reward-btn__mark.game-text(v-if="mark") {{ mark }}
+    span.reward-btn__label.game-text(v-else-if="!buffsCostCoins || !stacked") {{ label }}
+    //- a video doubles the gems: say what, there is no price to show it
+    IconWarChest.reward-btn__gem(v-if="mark && !buffsCostCoins")
     span.reward-btn__price(v-if="buffsCostCoins" data-war-chest)
       IconWarChest.reward-btn__coin
       span.game-text {{ formatCost(cost) }}
@@ -134,6 +141,52 @@ const onClick = (ev: MouseEvent): void => {
   .reward-btn__coin
     width: 1.2em
     height: 1.2em
+
+// The payout offer: as wide as its row allows, the slab's points in their painted proportion (48 px high = 0.26 of
+// the art), everything on one centre line.
+.reward-btn--offer
+  --rb-rim: 0.85em 1.55em
+  flex: 1.3 1 9.4rem
+  max-width: 14rem
+  // never narrower than what it says: Claim beside it gives way (or they wrap)
+  min-width: max-content
+  min-height: 48px
+  gap: 0.5em
+  padding: 0.3em 1.05em 0.36em
+  font-size: 1rem
+  @media (orientation: landscape) and (max-width: 720px)
+    font-size: 0.84rem
+  line-height: 1
+  &.is-paid
+    border-image: var(--rk-btn-buy) 30% 22% fill / var(--rb-rim) stretch
+    background: var(--rk-btn-secondary-clear, linear-gradient(180deg, #3ccb6c, #1f9a4e))
+    &.is-poor
+      border-image-source: var(--rk-btn-buy-off)
+    .reward-btn__shine
+      -webkit-mask-box-image: var(--rk-btn-buy) 30% 22% fill / var(--rb-rim) stretch
+  .reward-btn__price
+    +rk-chip(1.9em)
+    justify-content: center
+    gap: 0.2em
+    padding: 0
+    font-size: 1.02em
+    // the plate's rounded ends are wide: gem and number reach a little into them
+    > :first-child
+      margin-left: -0.35em
+    > :last-child
+      margin-right: -0.25em
+  .reward-btn__coin
+    flex: none
+    width: 1.35em
+    height: 1.35em
+.reward-btn__mark
+  font-size: 1.6em
+  color: var(--rk-gold-hi, #ffe27a)
+  text-shadow: rk-outline(0.07em, #06240f), 0 0.09em 0 #06240f
+.reward-btn__gem
+  flex: none
+  width: 1.6em
+  height: 1.6em
 
 .reward-btn__glyph
   display: inline-flex

@@ -223,7 +223,7 @@ onUnmounted(() => {
             :label="t('legionMeta.garrison.double')"
             :cost="doubleCost"
             :busy="busy"
-            size="md"
+            mark="×2"
             @redeem="onDouble"
           )
           button.garrison__claim(type="button" :disabled="busy" @click="onClaim")
@@ -421,13 +421,17 @@ onUnmounted(() => {
 
 .garrison__actions
   display: flex
-  gap: 0.5rem
+  gap: 0.6rem
   justify-content: center
+  align-items: stretch
   flex-wrap: wrap
+  width: 100%
 
 .garrison__claim
   position: relative
-  min-height: 44px
+  flex: 1 1 7rem
+  max-width: 14rem
+  min-height: 48px
   min-width: 7rem
   padding: 0.45rem 1.1rem 0.55rem
   cursor: pointer

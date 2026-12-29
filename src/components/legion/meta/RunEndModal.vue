@@ -546,13 +546,9 @@ onUnmounted(() => {
                     :label="t('legionMeta.runEnd.double')"
                     :cost="doubleCost"
                     :busy="busy"
-                    :stacked="shortLandscape"
-                    size="md"
+                    mark="×2"
                     @redeem="onDouble"
                   )
-                    //- stacked (landscape) shows a glyph over the price instead of the label: the doubling mark
-                    template(#glyph)
-                      span.re-gold__x2glyph.game-text ×2
                   button.re-btn.re-btn--claim(type="button" :disabled="busy" @click="onClaim")
                     span.game-text {{ t('achievements.claim') }}
 
@@ -1072,19 +1068,20 @@ img.re-league__trophy
   box-shadow: inset 0 0 0 1px var(--rk-bronze), 0 0 0 1px var(--rk-ink)
   transform: rotate(-8deg)
 
-.re-gold__x2glyph
-  font-size: 1.1em
-  line-height: 1
-  color: #fff6d6
-
 .re-gold__actions
   display: flex
-  gap: 0.5rem
+  gap: 0.6rem
   justify-content: center
+  align-items: stretch
   flex-wrap: wrap
 
   &.is-claimed
     visibility: hidden
+
+  .re-btn--claim
+    flex: 1 1 7rem
+    max-width: 14rem
+    min-height: 48px
 
 // Buttons
 .re-btn
@@ -1464,16 +1461,12 @@ img.re-league__trophy
   .re-gold__amount
     font-size: 1.35rem
 
-  // "2× Gold" and "Claim" on ONE row, so Claim never wraps under the sticky "Next run" on a short screen
+  // "×2" and "Claim" on ONE row, so Claim never wraps under the sticky "Next run" on a short screen
   .re-gold__actions
     flex-wrap: nowrap
-    gap: 0.35rem
-    :deep(.reward-btn)
-      font-size: 0.78rem
+    gap: 0.5rem
   .re-gold__actions .re-btn--claim
-    min-height: 38px
     padding: 0.3rem 0.75rem 0.4rem
-    font-size: 0.85rem
 
   // flat tiles (art beside the text): every card stays above "Next run"
   .re-cards

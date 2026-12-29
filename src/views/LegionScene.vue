@@ -1250,4 +1250,8 @@ onBeforeUnmount(() => {
 .legion-scene.is-lowfx
   .scene-atmos, .scene-atmos *, .ab, .ab *, .scene-hud, .scene-hud *, .controls *, .arena-top *, .bv-top *, .bv-speed, .bv-speed *, .bv-speed::before, .bv-meteor, .bv-meteor *, .trait-chip__disc
     animation-play-state: paused !important
+  // …but never an ENTRANCE: `reveal-pop` starts at scale 0, so held still it hid the control for good
+  // (owner 2026-12-29: no speed switch in any fight). The pop runs; the glow and the lesson breath behind it hold.
+  .reveal-pop
+    animation-play-state: running, paused, paused !important
 </style>
