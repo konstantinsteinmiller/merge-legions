@@ -31,7 +31,8 @@ const heartArt = computed(() => artSrc('icon-heart-broken'))
 const healed = ref(false)
 
 const eligible = computed(() => {
-  const run = legion.run.value
+  // the recap's own view: built while the battle still ends, so the row is there when the card opens
+  const run = legion.recapRun.value
   return !!run
     && run.phase === 'recap'
     && run.lives <= 0
@@ -58,7 +59,7 @@ const onRedeem = async (): Promise<void> => {
 </script>
 
 <template lang="pug">
-  Transition(name="sc-pop" appear)
+  Transition(name="sc-pop")
     div.second-chance(v-if="eligible && rewardAvailable" :class="{ 'is-healed': healed }")
       div.second-chance__heart(aria-hidden="true")
         img.second-chance__art(v-if="heartArt" :src="heartArt" alt="" draggable="false")

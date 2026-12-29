@@ -471,6 +471,31 @@ const lastRound: ComputedRef<RoundRecord | null> = computed(() => {
   return h.length ? h[h.length - 1]! : null
 })
 
+// ─── The recap, ahead of time ───────────────────────────────────────────────
+// The sim knows its result ≈ 2 s before the arena reports it. `prepareRecap` works the round out then (the same
+// pure step `finishBattle` takes), WITHOUT touching the run: nothing is saved, awarded or announced. The recap card
+// reads `recapRun` / `recapProfile` / `recapResult`, so it can be built early and shows the same numbers after.
+interface RecapDraft { from: RunState; run: RunState; profile: LegionProfile; result: BattleResult }
+const recapDraft = shallowRef<RecapDraft | null>(null)
+/** Only while the very battle it was made for is still ending. */
+const liveDraft = computed(() => {
+  const d = recapDraft.value
+  const s = runRef.value
+  return d && s.phase === 'battle' && s.runId === d.from.runId && s.round === d.from.round ? d : null
+})
+const recapRun: ComputedRef<RunState> = computed(() => liveDraft.value?.run ?? runRef.value)
+const recapProfile: ComputedRef<LegionProfile> = computed(() => liveDraft.value?.profile ?? profileRef.value)
+const recapResult: ComputedRef<BattleResult | null> = computed(() => liveDraft.value?.result ?? lastResult.value)
+
+const prepareRecap = (result: BattleResult): boolean => {
+  const s = runRef.value
+  const r = R.applyBattleResult(s, result, ctxOf(profileRef.value))
+  if (!r.ok) return false
+  const won = result.outcome === 'win' && !s.showOff
+  recapDraft.value = { from: s, run: r.state, result, profile: won ? P.awardRoundWin(profileRef.value) : profileRef.value }
+  return true
+}
+
 const finishBattle = (result: BattleResult): RoundRecord => {
   const s = runRef.value
   if (s.phase !== 'battle') {
@@ -482,6 +507,7 @@ const finishBattle = (result: BattleResult): RoundRecord => {
   const r = R.applyBattleResult(s, result, ctxOf(profileRef.value))
   if (!r.ok) return lastRound.value!
   lastResult.value = result
+  recapDraft.value = null
   setRun(r.state)
   const boss = isBossRound(s.round)
   const outcome = result.outcome
@@ -607,6 +633,8 @@ const api = {
   buy, buyRelic, soulPact, moveUnit, sell, reroll, toggleFreeze,
   // battle flow
   fight, battleInit, recordMeteor, finishBattle, lastRound, lastResult, closeRecap,
+  /** The recap card's view of the round, ready ≈ 2 s before the battle is reported (see `prepareRecap`). */
+  prepareRecap, recapRun, recapProfile, recapResult,
   grantSecondChance, startNextRun,
   // extras (not in plan §3.2, additive)
   unlockFamily, unlockRelic,

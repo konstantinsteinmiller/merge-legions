@@ -26,6 +26,8 @@ export interface ArenaRunApi {
   battleInit: AnyRef<ArenaBattleInit | null>
   recordMeteor(input: BattleInput): void
   finishBattle(result: BattleResult): unknown
+  /** Works the round out for the recap card before the battle is reported; the run itself stays untouched. */
+  prepareRecap(result: BattleResult): unknown
 }
 
 /** The sim's factory, typed as the arena's structural contract. */

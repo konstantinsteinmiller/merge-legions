@@ -42,6 +42,11 @@ import useSounds from '@/use/useSound'
 import { FOURTH_UP } from '@/use/legionSfxPitch'
 import { speedPref, selectBattleSpeed, refreshBattleSpeed, type BattleSpeed } from '@/use/useBattleSpeed'
 
+const emit = defineEmits<{
+  /** The fight's result banner is about to go: the scene may move back to its shop shape, before the recap opens. */
+  (e: 'wrapUp'): void
+}>()
+
 const { t, te } = useI18n()
 const runApi = useLegionRunFn ? useLegionRunFn() : null
 
@@ -193,6 +198,30 @@ watch(
   { immediate: true }
 )
 
+// The result is final ≈ 2 s before the run is told (bullet time, banner). The recap is worked out and built in that
+// time, out of sight, so it only has to open (owner 2026-12-29). In an idle moment: never on the killing blow's frame.
+const PREPARE_IDLE_MS = 500
+let cancelPrepare: (() => void) | null = null
+const onDecided = (result: BattleResult): void => {
+  const key = battleKey.value
+  cancelPrepare?.()
+  const run = (): void => {
+    cancelPrepare = null
+    if (key && key === battleKey.value) runApi?.prepareRecap(result)
+  }
+  if (typeof window.requestIdleCallback === 'function') {
+    const id = window.requestIdleCallback(run, { timeout: PREPARE_IDLE_MS })
+    cancelPrepare = () => window.cancelIdleCallback(id)
+  } else {
+    const id = window.setTimeout(run, 150)
+    cancelPrepare = () => window.clearTimeout(id)
+  }
+}
+onBeforeUnmount(() => cancelPrepare?.())
+const onWrapUp = (): void => {
+  if (runApi && !showOffFight.value && phase.value === 'battle') emit('wrapUp')
+}
+
 const onFinished = (result: BattleResult): void => {
   const key = battleKey.value
   if (!runApi || !key || finishedKey === key || phase.value !== 'battle') return
@@ -236,6 +265,8 @@ defineExpose({ rootEl })
       :meteor-locked="meteorLocked"
       :meteor-coach="showOffFight"
       :hero-slot="hold ? null : heroBeatSlot"
+      @decided="onDecided"
+      @wrap-up="onWrapUp"
       @finished="onFinished"
       @portal="onPortal"
       @pick-speed="onPickSpeed"

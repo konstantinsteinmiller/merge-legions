@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { createBattle, simulateBattle } from '@/game/legion/battle'
 import type { BattleEvent, BattleInput, BattleResult } from '@/game/legion/types'
 import type { ArenaBattle, ArenaBattleInit } from '@/components/legion/arena/arenaTypes'
-import { BattleDirector, BANNER_DELAY_SECS, isKnockout, isPlayerKo } from '@/components/legion/arena/battleDirector'
+import { BattleDirector, BANNER_DELAY_SECS, WRAP_UP_SECS, isKnockout, isPlayerKo } from '@/components/legion/arena/battleDirector'
 import { INTRO_SECS, END_HOLD_SECS, SLOWMO_SECS, SLOWMO_RATE, SLOWMO_WIN_SECS, SLOWMO_WIN_RATE } from '@/components/legion/arena/arenaLook'
 
 const DT = 1 / 30
@@ -72,6 +72,17 @@ describe('BattleDirector timeline', () => {
     expect(d.phase).toBe('done')
     run(d, 5)
     expect(cb.onFinish).toHaveBeenCalledTimes(1)
+  })
+
+  it('wraps up once, WRAP_UP_SECS before the finish: the stage settles before the recap opens', () => {
+    const at: Record<string, number> = {}
+    let t = 0
+    const wrap = vi.fn(() => { at.wrap = t })
+    const d = new BattleDirector(fakeBattle(30), { onBanner: () => { at.banner = t }, onWrapUp: wrap, onFinish: () => { at.finish = t } }, { skipIntro: true })
+    for (; t < 8; t += 1 / 60) d.frame(1 / 60, 1)
+    expect(wrap).toHaveBeenCalledTimes(1)
+    expect(at.wrap!).toBeGreaterThan(at.banner!)
+    expect(at.finish! - at.wrap!).toBeCloseTo(WRAP_UP_SECS, 1)
   })
 
   it('steps the sim at speed × real time (and never while the view is paused)', () => {

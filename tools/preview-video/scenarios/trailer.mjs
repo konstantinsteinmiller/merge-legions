@@ -158,7 +158,7 @@ export default {
     cutBoom(-4)
     // The recap mounts ~2.5 s after the verdict (the game's own pacing); closing
     // it ends the run. A flash covers the one frame of shop between the two.
-    await ctx.stepUntil(() => !!document.querySelector('.recap, .run-end'), { timeoutMs: 4500, label: 'crown recap' })
+    await ctx.stepUntil(() => !!document.querySelector('.recap.is-open, .run-end'), { timeoutMs: 4500, label: 'crown recap' })
     if (await ctx.evaluate(() => !document.querySelector('.run-end'))) {
       await ctx.wait(450)
       await K.flash(ctx)

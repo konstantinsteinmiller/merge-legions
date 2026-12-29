@@ -4,7 +4,8 @@
  *
  *   intro  (≈1.2 s: portal flares, the opponent steps out, "vs")
  *   fight  (the sim steps at speed × realDt; events are handed to the view)
- *   ending (bullet time on a knockout, then the result banner, held ≈1.3 s)
+ *   ending (bullet time on a knockout, then the result banner, held ≈1.3 s; its last
+ *          WRAP_UP_SECS let the scene settle, so the recap opens on a still stage)
  *   done   (the run was told — exactly once — and the final frame holds)
  *
  * THE KILLING BLOW IN SLOW MOTION. The sim is deterministic, so a second copy
@@ -36,6 +37,8 @@ export interface DirectorCallbacks {
   onSlowmo?(win: boolean): void
   /** The result banner should appear (once). */
   onBanner?(result: BattleResult): void
+  /** The banner's last `WRAP_UP_SECS`: the stage may move back to its shop shape (once, before `onFinish`). */
+  onWrapUp?(): void
   /** The banner held long enough: tell the run. Called EXACTLY once. */
   onFinish?(result: BattleResult): void
 }
@@ -63,6 +66,8 @@ export const LOOKAHEAD_SECS = 0.5
 export const SLOWMO_LEAD_SECS = 0.13
 /** Pause between the end of the fight and the banner (lets the shatter play). */
 export const BANNER_DELAY_SECS = 0.3
+/** How long before the end the stage starts to settle: the scene's 0.55 s layout transition and a breath. */
+export const WRAP_UP_SECS = 0.65
 
 const STEP = 1 / BATTLE_HZ
 const MAX_FF_STEPS = BATTLE_HZ * 120
@@ -82,6 +87,7 @@ export class BattleDirector {
   /** Sim rate while the bullet time runs (a win's is slower than a loss's). */
   slowmoRate = SLOWMO_RATE
   bannerShown = false
+  wrappedUp = false
   finished = false
   result: BattleResult | null = null
   /** Sim seconds fed to `step()` — the render interpolation reads it. */
@@ -205,7 +211,12 @@ export class BattleDirector {
       this.bannerShown = true
       this.cb.onBanner?.(r)
     }
-    if (this.bannerShown && !this.finished && this.endT >= BANNER_DELAY_SECS + (this.opts.endHoldSecs ?? END_HOLD_SECS)) {
+    const endAt = BANNER_DELAY_SECS + (this.opts.endHoldSecs ?? END_HOLD_SECS)
+    if (this.bannerShown && !this.wrappedUp && this.endT >= endAt - WRAP_UP_SECS) {
+      this.wrappedUp = true
+      this.cb.onWrapUp?.()
+    }
+    if (this.bannerShown && !this.finished && this.endT >= endAt) {
       this.finished = true
       this.phase = 'done'
       this.cb.onFinish?.(r)
@@ -278,6 +289,7 @@ export class BattleDirector {
     this.introT = INTRO_SECS
     this.phase = 'done'
     this.bannerShown = true
+    this.wrappedUp = true
     this.finished = true
     this.slowmoUsed = true
   }

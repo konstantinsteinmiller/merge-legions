@@ -327,6 +327,29 @@ describe('battle flow', () => {
     expect(api.stats.value).toMatchObject({ battles: 1, wins: 1, winStreak: 1, bestWinStreak: 1 })
   })
 
+  it('prepareRecap: the recap is known before the battle is reported, and the run stays untouched', async () => {
+    for (const outcome of ['win', 'loss', 'draw'] as const) {
+      localStorage.clear()
+      vi.resetModules()
+      const { api, events } = await readyToFight()
+      expect(api.prepareRecap(result(outcome))).toBe(false) // no battle, nothing to work out
+      await api.fight()
+      const before = JSON.stringify([api.run.value, api.profile.value, api.stats.value, localStorage.getItem(STATE_KEY)])
+      const heard = events.length
+      expect(api.prepareRecap(result(outcome))).toBe(true)
+      expect(JSON.stringify([api.run.value, api.profile.value, api.stats.value, localStorage.getItem(STATE_KEY)])).toBe(before)
+      expect(events.length).toBe(heard)
+      expect(api.phase.value).toBe('battle')
+      expect(api.recapRun.value.phase).toBe('recap')
+      const early = JSON.stringify([api.recapRun.value, api.recapProfile.value, api.recapResult.value])
+      api.finishBattle(result(outcome))
+      expect(JSON.stringify([api.recapRun.value, api.recapProfile.value, api.recapResult.value])).toBe(early)
+      expect(api.recapRun.value).toBe(api.run.value)
+      api.closeRecap()
+      expect(api.recapRun.value.phase).toBe('shop')
+    }
+  })
+
   it('FIGHT and round end hit localStorage immediately (flushPersist, no debounce wait)', async () => {
     const { api } = await readyToFight()
     const stored = () => JSON.parse(localStorage.getItem(STATE_KEY) ?? '{}') as { legion_run?: RunState; legion_profile?: LegionProfile; legion_stats?: Record<string, number> }

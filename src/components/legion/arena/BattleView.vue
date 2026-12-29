@@ -101,6 +101,10 @@ const props = withDefaults(defineProps<{
 })
 
 const emit = defineEmits<{
+  /** The sim is over (≈ 2 s before `finished`): nothing can change the result any more. */
+  (e: 'decided', result: BattleResult): void
+  /** The banner's last moment: the stage may settle for the recap. */
+  (e: 'wrapUp'): void
   (e: 'finished', result: BattleResult): void
   (e: 'portal', state: PortalState): void
   (e: 'pickSpeed', speed: 1 | 2): void
@@ -215,8 +219,9 @@ const director = new BattleDirector(props.battle, {
   onFight: () => onFight(),
   onEvents: (evs) => handleEvents(evs),
   onSlowmo: (win) => onSlowmo(win),
-  onOver: () => onOver(),
+  onOver: (r) => { onOver(); emit('decided', r) },
   onBanner: (r) => onBanner(r),
+  onWrapUp: () => emit('wrapUp'),
   onFinish: (r) => onFinish(r)
   // The show-off prologue (the meteor coach's fight) holds its banner for less: #16, "max 10 s"
 }, { skipIntro: props.skipIntro, hold: props.hold, factory: props.factory, replay: props.replay, ...(props.meteorCoach ? { endHoldSecs: PROLOGUE_END_HOLD_SECS } : {}) })

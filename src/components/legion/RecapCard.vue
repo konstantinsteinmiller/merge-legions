@@ -3,18 +3,25 @@
  * The round recap (GDD §2 / §8) — shown in phase 'recap', over the shop, so the
  * next shop is "already open" underneath when it closes.
  *
- *   1. the outcome MOMENT — a crown slams down in a burst of gold rays (win), a
- *      heart cracks (loss; it cracks and HEALS when the loss was forgiven, and
- *      stays whole behind a shield on a boss round), crossed blades (draw);
+ *   1. the outcome MOMENT — a crown in a burst of gold rays (win), a broken
+ *      heart (loss; it HEALS when the loss was forgiven, and stays whole behind
+ *      a shield on a boss round), crossed blades (draw);
  *   2. who it was — source glyph (player ghost / bot / boss), name, trophies;
- *   3. hearts and wins, counting to their new values;
+ *   3. hearts and wins, with the pill that says what changed;
  *   4. the MVP's portrait and damage, and a WORDLESS "why" row built from
  *      `lastResult`: the side that decided it — its trait chips, shield
  *      absorbed and healing (icon + number), and its relics;
- *   5. on a boss win, the relic reward flips in;
+ *   5. on a boss win, the relic reward;
  *   6. `SecondChanceOffer` (meta, self-gated to 0 hearts), and one big
  *      Continue → `closeRecap()`.
  * After a reload `lastResult` is gone (in-memory only): 4 simply shows less.
+ *
+ * ONE OPENING (owner 2026-12-29: the card jittered while it built itself up).
+ * The card is mounted ≈ 2 s early, out of sight (`open` false), with its final
+ * numbers and at its final size; `open` then unfolds card and frame as one
+ * piece. Nothing inside enters on its own or changes the layout after that:
+ * no count-ups, no staggered pops. What still moves only uses transform /
+ * opacity in place (rays, the mending heart, Continue's hop and its fill).
  *
  * The first run's first two wins are BRIEF (onboarding report §3: the recap is
  * a full stop between the player and the next shop): only the moment, hearts +
@@ -24,7 +31,7 @@
  * `legion-result-emblems` sets, the shield bubble from the status sprites) and
  * keeps its SVG until then; the heart's crack stays drawn over the painting.
  */
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import useLegionRun from '@/use/useLegionRun'
 import useLegionText from '@/use/useLegionText'
 import useSounds from '@/use/useSound'
@@ -55,21 +62,30 @@ import type { BattleUnitSpec, FamilyId, RelicId, Side, UnitLook } from '@/game/l
 // row shows the same medal, not a drawn disc in a white ring.
 const medalFor = (f: FamilyId): string | null => shippedSrc(`images/legion/ui/families/${f}.webp`)
 
+const props = withDefaults(defineProps<{
+  /** false: built and laid out, but out of sight and inert. true: the card opens. */
+  open?: boolean
+}>(), { open: true })
+
 const legion = useLegionRun()
+/** The round as the recap shows it: worked out before the battle is reported, the same run after (useLegionRun). */
+const run = legion.recapRun
 const { t, opponentName } = useLegionText()
 const { playSound } = useSounds()
 
-const record = computed(() => legion.lastRound.value)
-const result = computed(() => legion.lastResult.value)
+const record = computed(() => run.value.history[run.value.history.length - 1] ?? null)
+const result = legion.recapResult
 const outcome = computed(() => record.value?.outcome ?? 'draw')
 const boss = computed(() => !!record.value?.bossRound)
 /** The first run's opening wins: the short version (see the header). */
-const brief = computed(() => legion.run.value.runIndex === 1 && outcome.value === 'win' && (record.value?.round ?? 99) <= 2)
-/** A tap on a brief recap continues — once the crown has landed. */
+const brief = computed(() => run.value.runIndex === 1 && outcome.value === 'win' && (record.value?.round ?? 99) <= 2)
+/** The card's opening (`recap-open`). */
+const OPEN_MS = 420
+/** A tap on a brief recap continues — once the card stands. */
 const BRIEF_TAP_MS = 700
-let mountedAt = 0
+let openedAt = 0
 const onBriefTap = (): void => {
-  if (!(brief.value || autoAdvance.value) || performance.now() - mountedAt < BRIEF_TAP_MS) return
+  if (!props.open || !(brief.value || autoAdvance.value) || performance.now() - openedAt < BRIEF_TAP_MS) return
   onContinue()
 }
 
@@ -80,16 +96,15 @@ const onBriefTap = (): void => {
 const AUTO_CONTINUE_MS = 5000
 const AUTO_START_MS = 600
 const AUTO_UNTIL_ROUND = 4
-const runOver = computed(() => isRunOver(legion.run.value))
+const runOver = computed(() => isRunOver(run.value))
 const autoAdvance = computed(() =>
   outcome.value === 'win' && !boss.value && !relicReward.value && !runOver.value && (record.value?.round ?? 99) <= AUTO_UNTIL_ROUND)
 /** The next round's opponent (the untuned side), for the cliff-hanger strip. */
 const nextUp = computed(() => {
   if (!autoAdvance.value) return null
-  const run = legion.run.value
-  const round = run.round + 1
+  const round = run.value.round + 1
   try {
-    const p = previewOpponent({ ...run, phase: 'shop', round }, legion.profile.value)
+    const p = previewOpponent({ ...run.value, phase: 'shop', round }, legion.recapProfile.value)
     const units = (p.units ?? []).flatMap((u, i) => (u ? [{ u, key: `${i}-${u.kind}` }] : []))
     return { round, boss: isBossRound(round), units, unknown: !p.units }
   } catch {
@@ -151,15 +166,9 @@ const art = computed(() => ({
   bot: runeIconSrc('opp-bot')
 }))
 
-// ── Hearts / wins, counted from where they were ──
-const livesNow = computed(() => legion.lives.value)
-const winsNow = computed(() => legion.wins.value)
-const livesBefore = computed(() => livesNow.value + (record.value?.lifeLost ? 1 : 0))
-const winsBefore = computed(() => Math.max(0, winsNow.value - (outcome.value === 'win' ? 1 : 0)))
-const shownLives = ref(livesBefore.value)
-const shownWins = ref(winsBefore.value)
-const tickLives = ref(false)
-const tickWins = ref(false)
+// ── Hearts / wins: the new values; the pill on each says what changed ──
+const livesNow = computed(() => run.value.lives)
+const winsNow = computed(() => run.value.wins)
 
 // ── MVP ──
 const mvp = computed(() => {
@@ -169,7 +178,6 @@ const mvp = computed(() => {
   if (!fr) return null
   return { family: fr.family, rank: fr.rank, damage: Math.round(m.damage) }
 })
-const shownDmg = ref(0)
 
 // ── Why: the side that decided it ──
 interface WhyItem { kind: 'trait' | 'shield' | 'heal' | 'relic'; key: string; family?: FamilyId; level?: 2 | 4 | 5; value?: number; relic?: RelicId }
@@ -185,7 +193,7 @@ const why = computed<WhyItem[]>(() => {
     const he = Math.round(r.healed[side] ?? 0)
     if (he > 0) out.push({ kind: 'heal', key: 'heal', value: he })
   }
-  const relics = side === 'enemy' ? (legion.run.value.opponent?.side.relics ?? []) : legion.relics.value
+  const relics = side === 'enemy' ? (run.value.opponent?.side.relics ?? []) : run.value.relics
   for (const id of relics) if (id !== 'soulPact') out.push({ kind: 'relic', key: `r-${id}`, relic: id })
   return out.slice(0, 6)
 })
@@ -222,55 +230,48 @@ const heroEl = ref<HTMLElement | null>(null)
 const rootEl = ref<HTMLElement | null>(null)
 const timers: number[] = []
 const later = (ms: number, fn: () => void): void => { timers.push(window.setTimeout(fn, reducedMotion() ? Math.min(ms, 60) : ms)) }
-let raf = 0
 
-const countTo = (target: number, set: (v: number) => void, ms: number): void => {
-  const t0 = performance.now()
-  const step = (now: number): void => {
-    const k = Math.min(1, (now - t0) / ms)
-    set(Math.round(target * (1 - Math.pow(1 - k, 3))))
-    if (k < 1) raf = requestAnimationFrame(step)
-  }
-  raf = requestAnimationFrame(step)
+/** The hero's place on screen, asked for once the card stands (it is squashed while it opens). */
+const heroCentre = (): { x: number; y: number } | null => {
+  const r = elRect(heroEl.value)
+  return r ? centerOf(r) : null
 }
 
-onMounted(async () => {
-  mountedAt = performance.now()
-  await nextTick()
-  const r = elRect(heroEl.value)
-  const c = r ? centerOf(r) : null
+let opened = false
+const onOpen = (): void => {
+  if (opened) return
+  opened = true
+  openedAt = performance.now()
   if (outcome.value === 'win') {
     // Light: the arena's victory fanfare is still ringing out (~1.3 s ago).
     playSound('recap-win', boss.value ? 0.045 : 0.04)
     haptic('merge')
-    later(220, () => {
+    later(OPEN_MS, () => {
+      const c = heroCentre()
       if (!c || reducedMotion()) return
       emitConfetti(c.x, c.y, boss.value ? 40 : 26, 1.35)
       emitSparkle(c.x, c.y, '#ffd23a', 14)
     })
   } else if (outcome.value === 'loss') {
     playSound('recap-loss', 0.035)
-    if (forgiven.value) later(1100, () => { if (c) emitSparkle(c.x, c.y, '#7dffb0', 12) })
+    if (forgiven.value) later(1100, () => { const c = heroCentre(); if (c) emitSparkle(c.x, c.y, '#7dffb0', 12) })
   } else {
     playSound('recap-draw', 0.035)
   }
-  later(650, () => {
-    if (shownLives.value !== livesNow.value) { shownLives.value = livesNow.value; tickLives.value = true }
-    if (shownWins.value !== winsNow.value) { shownWins.value = winsNow.value; tickWins.value = true }
-  })
-  if (mvp.value) later(500, () => countTo(mvp.value!.damage, (v) => { shownDmg.value = v }, 700))
-  if (relicReward.value) later(900, () => {
+  if (relicReward.value) later(OPEN_MS + 80, () => {
     playSound('chest-open', 0.05)
     const rr = elRect(rootEl.value?.querySelector('.recap-reward__icon'))
     if (rr) { const cc = centerOf(rr); emitSparkle(cc.x, cc.y, '#ffd23a', 16) }
   })
   if (autoAdvance.value) later(AUTO_START_MS, () => { fillLast = 0; fillRaf = requestAnimationFrame(stepFill) })
-})
-onBeforeUnmount(() => { timers.forEach((id) => window.clearTimeout(id)); cancelAnimationFrame(raf); cancelAnimationFrame(fillRaf) })
+}
+onMounted(() => { if (props.open) onOpen() })
+watch(() => props.open, (o) => { if (o) onOpen() }, { flush: 'post' })
+onBeforeUnmount(() => { timers.forEach((id) => window.clearTimeout(id)); cancelAnimationFrame(fillRaf) })
 
 const closing = ref(false)
 const onContinue = (): void => {
-  if (closing.value) return
+  if (closing.value || !props.open) return
   if (autoAdvance.value && fill.value < 1) emitLegionEvent({ type: 'recapAuto', round: record.value?.round ?? 0, how: 'tap' })
   closing.value = true
   cancelAnimationFrame(fillRaf)
@@ -281,7 +282,7 @@ const onContinue = (): void => {
 </script>
 
 <template lang="pug">
-  div.recap(ref="rootEl" :class="['recap--' + outcome, { 'recap--boss': boss, 'recap--forgiven': forgiven, 'recap--brief': brief }]" @click="onBriefTap")
+  div.recap(ref="rootEl" :class="['recap--' + outcome, { 'recap--boss': boss, 'recap--forgiven': forgiven, 'recap--brief': brief, 'is-open': open }]" :inert="!open || undefined" :aria-hidden="!open || undefined" @click="onBriefTap")
     //- the shell holds the fill and the frame and never scrolls; the card inside scrolls
     div.recap-shell
       KitFrame.recap-rim-art
@@ -349,17 +350,17 @@ const onContinue = (): void => {
 
         //- ── 3. Hearts & wins ──
         div.recap-stats
-          div.stat.stat--hearts(:class="{ 'is-tick': tickLives, 'is-down': record?.lifeLost }" role="img" :aria-label="t('legion.aria.hearts', { n: livesNow, max: legion.run.value.maxLives })")
+          div.stat.stat--hearts(role="img" :aria-label="t('legion.aria.hearts', { n: livesNow, max: run.maxLives })")
             img.stat__icon(v-if="art.heart" :src="art.heart" alt="" draggable="false")
             svg.stat__icon(v-else viewBox="0 0 24 24" aria-hidden="true")
               path(d="M12 21 C12 21 3 14.6 3 8.6 C3 5.6 5.3 3.5 8 3.5 C9.8 3.5 11.2 4.5 12 5.9 C12.8 4.5 14.2 3.5 16 3.5 C18.7 3.5 21 5.6 21 8.6 C21 14.6 12 21 12 21 Z" fill="#ff3d5e" stroke="#5a0616" stroke-width="1.6")
-            span.stat__num.game-text {{ shownLives }}
+            span.stat__num.game-text {{ livesNow }}
             span.stat__delta.stat__delta--bad(v-if="record?.lifeLost") −1
-          div.stat.stat--wins(:class="{ 'is-tick': tickWins, 'is-up': outcome === 'win' }" role="img" :aria-label="t('legion.aria.wins', { n: winsNow, max: WINS_TO_CROWN })")
+          div.stat.stat--wins(role="img" :aria-label="t('legion.aria.wins', { n: winsNow, max: WINS_TO_CROWN })")
             img.stat__icon(v-if="art.crown" :src="art.crown" alt="" draggable="false")
             svg.stat__icon(v-else viewBox="0 0 24 18" aria-hidden="true")
               path(d="M2 16 L3.4 5 L8.4 10 L12 2.5 L15.6 10 L20.6 5 L22 16 Z" fill="#ffd23a" stroke="#6a3a00" stroke-width="1.6" stroke-linejoin="round")
-            span.stat__num.game-text {{ shownWins }}
+            span.stat__num.game-text {{ winsNow }}
             span.stat__of /{{ WINS_TO_CROWN }}
             span.stat__delta.stat__delta--good(v-if="outcome === 'win'") +1
 
@@ -390,12 +391,11 @@ const onContinue = (): void => {
                 path(d="M12 18.5 L18.5 12 L20 13.5 L13.5 20 Z" fill="#ffcf2e" stroke="#0f1a30" stroke-width="1.4" stroke-linejoin="round")
                 path(d="M16.2 17.2 L19.5 20.5" stroke="#0f1a30" stroke-width="3.2" stroke-linecap="round")
                 path(d="M16.2 17.2 L19.5 20.5" stroke="#b8742a" stroke-width="1.6" stroke-linecap="round")
-              span.game-text {{ fmt(shownDmg) }}
+              span.game-text {{ fmt(mvp.damage) }}
           div.why(v-if="why.length" :class="'why--' + whySide")
             div.why-item(
-              v-for="(w, i) in why"
+              v-for="w in why"
               :key="w.key"
-              :style="{ animationDelay: 700 + i * 110 + 'ms' }"
             )
               template(v-if="w.kind === 'trait' && w.family")
                 span.why-trait(:class="{ 'has-medal': !!medalFor(w.family) }" :style="{ '--fc': FAMILIES[w.family].color, '--fd': FAMILIES[w.family].colorDeep }")
@@ -464,7 +464,6 @@ const onContinue = (): void => {
   // Continue's height: it is docked half over the frame's bottom edge (see .recap-dock)
   --cta-h: clamp(44px, 12cqh, 58px)
   --recap-fill: radial-gradient(120% 60% at 50% 0%, rgba(90, 110, 190, 0.45) 0%, rgba(14, 20, 42, 0.97) 60%), #0b1024
-  pointer-events: auto
   position: relative
   display: flex
   width: min(100%, 460px)
@@ -472,7 +471,14 @@ const onContinue = (): void => {
   // smaller max-height: the recap centres the shell, which would split the reserve between top and bottom.
   margin-bottom: calc(var(--cta-h) * 0.5 + 4px)
   max-height: calc(100% - var(--cta-h) * 0.5 - 4px)
-  animation: recap-in 0.45s cubic-bezier(0.25, 1.3, 0.45, 1) both
+  // Waiting: painted, not seen. A hair above 0, so the browser decodes the art and rasters the layer now and
+  // the opening only moves it (`visibility: hidden` or a plain 0 would leave that work for the first frame).
+  opacity: 0.001
+  will-change: transform, opacity
+  .is-open &
+    pointer-events: auto
+    opacity: 1
+    animation: recap-open 0.42s linear both
   filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55))
   // the fill: half a rim in from the outer edge, so it ends under the frame
   // and never reaches the notched outer corners
@@ -511,13 +517,21 @@ const onContinue = (): void => {
   --recap-fill: radial-gradient(120% 60% at 50% 0%, rgba(200, 50, 80, 0.35) 0%, rgba(18, 14, 30, 0.97) 60%), #0d0a18
 .recap--forgiven .recap-shell
   --recap-fill: radial-gradient(120% 60% at 50% 0%, rgba(90, 220, 150, 0.3) 0%, rgba(14, 20, 32, 0.97) 60%), #0b1220
-@keyframes recap-in
-  from
+// The one opening: card and frame unfold from their middle as one piece, with a small overshoot. Flat on purpose:
+// WebKit drew a tilt (perspective + rotateX) skewed.
+@keyframes recap-open
+  0%
     opacity: 0
-    transform: translateY(28%) scale(0.96)
-  to
+    transform: scale(0.9, 0.08)
+    animation-timing-function: cubic-bezier(0.2, 0.75, 0.3, 1)
+  25%
     opacity: 1
-    transform: none
+  66%
+    transform: scale(1.012, 1.03)
+    animation-timing-function: ease-in-out
+  100%
+    opacity: 1
+    transform: scale(1, 1)
 
 // ── Hero ──
 .recap-hero
@@ -549,17 +563,7 @@ img.hero-crown
   inset: 0
 .hero-crown
   aspect-ratio: 48 / 36
-  animation: crown-slam 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) 0.1s both
   filter: drop-shadow(0 0 12px rgba(255, 210, 60, 0.85))
-@keyframes crown-slam
-  0%
-    transform: translateY(-60%) scale(2.2) rotate(-12deg)
-    opacity: 0
-  55%
-    transform: translateY(4%) scale(0.9) rotate(3deg)
-    opacity: 1
-  100%
-    transform: none
 .hero-rays
   position: absolute
   left: 50%
@@ -571,21 +575,13 @@ img.hero-crown
   background: repeating-conic-gradient(from 0deg, rgba(255, 230, 140, 0) 0deg 9deg, rgba(255, 230, 140, 0.55) 13deg, rgba(255, 230, 140, 0) 17deg 24deg)
   -webkit-mask: radial-gradient(circle closest-side, transparent 0 18%, #000 30%, transparent 100%)
   mask: radial-gradient(circle closest-side, transparent 0 18%, #000 30%, transparent 100%)
-  animation: rays-spin 9s linear infinite, rays-in 0.6s ease-out both
+  animation: rays-spin 9s linear infinite
 @keyframes rays-spin
   to
     rotate: 360deg
-@keyframes rays-in
-  from
-    opacity: 0
-    scale: 0.3
-  to
-    opacity: 1
-    scale: 1
 
 .hero-heart
   position: relative
-  animation: heart-hit 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both
 .hh-fill
   fill: #ff3d5e
   stroke: #5a0616
@@ -594,34 +590,16 @@ img.hero-crown
   stroke: #1a0206
   stroke-width: 1.4
   stroke-linejoin: round
-  stroke-dasharray: 20
-  stroke-dashoffset: 20
-  animation: hh-crack 0.5s ease-out 0.35s forwards
-@keyframes hh-crack
-  to
-    stroke-dashoffset: 0
-@keyframes heart-hit
-  0%
-    transform: scale(1.6)
-    opacity: 0
-  60%
-    transform: scale(0.9) rotate(-5deg)
-    opacity: 1
-  100%
-    transform: none
 // (the painted broken heart says it by its break, and keeps its own colour)
 .recap--loss:not(.recap--forgiven):not(.recap--boss) .hero-heart .hero-icon:not(.hero-broken)
-  animation: heart-dim 0.6s ease-out 0.6s forwards
-@keyframes heart-dim
-  to
-    filter: saturate(0.5) brightness(0.7) drop-shadow(0 4px 4px rgba(0, 0, 0, 0.5))
-// Forgiven: crack then heal (green wash, the crack fades).
-.recap--forgiven .hh-crack
-  animation: hh-crack 0.5s ease-out 0.35s forwards, hh-crack-heal 0.6s ease-in 1.2s forwards
+  filter: saturate(0.5) brightness(0.7) drop-shadow(0 4px 4px rgba(0, 0, 0, 0.5))
+// Forgiven: the open card shows the break, then it heals (green wash, the crack fades), in place.
+.recap--forgiven.is-open .hh-crack
+  animation: hh-crack-heal 0.6s ease-in 1.2s forwards
 @keyframes hh-crack-heal
   to
     opacity: 0
-.recap--forgiven .hero-heart .hero-icon
+.recap--forgiven.is-open .hero-heart .hero-icon:not(.hero-mended)
   animation: heart-heal 0.8s ease-out 1.1s both
 @keyframes heart-heal
   0%
@@ -630,19 +608,12 @@ img.hero-crown
     filter: brightness(1.8) drop-shadow(0 0 14px #7dffb0)
   100%
     filter: drop-shadow(0 0 6px rgba(125, 255, 176, 0.6))
-.hero-broken
-  animation: heart-break 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) 0.2s both
-@keyframes heart-break
-  0%
-    transform: scale(1.25)
-    filter: brightness(1.8) drop-shadow(0 4px 4px rgba(0, 0, 0, 0.5))
-  100%
-    transform: none
-    filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.5))
 .hero-mended
   position: absolute
   inset: 0
-  animation: heart-mend 0.7s ease-in 1.2s both
+  opacity: 0
+  .is-open &
+    animation: heart-mend 0.7s ease-in 1.2s both
 @keyframes heart-mend
   0%
     opacity: 0
@@ -650,23 +621,11 @@ img.hero-crown
   100%
     opacity: 1
     filter: drop-shadow(0 0 6px rgba(125, 255, 176, 0.6))
-.hero-shielded
-  animation: shield-in 0.5s ease-out 0.3s both
 .hero-shield
   position: absolute
   inset: -18%
   width: 136%
   height: 136%
-  animation: shield-in 0.5s ease-out 0.3s both
-@keyframes shield-in
-  from
-    opacity: 0
-    transform: scale(1.4)
-  to
-    opacity: 1
-    transform: none
-.hero-draw
-  animation: heart-hit 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both
 
 .hero-title
   position: relative
@@ -679,7 +638,6 @@ img.hero-crown
   // centred between the crown / heart above and the opponent row below
   margin-top: clamp(4px, 2.6cqh, 16px)
   margin-bottom: clamp(-6px, -1cqh, -2px)
-  animation: title-in 0.4s cubic-bezier(0.3, 1.5, 0.5, 1) 0.25s both
 .hero-close
   position: relative
   margin-top: clamp(4px, 1.4cqh, 8px)
@@ -693,7 +651,6 @@ img.hero-crown
   color: #fff3c4
   background: linear-gradient(180deg, rgba(120, 40, 20, 0.85), rgba(70, 20, 10, 0.85))
   box-shadow: inset 0 0 0 1px rgba(255, 200, 120, 0.55), 0 2px 6px rgba(0, 0, 0, 0.45)
-  animation: close-in 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 0.55s both
 .recap--loss .hero-close
   color: #ffe0d6
   background: linear-gradient(180deg, rgba(150, 30, 40, 0.88), rgba(80, 12, 22, 0.88))
@@ -701,7 +658,8 @@ img.hero-crown
 // (longest: "Сәл ғана жетпеді!"), the band in the middle stretches with it.
 .hero-close.is-ribbon
   isolation: isolate
-  padding: 0.34em 1.45em 0.42em
+  // the band sits a little low in the painting: the text follows it (owner 2026-12-29)
+  padding: 0.45em 1.45em 0.31em
   border-radius: 0
   background: none
   box-shadow: none
@@ -721,28 +679,12 @@ img.hero-crown
   background: none
   &::before
     filter: hue-rotate(-38deg) saturate(1.35) brightness(0.9) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45))
-@keyframes close-in
-  from
-    opacity: 0
-    transform: scale(0.4) rotate(-6deg)
-  60%
-    transform: scale(1.12) rotate(2deg)
-  to
-    opacity: 1
-    transform: scale(1) rotate(0)
 .recap--win .hero-title
   color: #ffe27a
 .recap--loss .hero-title
   color: #ff9aa8
 .recap--forgiven .hero-title
   color: #b8ffd2
-@keyframes title-in
-  from
-    opacity: 0
-    transform: scale(0.5)
-  to
-    opacity: 1
-    transform: none
 
 // ── Opponent ──
 .recap-opp
@@ -853,21 +795,6 @@ img.stat__icon, img.mvp__star, img.why-icon
   color: rgba(255, 255, 255, 0.5)
   font-weight: 900
   font-size: clamp(10px, 3cqh, 13px)
-.is-tick .stat__num
-  animation: stat-tick 0.45s cubic-bezier(0.3, 1.6, 0.5, 1)
-@keyframes stat-tick
-  0%
-    transform: scale(1.8)
-  100%
-    transform: none
-.is-down.is-tick .stat__icon
-  animation: stat-crack 0.5s ease-out
-@keyframes stat-crack
-  30%
-    transform: scale(1.3) rotate(-10deg)
-    filter: brightness(1.8)
-  100%
-    transform: none
 .stat__delta
   // A small gem tab set on the pill's top-right shoulder, inside its bronze
   // end: a bronze rim + ink line like every kit part, white digits with an
@@ -886,7 +813,6 @@ img.stat__icon, img.mvp__star, img.why-icon
   text-shadow: 0 1px 0 rgba(3, 6, 12, 0.85)
   box-shadow: var(--rk-pill-gain-clear, inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 0 1.5px var(--rk-bronze), 0 0 0 2.5px var(--rk-ink), 0 2px 0 2px rgba(3, 6, 12, 0.45))
   filter: drop-shadow(0 2px 0 rgba(3, 6, 12, 0.5))
-  animation: delta-in 0.4s cubic-bezier(0.3, 1.6, 0.5, 1) 0.7s both
 // kit 17 gain / loss pills (ui-todo UI-04): the painted gem capsule, its round
 // ends kept whole (50 % of the height each), the middle stretched
 .stat__delta--bad
@@ -895,13 +821,6 @@ img.stat__icon, img.mvp__star, img.why-icon
 .stat__delta--good
   background: var(--rk-pill-gain-clear, linear-gradient(180deg, #4fe08a, #13874a))
   border-image: var(--rk-pill-gain) 50% 30% fill / 50% 0.6em stretch
-@keyframes delta-in
-  from
-    opacity: 0
-    transform: translateY(6px) scale(0.5)
-  to
-    opacity: 1
-    transform: none
 
 // ── MVP + why ──
 .recap-why
@@ -958,14 +877,6 @@ img.stat__icon, img.mvp__star, img.why-icon
   display: flex
   align-items: center
   gap: 2px
-  animation: why-in 0.35s cubic-bezier(0.3, 1.5, 0.5, 1) both
-@keyframes why-in
-  from
-    opacity: 0
-    transform: translateY(8px) scale(0.6)
-  to
-    opacity: 1
-    transform: none
 .why-trait
   width: clamp(22px, 7cqh, 32px)
   height: clamp(22px, 7cqh, 32px)
@@ -1040,7 +951,7 @@ img.stat__icon, img.mvp__star, img.why-icon
   background: repeating-conic-gradient(from 0deg, rgba(255, 220, 120, 0) 0deg 10deg, rgba(255, 220, 120, 0.5) 14deg, rgba(255, 220, 120, 0) 18deg 30deg)
   -webkit-mask: radial-gradient(circle closest-side, transparent 0 25%, #000 40%, transparent 100%)
   mask: radial-gradient(circle closest-side, transparent 0 25%, #000 40%, transparent 100%)
-  animation: rays-spin 7s linear infinite, rays-in 0.5s ease-out 0.9s both
+  animation: rays-spin 7s linear infinite
 .recap-reward__icon
   position: relative
   width: clamp(40px, 13cqh, 60px)
@@ -1049,20 +960,11 @@ img.stat__icon, img.mvp__star, img.why-icon
   border-radius: 50%
   background: radial-gradient(circle, rgba(255, 220, 120, 0.5), rgba(60, 36, 4, 0.95) 75%)
   box-shadow: inset 0 0 0 2px #ffd23a, 0 0 16px rgba(255, 200, 60, 0.7)
-  animation: reward-flip 0.7s cubic-bezier(0.3, 1.4, 0.5, 1) 0.9s both
-@keyframes reward-flip
-  0%
-    opacity: 0
-    transform: perspective(200px) rotateY(180deg) scale(0.4)
-  100%
-    opacity: 1
-    transform: none
 .recap-reward__plus
   position: relative
   color: #ffe27a
   font-weight: 900
   font-size: clamp(16px, 5cqh, 24px)
-  animation: title-in 0.4s ease-out 1.3s both
 
 // ── Continue ──
 // Docked on the shell's bottom edge, centred on the painted frame's band and drawn over it (the frame is the
@@ -1088,7 +990,8 @@ img.stat__icon, img.mvp__star, img.why-icon
   cursor: pointer
   // owner 2026-12-16: after 3 s (the player has read the results) Continue
   // bounces very lightly, a short hop then a rest, until it is tapped
-  animation: title-in 0.35s ease-out 0.5s both, continue-hop 1.8s ease-in-out 3s infinite
+  .is-open &
+    animation: continue-hop 1.8s ease-in-out 3s infinite
   -webkit-tap-highlight-color: transparent
 @keyframes continue-hop
   0%, 30%, 100%
@@ -1145,7 +1048,6 @@ img.stat__icon, img.mvp__star, img.why-icon
   align-items: center
   gap: clamp(6px, 2cqh, 10px)
   max-width: 100%
-  animation: title-in 0.4s ease-out 0.35s both
 .recap-next__plate
   position: relative
   flex: none
@@ -1226,6 +1128,6 @@ img.stat__icon, img.mvp__star, img.why-icon
   filter: brightness(1.08)
 
 @media (prefers-reduced-motion: reduce)
-  .recap-shell, .hero-crown, .hero-rays, .hero-heart, .hero-title, .hero-close, .why-item, .recap-reward__icon, .recap-reward__rays, .recap-continue, .stat__delta
+  .recap-shell, .hero-rays, .recap-reward__rays, .recap-continue
     animation: none !important
 </style>

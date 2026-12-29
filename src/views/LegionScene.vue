@@ -110,6 +110,14 @@ const showOptions = ref(false)
 
 const phase = computed(() => legion.phase.value)
 const inBattle = computed(() => phase.value === 'battle')
+/** The fight is won or lost and its banner is about to go (LegionArena `wrapUp`): the stage moves back to its shop
+ *  shape NOW, so the recap opens over a still scene instead of a sliding one (owner 2026-12-29). */
+const settled = ref(false)
+const onWrapUp = (): void => { settled.value = true }
+watch(phase, () => { settled.value = false }, { flush: 'sync' })
+const fighting = computed(() => inBattle.value && !settled.value)
+/** The console makes room for the recap card: its bench, shop and FIGHT row are out of sight. */
+const recapStage = computed(() => phase.value === 'recap' || settled.value)
 /** The first run's show-off prologue: one Ember, the shop folded away, FIGHT bouncing. Only
  *  FIGHT starts it (event analysis 0.3.4 item B, 2026-12-16): a tap anywhere used to start it
  *  too, so a click into the frame or to unmute counted as "started the fight". A tap elsewhere
@@ -128,10 +136,10 @@ const onSceneTap = (e: MouseEvent): void => {
  *  folded shop would otherwise leave an empty strip — the show-off fight gets the room instead. */
 // Idea 2 (0.6.1, owner 2026-12-21): the prologue's free card now stands in the arena over its twin
 // (PrologueCard), so the shop row stays folded for the whole prologue.
-const bigArena = computed(() => inBattle.value || battleFirst.value)
+const bigArena = computed(() => fighting.value || battleFirst.value)
 /** Idea 1 + 2 (0.6.1): the whole stage — the console slides away in battle and for the prologue
  *  (its free card stands in the arena; nothing on the console is needed there). */
-const stage = computed(() => inBattle.value || battleFirst.value)
+const stage = computed(() => fighting.value || battleFirst.value)
 // #16: the prologue's merge starts its fight by itself, once the line's rank-up has had its beat
 // (the drag was the player's gesture; FIGHT_REQUEST runs the same press as the button).
 const PROLOGUE_FIGHT_AFTER_MERGE_MS = 900
@@ -146,7 +154,12 @@ const offPrologueMerge = onLegionEvent((e) => {
 onBeforeUnmount(offPrologueMerge)
 // #perf-1: a weak device pauses the ambient CSS animations while a battle runs
 const lowFx = lowFxRef
-const showRecap = computed(() => phase.value === 'recap' && !!legion.lastRound.value && !legion.run.value.showOff)
+/** The recap card: built out of sight while the battle still ends (`prepareRecap`), opened by the recap phase. */
+const showRecap = computed(() => {
+  const r = legion.recapRun.value
+  return r.phase === 'recap' && r.history.length > 0 && !r.showOff
+})
+const recapKey = computed(() => `${legion.recapRun.value.round}-${legion.recapRun.value.history.length}`)
 // The show-off prologue counts nothing, so its recap (a "+1" on a crown track that stays 0/10) only
 // stood between a first-time player and the game (owner, 2026-12-16: "not so lengthy until the player
 // can finally play"): it closes itself once the victory banner has had its moment (the arena's
@@ -773,7 +786,7 @@ onBeforeUnmount(() => {
   div.legion-scene.relative.w-screen.overflow-hidden(
     ref="rootEl"
     class="h-screen h-dvh"
-    :class="['phase-' + phase, sideBySide ? 'is-sbs' : 'is-stacked', { 'is-stage': stage, 'is-sbs-compact': dims.compact, 'has-art': !!bgStyle.backgroundImage, 'is-lowfx': lowFx && inBattle, 'is-dressing': dressing, 'has-meta-side': metaSide }]"
+    :class="['phase-' + phase, sideBySide ? 'is-sbs' : 'is-stacked', { 'is-stage': stage, 'is-recap': recapStage, 'is-sbs-compact': dims.compact, 'has-art': !!bgStyle.backgroundImage, 'is-lowfx': lowFx && inBattle, 'is-dressing': dressing, 'has-meta-side': metaSide }]"
     :style="[shakeStyle, bgStyle]"
     @contextmenu.prevent
     @click="onSceneTap"
@@ -786,7 +799,7 @@ onBeforeUnmount(() => {
         //- ── Arena ──
         div.arena-wrap(data-legion-arena :class="{ 'is-battle-first': battleFirst }")
           div.arena-frame
-            LegionArena.arena-comp
+            LegionArena.arena-comp(@wrap-up="onWrapUp")
           KitFrame.arena-rim-art
           //- Overlays riding the arena's top edge.
           div.arena-top
@@ -832,7 +845,7 @@ onBeforeUnmount(() => {
 
         //- ── Recap (over the shop; the next shop is already underneath) ──
         div.recap-zone(v-if="showRecap")
-          RecapCard(:key="legion.round.value + '-' + legion.run.value.history.length")
+          RecapCard(:key="recapKey" :open="phase === 'recap'")
 
     //- ── Mounted once ──
     ParticleCanvas
@@ -993,7 +1006,7 @@ onBeforeUnmount(() => {
   --relic: clamp(19px, calc(var(--arena-w) * 0.057), 23px)
   top: calc(var(--arena-rim) + var(--army-h) + 4px)
 // a phone upright: the recap leaves the arena a strip, which belongs to the survivors
-.legion-scene.is-stacked.has-meta-side.phase-recap .arena-top.arena-top
+.legion-scene.is-stacked.has-meta-side.is-recap .arena-top.arena-top
   visibility: hidden
 .arena-meta
   position: absolute
@@ -1139,7 +1152,7 @@ onBeforeUnmount(() => {
   // hop jumps into the arena, and under the frame its rim cut the slab in two
   // (CG check at 800×450). Still under the recap (z 25).
   z-index: 5
-.is-sbs-compact.phase-recap .bottom-row
+.is-sbs-compact.is-recap .bottom-row
   height: var(--fight-h)
 
 .shop-box
@@ -1221,9 +1234,12 @@ onBeforeUnmount(() => {
 // No scrim (a dark slab covered the arena frame's rim and showed hard square
 // edges round the painted card): the next shop fades out under the recap and
 // back in when it closes, so only the card stands on the console.
-.phase-recap .bench-box, .phase-recap .shop-box, .phase-recap .bottom-row
+.is-recap .bench-box, .is-recap .shop-box, .is-recap .bottom-row
   opacity: 0
   pointer-events: none
+// Already gone while the console is away: it comes back empty, and the card opens on it.
+.is-sbs.phase-battle .bench-box
+  opacity: 0
 
 .fade-enter-active, .fade-leave-active
   transition: opacity 0.3s ease
