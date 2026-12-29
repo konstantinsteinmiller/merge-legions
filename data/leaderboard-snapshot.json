@@ -1,8 +1,8 @@
 {
   "source": "https://merge-legions-leaderboard.rodent-race.workers.dev",
-  "fetchedAt": 1798468828483,
-  "updatedAt": 1798468617997,
-  "total": 393,
+  "fetchedAt": 1798565321036,
+  "updatedAt": 1798565320813,
+  "total": 406,
   "entries": [
     {
       "rank": 1,
@@ -13,8 +13,8 @@
     {
       "rank": 2,
       "name": "FreezyBlade.U7j2",
-      "score": 529,
-      "flair": 82
+      "score": 574,
+      "flair": 83
     },
     {
       "rank": 3,
@@ -30,579 +30,579 @@
     },
     {
       "rank": 5,
+      "name": "Chiangrak.",
+      "score": 269,
+      "flair": 110
+    },
+    {
+      "rank": 6,
       "name": "WildSeal.5U05",
       "score": 255,
       "flair": 87
     },
     {
-      "rank": 6,
+      "rank": 7,
       "name": "SleepyCake.jhmL",
       "score": 246,
       "flair": 68
     },
     {
-      "rank": 7,
+      "rank": 8,
       "name": "Ranger412316",
       "score": 184,
       "flair": 50
     },
     {
-      "rank": 8,
+      "rank": 9,
       "name": "Sentinel380230",
       "score": 172,
       "flair": 47
     },
     {
-      "rank": 9,
+      "rank": 10,
       "name": "GreenDragon.6dik",
       "score": 158,
       "flair": 61
     },
     {
-      "rank": 10,
+      "rank": 11,
+      "name": "A5o_Abo_3oes",
+      "score": 150,
+      "flair": 84
+    },
+    {
+      "rank": 12,
       "name": "RodentRace",
       "score": 140,
       "flair": 50
     },
     {
-      "rank": 11,
+      "rank": 13,
       "name": "SilentYeti.lj2X",
       "score": 127,
       "flair": 48
     },
     {
-      "rank": 12,
+      "rank": 14,
       "name": "Marshal891001",
       "score": 111,
       "flair": 47
     },
     {
-      "rank": 13,
+      "rank": 15,
+      "name": "Vanguard465383",
+      "score": 105,
+      "flair": 75
+    },
+    {
+      "rank": 16,
       "name": "SolarPotato.90HB",
       "score": 100,
       "flair": 56
     },
     {
-      "rank": 14,
+      "rank": 17,
       "name": "DramaticBanshee.",
       "score": 90,
       "flair": 48
     },
     {
-      "rank": 14,
+      "rank": 17,
       "name": "Warden847940",
       "score": 90,
       "flair": 59
     },
     {
-      "rank": 16,
+      "rank": 19,
       "name": "Sentinel804212",
       "score": 75,
       "flair": 34
     },
     {
-      "rank": 16,
+      "rank": 19,
       "name": "toneso453",
       "score": 75,
       "flair": 38
     },
     {
-      "rank": 18,
+      "rank": 21,
       "name": "LoudDemon.RBjl",
       "score": 73,
       "flair": 61
     },
     {
-      "rank": 19,
+      "rank": 22,
       "name": "valotad712",
       "score": 68,
       "flair": 45
     },
     {
-      "rank": 20,
+      "rank": 23,
       "name": "WideUnicorn.yVCj",
       "score": 67,
       "flair": 49
     },
     {
-      "rank": 20,
+      "rank": 23,
       "name": "_N3XuS_",
       "score": 67,
       "flair": 49
     },
     {
-      "rank": 22,
+      "rank": 25,
       "name": "Sk.Lua",
       "score": 66,
       "flair": 36
     },
     {
-      "rank": 23,
+      "rank": 26,
       "name": "grumpt",
       "score": 63,
       "flair": 38
     },
     {
-      "rank": 24,
+      "rank": 27,
       "name": "Marshal671264",
       "score": 61,
       "flair": 45
     },
     {
-      "rank": 25,
+      "rank": 28,
       "name": "riyine6830",
       "score": 59,
       "flair": 34
     },
     {
-      "rank": 26,
+      "rank": 29,
       "name": "Marshal109477",
       "score": 58,
       "flair": 31
     },
     {
-      "rank": 27,
+      "rank": 30,
       "name": "Sentinel381676",
       "score": 57,
       "flair": 33
     },
     {
-      "rank": 28,
-      "name": "Chiangrak.",
-      "score": 50,
-      "flair": 42
+      "rank": 31,
+      "name": "ShinyFury.ZzuJ",
+      "score": 51,
+      "flair": 40
     },
     {
-      "rank": 29,
+      "rank": 32,
       "name": "Legionary636590",
       "score": 49,
       "flair": 43
     },
     {
-      "rank": 30,
+      "rank": 33,
       "name": "Sentinel397581",
       "score": 45,
       "flair": 32
     },
     {
-      "rank": 30,
+      "rank": 33,
       "name": "Warden429084",
       "score": 45,
       "flair": 44
     },
     {
-      "rank": 32,
-      "name": "ShinyFury.ZzuJ",
-      "score": 42,
-      "flair": 36
+      "rank": 33,
+      "name": "Ranger303862",
+      "score": 45,
+      "flair": 51
     },
     {
       "rank": 33,
+      "name": "Captain988155",
+      "score": 45,
+      "flair": 37
+    },
+    {
+      "rank": 37,
       "name": "Knight839327",
       "score": 38,
       "flair": 29
     },
     {
-      "rank": 33,
+      "rank": 37,
       "name": "Knight418286",
       "score": 38,
       "flair": 32
     },
     {
-      "rank": 35,
+      "rank": 39,
       "name": "Marshal987018",
       "score": 37,
       "flair": 29
     },
     {
-      "rank": 35,
+      "rank": 39,
       "name": "Warden365202",
       "score": 37,
       "flair": 26
     },
     {
-      "rank": 35,
+      "rank": 39,
       "name": "yeval66",
       "score": 37,
       "flair": 30
     },
     {
-      "rank": 38,
+      "rank": 42,
       "name": "Warlord399087",
       "score": 36,
       "flair": 35
     },
     {
-      "rank": 39,
+      "rank": 43,
       "name": "Knight494898",
       "score": 35,
       "flair": 32
     },
     {
-      "rank": 40,
+      "rank": 44,
       "name": "Knight824883",
       "score": 33,
       "flair": 28
     },
     {
-      "rank": 41,
+      "rank": 44,
+      "name": "vohimoh4",
+      "score": 33,
+      "flair": 38
+    },
+    {
+      "rank": 46,
       "name": "Marshal887130",
       "score": 32,
       "flair": 24
     },
     {
-      "rank": 42,
+      "rank": 46,
+      "name": "Captain153886",
+      "score": 32,
+      "flair": 36
+    },
+    {
+      "rank": 48,
       "name": "LoudChocolate.O3",
       "score": 31,
       "flair": 32
     },
     {
-      "rank": 43,
+      "rank": 48,
+      "name": "Stein88",
+      "score": 31,
+      "flair": 35
+    },
+    {
+      "rank": 48,
+      "name": "tacid606",
+      "score": 31,
+      "flair": 35
+    },
+    {
+      "rank": 51,
       "name": "Legionary555981",
       "score": 30,
       "flair": 26
     },
     {
-      "rank": 43,
+      "rank": 51,
       "name": "HotStar.Jkv7",
       "score": 30,
       "flair": 35
     },
     {
-      "rank": 43,
+      "rank": 51,
       "name": "pipex630",
       "score": 30,
       "flair": 27
     },
     {
-      "rank": 43,
+      "rank": 51,
       "name": "Marshal703828",
       "score": 30,
       "flair": 26
     },
     {
-      "rank": 43,
+      "rank": 51,
       "name": "vanphuc042",
       "score": 30,
       "flair": 28
     },
     {
-      "rank": 48,
+      "rank": 56,
       "name": "Sentinel278363",
       "score": 29,
       "flair": 27
     },
     {
-      "rank": 49,
+      "rank": 57,
       "name": "vobob13",
       "score": 26,
       "flair": 23
     },
     {
-      "rank": 50,
+      "rank": 58,
       "name": "Sentinel153553",
       "score": 25,
       "flair": 24
     },
     {
-      "rank": 50,
+      "rank": 58,
       "name": "Warlord971853",
       "score": 25,
       "flair": 22
     },
     {
-      "rank": 50,
+      "rank": 58,
       "name": "Gladiator196331",
       "score": 25,
       "flair": 21
     },
     {
-      "rank": 53,
+      "rank": 61,
       "name": "Warden529300",
       "score": 24,
       "flair": 27
     },
     {
-      "rank": 54,
+      "rank": 62,
       "name": "pekete9735",
       "score": 23,
       "flair": 25
     },
     {
-      "rank": 54,
+      "rank": 62,
       "name": "170616",
       "score": 23,
       "flair": 29
     },
     {
-      "rank": 56,
+      "rank": 64,
       "name": "Marshal835304",
       "score": 22,
       "flair": 26
     },
     {
-      "rank": 56,
+      "rank": 64,
       "name": "Warlord675623",
       "score": 22,
       "flair": 22
     },
     {
-      "rank": 56,
+      "rank": 64,
       "name": "Vanguard928832",
       "score": 22,
       "flair": 29
     },
     {
-      "rank": 56,
-      "name": "Ranger303862",
-      "score": 22,
-      "flair": 33
-    },
-    {
-      "rank": 60,
+      "rank": 67,
       "name": "Warlord588218",
       "score": 21,
       "flair": 32
     },
     {
-      "rank": 61,
+      "rank": 68,
       "name": "Ranger801659",
       "score": 20,
       "flair": 29
     },
     {
-      "rank": 61,
+      "rank": 68,
       "name": "Sentinel403806",
       "score": 20,
       "flair": 29
     },
     {
-      "rank": 63,
+      "rank": 70,
       "name": "FluffyScorpion.4",
       "score": 19,
       "flair": 31
     },
     {
-      "rank": 64,
+      "rank": 71,
       "name": "Vanguard849765",
       "score": 17,
       "flair": 22
     },
     {
-      "rank": 64,
+      "rank": 71,
       "name": "loxetag780",
       "score": 17,
       "flair": 21
     },
     {
-      "rank": 64,
+      "rank": 71,
       "name": "Marshal381245",
       "score": 17,
       "flair": 21
     },
     {
-      "rank": 67,
+      "rank": 74,
       "name": "Ranger375187",
       "score": 16,
       "flair": 27
     },
     {
-      "rank": 67,
+      "rank": 74,
       "name": "WobblyButterfly.",
       "score": 16,
       "flair": 32
     },
     {
-      "rank": 69,
+      "rank": 74,
+      "name": "ErraticChicken.Q",
+      "score": 16,
+      "flair": 22
+    },
+    {
+      "rank": 77,
       "name": "Legionary347653",
       "score": 15,
       "flair": 18
     },
     {
-      "rank": 69,
+      "rank": 77,
       "name": "Legionary246281",
       "score": 15,
       "flair": 17
     },
     {
-      "rank": 69,
+      "rank": 77,
       "name": "Vanguard195852",
       "score": 15,
       "flair": 15
     },
     {
-      "rank": 69,
+      "rank": 77,
       "name": "Knight936187",
       "score": 15,
       "flair": 6
     },
     {
-      "rank": 69,
+      "rank": 77,
       "name": "Warlord534356",
       "score": 15,
       "flair": 16
     },
     {
-      "rank": 69,
+      "rank": 77,
       "name": "Vanguard448359",
       "score": 15,
       "flair": 5
     },
     {
-      "rank": 69,
+      "rank": 77,
       "name": "Sentinel447121",
       "score": 15,
       "flair": 10
     },
     {
-      "rank": 69,
+      "rank": 77,
       "name": "Sentinel694190",
       "score": 15,
       "flair": 19
     },
     {
-      "rank": 69,
+      "rank": 77,
       "name": "Liltle",
       "score": 15,
       "flair": 19
     },
     {
-      "rank": 69,
+      "rank": 77,
       "name": "mewingdanireng",
       "score": 15,
       "flair": 20
     },
     {
-      "rank": 69,
+      "rank": 77,
       "name": "FlyingSushi.VjnM",
       "score": 15,
       "flair": 22
     },
     {
-      "rank": 69,
+      "rank": 77,
       "name": "Warlord697921",
       "score": 15,
       "flair": 24
     },
     {
-      "rank": 69,
+      "rank": 77,
       "name": "Gladiator618104",
       "score": 15,
       "flair": 21
     },
     {
-      "rank": 69,
+      "rank": 77,
       "name": "WittyDream.nV9r",
       "score": 15,
       "flair": 18
     },
     {
-      "rank": 69,
+      "rank": 77,
       "name": "liroh96654",
       "score": 15,
       "flair": 18
     },
     {
-      "rank": 69,
+      "rank": 77,
       "name": "CraneBranston",
       "score": 15,
       "flair": 23
     },
     {
-      "rank": 69,
+      "rank": 77,
       "name": "Doiszero30",
       "score": 15,
       "flair": 22
     },
     {
-      "rank": 69,
+      "rank": 77,
       "name": "Captain894782",
       "score": 15,
       "flair": 27
     },
     {
-      "rank": 69,
+      "rank": 77,
       "name": "Gladiator471761",
       "score": 15,
       "flair": 24
     },
     {
-      "rank": 88,
+      "rank": 77,
+      "name": "Knight505269",
+      "score": 15,
+      "flair": 24
+    },
+    {
+      "rank": 97,
       "name": "Warden783507",
       "score": 13,
       "flair": 21
     },
     {
-      "rank": 89,
+      "rank": 98,
       "name": "Captain109208",
       "score": 12,
       "flair": 23
     },
     {
-      "rank": 89,
+      "rank": 98,
       "name": "Warden387789",
       "score": 12,
       "flair": 24
     },
     {
-      "rank": 91,
+      "rank": 100,
       "name": "Legionary673024",
       "score": 11,
       "flair": 23
-    },
-    {
-      "rank": 91,
-      "name": "Warlord503188",
-      "score": 11,
-      "flair": 21
-    },
-    {
-      "rank": 91,
-      "name": "FlashV22",
-      "score": 11,
-      "flair": 22
-    },
-    {
-      "rank": 91,
-      "name": "Warlord127283",
-      "score": 11,
-      "flair": 23
-    },
-    {
-      "rank": 95,
-      "name": "Warden785654",
-      "score": 10,
-      "flair": 22
-    },
-    {
-      "rank": 95,
-      "name": "Warden235620",
-      "score": 10,
-      "flair": 18
-    },
-    {
-      "rank": 95,
-      "name": "Warlord917374",
-      "score": 10,
-      "flair": 15
-    },
-    {
-      "rank": 95,
-      "name": "Gladiator181638",
-      "score": 10,
-      "flair": 23
-    },
-    {
-      "rank": 95,
-      "name": "Captain627319",
-      "score": 10,
-      "flair": 22
-    },
-    {
-      "rank": 100,
-      "name": "Marshal403182",
-      "score": 9,
-      "flair": 17
     }
   ],
   "dist": [
@@ -611,7 +611,7 @@
       1
     ],
     [
-      529,
+      574,
       1
     ],
     [
@@ -620,6 +620,10 @@
     ],
     [
       324,
+      1
+    ],
+    [
+      269,
       1
     ],
     [
@@ -643,6 +647,10 @@
       1
     ],
     [
+      150,
+      1
+    ],
+    [
       140,
       1
     ],
@@ -652,6 +660,10 @@
     ],
     [
       111,
+      1
+    ],
+    [
+      105,
       1
     ],
     [
@@ -703,16 +715,16 @@
       1
     ],
     [
+      51,
+      1
+    ],
+    [
       49,
       1
     ],
     [
       45,
-      2
-    ],
-    [
-      42,
-      1
+      4
     ],
     [
       38,
@@ -720,7 +732,7 @@
     ],
     [
       37,
-      4
+      3
     ],
     [
       36,
@@ -732,15 +744,15 @@
     ],
     [
       33,
-      1
+      2
     ],
     [
       32,
-      1
+      2
     ],
     [
       31,
-      1
+      3
     ],
     [
       30,
@@ -776,7 +788,7 @@
     ],
     [
       20,
-      3
+      2
     ],
     [
       19,
@@ -788,11 +800,11 @@
     ],
     [
       16,
-      2
+      3
     ],
     [
       15,
-      19
+      20
     ],
     [
       13,
@@ -816,7 +828,7 @@
     ],
     [
       8,
-      6
+      7
     ],
     [
       7,
@@ -824,7 +836,7 @@
     ],
     [
       6,
-      13
+      14
     ],
     [
       5,
@@ -844,7 +856,7 @@
     ],
     [
       1,
-      152
+      154
     ]
   ]
 }
