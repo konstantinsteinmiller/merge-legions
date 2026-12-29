@@ -360,7 +360,7 @@ export default {
     'fusionTease': { 'caption': 'Yeni bir füzyon seni bekliyor!', 'aria': 'Füzyon ipucu: {a} ve {b} yeni bir birlikte birleşir' },
     'rival': { 'unknown': 'Rakip lejyon', 'round': 'Tur {n}', 'aria': 'Sıradaki rakip: {name}, tur {n}' },
     'hint': { 'merge': 'İki aynısı daha güçlü bir tane yapar!', 'mergeRankUp': 'Rütbe atlamak için birimleri birleştir!' },
-    'rows': { 'front': 'Ön +%20 CAN', 'back': 'Arka +%20 HASAR' }, 'nudge': { 'benchTitle': 'Yedekteki birimler savaşmaz', 'benchBody': 'Onu hatta sürükle!', 'emptyTitle': 'Hattın boş', 'emptyBody': 'Bir birimi hatta sürükle!' }, 'drop': { 'gold': 'Yeterli altın yok', 'mismatch': 'Yalnızca aynı birimler birleşir. Onu boş bir platforma ya da ikizine bırak.', 'maxRank': 'En yüksek rütbe: bunlar daha fazla birleşemez', 'skillSlot': 'Kalıntılar kalıntı yuvalarına gider', 'skillOwned': 'Bu kalıntı zaten sende', 'skillsFull': 'Tüm kalıntı yuvaları dolu', 'pactTarget': 'Ruh Paktı feda edilecek daha zayıf bir birim ister', 'sold': 'Zaten satın alındı', 'onPad': 'Onu hattındaki bir platforma bırak', 'benched': '{name} yedeğe geçti ve bu savaşta yok' },
+    'rows': { 'front': 'Ön +%20 CAN', 'back': 'Arka +%20 HASAR' }, 'nudge': { 'benchTitle': 'Yedekteki birimler savaşmaz', 'benchBody': 'Onu hatta sürükle!', 'emptyTitle': 'Hattın boş', 'emptyBody': 'Bir birimi hatta sürükle!' }, 'drop': { 'gold': 'Yeterli altın yok', 'mismatch': 'Yalnızca aynı birimler birleşir. Onu boş bir platforma ya da ikizine bırak.', 'maxRank': 'En yüksek rütbe: bunlar daha fazla birleşemez', 'skillSlot': 'Kalıntılar kalıntı yuvalarına gider', 'skillOwned': 'Bu kalıntı zaten sende', 'skillsFull': 'Tüm kalıntı yuvaları dolu', 'pactTarget': 'Ruh Paktı feda edilecek daha zayıf bir birim ister', 'sold': 'Zaten satın alındı', 'onPad': 'Onu hattındaki bir platforma bırak', 'benched': '{name} yedeğe geçti ve bu savaşta yok', 'fuseRank': '{a} + {b}: yalnızca aynı rütbede birleşir', 'fuseMax': '{a} + {b}: en fazla {n}. rütbeye kadar birleşir', 'fuseNoPair': '{a} yalnızca şunlarla birleşir: {b}' },
     'fight': 'Savaş',
     'recap': {
       // The next opponent under a round 1–4 victory. {n} = round number.
@@ -558,7 +558,7 @@ export default {
       'unlockTrophies': '{n} kupada katılır',
       'rank': 'Form {n}',
       'mergeHint': 'Keşfetmek için iki {name} birleştir',
-      'fusionHint': "Aynı rütbede bir {a} ile bir {b} birleştir (5. tur+)",
+      'fusionHint': "Aynı rütbede bir {a} ile bir {b} birleştir",
       'buyHint': 'Dükkânda bulunur',
       'tapHint': 'Adını görmek için bir forma dokun',
       'unknown': 'Keşfedilmemiş form',
@@ -613,7 +613,7 @@ export default {
       'slotTitle': '6. savaş alanı açıldı!',
       'slotBody': 'Hattın artık 6 birlik alıyor.',
       'fusionsTitle': 'Aileler arası füzyonlar',
-      'fusionsHint': '5. turdan itibaren iki ailenin T1\'lerini yeni bir birlikte birleştir!',
+      'fusionsHint': 'İki ailenin T1\'lerini yeni bir birlikte birleştir!',
       'fusionAria': '{name}: {a} ve {b} birleştir',
       'crowned': 'Taç senin!',
       'defeat': 'Lejyon düştü',

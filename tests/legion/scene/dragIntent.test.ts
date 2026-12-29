@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   parseDropKey, keyLoc, locKey, canMerge, sourceFromKey, resolveDropIntent,
-  validTargets, resolveTap, firstFreeLoc, refusalReason, intentWeight, type IntentBoard
+  validTargets, resolveTap, firstFreeLoc, refusalReason, fuseBlock, intentWeight, type IntentBoard
 } from '@/use/legionDragIntent'
 import type { ShopOffer, UnitRef } from '@/game/legion/types'
 import { BENCH_SIZE, LINE_SIZE, RELIC_SLOTS } from '@/game/legion/constants'
@@ -67,7 +67,7 @@ describe('canMerge', () => {
 })
 
 describe('resolveDropIntent — owned units', () => {
-  const b = withUnits([U('ember'), U('ember'), U('frost')], [U('stone')], { sellEnabled: true })
+  const b = withUnits([U('ember'), U('ember'), U('curio')], [U('stone')], { sellEnabled: true })
   const src = (key: string) => sourceFromKey(key, b)
 
   it('merges onto a twin', () => {
@@ -78,6 +78,13 @@ describe('resolveDropIntent — owned units', () => {
     expect(resolveDropIntent(src('bench-0'), 'bench-5', b)).toBe('move')
     expect(resolveDropIntent(src('line-0'), 'line-3', b)).toBe('move')
     expect(resolveDropIntent(src('line-0'), 'bench-6', b)).toBe('move')
+  })
+  it('fuses with a partner family in every round (owner, 2026-12-29)', () => {
+    for (const round of [1, 4, 5]) {
+      const fb = withUnits([U('ember')], [U('sky'), U('sky', 2)], { round })
+      expect(resolveDropIntent(sourceFromKey('bench-0', fb), 'line-0', fb), `round ${round}`).toBe('merge')
+      expect(resolveDropIntent(sourceFromKey('bench-0', fb), 'line-1', fb), `round ${round}`).toBe('swap')
+    }
   })
   it('swaps onto a different unit', () => {
     expect(resolveDropIntent(src('bench-0'), 'bench-2', b)).toBe('swap')
@@ -108,7 +115,7 @@ describe('resolveDropIntent — owned units', () => {
 })
 
 describe('resolveDropIntent — shop offers', () => {
-  const offers = [unitOffer(1, U('ember')), unitOffer(2, U('sky')), relicOffer(3, 'warcry'), relicOffer(4, 'soulPact'), unitOffer(5, U('frost'), { sold: true })]
+  const offers = [unitOffer(1, U('ember')), unitOffer(2, U('curio')), relicOffer(3, 'warcry'), relicOffer(4, 'soulPact'), unitOffer(5, U('frost'), { sold: true })]
   const b = withUnits([U('ember'), U('stone')], [U('frost')], { offers })
   const src = (key: string, bb: IntentBoard = b) => sourceFromKey(key, bb)
 
@@ -161,7 +168,7 @@ describe('resolveDropIntent — shop offers', () => {
 
 describe('validTargets', () => {
   it('lights twins, empties and the sell zone for an owned unit', () => {
-    const b = withUnits([U('ember'), U('ember')], [U('frost')], { sellEnabled: true })
+    const b = withUnits([U('ember'), U('ember')], [U('stone')], { sellEnabled: true })
     const t = validTargets(sourceFromKey('bench-0', b), b)
     expect(t.get('bench-1')).toBe('merge')
     expect(t.get('line-1')).toBe('place')
@@ -174,7 +181,7 @@ describe('validTargets', () => {
 
 describe('resolveTap', () => {
   const offers = [unitOffer(1, U('ember')), relicOffer(2, 'heal'), relicOffer(3, 'soulPact'), unitOffer(4, U('sky'), { sold: true })]
-  const b = withUnits([U('ember'), U('ember'), U('frost')], [U('stone')], { offers, sellEnabled: true })
+  const b = withUnits([U('ember'), U('ember'), U('curio')], [U('stone')], { offers, sellEnabled: true })
 
   it('selects an owned unit, deselects on a second tap or on empty space', () => {
     expect(resolveTap(null, 'bench-0', b)).toEqual({ kind: 'select', key: 'bench-0' })
@@ -225,8 +232,8 @@ describe('resolveTap', () => {
 describe('refusalReason — a refused drop says why', () => {
   const src = (key: string, b: IntentBoard) => sourceFromKey(key, b)
 
-  it('a card onto a different unit: only identical units merge', () => {
-    const b = withUnits([], [U('frost')], { offers: [unitOffer(1, U('ember'))] })
+  it('a card onto a different unit that is no fusion partner: refused', () => {
+    const b = withUnits([], [U('stone')], { offers: [unitOffer(1, U('ember'))] })
     expect(resolveDropIntent(src('shop-0', b), 'line-0', b)).toBe('invalid')
     expect(refusalReason(src('shop-0', b), 'line-0', b)).toBe('mismatch')
   })
@@ -260,6 +267,24 @@ describe('field merge — a shop card dropped on its twin in the arena', () => {
     const b = withUnits([], [U('ember', 2), U('ember')], { offers: [unitOffer(1, U('ember'))] })
     expect(resolveDropIntent(sourceFromKey('shop-0', b), 'line-1', b)).toBe('merge')
     expect(resolveDropIntent(sourceFromKey('shop-0', b), 'line-0', b)).toBe('invalid')
+  })
+})
+
+describe('fuseBlock — two families that did not fuse say why', () => {
+  it('nothing to say when the pair fuses', () => {
+    expect(fuseBlock(U('ember'), U('sky'))).toBeNull()
+  })
+  it('different ranks, and ranks past the end of the fusion line', () => {
+    expect(fuseBlock(U('ember', 1), U('sky', 2))).toEqual({ reason: 'fuseRank' })
+    expect(fuseBlock(U('ember', 5), U('sky', 5))).toBeNull()
+    expect(fuseBlock(U('ember', 6), U('sky', 6))).toEqual({ reason: 'fuseMax', n: 5 })
+  })
+  it('families that are no pair; a fusion itself has no partner to name', () => {
+    expect(fuseBlock(U('ember'), U('stone'))).toEqual({ reason: 'fuseNoPair' })
+    expect(fuseBlock(U('phoenix', 2), U('ember', 2))).toBeNull()
+  })
+  it('stays quiet for one family', () => {
+    expect(fuseBlock(U('ember', 1), U('ember', 2))).toBeNull()
   })
 })
 

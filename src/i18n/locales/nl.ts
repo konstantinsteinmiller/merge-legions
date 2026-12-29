@@ -360,7 +360,7 @@ export default {
     'fusionTease': { 'caption': 'Een nieuwe fusie wacht!', 'aria': 'Fusietip: {a} en {b} smelten samen tot een nieuwe eenheid' },
     'rival': { 'unknown': 'Rivaliserend legioen', 'round': 'Ronde {n}', 'aria': 'Volgende tegenstander: {name}, ronde {n}' },
     'hint': { 'merge': 'Twee gelijke worden één sterkere!', 'mergeRankUp': 'Fuseer eenheden om in rang te stijgen!' },
-    'rows': { 'front': 'Voor +20% HP', 'back': 'Achter +20% SCHADE' }, 'nudge': { 'benchTitle': 'Bankeenheden vechten niet', 'benchBody': 'Sleep hem naar de linie!', 'emptyTitle': 'Je linie is leeg', 'emptyBody': 'Sleep een eenheid naar de linie!' }, 'drop': { 'gold': 'Niet genoeg goud', 'mismatch': 'Alleen gelijke eenheden versmelten. Zet hem op een vrij plateau of op zijn tweeling.', 'maxRank': 'Hoogste rang: deze versmelten niet verder', 'skillSlot': 'Relikwieën horen in de relikwievakken', 'skillOwned': 'Dit relikwie heb je al', 'skillsFull': 'Alle relikwievakken zijn vol', 'pactTarget': 'Zielenpact heeft een zwakkere eenheid nodig om te offeren', 'sold': 'Al gekocht', 'onPad': 'Zet hem op een plateau in je linie', 'benched': '{name} zit nu op de bank en vecht niet mee' },
+    'rows': { 'front': 'Voor +20% HP', 'back': 'Achter +20% SCHADE' }, 'nudge': { 'benchTitle': 'Bankeenheden vechten niet', 'benchBody': 'Sleep hem naar de linie!', 'emptyTitle': 'Je linie is leeg', 'emptyBody': 'Sleep een eenheid naar de linie!' }, 'drop': { 'gold': 'Niet genoeg goud', 'mismatch': 'Alleen gelijke eenheden versmelten. Zet hem op een vrij plateau of op zijn tweeling.', 'maxRank': 'Hoogste rang: deze versmelten niet verder', 'skillSlot': 'Relikwieën horen in de relikwievakken', 'skillOwned': 'Dit relikwie heb je al', 'skillsFull': 'Alle relikwievakken zijn vol', 'pactTarget': 'Zielenpact heeft een zwakkere eenheid nodig om te offeren', 'sold': 'Al gekocht', 'onPad': 'Zet hem op een plateau in je linie', 'benched': '{name} zit nu op de bank en vecht niet mee', 'fuseRank': '{a} + {b}: fusie alleen bij gelijke rang', 'fuseMax': '{a} + {b}: fusie alleen tot rang {n}', 'fuseNoPair': '{a} fuseert alleen met: {b}' },
     'fight': 'Vecht',
     'recap': {
       // The next opponent under a round 1–4 victory. {n} = round number.
@@ -558,7 +558,7 @@ export default {
       'unlockTrophies': 'Komt vrij bij {n} trofeeën',
       'rank': 'Vorm {n}',
       'mergeHint': 'Fuseer twee {name} om te ontdekken',
-      'fusionHint': "Fuseer een {a} en een {b} van dezelfde rang (ronde 5+)",
+      'fusionHint': "Fuseer een {a} en een {b} van dezelfde rang",
       'buyHint': 'Te koop in de winkel',
       'tapHint': 'Tik op een vorm om de naam te zien',
       'unknown': 'Onontdekte vorm',
@@ -613,7 +613,7 @@ export default {
       'slotTitle': '6e gevechtsvak ontgrendeld!',
       'slotBody': 'Je linie past nu 6 eenheden.',
       'fusionsTitle': 'Familiefusies',
-      'fusionsHint': 'Vanaf ronde 5: voeg de T1\'s van twee families samen tot een nieuwe eenheid!',
+      'fusionsHint': 'Voeg de T1\'s van twee families samen tot een nieuwe eenheid!',
       'fusionAria': '{name}: voeg {a} en {b} samen',
       'crowned': 'Gekroond!',
       'defeat': 'Het Legioen valt',

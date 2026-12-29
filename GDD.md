@@ -214,7 +214,7 @@ mirrors a sentence into a screen-reader live region (`legionLessons.*`).
 | soulPact | Soul Pact offered | arc pact card → best unit | `soulPact` |
 | reroll | reroll revealed | reroll button reveal-pops + wiggle | `reroll` |
 | sell | sell revealed, bench full | shop area morphs to a coin zone, arc lowest unit → it | `sell` |
-| freeze | freeze revealed | ice glint on the best card's snowflake | `freeze` |
+| freeze | run 2 (the snowflake itself is there from run 1) | ice glint on the best card's snowflake | `freeze` |
 | hearts | first heart lost / forgiven | the heart cracks (shards) then heals / hearts glow | auto |
 | crownPath | first win | the win pip fills with a fly-in from the arena | auto |
 | boss | first boss round | boss silhouette looms in the portal before the intro | auto |
@@ -232,7 +232,7 @@ and a soft glow until first use.
 | league | the first round win |
 | reroll | run 1 round 6 (after the first boss), or any later run |
 | sell | run 2 — or earlier, the first time a buy is blocked by a full bench |
-| freeze | run 3 |
+| freeze | always (every shop but the prologue's) |
 | achievements | the first achievement unlocks |
 | battlePass | the first run ends |
 | leaderboard | the first run ends |

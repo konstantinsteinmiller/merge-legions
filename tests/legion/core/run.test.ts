@@ -191,7 +191,7 @@ describe('buy', () => {
   })
 
   it('an explicit drop onto an empty slot places there; onto a different unit is refused', () => {
-    const s = deepFreeze(withBoard(freshRun(), { bench: [u('frost', 1)], offers: [unitCard(1, 'ember', 1)] }))
+    const s = deepFreeze(withBoard(freshRun(), { bench: [u('stone', 1)], offers: [unitCard(1, 'ember', 1)] }))
     expect(buy(s, 0, { zone: 'line', index: 3 })).toMatchObject({ ok: true, to: { zone: 'line', index: 3 } })
     expect(buy(s, 0, { zone: 'bench', index: 0 })).toMatchObject({ ok: false, reason: 'mismatch' })
   })
@@ -585,7 +585,7 @@ describe('closeRecap / crown / hearts / second chance', () => {
 describe('derived helpers', () => {
   it('mergeTargets marks every unit that has a mergeable twin', () => {
     const s = withBoard(freshRun(), {
-      bench: [u('ember', 1), u('frost', 1), u('sky', 10), u('sky', 10)],
+      bench: [u('ember', 1), u('curio', 1), u('sky', 10), u('sky', 10)],
       line: [u('ember', 1), u('stone', 2)]
     })
     expect([...mergeTargetKeys(s)].sort()).toEqual(['bench-0', 'line-0'])

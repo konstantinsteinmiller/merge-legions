@@ -19,7 +19,7 @@ import {
   tuneSide
 } from '@/game/legion/bots'
 import { STARTER_FAMILIES, FAMILY_ORDER, FAMILIES } from '@/game/legion/families'
-import { CROSS_MERGE_FROM_ROUND } from '@/game/legion/shop'
+import { ENEMY_FUSION_FROM_ROUND } from '@/game/legion/shop'
 import { LINE_BASE, RELIC_SLOTS } from '@/game/legion/constants'
 import { lineTraits, unitPower } from '@/game/legion/stats'
 import { ALL_BOSSES, bossLevelForRound } from '@/game/legion/enemies'
@@ -61,7 +61,7 @@ describe('the virtual player (botArmy / botSide)', () => {
         expect(army.line).toHaveLength(LINE_BASE) // bots keep the 5-slot line
         expect(army.line.filter(Boolean).length).toBeGreaterThan(0)
         // its own families, or (round 5+) a fusion of two of them
-        const fusionOk = (f: FamilyId): boolean => !!FAMILIES[f].parents && FAMILIES[f].parents!.every((q) => STARTER_FAMILIES.includes(q)) && round >= CROSS_MERGE_FROM_ROUND
+        const fusionOk = (f: FamilyId): boolean => !!FAMILIES[f].parents && FAMILIES[f].parents!.every((q) => STARTER_FAMILIES.includes(q)) && round >= ENEMY_FUSION_FROM_ROUND
         for (const u of [...army.line, ...army.bench]) if (u && !fusionOk(u.family)) expect(STARTER_FAMILIES).toContain(u.family)
         expect(army.relics.length).toBeLessThanOrEqual(RELIC_SLOTS)
         expect(army.relics).not.toContain('soulPact')

@@ -34,7 +34,7 @@ import {
   isBossRound, maxOfferRank, sellValue
 } from '@/game/legion/constants'
 import { createRng, hashSeed, type Rng } from '@/game/legion/rng'
-import { canMergePair, crossMergeResult, rollShop } from '@/game/legion/shop'
+import { ENEMY_FUSION_FROM_ROUND, canMergePair, crossMergeResult, rollShop } from '@/game/legion/shop'
 import { lineTraits, unitPower } from '@/game/legion/stats'
 import { ALL_BOSSES, WALKER_DEFS, bossLevelForRound, bossNameKey } from '@/game/legion/enemies'
 import { tunePower } from '@/game/legion/tuning'
@@ -242,6 +242,10 @@ export interface BotArmy {
 
 const BOARD_SIZE = BENCH_SIZE + LINE_BASE
 
+/** A bot's fusion: the player's rule, but only from `ENEMY_FUSION_FROM_ROUND` on. */
+const enemyFusion = (a: UnitRef, b: UnitRef, round: number): UnitRef | null =>
+  round >= ENEMY_FUSION_FROM_ROUND ? crossMergeResult(a, b) : null
+
 /** From this round a sharp bot spends on relics even with room in its line. */
 const SHARP_RELIC_FROM_ROUND = 5
 
@@ -250,7 +254,7 @@ const SHARP_RELIC_FROM_ROUND = 5
 const shopHasValue = (offers: readonly ShopOffer[], owned: readonly UnitRef[], round: number): boolean => {
   const top = maxOfferRank(round)
   return offers.some((o) => o.kind === 'unit' && !!o.unit &&
-    ((top > 1 && o.unit.rank >= top) || owned.some((u) => canMergePair(u, o.unit!) || !!crossMergeResult(u, o.unit!, round))))
+    ((top > 1 && o.unit.rank >= top) || owned.some((u) => canMergePair(u, o.unit!) || !!enemyFusion(u, o.unit!, round))))
 }
 
 /**
@@ -269,7 +273,7 @@ const mergeAll = (units: UnitRef[], round = 0): UnitRef[] => {
     }
     for (let i = 0; i < out.length && !pair; i++) {
       for (let j = i + 1; j < out.length; j++) {
-        const f = crossMergeResult(out[i]!, out[j]!, round)
+        const f = enemyFusion(out[i]!, out[j]!, round)
         if (f) { pair = [i, j]; made = f; break }
       }
     }
@@ -294,7 +298,7 @@ const offerValue = (unit: UnitRef, owned: readonly UnitRef[], round = 0): number
   if (!twin) {
     // a fusion partner: the two bodies become the fusion one rank up
     for (const o of owned) {
-      const f = crossMergeResult(o, unit, round)
+      const f = enemyFusion(o, unit, round)
       if (f) return unitPower(f) - unitPower(o) + unitPower(unit) * 0.35
     }
     return unitPower(unit)
@@ -419,7 +423,7 @@ export const botArmy = (a: BotArgs): BotArmy => {
       }
       if (best < 0) break
       const unit = offers[best]!.unit!
-      const mergesNow = units.some((o) => canMergePair(o, unit) || !!crossMergeResult(o, unit, r))
+      const mergesNow = units.some((o) => canMergePair(o, unit) || !!enemyFusion(o, unit, r))
       if (units.length >= BOARD_SIZE && !mergesNow) {
         // Board full: sell the weakest if the card is clearly better.
         const weakest = units.reduce((w, u) => (unitPower(u) < unitPower(w) ? u : w), units[0]!)

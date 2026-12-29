@@ -183,7 +183,7 @@ export const mergeTargetKeys = (s: RunState): Set<string> => {
   const out = new Set<string>()
   for (let i = 0; i < all.length; i++) {
     for (let j = i + 1; j < all.length; j++) {
-      if (mergeResult(all[i]!.unit, all[j]!.unit, s.round)) {
+      if (mergeResult(all[i]!.unit, all[j]!.unit)) {
         out.add(locKey(all[i]!.loc))
         out.add(locKey(all[j]!.loc))
       }
@@ -387,7 +387,7 @@ export const buy = (s: RunState, offerIndex: number, to?: UnitLoc): BuyResult =>
     target = to
     occupant = unitAt(s, to)
     if (occupant) {
-      mergedRef = mergeResult(occupant, offer.unit, s.round)
+      mergedRef = mergeResult(occupant, offer.unit)
       if (!mergedRef) return blocked(s, isTwin(occupant, offer.unit) ? 'maxRank' : 'mismatch')
     }
   } else {
@@ -487,8 +487,8 @@ export const moveUnit = (s: RunState, from: UnitLoc, to: UnitLoc): MoveResult =>
     put(d, to, unit)
     return { ok: true, state: d, kind: 'moved', from, to, unit, displaced: null, merged: null }
   }
-  // A twin (or, from round 5, a fusion pair at the same rank) merges into `to`; anything else swaps.
-  const mergedRef = mergeResult(unit, other, s.round)
+  // A twin (or a fusion pair at the same rank) merges into `to`; anything else swaps.
+  const mergedRef = mergeResult(unit, other)
   if (mergedRef || isTwin(unit, other)) {
     if (!mergedRef) return blocked(s, 'maxRank')
     const result = mint(d, mergedRef)

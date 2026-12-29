@@ -360,7 +360,7 @@ export default {
     'fusionTease': { 'caption': '¡Te espera una nueva fusión!', 'aria': 'Pista de fusión: {a} y {b} se fusionan en una nueva unidad' },
     'rival': { 'unknown': 'Legión rival', 'round': 'Ronda {n}', 'aria': 'Próximo rival: {name}, ronda {n}' },
     'hint': { 'merge': '¡Dos iguales forman uno más fuerte!', 'mergeRankUp': '¡Fusiona unidades para subir de rango!' },
-    'rows': { 'front': 'Delante +20% PV', 'back': 'Detrás +20% DAÑO' }, 'nudge': { 'benchTitle': 'Las unidades del banco no luchan', 'benchBody': '¡Arrástrala a la línea!', 'emptyTitle': 'Tu línea está vacía', 'emptyBody': '¡Arrastra una unidad a la línea!' }, 'drop': { 'gold': 'No tienes suficiente oro', 'mismatch': 'Solo se fusionan unidades idénticas. Suéltala en una plataforma libre o en su gemela.', 'maxRank': 'Rango máximo: ya no pueden fusionarse más', 'skillSlot': 'Las reliquias van en sus casillas', 'skillOwned': 'Ya tienes esta reliquia', 'skillsFull': 'Todas las casillas de reliquias están llenas', 'pactTarget': 'El Pacto de Almas necesita una unidad más débil para sacrificar', 'sold': 'Ya comprado', 'onPad': 'Suéltala en una plataforma de tu línea', 'benched': '{name} pasó al banco y no lucha en este combate' },
+    'rows': { 'front': 'Delante +20% PV', 'back': 'Detrás +20% DAÑO' }, 'nudge': { 'benchTitle': 'Las unidades del banco no luchan', 'benchBody': '¡Arrástrala a la línea!', 'emptyTitle': 'Tu línea está vacía', 'emptyBody': '¡Arrastra una unidad a la línea!' }, 'drop': { 'gold': 'No tienes suficiente oro', 'mismatch': 'Solo se fusionan unidades idénticas. Suéltala en una plataforma libre o en su gemela.', 'maxRank': 'Rango máximo: ya no pueden fusionarse más', 'skillSlot': 'Las reliquias van en sus casillas', 'skillOwned': 'Ya tienes esta reliquia', 'skillsFull': 'Todas las casillas de reliquias están llenas', 'pactTarget': 'El Pacto de Almas necesita una unidad más débil para sacrificar', 'sold': 'Ya comprado', 'onPad': 'Suéltala en una plataforma de tu línea', 'benched': '{name} pasó al banco y no lucha en este combate', 'fuseRank': '{a} + {b}: solo se fusionan con el mismo rango', 'fuseMax': '{a} + {b}: solo se fusionan hasta el rango {n}', 'fuseNoPair': '{a} solo se fusiona con: {b}' },
     // The one word on the thumb-zone button.
     'fight': 'Luchar',
     'recap': {
@@ -577,7 +577,7 @@ export default {
       'unlockTrophies': 'Se une a los {n} trofeos',
       'rank': 'Forma {n}',
       'mergeHint': 'Fusiona dos {name} para descubrir',
-      'fusionHint': "Fusiona un {a} y un {b} del mismo rango (ronda 5+)",
+      'fusionHint': "Fusiona un {a} y un {b} del mismo rango",
       'buyHint': 'Disponible en la tienda',
       'tapHint': 'Toca una forma para ver su nombre',
       'unknown': 'Forma sin descubrir',
@@ -634,7 +634,7 @@ export default {
       'slotTitle': '¡6.ª plataforma desbloqueada!',
       'slotBody': 'Tu línea ahora admite 6 unidades.',
       'fusionsTitle': 'Fusiones entre familias',
-      'fusionsHint': 'Desde la ronda 5, ¡fusiona los T1 de dos familias en una nueva unidad!',
+      'fusionsHint': '¡Fusiona los T1 de dos familias en una nueva unidad!',
       'fusionAria': '{name}: fusiona {a} y {b}',
       'crowned': '¡Coronado!',
       'defeat': 'La Legión cae',

@@ -30,7 +30,6 @@ import RelicIcon from '@/components/legion/RelicIcon.vue'
 import IconCoin from '@/components/icons/IconCoin.vue'
 import FamilyGlyph from '@/components/legion/FamilyGlyph.vue'
 import { FAMILIES } from '@/game/legion/families'
-import { featureVisible, featureFresh } from '@/use/useFeatureReveal'
 import type { ShopOffer } from '@/game/legion/types'
 import { runeIconSrc, runeKitSrc } from '@/use/useRuneKit'
 import { shippedSrc } from '@/use/useArtOverrides'
@@ -92,7 +91,8 @@ const ariaLabel = computed(() => {
 const legion = useLegionRun()
 const badge = computed(() => twinBadge(props.offer, [...legion.line.value, ...legion.bench.value], legion.run.value.runIndex, legion.round.value))
 
-const canFreeze = computed(() => featureVisible('freeze') && !props.offer.sold)
+// In every shop of every run (owner, 2026-12-29); only the prologue's one free card has nothing to keep.
+const canFreeze = computed(() => !props.offer.sold && !legion.run.value.showOff)
 
 /** The pointer pipeline does the work; the listener only marks the card as a
  *  tap target for the browser's touch adjustment (see the header). */
@@ -157,7 +157,7 @@ const markTappable = (): void => {}
       :data-lesson="'freeze-' + index"
       :aria-label="offer.frozen ? t('legion.aria.unfreeze') : t('legion.aria.freeze')"
       :aria-pressed="offer.frozen"
-      :class="{ 'is-on': offer.frozen, 'reveal-pop reveal-fresh': featureFresh('freeze') }"
+      :class="{ 'is-on': offer.frozen }"
       @click.stop="emit('freeze', index)"
     )
       img.freeze-btn__art(v-if="freezeArt" :src="freezeArt" alt="" draggable="false")

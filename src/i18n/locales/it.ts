@@ -360,7 +360,7 @@ export default {
     'fusionTease': { 'caption': 'Ti aspetta una nuova fusione!', 'aria': 'Indizio di fusione: {a} e {b} si fondono in una nuova unità' },
     'rival': { 'unknown': 'Legione rivale', 'round': 'Round {n}', 'aria': 'Prossimo avversario: {name}, round {n}' },
     'hint': { 'merge': 'Due uguali ne fanno uno più forte!', 'mergeRankUp': 'Fondi le unità per salire di rango!' },
-    'rows': { 'front': 'Avanti +20% PS', 'back': 'Dietro +20% DAN' }, 'nudge': { 'benchTitle': 'Le unità in panchina non combattono', 'benchBody': 'Trascinala nella linea!', 'emptyTitle': 'La tua linea è vuota', 'emptyBody': 'Trascina un\'unità nella linea!' }, 'drop': { 'gold': 'Oro insufficiente', 'mismatch': 'Si fondono solo unità identiche. Lasciala su una piattaforma libera o sulla sua gemella.', 'maxRank': 'Rango massimo: non possono fondersi oltre', 'skillSlot': 'Le reliquie vanno negli slot reliquia', 'skillOwned': 'Hai già questa reliquia', 'skillsFull': 'Tutti gli slot reliquia sono pieni', 'pactTarget': 'Il Patto delle Anime richiede un\'unità più debole da sacrificare', 'sold': 'Già acquistato', 'onPad': 'Lasciala su una piattaforma della tua linea', 'benched': '{name} è finito in panchina e salta questo scontro' },
+    'rows': { 'front': 'Avanti +20% PS', 'back': 'Dietro +20% DAN' }, 'nudge': { 'benchTitle': 'Le unità in panchina non combattono', 'benchBody': 'Trascinala nella linea!', 'emptyTitle': 'La tua linea è vuota', 'emptyBody': 'Trascina un\'unità nella linea!' }, 'drop': { 'gold': 'Oro insufficiente', 'mismatch': 'Si fondono solo unità identiche. Lasciala su una piattaforma libera o sulla sua gemella.', 'maxRank': 'Rango massimo: non possono fondersi oltre', 'skillSlot': 'Le reliquie vanno negli slot reliquia', 'skillOwned': 'Hai già questa reliquia', 'skillsFull': 'Tutti gli slot reliquia sono pieni', 'pactTarget': 'Il Patto delle Anime richiede un\'unità più debole da sacrificare', 'sold': 'Già acquistato', 'onPad': 'Lasciala su una piattaforma della tua linea', 'benched': '{name} è finito in panchina e salta questo scontro', 'fuseRank': '{a} + {b}: si fondono solo allo stesso grado', 'fuseMax': '{a} + {b}: si fondono solo fino al grado {n}', 'fuseNoPair': '{a} si fonde solo con: {b}' },
     // The one word on the thumb-zone button.
     'fight': 'Combatti',
     'recap': {
@@ -577,7 +577,7 @@ export default {
       'unlockTrophies': 'Arriva a {n} trofei',
       'rank': 'Forma {n}',
       'mergeHint': 'Fondi due {name} per scoprire',
-      'fusionHint': "Fondi un {a} e un {b} dello stesso grado (round 5+)",
+      'fusionHint': "Fondi un {a} e un {b} dello stesso grado",
       'buyHint': 'Disponibile nel negozio',
       'tapHint': 'Tocca una forma per vederne il nome',
       'unknown': 'Forma sconosciuta',
@@ -634,7 +634,7 @@ export default {
       'slotTitle': '6ª piattaforma sbloccata!',
       'slotBody': 'La tua linea ora contiene 6 unità.',
       'fusionsTitle': 'Fusioni tra famiglie',
-      'fusionsHint': 'Dal round 5, fondi i T1 di due famiglie in una nuova unità!',
+      'fusionsHint': 'Fondi i T1 di due famiglie in una nuova unità!',
       'fusionAria': '{name}: fondi {a} e {b}',
       'crowned': 'Incoronato!',
       'defeat': 'La Legione cade',

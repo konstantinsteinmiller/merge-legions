@@ -265,7 +265,7 @@ export default {
     'fusionTease': { 'caption': 'Fusi baru menantimu!', 'aria': 'Petunjuk fusi: {a} dan {b} bergabung menjadi unit baru' },
     'rival': { 'unknown': 'Legiun saingan', 'round': 'Ronde {n}', 'aria': 'Lawan berikutnya: {name}, ronde {n}' },
     'hint': { 'merge': 'Dua yang sama jadi satu yang lebih kuat!', 'mergeRankUp': 'Gabungkan unit untuk naik peringkat!' },
-    'rows': { 'front': 'Depan +20% HP', 'back': 'Belakang +20% DMG' }, 'nudge': { 'benchTitle': 'Unit di bangku tidak bertarung', 'benchBody': 'Seret ke barisan!', 'emptyTitle': 'Barisanmu kosong', 'emptyBody': 'Seret satu unit ke barisan!' }, 'drop': { 'gold': 'Emas tidak cukup', 'mismatch': 'Hanya unit identik yang bisa digabung. Lepaskan di landasan kosong atau di kembarannya.', 'maxRank': 'Peringkat maksimum: tidak bisa digabung lagi', 'skillSlot': 'Relik ditaruh di slot relik', 'skillOwned': 'Kamu sudah punya relik ini', 'skillsFull': 'Semua slot relik sudah penuh', 'pactTarget': 'Pakta Jiwa butuh unit yang lebih lemah untuk dikorbankan', 'sold': 'Sudah dibeli', 'onPad': 'Lepaskan di landasan di barisanmu', 'benched': '{name} pindah ke bangku dan tidak ikut bertarung kali ini' },
+    'rows': { 'front': 'Depan +20% HP', 'back': 'Belakang +20% DMG' }, 'nudge': { 'benchTitle': 'Unit di bangku tidak bertarung', 'benchBody': 'Seret ke barisan!', 'emptyTitle': 'Barisanmu kosong', 'emptyBody': 'Seret satu unit ke barisan!' }, 'drop': { 'gold': 'Emas tidak cukup', 'mismatch': 'Hanya unit identik yang bisa digabung. Lepaskan di landasan kosong atau di kembarannya.', 'maxRank': 'Peringkat maksimum: tidak bisa digabung lagi', 'skillSlot': 'Relik ditaruh di slot relik', 'skillOwned': 'Kamu sudah punya relik ini', 'skillsFull': 'Semua slot relik sudah penuh', 'pactTarget': 'Pakta Jiwa butuh unit yang lebih lemah untuk dikorbankan', 'sold': 'Sudah dibeli', 'onPad': 'Lepaskan di landasan di barisanmu', 'benched': '{name} pindah ke bangku dan tidak ikut bertarung kali ini', 'fuseRank': '{a} + {b}: hanya bisa fusi di peringkat yang sama', 'fuseMax': '{a} + {b}: hanya bisa fusi sampai peringkat {n}', 'fuseNoPair': '{a} hanya bisa fusi dengan: {b}' },
     'fight': 'Tempur',
     'recap': {
       // The next opponent under a round 1–4 victory. {n} = round number.
@@ -461,7 +461,7 @@ export default {
       'unlockTrophies': 'Bergabung di {n} trofi',
       'rank': 'Wujud {n}',
       'mergeHint': 'Gabungkan dua {name} untuk menemukan',
-      'fusionHint': "Gabungkan {a} dan {b} berperingkat sama (ronde 5+)",
+      'fusionHint': "Gabungkan {a} dan {b} berperingkat sama",
       'buyHint': 'Ada di toko',
       'tapHint': 'Ketuk wujud untuk melihat namanya',
       'unknown': 'Wujud belum ditemukan',
@@ -515,7 +515,7 @@ export default {
       'slotTitle': 'Panggung tempur ke-6 terbuka!',
       'slotBody': 'Barisanmu kini memuat 6 unit.',
       'fusionsTitle': 'Fusi antar-keluarga',
-      'fusionsHint': 'Mulai ronde 5, gabungkan T1 dari dua keluarga menjadi unit baru!',
+      'fusionsHint': 'Gabungkan T1 dari dua keluarga menjadi unit baru!',
       'fusionAria': '{name}: gabungkan {a} dan {b}',
       'crowned': 'Bermahkota!',
       'defeat': 'Legiun Tumbang',

@@ -383,7 +383,7 @@ export default {
     'fusionTease': { 'caption': 'A new fusion awaits!', 'aria': 'Fusion hint: {a} and {b} merge into a new unit' },
     'rival': { 'unknown': 'Rival legion', 'round': 'Round {n}', 'aria': 'Next opponent: {name}, round {n}' },
     'hint': { 'merge': 'Two alike make one stronger!', 'mergeRankUp': 'Merge Units to rank up!' },
-    'rows': { 'front': 'Front +20% HP', 'back': 'Back +20% DMG' }, 'nudge': { 'benchTitle': 'Bench units don\'t fight', 'benchBody': 'Drag it onto the line!', 'emptyTitle': 'Your line is empty', 'emptyBody': 'Drag a unit onto the line!' }, 'drop': { 'gold': 'Not enough gold', 'mismatch': 'Only identical units merge. Drop it on an empty pad or its twin.', 'maxRank': 'Max rank: these can\'t merge any further', 'skillSlot': 'Relics go in the relic slots', 'skillOwned': 'You already have this relic', 'skillsFull': 'All relic slots are full', 'pactTarget': 'Soul Pact needs a weaker unit to sacrifice', 'sold': 'Already bought', 'onPad': 'Drop it on a pad in your line', 'benched': '{name} moved to the bench and sits this fight out' },
+    'rows': { 'front': 'Front +20% HP', 'back': 'Back +20% DMG' }, 'nudge': { 'benchTitle': 'Bench units don\'t fight', 'benchBody': 'Drag it onto the line!', 'emptyTitle': 'Your line is empty', 'emptyBody': 'Drag a unit onto the line!' }, 'drop': { 'gold': 'Not enough gold', 'mismatch': 'Only identical units merge. Drop it on an empty pad or its twin.', 'maxRank': 'Max rank: these can\'t merge any further', 'skillSlot': 'Relics go in the relic slots', 'skillOwned': 'You already have this relic', 'skillsFull': 'All relic slots are full', 'pactTarget': 'Soul Pact needs a weaker unit to sacrifice', 'sold': 'Already bought', 'onPad': 'Drop it on a pad in your line', 'benched': '{name} moved to the bench and sits this fight out', 'fuseRank': '{a} + {b}: they only fuse at the same rank', 'fuseMax': '{a} + {b}: they only fuse up to rank {n}', 'fuseNoPair': '{a} only fuses with: {b}' },
     // The one word on the thumb-zone button.
     'fight': 'Fight',
     'recap': {
@@ -601,7 +601,7 @@ export default {
       'unlockTrophies': 'Joins at {n} trophies',
       'rank': 'Form {n}',
       'mergeHint': 'Merge two {name} to discover',
-      'fusionHint': "Merge {a} with {b} of the same rank (round 5+)",
+      'fusionHint': "Merge {a} with {b} of the same rank",
       'buyHint': 'Found in the shop',
       'tapHint': 'Tap a form to see its name',
       'unknown': 'Undiscovered form',
@@ -658,7 +658,7 @@ export default {
       'slotTitle': '6th battle pad unlocked!',
       'slotBody': 'Your line now holds 6 units.',
       'fusionsTitle': 'Cross-family fusions',
-      'fusionsHint': 'From round 5, merge two families\' T1s into a new unit!',
+      'fusionsHint': 'Merge two families\' T1s into a new unit!',
       'fusionAria': '{name}: merge {a} and {b}',
       'crowned': 'Crowned!',
       'defeat': 'The Legion Falls',

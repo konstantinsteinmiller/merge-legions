@@ -360,7 +360,7 @@ export default {
     'fusionTease': { 'caption': 'Czeka nowa fuzja!', 'aria': 'Wskazówka fuzji: {a} i {b} łączą się w nową jednostkę' },
     'rival': { 'unknown': 'Wrogi legion', 'round': 'Runda {n}', 'aria': 'Następny rywal: {name}, runda {n}' },
     'hint': { 'merge': 'Dwa takie same dają jednego silniejszego!', 'mergeRankUp': 'Łącz jednostki, by awansować!' },
-    'rows': { 'front': 'Przód +20% PŻ', 'back': 'Tył +20% OBR' }, 'nudge': { 'benchTitle': 'Jednostki z ławki nie walczą', 'benchBody': 'Przeciągnij ją na linię!', 'emptyTitle': 'Twoja linia jest pusta', 'emptyBody': 'Przeciągnij jednostkę na linię!' }, 'drop': { 'gold': 'Za mało złota', 'mismatch': 'Łączą się tylko identyczne jednostki. Upuść ją na wolne pole lub na jej bliźniaka.', 'maxRank': 'Maksymalna ranga: tych nie da się już łączyć', 'skillSlot': 'Relikwie trafiają do slotów relikwii', 'skillOwned': 'Masz już tę relikwię', 'skillsFull': 'Wszystkie sloty relikwii są zajęte', 'pactTarget': 'Pakt Dusz wymaga słabszej jednostki do poświęcenia', 'sold': 'Już kupione', 'onPad': 'Upuść ją na polu w swojej linii', 'benched': '{name} trafia na ławkę i nie walczy w tej bitwie' },
+    'rows': { 'front': 'Przód +20% PŻ', 'back': 'Tył +20% OBR' }, 'nudge': { 'benchTitle': 'Jednostki z ławki nie walczą', 'benchBody': 'Przeciągnij ją na linię!', 'emptyTitle': 'Twoja linia jest pusta', 'emptyBody': 'Przeciągnij jednostkę na linię!' }, 'drop': { 'gold': 'Za mało złota', 'mismatch': 'Łączą się tylko identyczne jednostki. Upuść ją na wolne pole lub na jej bliźniaka.', 'maxRank': 'Maksymalna ranga: tych nie da się już łączyć', 'skillSlot': 'Relikwie trafiają do slotów relikwii', 'skillOwned': 'Masz już tę relikwię', 'skillsFull': 'Wszystkie sloty relikwii są zajęte', 'pactTarget': 'Pakt Dusz wymaga słabszej jednostki do poświęcenia', 'sold': 'Już kupione', 'onPad': 'Upuść ją na polu w swojej linii', 'benched': '{name} trafia na ławkę i nie walczy w tej bitwie', 'fuseRank': '{a} + {b}: fuzja tylko przy tej samej randze', 'fuseMax': '{a} + {b}: fuzja tylko do rangi {n}', 'fuseNoPair': '{a} – fuzja tylko z: {b}' },
     'fight': 'Walcz',
     'recap': {
       // The next opponent under a round 1–4 victory. {n} = round number.
@@ -558,7 +558,7 @@ export default {
       'unlockTrophies': 'Potrzeba trofeów: {n}',
       'rank': 'Forma {n}',
       'mergeHint': 'Połącz 2× {name}, aby odkryć',
-      'fusionHint': "Połącz {a} i {b} tej samej rangi (runda 5+)",
+      'fusionHint': "Połącz {a} i {b} tej samej rangi",
       'buyHint': 'Do kupienia w sklepie',
       'tapHint': 'Dotknij formy, aby zobaczyć jej nazwę',
       'unknown': 'Nieodkryta forma',
@@ -613,7 +613,7 @@ export default {
       'slotTitle': 'Odblokowano 6. pole bitwy!',
       'slotBody': 'Twoja linia mieści teraz 6 jednostek.',
       'fusionsTitle': 'Fuzje rodzin',
-      'fusionsHint': 'Od rundy 5 połącz T1 dwóch rodzin w nową jednostkę!',
+      'fusionsHint': 'Połącz T1 dwóch rodzin w nową jednostkę!',
       'fusionAria': '{name}: połącz {a} i {b}',
       'crowned': 'Koronacja!',
       'defeat': 'Legion upada',

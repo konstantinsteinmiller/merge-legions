@@ -23,7 +23,7 @@
  */
 import type { DropIntent } from '@/use/useLegionDragState'
 import type { RelicId, RunPhase, ShopOffer, UnitLoc, UnitRef } from '@/game/legion/types'
-import { maxRank } from '@/game/legion/families'
+import { fusionOf, isFusion, maxRank } from '@/game/legion/families'
 import { mergeResult } from '@/game/legion/shop'
 import { benchCapFor } from '@/game/legion/run'
 
@@ -66,8 +66,7 @@ export interface IntentBoard {
   /** Relics already owned (a relic can't be bought twice). */
   relics: readonly RelicId[]
   relicSlots: number
-  /** The run's round: cross-family merges (from round 5) and the open bench slots. Absent → round 99 rules off: no
-   *  cross merges, every bench slot open (tests and callers that only ask about twins). */
+  /** The run's round: the open bench slots. Absent → every bench slot open. */
   round?: number
 }
 
@@ -76,9 +75,6 @@ const slotLocked = (board: IntentBoard, zone: string, index: number): boolean =>
   (zone === 'bench' && board.round !== undefined && index >= benchCapFor(board.round) && !board.bench[index]) ||
   // the padlocked 6th line slot (until a run is won): past the run's own line
   (zone === 'line' && index >= board.line.length)
-
-/** What merging these two would make (twins, or a fusion pair from round 5), null for none. */
-const mergeOf = (board: IntentBoard, a: UnitRef, b: UnitRef): UnitRef | null => mergeResult(a, b, board.round ?? 0)
 
 export type DragSourceInfo =
   | { key: string; kind: 'owned'; loc: UnitLoc; unit: UnitRef }
@@ -165,7 +161,7 @@ export const resolveDropIntent = (
     if (slotLocked(board, target.zone, target.index)) return 'invalid'
     const there = unitAt(board, { zone: target.zone, index: target.index })
     if (!there) return src.loc.zone === 'bench' && target.zone === 'line' ? 'place' : 'move'
-    if (mergeOf(board, src.unit, there)) return 'merge'
+    if (mergeResult(src.unit, there)) return 'merge'
     // Identical capstones: `moveUnit` refuses them (no merge, no swap).
     if (isTwin(src.unit, there)) return 'invalid'
     return 'swap'
@@ -182,7 +178,7 @@ export const resolveDropIntent = (
     const there = unitAt(board, { zone: target.zone, index: target.index })
     if (!there) return 'buy'
     // Straight into a twin (or a fusion partner): `buy(i, to)` merges it there in one gesture.
-    if (offer.unit && mergeOf(board, offer.unit, there)) return 'merge'
+    if (offer.unit && mergeResult(offer.unit, there)) return 'merge'
     return 'invalid'
   }
 
@@ -245,6 +241,27 @@ export const refusalReason = (
   if (offer.relic && board.relics.includes(offer.relic)) return 'skillOwned'
   if (board.relics.length >= board.relicSlots) return 'skillsFull'
   return null
+}
+
+/** Why two units of different families did not fuse (`legion.drop.<reason>`). */
+export type FuseBlock =
+  | { reason: 'fuseRank' }               // the pair fuses, but only at the same rank
+  | { reason: 'fuseMax'; n: number }     // the pair fuses, but only up to this rank
+  | { reason: 'fuseNoPair' }             // these two families never fuse
+
+/**
+ * Why `a` onto `b` was no fusion. Without it the two just swap places and a
+ * move that worked a moment ago looks broken (owner, 2026-12-29). Null when they
+ * do merge or are one family.
+ */
+export const fuseBlock = (a: UnitRef, b: UnitRef): FuseBlock | null => {
+  if (a.family === b.family || mergeResult(a, b)) return null
+  const fusion = fusionOf(a.family, b.family)
+  if (!fusion) {
+    // (A fusion itself only merges with its twin; there is no partner to name.)
+    return !isFusion(a.family) && !isFusion(b.family) ? { reason: 'fuseNoPair' } : null
+  }
+  return a.rank !== b.rank ? { reason: 'fuseRank' } : { reason: 'fuseMax', n: maxRank(fusion) - 1 }
 }
 
 /**

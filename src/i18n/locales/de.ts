@@ -360,7 +360,7 @@ export default {
     'fusionTease': { 'caption': 'Eine neue Fusion wartet!', 'aria': 'Fusionshinweis: {a} und {b} verschmelzen zu einer neuen Einheit' },
     'rival': { 'unknown': 'Rivalen-Legion', 'round': 'Runde {n}', 'aria': 'Nächster Gegner: {name}, Runde {n}' },
     'hint': { 'merge': 'Zwei gleiche ergeben einen stärkeren!', 'mergeRankUp': 'Verschmilz Einheiten zum Aufsteigen!' },
-    'rows': { 'front': 'Vorne +20% LP', 'back': 'Hinten +20% SCH' }, 'nudge': { 'benchTitle': 'Bankeinheiten kämpfen nicht', 'benchBody': 'Zieh sie in die Reihe!', 'emptyTitle': 'Deine Reihe ist leer', 'emptyBody': 'Zieh eine Einheit in die Reihe!' }, 'drop': { 'gold': 'Nicht genug Gold', 'mismatch': 'Nur gleiche Einheiten verschmelzen. Leg sie auf ein freies Feld oder ihren Zwilling.', 'maxRank': 'Höchster Rang: Diese verschmelzen nicht weiter', 'skillSlot': 'Relikte gehören in die Relikt-Plätze', 'skillOwned': 'Dieses Relikt hast du schon', 'skillsFull': 'Alle Relikt-Plätze sind belegt', 'pactTarget': 'Seelenpakt braucht eine schwächere Einheit als Opfer', 'sold': 'Schon gekauft', 'onPad': 'Leg sie auf ein Feld in deiner Reihe', 'benched': '{name} sitzt jetzt auf der Bank und kämpft nicht mit' },
+    'rows': { 'front': 'Vorne +20% LP', 'back': 'Hinten +20% SCH' }, 'nudge': { 'benchTitle': 'Bankeinheiten kämpfen nicht', 'benchBody': 'Zieh sie in die Reihe!', 'emptyTitle': 'Deine Reihe ist leer', 'emptyBody': 'Zieh eine Einheit in die Reihe!' }, 'drop': { 'gold': 'Nicht genug Gold', 'mismatch': 'Nur gleiche Einheiten verschmelzen. Leg sie auf ein freies Feld oder ihren Zwilling.', 'maxRank': 'Höchster Rang: Diese verschmelzen nicht weiter', 'skillSlot': 'Relikte gehören in die Relikt-Plätze', 'skillOwned': 'Dieses Relikt hast du schon', 'skillsFull': 'Alle Relikt-Plätze sind belegt', 'pactTarget': 'Seelenpakt braucht eine schwächere Einheit als Opfer', 'sold': 'Schon gekauft', 'onPad': 'Leg sie auf ein Feld in deiner Reihe', 'benched': '{name} sitzt jetzt auf der Bank und kämpft nicht mit', 'fuseRank': '{a} + {b}: Fusion nur bei gleichem Rang', 'fuseMax': '{a} + {b}: Fusion nur bis Rang {n}', 'fuseNoPair': '{a} fusioniert nur mit: {b}' },
     // The one word on the thumb-zone button.
     'fight': 'Kämpfen',
     'recap': {
@@ -577,7 +577,7 @@ export default {
       'unlockTrophies': 'Kommt ab {n} Trophäen',
       'rank': 'Form {n}',
       'mergeHint': 'Verschmilz zwei {name} zum Entdecken',
-      'fusionHint': "Verschmilz {a} und {b} gleichen Rangs (ab Runde 5)",
+      'fusionHint': "Verschmilz {a} und {b} gleichen Rangs",
       'buyHint': 'Im Laden erhältlich',
       'tapHint': 'Tippe auf eine Form, um ihren Namen zu sehen',
       'unknown': 'Unentdeckte Form',
@@ -634,7 +634,7 @@ export default {
       'slotTitle': '6. Kampffeld freigeschaltet!',
       'slotBody': 'Deine Linie fasst jetzt 6 Einheiten.',
       'fusionsTitle': 'Familien-Fusionen',
-      'fusionsHint': 'Ab Runde 5: Verschmelze die T1 zweier Familien zu einer neuen Einheit!',
+      'fusionsHint': 'Verschmelze die T1 zweier Familien zu einer neuen Einheit!',
       'fusionAria': '{name}: verschmelze {a} und {b}',
       'crowned': 'Gekrönt!',
       'defeat': 'Die Legion fällt',

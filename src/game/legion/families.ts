@@ -21,8 +21,8 @@ export type BaseFamilyId = 'ember' | 'frost' | 'stone' | 'tide' | 'sky' | 'wild'
 /**
  * The six cross-family FUSION lines (owner, 2026-12-20; art painted 2026-12-13 in `art-sheets/concepts/fusion-*`).
  * A fusion is never sold: two units of ONE PAIR's families at the same rank merge into the pair's fusion one rank up
- * (two rank-1s → a rank-2 fusion; a fusion line has no rank 1 and ends at rank 6). From round 5 on (`shop.ts`
- * `CROSS_MERGE_FROM_ROUND`). Two identical fusions merge on like any twins. A fusion counts only toward its own
+ * (two rank-1s → a rank-2 fusion; a fusion line has no rank 1 and ends at rank 6). The player in any round, enemies from
+ * round 5 on (`shop.ts` `ENEMY_FUSION_FROM_ROUND`). Two identical fusions merge on like any twins. A fusion counts only toward its own
  * line trait (traits.ts `FUSION_TRAITS`), slightly stronger than a family trait.
  */
 export type FusionId = 'phoenix' | 'frostfire' | 'tempest' | 'glacier' | 'grove' | 'starfold'

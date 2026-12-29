@@ -102,15 +102,17 @@ export const isTwin = (a: UnitRef, b: UnitRef): boolean => a.family === b.family
 /** Two units that would merge: twins below the family's capstone rank. */
 export const canMergePair = (a: UnitRef, b: UnitRef): boolean => isTwin(a, b) && a.rank < maxRank(a.family)
 
-/** Cross-family merges open on this round of every run (owner, 2026-12-20: the round-5 shop introduces them). */
+/** The round whose shop guarantees a fusion card and shows the demo. The PLAYER may fuse in any round (owner, 2026-12-29). */
 export const CROSS_MERGE_FROM_ROUND = 5
+/** Enemy armies fuse from this round on, so the first rounds stay as easy as they were (owner, 2026-12-29). */
+export const ENEMY_FUSION_FROM_ROUND = 5
 
 /**
  * Two units of ONE fusion pair's families at the same rank → that pair's fusion one rank up (families.ts
- * `FUSION_ORDER`): two rank-1s make a rank-2 fusion, the line ends at rank 6. From `CROSS_MERGE_FROM_ROUND`.
+ * `FUSION_ORDER`): two rank-1s make a rank-2 fusion, the line ends at rank 6. No round gate: enemies ask bots.ts `enemyFusion`.
  */
-export const crossMergeResult = (a: UnitRef, b: UnitRef, round: number): UnitRef | null => {
-  if (round < CROSS_MERGE_FROM_ROUND || a.rank !== b.rank) return null
+export const crossMergeResult = (a: UnitRef, b: UnitRef): UnitRef | null => {
+  if (a.rank !== b.rank) return null
   const fusion = fusionOf(a.family, b.family)
   if (!fusion) return null
   const rank = Math.max(minRank(fusion), a.rank + 1)
@@ -118,12 +120,12 @@ export const crossMergeResult = (a: UnitRef, b: UnitRef, round: number): UnitRef
 }
 
 /**
- * THE merge rule (run.ts `buy` / `moveUnit`, the drag intents, the bots): twins below the capstone climb one rank in
- * their own line; a fusion pair at the same rank becomes the fusion (from round 5). Null: no merge (a swap, or a refusal).
+ * THE player's merge rule (run.ts `buy` / `moveUnit`, the drag intents): twins below the capstone climb one rank in
+ * their own line; a fusion pair at the same rank becomes the fusion. Null: no merge (a swap, or a refusal).
  */
-export const mergeResult = (a: UnitRef, b: UnitRef, round: number): UnitRef | null => {
+export const mergeResult = (a: UnitRef, b: UnitRef): UnitRef | null => {
   if (isTwin(a, b)) return canMergePair(a, b) ? { family: a.family, rank: a.rank + 1 } : null
-  return crossMergeResult(a, b, round)
+  return crossMergeResult(a, b)
 }
 
 /** Families that cross-merge with `family` (its fusion partners). */
@@ -267,8 +269,8 @@ export const rollShop = (a: ShopRollArgs): ShopOffer[] => {
   // same rank, the other family of a fusion pair, from the unlocked pool. The cheapest such pairing wins; bench
   // units stand in when no line unit has a partner in the pool.
   if (a.round === CROSS_MERGE_FROM_ROUND && a.rerollIndex === 0 && freshSlots.length) {
-    const card = crossMergeCard(a.line ?? [], a.owned, families, a.round)
-    if (card && !units.some((o) => o.unit && [...(a.line ?? []), ...a.owned].some((u) => crossMergeResult(u, o.unit!, a.round)))) {
+    const card = crossMergeCard(a.line ?? [], a.owned, families)
+    if (card && !units.some((o) => o.unit && [...(a.line ?? []), ...a.owned].some((u) => crossMergeResult(u, o.unit!)))) {
       const slot = freshSlots[0]!
       units[slot] = unitOffer(offerId(a.round, a.rerollIndex, slot), card)
     }
@@ -297,13 +299,13 @@ export const rollShop = (a: ShopRollArgs): ShopOffer[] => {
 }
 
 /** A card that cross-merges with one of `line` (else `owned`): the lowest-rank pairing, partners in pool order. */
-export const crossMergeCard = (line: readonly UnitRef[], owned: readonly UnitRef[], pool: readonly FamilyId[], round: number): UnitRef | null => {
+export const crossMergeCard = (line: readonly UnitRef[], owned: readonly UnitRef[], pool: readonly FamilyId[]): UnitRef | null => {
   for (const group of [line, owned]) {
     const sorted = [...group].sort((x, y) => x.rank - y.rank)
     for (const u of sorted) {
       for (const f of pool) {
         const card = { family: f, rank: u.rank }
-        if (crossMergeResult(u, card, round)) return card
+        if (crossMergeResult(u, card)) return card
       }
     }
   }

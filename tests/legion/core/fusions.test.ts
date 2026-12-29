@@ -9,19 +9,19 @@ import type { FamilyId } from '@/game/legion/types'
 import { freshRun, u, unitCard, withBoard } from './helpers'
 
 /**
- * Cross-family merges (owner 2026-12-20): from round 5 two partner families of
+ * Cross-family merges (owner 2026-12-20; the player in every round, enemies only from
+ * round 5, owner 2026-12-29): two partner families of
  * the same rank fuse into their fusion line one rank up (fusions start at rank 2),
  * a twin always wins on a drop, anything else swaps; the round-5 shop guarantees a
  * card that fuses with a unit on the pads; the bench grows 4 → 6 → 8 slots.
  */
 describe('cross-family merges', () => {
-  it('fuses partner families of one rank into their fusion, one rank up, from round 5', () => {
-    expect(crossMergeResult({ family: 'ember', rank: 1 }, { family: 'sky', rank: 1 }, CROSS_MERGE_FROM_ROUND)).toEqual({ family: 'phoenix', rank: 2 })
-    expect(crossMergeResult({ family: 'frost', rank: 3 }, { family: 'ember', rank: 3 }, 9)).toEqual({ family: 'frostfire', rank: 4 })
-    // not before round 5, not across ranks, not for a pair with no fusion
-    expect(crossMergeResult({ family: 'ember', rank: 1 }, { family: 'sky', rank: 1 }, CROSS_MERGE_FROM_ROUND - 1)).toBeNull()
-    expect(crossMergeResult({ family: 'ember', rank: 1 }, { family: 'sky', rank: 2 }, 9)).toBeNull()
-    expect(crossMergeResult({ family: 'ember', rank: 1 }, { family: 'stone', rank: 1 }, 9)).toBeNull()
+  it('fuses partner families of one rank into their fusion, one rank up', () => {
+    expect(crossMergeResult({ family: 'ember', rank: 1 }, { family: 'sky', rank: 1 })).toEqual({ family: 'phoenix', rank: 2 })
+    expect(crossMergeResult({ family: 'frost', rank: 3 }, { family: 'ember', rank: 3 })).toEqual({ family: 'frostfire', rank: 4 })
+    // not across ranks, not for a pair with no fusion
+    expect(crossMergeResult({ family: 'ember', rank: 1 }, { family: 'sky', rank: 2 })).toBeNull()
+    expect(crossMergeResult({ family: 'ember', rank: 1 }, { family: 'stone', rank: 1 })).toBeNull()
   })
 
   it('every fusion has two base parents, starts at rank 2 and is reachable from both orders', () => {
@@ -31,25 +31,27 @@ describe('cross-family merges', () => {
       expect(fusionOf(a, b)).toBe(f)
       expect(fusionOf(b, a)).toBe(f)
       expect(minRank(f)).toBe(2)
-      expect(mergeResult({ family: a, rank: 1 }, { family: b, rank: 1 }, 5)).toEqual({ family: f, rank: 2 })
+      expect(mergeResult({ family: a, rank: 1 }, { family: b, rank: 1 })).toEqual({ family: f, rank: 2 })
       // the line grows on by twin merges up to its top form
-      expect(mergeResult({ family: f, rank: 2 }, { family: f, rank: 2 }, 5)).toEqual({ family: f, rank: 3 })
+      expect(mergeResult({ family: f, rank: 2 }, { family: f, rank: 2 })).toEqual({ family: f, rank: 3 })
       expect(maxRank(f)).toBeGreaterThan(minRank(f))
     }
   })
 
   it('a twin merge always wins; a fusion line never cross-merges again', () => {
-    expect(mergeResult({ family: 'ember', rank: 2 }, { family: 'ember', rank: 2 }, 9)).toEqual({ family: 'ember', rank: 3 })
-    expect(mergeResult({ family: 'phoenix', rank: 2 }, { family: 'ember', rank: 2 }, 9)).toBeNull()
+    expect(mergeResult({ family: 'ember', rank: 2 }, { family: 'ember', rank: 2 })).toEqual({ family: 'ember', rank: 3 })
+    expect(mergeResult({ family: 'phoenix', rank: 2 }, { family: 'ember', rank: 2 })).toBeNull()
   })
 
-  it('a drop merges a fusion pair from round 5, and swaps the same pair before it', () => {
-    const at5 = withBoard({ ...freshRun(), round: 5 }, { line: [u('ember', 2), u('sky', 2)] })
-    const m = moveUnit(at5, { zone: 'line', index: 1 }, { zone: 'line', index: 0 })
-    expect(m.ok && m.kind).toBe('merged')
-    if (m.ok) expect(m.state.line[0]).toMatchObject({ family: 'phoenix', rank: 3 })
-    const at4 = withBoard({ ...freshRun(), round: 4 }, { line: [u('ember', 2), u('sky', 2)] })
-    const s = moveUnit(at4, { zone: 'line', index: 1 }, { zone: 'line', index: 0 })
+  it('a drop merges a fusion pair in any round, and swaps a pair of different ranks', () => {
+    for (const round of [1, 4, 5, 9]) {
+      const s = withBoard({ ...freshRun(), round }, { line: [u('ember', 2), u('sky', 2)] })
+      const m = moveUnit(s, { zone: 'line', index: 1 }, { zone: 'line', index: 0 })
+      expect(m.ok && m.kind, `round ${round}`).toBe('merged')
+      if (m.ok) expect(m.state.line[0]).toMatchObject({ family: 'phoenix', rank: 3 })
+    }
+    const uneven = withBoard({ ...freshRun(), round: 6 }, { line: [u('ember', 2), u('sky', 1)] })
+    const s = moveUnit(uneven, { zone: 'line', index: 1 }, { zone: 'line', index: 0 })
     expect(s.ok && s.kind).toBe('swapped')
   })
 
@@ -72,7 +74,7 @@ describe('cross-family merges', () => {
         families: ['ember', 'frost', 'stone', 'sky'], relicPool: [], ownedRelics: [],
         owned: line, line, carry: []
       })
-      const fuses = offers.some((o) => o.unit && line.some((l) => crossMergeResult(l, o.unit!, CROSS_MERGE_FROM_ROUND)))
+      const fuses = offers.some((o) => o.unit && line.some((l) => crossMergeResult(l, o.unit!)))
       expect(fuses, `seed ${seed}`).toBe(true)
     }
   })

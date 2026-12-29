@@ -364,7 +364,7 @@ export default {
     'fusionTease': { 'caption': 'Một phép dung hợp mới đang chờ!', 'aria': 'Gợi ý dung hợp: {a} và {b} hợp thành một đơn vị mới' },
     'rival': { 'unknown': 'Quân đoàn đối thủ', 'round': 'Vòng {n}', 'aria': 'Đối thủ tiếp theo: {name}, vòng {n}' },
     'hint': { 'merge': 'Hai con giống nhau hợp thành một con mạnh hơn!', 'mergeRankUp': 'Hợp nhất đơn vị để thăng hạng!' },
-    'rows': { 'front': 'Trước +20% HP', 'back': 'Sau +20% ST' }, 'nudge': { 'benchTitle': 'Quân dự bị không chiến đấu', 'benchBody': 'Kéo nó vào hàng trận!', 'emptyTitle': 'Hàng trận của bạn trống', 'emptyBody': 'Kéo một quân vào hàng trận!' }, 'drop': { 'gold': 'Không đủ vàng', 'mismatch': 'Chỉ quân giống hệt nhau mới hợp nhất được. Thả nó lên bệ trống hoặc lên quân song sinh.', 'maxRank': 'Cấp tối đa: không thể hợp nhất thêm', 'skillSlot': 'Cổ vật đặt vào ô cổ vật', 'skillOwned': 'Bạn đã có cổ vật này', 'skillsFull': 'Các ô cổ vật đã đầy', 'pactTarget': 'Khế Ước Linh Hồn cần một quân yếu hơn để hiến tế', 'sold': 'Đã mua', 'onPad': 'Thả nó lên một bệ trong hàng trận', 'benched': '{name} đã xuống dự bị và không đánh trận này' },
+    'rows': { 'front': 'Trước +20% HP', 'back': 'Sau +20% ST' }, 'nudge': { 'benchTitle': 'Quân dự bị không chiến đấu', 'benchBody': 'Kéo nó vào hàng trận!', 'emptyTitle': 'Hàng trận của bạn trống', 'emptyBody': 'Kéo một quân vào hàng trận!' }, 'drop': { 'gold': 'Không đủ vàng', 'mismatch': 'Chỉ quân giống hệt nhau mới hợp nhất được. Thả nó lên bệ trống hoặc lên quân song sinh.', 'maxRank': 'Cấp tối đa: không thể hợp nhất thêm', 'skillSlot': 'Cổ vật đặt vào ô cổ vật', 'skillOwned': 'Bạn đã có cổ vật này', 'skillsFull': 'Các ô cổ vật đã đầy', 'pactTarget': 'Khế Ước Linh Hồn cần một quân yếu hơn để hiến tế', 'sold': 'Đã mua', 'onPad': 'Thả nó lên một bệ trong hàng trận', 'benched': '{name} đã xuống dự bị và không đánh trận này', 'fuseRank': '{a} + {b}: chỉ dung hợp khi cùng cấp', 'fuseMax': '{a} + {b}: chỉ dung hợp đến cấp {n}', 'fuseNoPair': '{a} chỉ dung hợp với: {b}' },
     // The one word on the thumb-zone button.
     'fight': 'Chiến đấu',
     'recap': {
@@ -581,7 +581,7 @@ export default {
       'unlockTrophies': 'Gia nhập khi đạt {n} cúp',
       'rank': 'Hình thái {n}',
       'mergeHint': 'Hợp nhất hai {name} để khám phá',
-      'fusionHint': "Hợp nhất {a} và {b} cùng bậc (vòng 5+)",
+      'fusionHint': "Hợp nhất {a} và {b} cùng bậc",
       'buyHint': 'Có trong cửa hàng',
       'tapHint': 'Chạm vào một hình thái để xem tên',
       'unknown': 'Hình thái chưa khám phá',
@@ -638,7 +638,7 @@ export default {
       'slotTitle': 'Đã mở bệ chiến đấu thứ 6!',
       'slotBody': 'Đội hình giờ chứa được 6 đơn vị.',
       'fusionsTitle': 'Dung hợp giữa các tộc',
-      'fusionsHint': 'Từ vòng 5, hợp T1 của hai tộc thành một đơn vị mới!',
+      'fusionsHint': 'Hợp T1 của hai tộc thành một đơn vị mới!',
       'fusionAria': '{name}: hợp {a} và {b}',
       'crowned': 'Đăng quang!',
       'defeat': 'Quân Đoàn Thất Thủ',

@@ -32,7 +32,7 @@ import RerollButton from '@/components/legion/RerollButton.vue'
 import IconCoin from '@/components/icons/IconCoin.vue'
 import { haptic } from '@/use/useHaptics'
 import { denyShake, srcElFor } from '@/use/useLegionFx'
-import { featureVisible, markFeatureSeen } from '@/use/useFeatureReveal'
+import { featureVisible } from '@/use/useFeatureReveal'
 import { dragActive, dragFrom, dragUnit, hoverDrop } from '@/use/useLegionDragState'
 import { ghost, selectedKey } from '@/use/useLegionDrag'
 import { sellValue } from '@/game/legion/constants'
@@ -85,7 +85,6 @@ const onFreeze = (i: number): void => {
     // Ice crystallising; the thaw is the same ice a fourth lower.
     playSound('freeze', 0.03, frozen ? 1 : FOURTH_DOWN)
     haptic('tick')
-    markFeatureSeen('freeze')
   } else {
     denyShake(srcElFor(`shop-${i}`))
     playSound('ui-deny', 0.025)

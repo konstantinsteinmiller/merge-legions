@@ -115,12 +115,12 @@ const mergeMove = (s: RunState): BotMove | null => {
       return { kind: 'move', from, to, why: 'merge' }
     }
   }
-  // Round 5+: a cross-family pair fuses one rank up (twins first, as on a drop).
+  // A cross-family pair fuses one rank up (twins first, as on a drop).
   for (let i = 0; i < all.length; i++) {
     for (let j = i + 1; j < all.length; j++) {
       const a = all[i]!
       const b = all[j]!
-      if (!crossMergeResult(a.unit, b.unit, s.round)) continue
+      if (!crossMergeResult(a.unit, b.unit)) continue
       const [from, to] = a.loc.zone === 'line' && b.loc.zone !== 'line' ? [b.loc, a.loc] : [a.loc, b.loc]
       return { kind: 'move', from, to, why: 'merge' }
     }

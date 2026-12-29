@@ -11,7 +11,6 @@
  *   reroll         run 1 round 4 (its wordless demo plays there; round 5's shop rerolls free), or any later run;
  *                  from round 2 the moment a first-run shop is sold out with gold left (its reroll is free)
  *   sell           run 2 — or earlier, the first time a buy is blocked by a full bench
- *   freeze         run 3
  *   achievements   the first achievement unlocks
  *   battlePass     the first run ends
  *   leaderboard    the first run ends
@@ -79,7 +78,7 @@ const BATTLE_OK: ReadonlySet<FeatureId> = new Set<FeatureId>(['speed'])
 const URGENT: ReadonlySet<FeatureId> = new Set<FeatureId>(['relics'])
 
 export const REVEAL_ORDER: readonly FeatureId[] = [
-  'speed', 'relics', 'codex', 'league', 'leaderboard', 'reroll', 'sell', 'freeze',
+  'speed', 'relics', 'codex', 'league', 'leaderboard', 'reroll', 'sell',
   'achievements', 'battlePass', 'garrison', 'armory', 'dailyRewards'
 ]
 
@@ -127,8 +126,6 @@ export const createRevealRules = (deps: RevealRuleDeps): RevealRules => {
       // shop is sold out with gold left — its reroll is free then (run.ts `emptyShopFreeReroll`).
       const soldOut = w.phase === 'shop' && w.gold >= 1 && w.offers.some((o) => o.kind === 'unit') && w.offers.every((o) => o.kind !== 'unit' || o.sold)
       if (laterRun || w.round >= 4 || (w.round >= 2 && soldOut)) out.push('reroll')
-      // freeze — run 3.
-      if ((w.runIndex ?? 1) >= 3) out.push('freeze')
       // league — the first round win. The global rank comes with it (owner
       // 2026-12-16: the first win already scores trophies — "wanna be the best"
       // belongs there, not at the end of the first run); it pops right after

@@ -362,7 +362,7 @@ export default {
     'fusionTease': { 'caption': '新しい融合が待っている!', 'aria': '融合のヒント:{a}と{b}が新しいユニットになる' },
     'rival': { 'unknown': 'ライバル軍団', 'round': 'ラウンド {n}', 'aria': '次の相手：{name}、ラウンド {n}' },
     'hint': { 'merge': '同じ2体で1体の強いユニットに！', 'mergeRankUp': 'ユニットをマージしてランクアップ！' },
-    'rows': { 'front': '前列 +20% HP', 'back': '後列 +20% 攻撃' }, 'nudge': { 'benchTitle': 'ベンチのユニットは戦わない', 'benchBody': '列にドラッグしよう！', 'emptyTitle': '列が空っぽ', 'emptyBody': 'ユニットを列にドラッグしよう！' }, 'drop': { 'gold': 'ゴールドが足りない', 'mismatch': '合体できるのは同じユニットだけ。空いている台座か、同じユニットの上に置こう。', 'maxRank': '最高ランク：これ以上は合体できない', 'skillSlot': 'レリックはレリック枠に入れよう', 'skillOwned': 'このレリックはもう持っている', 'skillsFull': 'レリック枠がすべて埋まっている', 'pactTarget': '魂の契約には生贄にする弱いユニットが必要', 'sold': '購入済み', 'onPad': '列の台座の上に置こう', 'benched': '{name}はベンチに下がり、この戦いには出ない' },
+    'rows': { 'front': '前列 +20% HP', 'back': '後列 +20% 攻撃' }, 'nudge': { 'benchTitle': 'ベンチのユニットは戦わない', 'benchBody': '列にドラッグしよう！', 'emptyTitle': '列が空っぽ', 'emptyBody': 'ユニットを列にドラッグしよう！' }, 'drop': { 'gold': 'ゴールドが足りない', 'mismatch': '合体できるのは同じユニットだけ。空いている台座か、同じユニットの上に置こう。', 'maxRank': '最高ランク：これ以上は合体できない', 'skillSlot': 'レリックはレリック枠に入れよう', 'skillOwned': 'このレリックはもう持っている', 'skillsFull': 'レリック枠がすべて埋まっている', 'pactTarget': '魂の契約には生贄にする弱いユニットが必要', 'sold': '購入済み', 'onPad': '列の台座の上に置こう', 'benched': '{name}はベンチに下がり、この戦いには出ない', 'fuseRank': '{a} + {b}：同じランクでのみ融合できる', 'fuseMax': '{a} + {b}：融合できるのはランク{n}まで', 'fuseNoPair': '{a}が融合できる相手：{b}' },
     // The one word on the thumb-zone button.
     'fight': '戦う',
     'recap': {
@@ -579,7 +579,7 @@ export default {
       'unlockTrophies': 'トロフィー{n}個で加入',
       'rank': '形態{n}',
       'mergeHint': '{name}を2体マージして発見',
-      'fusionHint': "同じランクの{a}と{b}を合成（ラウンド5以降）",
+      'fusionHint': "同じランクの{a}と{b}を合成",
       'buyHint': 'ショップで入手',
       'tapHint': '形態をタップして名前を表示',
       'unknown': '未発見の形態',
@@ -636,7 +636,7 @@ export default {
       'slotTitle': '6つ目のバトル台を開放!',
       'slotBody': 'ラインに6体置けるようになった。',
       'fusionsTitle': '種族の融合',
-      'fusionsHint': 'ラウンド5から、2種族のT1を合成して新ユニットに!',
+      'fusionsHint': '2種族のT1を合成して新ユニットに!',
       'fusionAria': '{name}:{a}と{b}を合成',
       'crowned': '戴冠！',
       'defeat': '軍団、陥落',

@@ -362,7 +362,7 @@ export default {
     'fusionTease': { 'caption': '새로운 융합이 기다려요!', 'aria': '융합 힌트: {a}와 {b}가 새 유닛으로 합쳐져요' },
     'rival': { 'unknown': '라이벌 군단', 'round': '라운드 {n}', 'aria': '다음 상대: {name}, 라운드 {n}' },
     'hint': { 'merge': '같은 둘이 더 강한 하나로!', 'mergeRankUp': '유닛을 합체해 랭크 업!' },
-    'rows': { 'front': '전열 +20% HP', 'back': '후열 +20% 피해' }, 'nudge': { 'benchTitle': '벤치 유닛은 싸우지 않아요', 'benchBody': '전열로 끌어다 놓으세요!', 'emptyTitle': '전열이 비어 있어요', 'emptyBody': '유닛을 전열로 끌어다 놓으세요!' }, 'drop': { 'gold': '골드가 부족해요', 'mismatch': '같은 유닛끼리만 합쳐져요. 빈 받침대나 같은 유닛 위에 놓으세요.', 'maxRank': '최대 랭크: 더 이상 합칠 수 없어요', 'skillSlot': '유물은 유물 칸에 넣으세요', 'skillOwned': '이미 가진 유물이에요', 'skillsFull': '유물 칸이 모두 찼어요', 'pactTarget': '영혼의 계약에는 희생할 더 약한 유닛이 필요해요', 'sold': '이미 구매함', 'onPad': '전열의 받침대 위에 놓으세요', 'benched': '{name}이(가) 벤치로 이동해 이번 전투에 나가지 않아요' },
+    'rows': { 'front': '전열 +20% HP', 'back': '후열 +20% 피해' }, 'nudge': { 'benchTitle': '벤치 유닛은 싸우지 않아요', 'benchBody': '전열로 끌어다 놓으세요!', 'emptyTitle': '전열이 비어 있어요', 'emptyBody': '유닛을 전열로 끌어다 놓으세요!' }, 'drop': { 'gold': '골드가 부족해요', 'mismatch': '같은 유닛끼리만 합쳐져요. 빈 받침대나 같은 유닛 위에 놓으세요.', 'maxRank': '최대 랭크: 더 이상 합칠 수 없어요', 'skillSlot': '유물은 유물 칸에 넣으세요', 'skillOwned': '이미 가진 유물이에요', 'skillsFull': '유물 칸이 모두 찼어요', 'pactTarget': '영혼의 계약에는 희생할 더 약한 유닛이 필요해요', 'sold': '이미 구매함', 'onPad': '전열의 받침대 위에 놓으세요', 'benched': '{name}이(가) 벤치로 이동해 이번 전투에 나가지 않아요', 'fuseRank': '{a} + {b}: 같은 랭크끼리만 융합돼요', 'fuseMax': '{a} + {b}: {n}랭크까지만 융합돼요', 'fuseNoPair': '{a} 융합 상대: {b}' },
     // The one word on the thumb-zone button.
     'fight': '전투',
     'recap': {
@@ -579,7 +579,7 @@ export default {
       'unlockTrophies': '트로피 {n}개 달성 시 합류',
       'rank': '형태 {n}',
       'mergeHint': '{name} 두 개를 합체해 발견',
-      'fusionHint': "같은 등급의 {a}와 {b}를 합성 (5라운드부터)",
+      'fusionHint': "같은 등급의 {a}와 {b}를 합성",
       'buyHint': '상점에서 발견',
       'tapHint': '형태를 탭하면 이름이 보입니다',
       'unknown': '미발견 형태',
@@ -636,7 +636,7 @@ export default {
       'slotTitle': '6번째 전투 발판 해제!',
       'slotBody': '이제 전열에 유닛 6개를 둘 수 있어요.',
       'fusionsTitle': '가문 간 융합',
-      'fusionsHint': '5라운드부터 두 가문의 T1을 합쳐 새 유닛을 만드세요!',
+      'fusionsHint': '두 가문의 T1을 합쳐 새 유닛을 만드세요!',
       'fusionAria': '{name}: {a}와 {b} 합치기',
       'crowned': '왕관 획득!',
       'defeat': '군단이 무너졌다',

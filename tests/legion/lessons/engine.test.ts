@@ -488,12 +488,11 @@ describe('earned-feature lessons', () => {
     expect(h.engine.isLearned('sell')).toBe(true)
   })
 
-  it('freeze (roadmap #13): the first shop with the snowflake plays the demo on the best card, gold or not', () => {
+  it('freeze (roadmap #13): the first shops of run 2 play the demo on the best card, gold or not', () => {
     const h = harness({
       learned: [...basics, 'arrange', 'reroll', 'rankOffer'],
-      features: ['freeze'],
       // 10 gold: the old lesson waited for the gold to be spent and never showed here.
-      world: world({ runIndex: 3, gold: 10, line: slots(LINE_BASE, { 0: u('stone', 2) }), offers: [unitOffer(1, 'sky', 1), unitOffer(2, 'stone', 2), unitOffer(3, 'ember', 1)] })
+      world: world({ runIndex: 2, gold: 10, line: slots(LINE_BASE, { 0: u('stone', 2) }), offers: [unitOffer(1, 'sky', 1), unitOffer(2, 'stone', 2), unitOffer(3, 'ember', 1)] })
     })
     h.advance(1750)
     const a = h.engine.active.value

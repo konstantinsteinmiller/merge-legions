@@ -191,18 +191,15 @@ describe('sell — run 2, or the first buy blocked by a full bench', () => {
     const r = rig({ world: world({ runIndex: 2 }) })
     r.advance(9000)
     expect(r.visible.has('sell')).toBe(true)
-    expect(r.visible.has('freeze')).toBe(false)
   })
 })
 
-describe('freeze — run 3', () => {
-  it('only from the third run', () => {
-    const r2 = rig({ world: world({ runIndex: 2 }) })
-    r2.advance(10_000)
-    expect(r2.visible.has('freeze')).toBe(false)
-    const r3 = rig({ world: world({ runIndex: 3 }) })
-    r3.advance(10_000)
-    expect(r3.visible.has('freeze')).toBe(true)
+describe('freeze — never gated', () => {
+  it('is no reveal: the snowflake is on the cards of every run', () => {
+    for (const runIndex of [1, 2, 3]) {
+      const r = rig({ world: world({ runIndex, round: 6 }) })
+      expect(r.rules.due()).not.toContain('freeze')
+    }
   })
 })
 
@@ -333,9 +330,10 @@ describe('pacing', () => {
   it('a feature revealed elsewhere (hydration) leaves the queue', () => {
     const r = rig({ world: world({ runIndex: 3 }) })
     r.rules.tick()
-    r.visible.add('freeze')
+    expect(r.rules.queued()).toContain('sell')
+    r.visible.add('sell')
     r.advance(250)
-    expect(r.rules.queued()).not.toContain('freeze')
+    expect(r.rules.queued()).not.toContain('sell')
   })
 })
 

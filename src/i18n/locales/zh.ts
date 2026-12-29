@@ -362,7 +362,7 @@ export default {
     'fusionTease': { 'caption': '新的融合在等你!', 'aria': '融合提示:{a}和{b}合成新单位' },
     'rival': { 'unknown': '对手军团', 'round': '第 {n} 回合', 'aria': '下一个对手：{name}，第 {n} 回合' },
     'hint': { 'merge': '两个相同的合成一个更强的！', 'mergeRankUp': '合成单位来升阶！' },
-    'rows': { 'front': '前排 +20% 生命', 'back': '后排 +20% 伤害' }, 'nudge': { 'benchTitle': '替补单位不会参战', 'benchBody': '把它拖到阵线上！', 'emptyTitle': '你的阵线是空的', 'emptyBody': '把一个单位拖到阵线上！' }, 'drop': { 'gold': '金币不足', 'mismatch': '只有相同的单位才能合成。把它放到空的底座上或它的双胞胎上。', 'maxRank': '最高等级：无法继续合成', 'skillSlot': '遗物要放进遗物栏', 'skillOwned': '你已经拥有这个遗物', 'skillsFull': '遗物栏已满', 'pactTarget': '灵魂契约需要一个更弱的单位作为祭品', 'sold': '已购买', 'onPad': '把它放到阵线的底座上', 'benched': '{name}被换到替补席，这场战斗不出战' },
+    'rows': { 'front': '前排 +20% 生命', 'back': '后排 +20% 伤害' }, 'nudge': { 'benchTitle': '替补单位不会参战', 'benchBody': '把它拖到阵线上！', 'emptyTitle': '你的阵线是空的', 'emptyBody': '把一个单位拖到阵线上！' }, 'drop': { 'gold': '金币不足', 'mismatch': '只有相同的单位才能合成。把它放到空的底座上或它的双胞胎上。', 'maxRank': '最高等级：无法继续合成', 'skillSlot': '遗物要放进遗物栏', 'skillOwned': '你已经拥有这个遗物', 'skillsFull': '遗物栏已满', 'pactTarget': '灵魂契约需要一个更弱的单位作为祭品', 'sold': '已购买', 'onPad': '把它放到阵线的底座上', 'benched': '{name}被换到替补席，这场战斗不出战', 'fuseRank': '{a} + {b}：只有相同等级才能融合', 'fuseMax': '{a} + {b}：最高只能在{n}级融合', 'fuseNoPair': '{a}只能与以下家族融合：{b}' },
     // The one word on the thumb-zone button.
     'fight': '战斗',
     'recap': {
@@ -579,7 +579,7 @@ export default {
       'unlockTrophies': '达到{n}奖杯时加入',
       'rank': '形态{n}',
       'mergeHint': '合成两个{name}即可发现',
-      'fusionHint': "合成同阶的{a}和{b}（第5回合起）",
+      'fusionHint': "合成同阶的{a}和{b}",
       'buyHint': '可在商店获得',
       'tapHint': '点击形态查看名称',
       'unknown': '未发现的形态',
@@ -636,7 +636,7 @@ export default {
       'slotTitle': '第6个战斗台已解锁!',
       'slotBody': '你的阵线现在可容纳6个单位。',
       'fusionsTitle': '跨家族融合',
-      'fusionsHint': '从第5回合起,将两个家族的T1合成新单位!',
+      'fusionsHint': '将两个家族的T1合成新单位!',
       'fusionAria': '{name}:合成{a}和{b}',
       'crowned': '加冕！',
       'defeat': '军团陷落',

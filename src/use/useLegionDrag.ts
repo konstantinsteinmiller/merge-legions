@@ -33,12 +33,13 @@ import {
   noteInteraction, resetDragState, type DropIntent
 } from '@/use/useLegionDragState'
 import {
-  resolveDropIntent, resolveTap, sourceFromKey, validTargets, keyLoc, refusalReason, intentWeight,
+  resolveDropIntent, resolveTap, sourceFromKey, validTargets, keyLoc, refusalReason, fuseBlock, intentWeight,
   type DragSourceInfo, type IntentBoard, type RefusalReason
 } from '@/use/legionDragIntent'
 import { denyShake, srcElFor, slotElFor, hideTip, showTip, reducedMotion } from '@/use/useLegionFx'
 import useLegionText from '@/use/useLegionText'
-import { FAMILIES } from '@/game/legion/families'
+import { FAMILIES, familyOfTier, isFusion } from '@/game/legion/families'
+import { CROSS_MERGE_FROM_ROUND, crossPartners } from '@/game/legion/shop'
 import { RELIC_SLOTS } from '@/game/legion/constants'
 import type { RelicId, UnitRef } from '@/game/legion/types'
 
@@ -200,7 +201,7 @@ const LONG_PRESS_MS = 480
 export default function useLegionDrag(rootRef: Ref<HTMLElement | null>, opts: LegionDragOptions = {}) {
   const legion = useLegionRun()
   const { playSound } = useSounds()
-  const { t, unitName } = useLegionText()
+  const { t, unitName, familyName } = useLegionText()
 
   const board = (): IntentBoard => ({
     phase: legion.phase.value,
@@ -314,7 +315,45 @@ export default function useLegionDrag(rootRef: Ref<HTMLElement | null>, opts: Le
   const explain = (reason: RefusalReason, at: Element | null): void => {
     showTip(at, '', t(`legion.drop.${reason}`))
   }
+  /** The player has met fusions: made one before, or reached the round that shows them. */
+  const knowsFusions = (): boolean => legion.round.value >= CROSS_MERGE_FROM_ROUND
+    || legion.profile.value.discovered.some((tier) => { const f = familyOfTier(tier)?.family; return !!f && isFusion(f) })
+
+  /** The shop (run + round) that already named a unit's fusion partners on a swap. */
+  let partnersToldIn = ''
+  /** The last bench pair a tap explained (see the `select` tap). */
+  let tapPairTold = ''
+  /**
+   * Two units of different families met and did not fuse: say why, on the spot.
+   * `tried` = the drop can only have been meant as a merge (a shop card onto a
+   * unit, bench onto bench). A swap that touches the line may be plain
+   * positioning, so "these families never fuse" is said there once per shop,
+   * and not at all between two line pads. A player who has not met fusions gets
+   * the plain texts ("only identical units merge", "X sits on the bench")
+   * instead of a list of families. Returns whether it said anything.
+   */
+  const explainFuse = (a: UnitRef | null | undefined, b: UnitRef | null | undefined, atKey: string, tried: boolean, withinLine = false): boolean => {
+    const why = a && b ? fuseBlock(a, b) : null
+    if (!a || !b || !why) return false
+    if (why.reason === 'fuseNoPair' && !knowsFusions()) return false
+    if (why.reason === 'fuseNoPair' && !tried) {
+      const shop = `${legion.run.value.seed}:${legion.round.value}`
+      if (withinLine || partnersToldIn === shop) return false
+      partnersToldIn = shop
+    }
+    const body = why.reason === 'fuseNoPair'
+      ? t('legion.drop.fuseNoPair', { a: familyName(a.family), b: crossPartners(a.family).map(familyName).join(' / ') })
+      : t(`legion.drop.${why.reason}`, { a: familyName(a.family), b: familyName(b.family), n: 'n' in why ? why.n : 0 })
+    showTip(slotElFor(atKey), '', body, FAMILIES[a.family]?.color)
+    return true
+  }
+
   const explainRefusal = (src: DragSourceInfo, key: string | null): void => {
+    const loc = keyLoc(key)
+    if (key && loc && src.kind === 'offer' && src.offer.unit && refusalReason(src, key, board()) === 'mismatch') {
+      const b = board()
+      if (explainFuse(src.offer.unit, (loc.zone === 'bench' ? b.bench : b.line)[loc.index], key, true)) return
+    }
     const reason = refusalReason(src, key, board())
     if (reason) explain(reason, (key ? slotElFor(key) : null) ?? srcElFor(src.key))
   }
@@ -373,7 +412,12 @@ export default function useLegionDrag(rootRef: Ref<HTMLElement | null>, opts: Le
       return run(action, () => {
         const res = legion.moveUnit(src.loc, toLoc)
         if (res === 'moved' || res === 'swapped') followReveal(fromKey, toKey, res === 'swapped')
-        if (res === 'swapped' && src.loc.zone === 'bench' && toLoc.zone === 'line') noteBenched(fromKey, action.other)
+        if (res === 'swapped') {
+          const bothBench = src.loc.zone === 'bench' && toLoc.zone === 'bench'
+          const bothLine = src.loc.zone === 'line' && toLoc.zone === 'line'
+          const told = explainFuse(carried, action.other, toKey, bothBench, bothLine)
+          if (!told && src.loc.zone === 'bench' && toLoc.zone === 'line') noteBenched(fromKey, action.other)
+        }
         return res !== 'invalid'
       })
     }
@@ -529,9 +573,20 @@ export default function useLegionDrag(rootRef: Ref<HTMLElement | null>, opts: Le
     switch (out.kind) {
       case 'none':
         return
-      case 'select':
+      case 'select': {
+        // Bench unit lifted, another bench unit tapped: it re-selects, but the
+        // tap may have been meant as a fusion.
+        const from = sourceFromKey(selectedKey.value, b)
+        const onto = sourceFromKey(out.key, b)
         applySelection(out.key)
+        if (from?.kind === 'owned' && onto?.kind === 'owned') {
+          // Once per pair and shop: going through the bench tap by tap is
+          // also how a player reads the units' stats, which this tip covers.
+          const pair = `${legion.run.value.seed}:${legion.round.value}:${[from.key, onto.key].sort().join()}`
+          if (tapPairTold !== pair && explainFuse(from.unit, onto.unit, out.key, false, true)) tapPairTold = pair
+        }
         return
+      }
       case 'deselect':
         clearSelection()
         return

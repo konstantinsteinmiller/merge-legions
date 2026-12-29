@@ -360,7 +360,7 @@ export default {
     'fusionTease': { 'caption': 'Une nouvelle fusion t\'attend !', 'aria': 'Indice de fusion : {a} et {b} fusionnent en une nouvelle unité' },
     'rival': { 'unknown': 'Légion rivale', 'round': 'Manche {n}', 'aria': 'Prochain adversaire : {name}, manche {n}' },
     'hint': { 'merge': 'Deux identiques en font un plus fort !', 'mergeRankUp': 'Fusionnez des unités pour monter en rang !' },
-    'rows': { 'front': 'Avant +20% PV', 'back': 'Arrière +20% DÉG' }, 'nudge': { 'benchTitle': 'Les unités du banc ne combattent pas', 'benchBody': 'Glisse-la sur la ligne !', 'emptyTitle': 'Ta ligne est vide', 'emptyBody': 'Glisse une unité sur la ligne !' }, 'drop': { 'gold': 'Pas assez d\'or', 'mismatch': 'Seules les unités identiques fusionnent. Pose-la sur un socle libre ou sur sa jumelle.', 'maxRank': 'Rang maximal : elles ne peuvent plus fusionner', 'skillSlot': 'Les reliques vont dans les emplacements de reliques', 'skillOwned': 'Tu as déjà cette relique', 'skillsFull': 'Tous les emplacements de reliques sont pleins', 'pactTarget': 'Le Pacte des Âmes exige une unité plus faible à sacrifier', 'sold': 'Déjà acheté', 'onPad': 'Pose-la sur un socle de ta ligne', 'benched': '{name} est passé sur le banc et ne combat pas cette fois' },
+    'rows': { 'front': 'Avant +20% PV', 'back': 'Arrière +20% DÉG' }, 'nudge': { 'benchTitle': 'Les unités du banc ne combattent pas', 'benchBody': 'Glisse-la sur la ligne !', 'emptyTitle': 'Ta ligne est vide', 'emptyBody': 'Glisse une unité sur la ligne !' }, 'drop': { 'gold': 'Pas assez d\'or', 'mismatch': 'Seules les unités identiques fusionnent. Pose-la sur un socle libre ou sur sa jumelle.', 'maxRank': 'Rang maximal : elles ne peuvent plus fusionner', 'skillSlot': 'Les reliques vont dans les emplacements de reliques', 'skillOwned': 'Tu as déjà cette relique', 'skillsFull': 'Tous les emplacements de reliques sont pleins', 'pactTarget': 'Le Pacte des Âmes exige une unité plus faible à sacrifier', 'sold': 'Déjà acheté', 'onPad': 'Pose-la sur un socle de ta ligne', 'benched': '{name} est passé sur le banc et ne combat pas cette fois', 'fuseRank': '{a} + {b} : fusion seulement au même rang', 'fuseMax': '{a} + {b} : fusion seulement jusqu\'au rang {n}', 'fuseNoPair': '{a} fusionne seulement avec : {b}' },
     // The one word on the thumb-zone button.
     'fight': 'Combattre',
     'recap': {
@@ -577,7 +577,7 @@ export default {
       'unlockTrophies': 'Arrive à {n} trophées',
       'rank': 'Forme {n}',
       'mergeHint': 'Fusionnez deux {name} pour découvrir',
-      'fusionHint': "Fusionne un {a} et un {b} de même rang (manche 5+)",
+      'fusionHint': "Fusionne un {a} et un {b} de même rang",
       'buyHint': 'Disponible en boutique',
       'tapHint': 'Touchez une forme pour voir son nom',
       'unknown': 'Forme inconnue',
@@ -634,7 +634,7 @@ export default {
       'slotTitle': '6e socle de combat débloqué !',
       'slotBody': 'Ta ligne accueille maintenant 6 unités.',
       'fusionsTitle': 'Fusions entre familles',
-      'fusionsHint': 'Dès la manche 5, fusionne les T1 de deux familles en une nouvelle unité !',
+      'fusionsHint': 'Fusionne les T1 de deux familles en une nouvelle unité !',
       'fusionAria': '{name} : fusionne {a} et {b}',
       'crowned': 'Couronné !',
       'defeat': 'La Légion tombe',

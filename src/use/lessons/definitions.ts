@@ -253,7 +253,7 @@ const sameOffer = (w: LessonWorld, a: number, b: number): boolean => {
 }
 
 /**
- * The CROSS-FAMILY merge (owner 2026-12-20), wordless: from round 5 two partner
+ * The CROSS-FAMILY merge (owner 2026-12-20), wordless: two partner
  * families of the same rank fuse into their fusion line one rank up. The round-5
  * shop guarantees a card that does it with something the player owns; the ghost
  * hand carries that CARD onto its partner, the arc runs from one family's colour
@@ -262,11 +262,11 @@ const sameOffer = (w: LessonWorld, a: number, b: number): boolean => {
  * lessons (a twin merge always wins on a drop).
  */
 const crossMergeVisual = (c: LessonCtx): LessonPlan | null => {
-  const round = c.w.round
-  if (round < CROSS_MERGE_FROM_ROUND) return null
+  // Fusing works in every round; the demo waits for the shop that guarantees a card for it.
+  if (c.w.round < CROSS_MERGE_FROM_ROUND) return null
   const owned = ownedUnits(c.w)
   const show = (from: string, to: string, src: UnitRef, dst: Owned, card: boolean): LessonPlan | null => {
-    const result = crossMergeResult(src, dst.unit, round)
+    const result = crossMergeResult(src, dst.unit)
     if (!result) return null
     const fam = FAMILIES[result.family]
     const a = familyColor(src.family)
@@ -292,11 +292,11 @@ const crossMergeVisual = (c: LessonCtx): LessonPlan | null => {
     const unit = c.w.offers[i]!.unit!
     const card = `shop-card-${i}`
     if (!c.has(card)) continue
-    const partner = owned.find((o) => !isFusion(o.unit.family) && crossMergeResult(unit, o.unit, round) && c.has(locAnchor(o.loc)))
+    const partner = owned.find((o) => !isFusion(o.unit.family) && crossMergeResult(unit, o.unit) && c.has(locAnchor(o.loc)))
     if (partner) return show(card, locAnchor(partner.loc), unit, partner, true)
   }
   for (const x of owned) {
-    const y = owned.find((o) => o !== x && crossMergeResult(x.unit, o.unit, round))
+    const y = owned.find((o) => o !== x && crossMergeResult(x.unit, o.unit))
     if (!y) continue
     const from = locAnchor(x.loc)
     const to = locAnchor(y.loc)
@@ -680,7 +680,9 @@ export const LESSON_DEFS: readonly LessonDef[] = [
       // Roadmap #13: shown the first shops the snowflake is there, whatever the
       // gold — it used to wait for "the gold is spent", so a player with coins
       // met an unexplained button and never saw what it does.
-      if (!c.visible('freeze')) return null
+      // The snowflake is on the cards from the first run on; its demo waits for run 2,
+      // so the first run's shops keep teaching buy, merge and fight.
+      if (c.w.runIndex < 2) return null
       let best = -1
       let bestScore = -1
       c.w.offers.forEach((o, i) => {

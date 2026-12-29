@@ -358,7 +358,7 @@ export default {
     'fusionTease': { 'caption': 'Yangi birlashma kutmoqda!', 'aria': 'Birlashma maslahati: {a} va {b} yangi qismga birlashadi' },
     'rival': { 'unknown': 'Raqib legioni', 'round': '{n}-raund', 'aria': 'Keyingi raqib: {name}, {n}-raund' },
     'hint': { 'merge': 'Ikki bir xil bitta kuchliroqqa aylanadi!', 'mergeRankUp': 'Darajani oshirish uchun birliklarni birlashtiring!' },
-    'rows': { 'front': 'Old +20% HP', 'back': 'Orqa +20% ZARAR' }, 'nudge': { 'benchTitle': 'Zaxiradagi birliklar jang qilmaydi', 'benchBody': 'Uni safga torting!', 'emptyTitle': 'Safingiz bo\'sh', 'emptyBody': 'Bir birlikni safga torting!' }, 'drop': { 'gold': 'Oltin yetarli emas', 'mismatch': 'Faqat bir xil birliklar birlashadi. Uni bo\'sh supaga yoki egizagiga tashlang.', 'maxRank': 'Eng yuqori daraja: endi birlashmaydi', 'skillSlot': 'Yodgorliklar yodgorlik uyalariga qo\'yiladi', 'skillOwned': 'Bu yodgorlik sizda allaqachon bor', 'skillsFull': 'Barcha yodgorlik uyalari to\'la', 'pactTarget': 'Jonlar Ahdi qurbon qilish uchun kuchsizroq birlik talab qiladi', 'sold': 'Allaqachon sotib olingan', 'onPad': 'Uni safingizdagi supaga tashlang', 'benched': '{name} zaxiraga o\'tdi va bu jangda qatnashmaydi' },
+    'rows': { 'front': 'Old +20% HP', 'back': 'Orqa +20% ZARAR' }, 'nudge': { 'benchTitle': 'Zaxiradagi birliklar jang qilmaydi', 'benchBody': 'Uni safga torting!', 'emptyTitle': 'Safingiz bo\'sh', 'emptyBody': 'Bir birlikni safga torting!' }, 'drop': { 'gold': 'Oltin yetarli emas', 'mismatch': 'Faqat bir xil birliklar birlashadi. Uni bo\'sh supaga yoki egizagiga tashlang.', 'maxRank': 'Eng yuqori daraja: endi birlashmaydi', 'skillSlot': 'Yodgorliklar yodgorlik uyalariga qo\'yiladi', 'skillOwned': 'Bu yodgorlik sizda allaqachon bor', 'skillsFull': 'Barcha yodgorlik uyalari to\'la', 'pactTarget': 'Jonlar Ahdi qurbon qilish uchun kuchsizroq birlik talab qiladi', 'sold': 'Allaqachon sotib olingan', 'onPad': 'Uni safingizdagi supaga tashlang', 'benched': '{name} zaxiraga o\'tdi va bu jangda qatnashmaydi', 'fuseRank': '{a} + {b}: faqat bir xil darajada birlashadi', 'fuseMax': '{a} + {b}: faqat {n}-darajagacha birlashadi', 'fuseNoPair': '{a} faqat bular bilan birlashadi: {b}' },
     'fight': 'Jang',
     'recap': {
       // The next opponent under a round 1–4 victory. {n} = round number.
@@ -554,7 +554,7 @@ export default {
       'unlockTrophies': '{n} kubokda qoʻshiladi',
       'rank': '{n}-shakl',
       'mergeHint': 'Kashf qilish uchun ikkita {name} birlashtiring',
-      'fusionHint': "Bir xil darajadagi {a} va {b} ni birlashtir (5-raunddan)",
+      'fusionHint': "Bir xil darajadagi {a} va {b} ni birlashtir",
       'buyHint': 'Doʻkonda topiladi',
       'tapHint': 'Nomini koʻrish uchun shaklni bosing',
       'unknown': 'Kashf qilinmagan shakl',
@@ -608,7 +608,7 @@ export default {
       'slotTitle': '6-jang maydoni ochildi!',
       'slotBody': 'Endi safingizga 6 ta qism sig‘adi.',
       'fusionsTitle': 'Oilalar birlashmasi',
-      'fusionsHint': '5-raunddan boshlab ikki oilaning T1 larini yangi qismga birlashtiring!',
+      'fusionsHint': 'Ikki oilaning T1 larini yangi qismga birlashtiring!',
       'fusionAria': '{name}: {a} va {b} ni birlashtiring',
       'crowned': 'Toj sizniki!',
       'defeat': 'Legion quladi',
